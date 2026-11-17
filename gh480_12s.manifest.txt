@@ -1,0 +1,6 @@
+start: 2026-10-29T11:52:45.0277639+10:00
+commit: 3d54edd4e28052f59329e6c647c8c676657f1603
+node: v24.19.0
+cores: 24
+cmd: node scripts/lab.mjs --out gh480_12s --seeds 12 --fork 0 --days 480 --profile normal --dynamics rich --branches nudge:1,nudge:2,rich-no-household-practices
+pid: 37912

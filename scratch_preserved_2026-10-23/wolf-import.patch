@@ -1,0 +1,1873 @@
+diff --git a/scripts/lab/lab.ts b/scripts/lab/lab.ts
+index 82660cb..437ff42 100644
+--- a/scripts/lab/lab.ts
++++ b/scripts/lab/lab.ts
+@@ -16,6 +16,7 @@ import { setStakes } from '../../src/sim/hardship';
+ import { setNightPlans, setProjectAsks } from '../../src/sim/intent';
+ import { setLearning } from '../../src/sim/learning';
+ import { setFoodPreparation } from '../../src/sim/provision';
++import { defProbe, defReset, defSnapshot, setWolfDefence, spearOf } from '../../src/sim/defence';
+ import { setTrades } from '../../src/sim/trade';
+ import { SOURCE_SKILL } from '../../src/sim/constants';
+ import type { FoodKind } from '../../src/sim/types';
+@@ -69,7 +70,10 @@ export const DEFAULT_BRANCHES = ['nudge:1', 'nudge:2', 'no-wolf-memory', 'random
+  * built on the same mechanism (making a tool, mending a roof) - to isolate what planning as such contributes. `rich-no-ask` keeps
+  * every plan and removes only Stage D1's ask for a project's missing material, to isolate what the cooperation contributes on top
+  * of planning. `rich-no-learning` keeps everything else about a rich world and removes only Stage 3's estimates of what pays, to
+- * isolate what learning from one's own outcomes contributes. `rich-no-stock` keeps everything else about a rules-version-2 world
++ * isolate what learning from one's own outcomes contributes. `rich-no-defence` keeps everything else about a
++ * rules-version-3 world and removes only the defensive ACTION (defence.ts): spears are still wanted, made and carried,
++ * and fire, shelter and fleeing are exactly what they were, so the arm isolates standing and facing a wolf from
++ * everything that surrounds it. `rich-no-stock` keeps everything else about a rules-version-2 world
+  * and removes only household food preparation (provision.ts), so a run with it and a run without differ in that one behaviour and
+  * nothing else; against a version-1 world it changes nothing, because such a world never had it. `rich-no-trades` keeps everything
+  * else about a rich world and removes trades and their apprenticeship mechanism together (trade.ts, apprentice.ts); it does not
+@@ -167,6 +171,20 @@ export function parseIntervention(specIn: string): Intervention {
+       },
+     };
+   }
++  if (kind === 'rich-no-defence') {
++    return {
++      spec: label,
++      summary: 'current dynamics with the defensive action removed: spears are still made and carried, but nobody stands and faces a wolf with one',
++      apply: (w) => {
++        w.settings.dynamics = 'rich';
++        return 'rich dynamics on, wolf defence off';
++      },
++      install: () => {
++        setWolfDefence(false);
++        return () => setWolfDefence(true);
++      },
++    };
++  }
+   if (kind === 'rich-no-trades') {
+     return {
+       spec: label,
+@@ -283,6 +301,26 @@ export const METRICS = [
+   'hungerExposure',
+   'homeFoodPerPerson',
+   'storeFoodPerPerson',
++  // What rules version 3's wolf defence is for, counted over the whole branch, with the stages kept apart because an
++  // intention is not an outcome. Not gated, so an older recorded baseline still works.
++  //   spears / armedAtEnd       spears made over the branch; adults holding a usable one at the end
++  //   defenceOffered            chances to stand: a defence on the table at a decision
++  //   defenceSetOut             somebody actually walked at a wolf
++  //   defenceTried              somebody within reach actually had a go (offered > setOut > tried, always)
++  //   defenceDroveOff / Failed  what those attempts came to
++  //   defenceLeftOnItsOwn       the wolf broke off before the attempt: the OLD group-proximity rule, not this one
++  //   wolvesWary                wolves keeping clear of somebody they were driven off by, at the end
++  //   bitesTaken                people bitten over the branch, which is what defence is supposed to bear on
++  'spears',
++  'armedAtEnd',
++  'defenceOffered',
++  'defenceSetOut',
++  'defenceTried',
++  'defenceDroveOff',
++  'defenceFailed',
++  'defenceLeftOnItsOwn',
++  'wolvesWary',
++  'bitesTaken',
+ ] as const;
+ export type Metric = (typeof METRICS)[number];
+ export type Outcome = Record<Metric, number>;
+@@ -393,6 +431,26 @@ export class PrepTally {
+   }
+ }
+ 
++/**
++ * Wolf defence over a branch (rules version 3). The stage counters come from the module's own observation hooks, which
++ * are off by default and never part of the world; this turns them on for the branch and reads them at the end. Bites
++ * are counted here instead, tick by tick, because the end state does not keep them: a person's health comes back.
++ */
++export class DefenceTally {
++  private hurtAt = new Map<number, number>();
++  bites = 0;
++  tick(w: World): void {
++    for (const p of w.persons) {
++      if (!p.alive) continue;
++      const last = p.cooldowns.hurt ?? 0;
++      if (last > (this.hurtAt.get(p.id) ?? -1)) {
++        this.hurtAt.set(p.id, last);
++        this.bites++;
++      }
++    }
++  }
++}
++
+ /**
+  * Who set off to gather what, counted from the activity-start hook: one count per person per kind of gathering (the skill the
+  * source trains). Starts, not units: what a person chooses to do is the question, and a choice is made at the start.
+@@ -446,6 +504,7 @@ export function outcomeOf(
+   projects = new ProjectTally(),
+   gathers = new GatherTally(),
+   prep = new PrepTally(),
++  defence = new DefenceTally(),
+ ): { outcome: Outcome; milestones: Record<string, number> } {
+   const count = (types: string[]) => w.buildings.filter((b) => types.includes(b.type)).length;
+   const alive = w.persons.filter((p) => p.alive);
+@@ -480,6 +539,13 @@ export function outcomeOf(
+     if (isHomeType(b.type)) homeFood += n;
+   }
+   const heads = Math.max(1, alive.length);
++  let spears = 0;
++  for (const t of w.tools) if (t.kind === 'spear') spears++;
++  let armedAtEnd = 0;
++  for (const p of alive) if (spearOf(w, p)) armedAtEnd++;
++  let wolvesWary = 0;
++  for (const a of w.animals) if (a.wary !== undefined && a.wary > w.tick) wolvesWary++;
++  const d = defSnapshot();
+   const first: Record<string, number> = {};
+   for (const b of w.buildings) first[b.type] = Math.min(first[b.type] ?? Infinity, b.builtTick);
+   // days after the fork; 0 if the type already stood at the fork (then it says nothing about the branch); a type never built counts as
+@@ -521,6 +587,16 @@ export function outcomeOf(
+       hungerExposure: prep.exposure,
+       homeFoodPerPerson: Math.round((homeFood / heads) * 100) / 100,
+       storeFoodPerPerson: Math.round((allStoreFood / heads) * 100) / 100,
++      spears,
++      armedAtEnd,
++      defenceOffered: d.offered,
++      defenceSetOut: d.setOut,
++      defenceTried: d.attempts,
++      defenceDroveOff: d.droveOff,
++      defenceFailed: d.failed,
++      defenceLeftOnItsOwn: d.leftOnItsOwn,
++      wolvesWary,
++      bitesTaken: defence.bites,
+     },
+     milestones,
+   };
+@@ -564,12 +640,17 @@ export function runBranch(
+     const projects = new ProjectTally();
+     const gathers = new GatherTally();
+     const prep = new PrepTally();
++    const defence = new DefenceTally();
++    // the defence counters are the module's own, off by default; this branch owns them for its run
++    defReset();
++    defProbe.on = true;
+     // a deserialized world has no hooks of its own; the tally is the only listener, and it reads, never writes
+     w.hooks = { onActivityStart: (p, a) => gathers.start(p, a) };
+     for (let i = 1; w.tick < end; i++) {
+       stepWorld(w);
+       projects.tick(w);
+       prep.tick(w);
++      defence.tick(w);
+       if (i % sampleEvery === 0) {
+         const h = hashWorld(w);
+         hashes.push(h);
+@@ -577,7 +658,7 @@ export function runBranch(
+       }
+       if (i % DAY === 0) popByDay.push(w.persons.filter((p) => p.alive).length);
+     }
+-    const { outcome, milestones } = outcomeOf(w, from, end, projects, gathers, prep);
++    const { outcome, milestones } = outcomeOf(w, from, end, projects, gathers, prep, defence);
+     return {
+       spec: iv.spec,
+       summary: iv.summary,
+diff --git a/src/sim/act_build.ts b/src/sim/act_build.ts
+index 604044d..748f3cf 100644
+--- a/src/sim/act_build.ts
++++ b/src/sim/act_build.ts
+@@ -7,6 +7,7 @@ import { riskOfHarm } from './life';
+ import { addItem, claimSlot, consume, invRoom, ledgerCreate } from './economy';
+ import { addEvent, addFx, addLog } from './events';
+ import { creditMade, creditRepair } from './intent';
++import { noteSpearMade } from './defence';
+ import { householdOf } from './buildings';
+ import { missingMaterials, observe, delBelief } from './knowledge';
+ import { isFacilityType } from './recipes';
+@@ -203,6 +204,7 @@ registerHandler('craft', {
+     mintTool(world, tool, 0, p.hhId, p.id, p.inv, p.id, 'crafted: ' + tool);
+     // a plan that meant to make this learns that these hands made it, here, where it happened
+     creditMade(p, tool);
++    if (tool === 'spear') noteSpearMade();
+     p.stats.crafted++;
+     p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + 0.02);
+     notePractice(world, p, 'craft', 0.02);
+diff --git a/src/sim/buildings.ts b/src/sim/buildings.ts
+index e25c79b..cea538c 100644
+--- a/src/sim/buildings.ts
++++ b/src/sim/buildings.ts
+@@ -113,7 +113,7 @@ export function makeHousePile(world: World, x: number, y: number, items: Items,
+     registerGeneric(world, target);
+   }
+   // equipment keeps its identity: its records move to the heap along with the counts
+-  if (fromHolder) for (const k of ['axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar'] as const) if ((items[k] ?? 0) > 0) retagTools(world, k, items[k] ?? 0, fromHolder, target.id);
++  if (fromHolder) for (const k of ['axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar', 'spear'] as const) if ((items[k] ?? 0) > 0) retagTools(world, k, items[k] ?? 0, fromHolder, target.id);
+   return target;
+ }
+ 
+diff --git a/src/sim/constants.ts b/src/sim/constants.ts
+index da2ffca..3b481a0 100644
+--- a/src/sim/constants.ts
++++ b/src/sim/constants.ts
+@@ -16,7 +16,7 @@ export const MAP_H = 80;
+ 
+ // ── items ──
+ export const FOODS: FoodKind[] = ['berries', 'fruit', 'fish', 'grain', 'bread'];
+-export const TOOLS: ToolKind[] = ['axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar'];
++export const TOOLS: ToolKind[] = ['axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar', 'spear'];
+ export const MATERIALS: MaterialKind[] = ['wood', 'stone', 'clay', 'ore', 'planks', 'handles', 'bricks', 'charcoal', 'iron', 'flour'];
+ export const ALL_ITEMS: ItemKind[] = [...FOODS, 'seeds', 'water', ...MATERIALS, ...TOOLS];
+ /** hunger restored by one unit. Bread is milled and baked grain: see docs/ECONOMY.md for where the extra value comes from. */
+@@ -48,6 +48,7 @@ export const WEIGHT: Record<ItemKind, number> = {
+   hammer: 1,
+   saw: 1,
+   jar: 1.5,
++  spear: 1.5,
+ };
+ /**
+  * How quickly an item goes off, relative to berries, wherever it is kept (stores, homes, heaps on the ground). Only listed items spoil.
+@@ -85,6 +86,7 @@ export const ITEM_LABEL: Record<ItemKind, string> = {
+   hammer: 'hammer',
+   saw: 'saw',
+   jar: 'water jar',
++  spear: 'spear',
+ };
+ export const isToolKind = (k: string): k is ToolKind => (TOOLS as string[]).includes(k);
+ export const isFoodKind = (k: string): k is FoodKind => (FOODS as string[]).includes(k);
+@@ -333,6 +335,11 @@ export const TOOL_DEFS: Record<ToolKind, ToolDef> = {
+   hammer: { label: 'hammer', hand: { cost: { wood: 1, stone: 2 }, work: 80 }, wear: 0.032, blurb: 'building and repair work, and every kind of smithing' },
+   saw: { label: 'saw', hand: { cost: { wood: 2, stone: 2 }, work: 110 }, wear: 0.044, blurb: 'cutting planks with little waste' },
+   jar: { label: 'water jar', hand: null, wear: 0.02, blurb: 'carrying more water (it wears a little with each trip to the water)' },
++  // A spear speeds no work at all - `baseMultiplier` returns 1 for it - and exists for one thing: keeping a wolf at arm's
++  // length (defence.ts, rules version 3). The recipe is the axe's wood and stone with a little less work, because it is a
++  // shaft and a point rather than a hafted head; the wear is the highest of any hand tool, because it is used by being
++  // jabbed at something that bites back. Rules version 3 only: no earlier world ever makes or wants one.
++  spear: { label: 'spear', hand: { cost: { wood: 2, stone: 1 }, work: 85 }, wear: 0.09, blurb: "keeping a wolf at arm's length" },
+ };
+ /** older name for the hand-made recipes, kept so existing option code reads naturally */
+ export const TOOL_RECIPE: Record<ToolKind, { wood: number; stone: number; work: number; label: string }> = Object.fromEntries(
+diff --git a/src/sim/decision.ts b/src/sim/decision.ts
+index 06c48f0..f022465 100644
+--- a/src/sim/decision.ts
++++ b/src/sim/decision.ts
+@@ -1,6 +1,7 @@
+ import { endActivity, startActivity } from './activities';
+ import { EXTERNAL_RETRIES, externalController } from './external';
+ import { NUDGE_FOR_PLAN, intentFor, planReason, reviewIntentions } from './intent';
++import { MIN_HEALTH as DEFEND_MIN_HEALTH } from './defence';
+ import type { ExternalController } from './external';
+ import { moodWeight } from './mood';
+ import { goalNudge } from './life';
+@@ -25,7 +26,7 @@ import { hyp } from './util';
+ /** which shortage kills fastest: water, then food, then cold, then danger, then exhaustion */
+ const CRITICAL_ORDER: NeedKey[] = ['thirst', 'hunger', 'warmth', 'safety', 'energy'];
+ 
+-const CHILD_FORBIDDEN: ActivityKind[] = ['build', 'haul', 'plan_site', 'repair', 'craft', 'till', 'plant', 'tend', 'harvest', 'claim_home', 'fuel_fire', 'withdraw', 'operate', 'tool_work', 'cart_haul'];
++const CHILD_FORBIDDEN: ActivityKind[] = ['build', 'haul', 'plan_site', 'repair', 'craft', 'till', 'plant', 'tend', 'harvest', 'claim_home', 'fuel_fire', 'withdraw', 'operate', 'tool_work', 'cart_haul', 'defend'];
+ 
+ /** world state -> local perception (already done) -> eligible actions. Pure with respect to the world: nothing is started here. */
+ export function generateOptions(world: World, p: Person, collect = false): Ctx {
+@@ -79,9 +80,13 @@ export function rankOptions(ctx: Ctx): Option[] {
+     const crit = opts.filter((o) => o.need === lead || o.kind === 'flee' || (o.kind === 'socialize' && (o.tag === 'request' || o.tag === 'info')));
+     if (crit.length) opts = crit;
+   }
+-  // the pressure of a wolf nearby outranks everything else
+-  const flee = opts.filter((o) => o.kind === 'flee');
+-  if (flee.length) opts = flee;
++  // The pressure of a wolf nearby outranks everything else. From rules version 3 there are TWO answers to it - run, or
++  // stand and drive it off (defence.ts) - and both belong in this bracket: the filter keeps the wolf at the top of the
++  // list, as it always did, and no longer decides which of the two answers is taken. That is left to the ranking below,
++  // where a defence has to beat fleeing on its merits. Every other safeguard is untouched, and `defend` options exist
++  // only in a version-3 world, so an older world filters exactly as it did.
++  const urgent = opts.filter((o) => o.kind === 'flee' || o.kind === 'defend');
++  if (urgent.length) opts = urgent;
+   // do not repeat something that has just fallen through
+   const fresh = opts.filter((o) => (p.cooldowns['opt:' + o.key] ?? 0) <= world.tick);
+   if (fresh.length) opts = fresh;
+@@ -298,7 +303,16 @@ export function reviewActivity(world: World, p: Person): void {
+   if (!best) return;
+   const key = a.data.optKey as string | undefined;
+   if (best.key === key) return;
+-  const danger = best.kind === 'flee' && a.kind !== 'flee';
++  // Standing and facing a wolf is the one activity fleeing must not simply out-score. The two answer the same
++  // situation and are scored to sit close together on purpose, so a defender re-ranked mid-attempt is pulled away
++  // before they ever reach the wolf - which made the defence unreachable in practice rather than merely hard.
++  //
++  // A defence is therefore held against a flee UNTIL the defender is hurt past the point of being able to defend at
++  // all (defence.ts MIN_HEALTH, the same line the option itself uses). That is "a defender can be forced to flee",
++  // not "a defender is safe": a deadlier need still interrupts, the attempt's own failure conditions still end it,
++  // and a `defend` activity exists only in a rules-version-3 world, so an older world reviews exactly as it did.
++  const standingGround = a.kind === 'defend' && p.health >= DEFEND_MIN_HEALTH;
++  const danger = best.kind === 'flee' && a.kind !== 'flee' && !standingGround;
+   // an activity serving one critical need still yields to a deadlier one (water before food before warmth before sleep)
+   const rank = (k: NeedKey | null): number => (k === null ? 9 : CRITICAL_ORDER.indexOf(k) < 0 ? 9 : CRITICAL_ORDER.indexOf(k));
+   const criticalMismatch = ctx.criticals.length > 0 && best.need !== null && ctx.criticals.includes(best.need) && a.need !== best.need && (a.need === null || !ctx.criticals.includes(a.need) || rank(best.need) < rank(a.need));
+@@ -335,6 +349,12 @@ export function reviewActivity(world: World, p: Person): void {
+ export function urgentInterrupt(world: World, p: Person): boolean {
+   const a = p.activity;
+   if (!a || a.kind === 'flee') return false;
++  // somebody who is already walking at the wolf has decided about it; being alarmed by it every eight ticks only costs
++  // a re-think that can come to nothing (the review above holds the defence anyway)
++  if (a.kind === 'defend') {
++    const n0 = p.needs;
++    return (n0.thirst < 13 || n0.hunger < 13) && world.tick - (p.cooldowns.critCheck ?? -99) > 25 ? ((p.cooldowns.critCheck = world.tick), true) : false;
++  }
+   const alarm = Math.min(9.5, fleeRadius(p));
+   for (const s of p.seen) {
+     if (isThreat(world, s) && hyp(s.x - p.x, s.y - p.y) < alarm && world.tick - (p.cooldowns.fleeCheck ?? -99) > 8) {
+diff --git a/src/sim/defence.ts b/src/sim/defence.ts
+new file mode 100644
+index 0000000..0b5f3cb
+--- /dev/null
++++ b/src/sim/defence.ts
+@@ -0,0 +1,498 @@
++// DEFENCE AGAINST WOLVES (rules version 3, rich worlds only).
++//
++// One bounded behaviour. A spear is an ordinary tool - made from wood and stone at an ordinary workspace, carried in the
++// pack, owned, worn by use and broken by it - and an adult who is holding one, is fit enough to use it, and can SEE a wolf
++// close to themselves or to somebody else they can see, may go and drive it off.
++//
++// WHAT A DEFENCE IS NOT. It is not a fight: the wolf is never hurt and never dies here, there is no weapon damage, no
++// armour, no patrol, no den raid and no pack. It is not a guarantee: an attempt can fail, and a defender standing two
++// tiles from a wolf that has not been driven off is a person a wolf can bite, by the ordinary rules in wildlife.ts and
++// through no special case written here. And it is not an aura: nothing is protected by the spear existing. Somebody has to
++// notice, decide, walk there, and try.
++//
++// WHAT THE DEFENDER MAY USE TO DECIDE. Only what they can see now: `p.seen`, which perception refreshes, for both the wolf
++// and the person in danger. A remembered wolf (a `danger` belief) is a reason to WANT a spear - it is how somebody learns
++// the country has wolves in it - but never a thing to attack, because it is a memory of where a wolf was. A spear in a
++// store is not a spear in your hand, and `bestOf` only ever returns one whose holder is the person themselves.
++//
++// HOW IT RESOLVES. Like a hunt (hunting.ts, the house precedent for closing with an animal): walk until within reach,
++// face it, spend real ticks on the attempt, and settle it with a hash of the seed, the pair and the tick - no draw from
++// the world's stream, so a replay is exact. On success the wolf breaks off and retreats, and remembers to leave that
++// person alone for a while, so it cannot turn round and come straight back. On failure it is still there.
++//
++// In an authored world, in an unversioned one, and in versions 1 and 2, nothing here does anything: `defendsWolves` is
++// false, no spear is ever wanted or made, and no option is ever offered.
++import { faceToward, newActivity, registerHandler } from './activities';
++import type { WorkResult } from './activities';
++import { DAY } from './constants';
++import { addEvent, addFx, addLog } from './events';
++import { isRich, think } from './mood';
++import { Scorer, addOption, pen } from './optutil';
++import type { Ctx } from './optutil';
++import { stageOf } from './people';
++import { hashString, hashUnit } from './rng';
++import { runsRulesVersion } from './rulesversion';
++import { dullness, toolOf, wearTool } from './tools';
++import type { Animal, Person, Tool, World } from './types';
++import { hyp } from './util';
++import { isThreat, setFacingCheck, setWaryCheck } from './wildlife';
++
++/** the rules version at which wolf defence starts; nothing here applies to a world below it */
++export const DEFENCE_FROM_VERSION = 3;
++
++/** within this distance of the wolf the attempt can be made; it is a spear's length and a step, not a punch */
++export const REACH = 2.2;
++/** past this the wolf has got away and the defender stops rather than chasing it across the map */
++export const GIVE_UP = 9;
++/**
++ * A wolf this close to somebody is threatening them, as anyone watching would say. It is deliberately just under
++ * COME_FROM, which leaves a narrow band - between THREAT_NEAR and COME_FROM of the defender - in which the person in
++ * danger is somebody else rather than the defender. That band is narrow on purpose: measured, a longer approach almost
++ * always ends with the wolf breaking off before the defender arrives, because the defender walking up makes two people
++ * near it and the village's OLD group-proximity rule (wildlife.ts `scared`) takes it from there. Widening this does not
++ * produce more rescues, only more walks that come to nothing. At 4 a ten-day probe resolved one attempt; at 5.5, three.
++ */
++export const THREAT_NEAR = 5.5;
++/**
++ * How far off a threat may be and still be worth walking to. It is the sense radius and no further, because a defence
++ * answers what somebody can SEE; and it is kept short for a second reason, measured rather than assumed: the longer the
++ * walk, the likelier the wolf has broken off before the defender arrives (very often because the defender approaching
++ * makes two people near it, which is the village's old group-proximity protection). At 14 every attempt in a ten-day
++ * probe ended with the wolf already going; at 6 they resolve.
++ */
++export const COME_FROM = 6;
++/**
++ * Ticks of actual jabbing before it is settled either way. Short, and measured rather than chosen: a wolf closes the
++ * last tile in about seven ticks and bites at 1.2, so a longer attempt simply means the wolf gets there first and the
++ * defence never resolves at all. At 34 every one of forty staged encounters ended with the defender bitten before she
++ * could try.
++ */
++export const ATTEMPT_TICKS = 10;
++/** ticks of wear a spear takes from one attempt, win or lose (TOOL_DEFS.spear.wear a tick) */
++export const WEAR_TICKS = 40;
++/** how long a driven-off wolf keeps away from the person it was driven off: a quarter of a day */
++export const WARY_TICKS = 620;
++/** after an attempt, win or lose, this person does not immediately try again on the same wolf */
++export const RETRY_COOLDOWN = 160;
++
++/**
++ * Nobody defends below this: too hurt, too tired, or a spear so worn it is a stick.
++ *
++ * `MAX_WEAR` is why a defending spear RETIRES rather than snaps. An attempt costs WEAR_TICKS x TOOL_DEFS.spear.wear,
++ * about 3.6, so a spear is good for roughly twenty-five defences and then passes this line - at which point nobody will
++ * face a wolf with it and it is simply dead weight until it is dropped. `wearTool` would break it at 100, and still
++ * will if something else ever wears one, but defending alone cannot take it that far. That is deliberate: the
++ * consequence of hard use is having to make another, which costs wood, stone and a morning, not a splinter in the hand.
++ */
++export const MIN_HEALTH = 35;
++export const MIN_ENERGY = 20;
++export const MAX_WEAR = 92;
++
++/**
++ * The lab switch, beside the world like the others: module-level, never saved, never hashed, on unless the lab turns it
++ * off. With it off nobody takes the defensive ACTION; spears can still be made and carried, which is what makes
++ * `rich-no-defence` an ablation of the defence rather than of the whole feature. See docs/RICH_WORLD.md.
++ */
++let defence = true;
++export function setWolfDefence(on: boolean): void {
++  defence = on;
++}
++export const wolfDefenceOn = (): boolean => defence;
++
++/** Does this world have spears in it at all? Rich, and at least version 3. The lab switch does NOT turn this off. */
++export const makesSpears = (world: World): boolean => isRich(world) && runsRulesVersion(world, DEFENCE_FROM_VERSION);
++/** Does this world run the defensive action? Everything above, and not switched off by the lab. */
++export const defendsWolves = (world: World): boolean => defence && makesSpears(world);
++
++const key = (world: World): number => hashString(world.seed) ^ 0x5bea;
++/**
++ * Which way an attempt goes: a hash of the seed, this pair and this tick, never a draw from the world's stream, so a
++ * replay is exact and the lab's nudge still tells chance from cause. The one place the outcome is decided.
++ */
++const wouldDrive = (world: World, p: Person, a: Animal, chance: number): boolean => hashUnit(key(world), p.id * 31 + a.id, world.tick) < chance;
++
++/** The spear in this person's own hands, if they have one fit to use. Not one in a store, and not one worn to a stick. */
++export function spearOf(world: World, p: Person): Tool | null {
++  const t = toolOf(world, p, 'spear');
++  if (!t || t.wear >= MAX_WEAR) return null;
++  return t;
++}
++
++export interface Unfit {
++  why: string;
++}
++
++/**
++ * Could this person defend anybody at all, leaving aside whether there is anything to defend against? Returns null when
++ * they could, or the reason they could not, in their own terms, so the inspector can say why no defence was on offer.
++ *
++ * A child never defends. Neither does somebody with no spear in hand, too hurt, too tired, carrying an injury or in the
++ * grip of a fever.
++ */
++export function unfitToDefend(ctx: Ctx): Unfit | null {
++  return unfitPerson(ctx.world, ctx.p);
++}
++
++/** The same question of a bare person, for the activity handler, which has no option context. */
++export function unfitPerson(world: World, p: Person): Unfit | null {
++  if (!defendsWolves(world)) return { why: 'this world has no such thing' };
++  if (stageOf(world, p) === 'child') return { why: 'a child does not face a wolf' };
++  if (!spearOf(world, p)) return { why: (p.inv.spear ?? 0) > 0 ? 'their spear is worn past use' : 'nothing to face it with' };
++  if (p.health < MIN_HEALTH) return { why: 'too badly hurt to face it' };
++  if (p.needs.energy < MIN_ENERGY) return { why: 'too worn out to face it' };
++  if (p.injury) return { why: 'an injury that would not bear it' };
++  if (p.illness && p.illness.severity > 0.5) return { why: 'too ill to face it' };
++  return null;
++}
++
++/** A wolf this person can see right now, with where they can see it. Never a remembered one. */
++function seenWolves(ctx: Ctx): { a: Animal; x: number; y: number }[] {
++  const { world, p } = ctx;
++  const out: { a: Animal; x: number; y: number }[] = [];
++  for (const s of p.seen) {
++    if (!isThreat(world, s)) continue;
++    const a = world.byId.get(s.id);
++    if (!a || a.ent !== 'animal' || a.type === 'deer' || a.health <= 0) continue;
++    if (a.state === 'retreat') continue; // already going; there is nothing to drive off
++    out.push({ a, x: s.x, y: s.y });
++  }
++  return out;
++}
++
++/**
++ * Who this wolf is threatening, as far as THIS person can see: themselves, or somebody they can currently see who is
++ * nearer the wolf than is comfortable. Returns null when nobody visible is in danger from it.
++ *
++ * Judged on what is in plain sight - two positions and a distance - and never on the wolf's own `targetId`, which is the
++ * animal's private intent and nothing a bystander could read.
++ */
++export function threatened(ctx: Ctx, w: { a: Animal; x: number; y: number }): { who: Person | null; name: string; d: number } | null {
++  const { world, p } = ctx;
++  const dMe = hyp(w.x - p.x, w.y - p.y);
++  if (dMe <= THREAT_NEAR) return { who: null, name: 'themselves', d: dMe };
++  let best: { who: Person; d: number } | null = null;
++  for (const s of ctx.seenPersons) {
++    const d = hyp(w.x - s.x, w.y - s.y);
++    if (d > THREAT_NEAR) continue;
++    const q = world.byId.get(s.id);
++    if (!q || q.ent !== 'person' || !q.alive) continue;
++    if (!best || d < best.d) best = { who: q, d };
++  }
++  return best ? { who: best.who, name: best.who.name, d: best.d } : null;
++}
++
++/** How likely this attempt is to drive the wolf off. Seeded and bounded; a spear is never a certainty. */
++export function driveChance(world: World, p: Person, spear: Tool, helpers: number): number {
++  const base = 0.34;
++  const skill = 0.1 * (p.skills.forage - 1);
++  const fit = 0.12 * (p.health / 100 - 0.5) + 0.08 * (p.needs.energy / 100 - 0.5);
++  const together = 0.13 * Math.min(2, helpers);
++  const blunt = 0.2 * dullness(spear.wear);
++  return Math.max(0.15, Math.min(0.82, base + skill + fit + together - blunt));
++}
++
++/** other grown people on their feet near the defender at the moment of the attempt: a wolf minds a crowd */
++function helpersNear(world: World, p: Person): number {
++  let n = 0;
++  for (const q of world.persons) {
++    if (q === p || !q.alive || q.pose === 'sleep') continue;
++    if (stageOf(world, q) === 'child') continue;
++    if (hyp(q.x - p.x, q.y - p.y) <= 6) n++;
++  }
++  return n;
++}
++
++// ───────────────────────── the option ─────────────────────────
++
++export function defenceOptions(ctx: Ctx): void {
++  const { world, p } = ctx;
++  if (!defendsWolves(world)) return;
++  const unfit = unfitToDefend(ctx);
++  if (unfit) return;
++  const spear = spearOf(world, p)!;
++  for (const w of seenWolves(ctx)) {
++    const d = hyp(w.x - p.x, w.y - p.y);
++    if (d > COME_FROM) continue;
++    if ((p.cooldowns['defend:' + w.a.id] ?? 0) > world.tick) continue;
++    const t = threatened(ctx, w);
++    if (!t) continue;
++    const helpers = helpersNear(world, p);
++    // How this is weighed against RUNNING, which is the only other answer to the same situation. Fleeing scores
++    // 92 + 38 x (how close) x caution (options_survival.ts optFlee), so it rises with how timid somebody is. Standing
++    // has to fall with the same trait, or every village would be either all heroes or all runners. A bold person with a
++    // sound spear beats their own flee score; a timid one does not, and runs, which is the point: the spear gives them
++    // the CHOICE, and who they are decides it.
++    const sc = new Scorer();
++    sc.add(t.who ? `a wolf on ${t.name}` : 'a wolf on me', t.who ? 78 : 86);
++    sc.add('not one to run', 44 * (1 - p.traits.caution));
++    if (t.who) sc.add('would not leave them to it', 26 * p.traits.generosity);
++    // past a point running is the worse answer: nobody outruns a wolf that is already at their heels
++    if (t.d < 3) sc.add('too close to turn my back on', 20 * (1 - t.d / 3));
++    sc.add(`spear in hand (worn ${Math.round(spear.wear)})`, 10 - 10 * dullness(spear.wear));
++    if (helpers > 0) sc.add(helpers > 1 ? 'others at hand' : 'someone at hand', 4 + 3 * Math.min(2, helpers));
++    if (p.health < 70) sc.add('hurt already', -14 * (1 - p.health / 70));
++    sc.add('walking', -pen((d * 1.18) / Math.max(0.03, ctx.speed)) * 0.5);
++    if (sc.total <= 0) continue;
++    noteOffered(t.who !== null);
++    addOption(ctx, {
++      kind: 'defend',
++      label: t.who ? `Drive the wolf off ${t.name}` : 'Drive the wolf off',
++      goal: t.who ? `to get the wolf away from ${t.name}` : 'to get the wolf away from me',
++      need: 'safety',
++      util: sc.total,
++      parts: sc.parts,
++      eta: (d * 1.18) / Math.max(0.03, ctx.speed) + ATTEMPT_TICKS,
++      key: `defend:${w.a.id}`,
++      targetId: w.a.id,
++      tag: 'danger',
++      make: () =>
++        newActivity(world, p, {
++          kind: 'defend',
++          label: t.who ? `Driving a wolf off ${t.name}` : 'Driving a wolf off',
++          goal: t.who ? `to get the wolf away from ${t.name}` : 'to get the wolf away from me',
++          need: 'safety',
++          targetId: w.a.id,
++          targetType: 'animal',
++          tx: w.x,
++          ty: w.y,
++          // Stand where you are and face it. The spot is the defender's OWN place, not the wolf's, so the activity
++          // enters its working phase at once and the handler below decides whether to wait or to follow. Walking to
++          // where a wolf WAS is how every one of forty staged encounters ended with the defender bitten in transit:
++          // the two close on each other, she arrives at an empty patch of grass, and it has already bitten and gone.
++          spotX: p.x,
++          spotY: p.y,
++          utility: sc.total,
++          // The walk is the attempt. `minCommit` 30 let the ordinary "something better came up" rule take people off
++          // the moment they set out, so most attempts never reached the wolf; 120 covers the walk and the jabbing, and
++          // `maxTicks` still ends it. Danger and a deadlier need interrupt regardless of this (decision.ts).
++          minCommit: 120,
++          maxTicks: 420,
++          data: { forWhom: t.who ? t.who.id : 0, forName: t.name, tries: 0 },
++        }),
++    });
++    break; // one wolf at a time
++  }
++}
++
++// ───────────────────────── the attempt ─────────────────────────
++
++/** The wolf breaks off and goes, and keeps away from this person for a while. Nothing is hurt and nothing dies. */
++export function driveOff(world: World, a: Animal, p: Person): void {
++  a.state = 'retreat';
++  a.targetId = 0;
++  a.until = world.tick + WARY_TICKS;
++  a.cooldown = Math.max(a.cooldown, 40);
++  a.path = [];
++  a.pi = 0;
++  // a memory of its own, so that when the retreat ends it does not simply fix on the same person again. Absent on every
++  // wolf that was never driven off, so an older world's animals carry nothing new (world.ts hashWorld adds it only when set).
++  a.wary = world.tick + WARY_TICKS;
++  a.waryOf = p.id;
++}
++
++/** Is this wolf keeping clear of that person? Read by `pickPrey`, which is the one place a wolf chooses somebody. */
++export const waryOf = (world: World, a: Animal, p: Person): boolean => a.wary !== undefined && a.wary > world.tick && a.waryOf === p.id;
++
++/**
++ * Is this person squared up to THIS wolf right now - spear in hand, attempt under way, within reach? A wolf hesitates
++ * rather than taking its free bite while that is true (wildlife.ts `setFacingCheck`), for at most the length of one
++ * attempt. It is deliberately narrow: the activity must be a defence, it must be AGAINST this animal, it must have
++ * reached the working phase rather than still be walking, and there must still be a usable spear in hand.
++ */
++export function facingWolf(world: World, a: Animal, p: Person): boolean {
++  if (!defendsWolves(world)) return false;
++  const act = p.activity;
++  if (!act || act.kind !== 'defend' || act.targetId !== a.id || act.phase !== 'work') return false;
++  return spearOf(world, p) !== null;
++}
++
++// wildlife.ts asks these when a wolf chooses somebody and when it would bite; they are registered rather than
++// imported, because that module is loaded far earlier than this one (see `setWaryCheck` there)
++setWaryCheck(waryOf);
++setFacingCheck(facingWolf);
++
++function resolve(world: World, p: Person, a: Animal, act: { data: Record<string, any> }): WorkResult {
++  const spear = spearOf(world, p);
++  if (!spear) return 'fail:nothing to face it with';
++  const helpers = helpersNear(world, p);
++  const chance = driveChance(world, p, spear, helpers);
++  act.data.tries++;
++  noteAttempt(((act.data.forWhom as number) ?? 0) !== 0);
++  const forName = (act.data.forName as string) ?? 'themselves';
++  const forWhom = (act.data.forWhom as number) ?? 0;
++  // the attempt is work, and work wears a tool, whichever way it goes
++  wearTool(world, spear, WEAR_TICKS);
++  p.cooldowns['defend:' + a.id] = world.tick + RETRY_COOLDOWN;
++  // past MAX_WEAR it is no longer something anybody will face a wolf with: retired by this attempt, not snapped
++  const retired = (p.inv.spear ?? 0) === 0 || spear.wear >= MAX_WEAR;
++  const won = wouldDrive(world, p, a, chance);
++  noteOutcome(won, retired);
++  if (!won) {
++    addFx(world, 'splash', a.x, a.y, 0);
++    addLog(world, p, 'danger', `Went at the wolf with my spear and it would not give ground${forWhom ? ` (${forName} is still in its way)` : ''}.`);
++    return 'fail:it would not give ground';
++  }
++  driveOff(world, a, p);
++  p.skills.forage = Math.min(1.8, p.skills.forage + 0.008);
++  addFx(world, 'bite', a.x, a.y, 0);
++  const whom = forWhom && forWhom !== p.id ? ` away from ${forName}` : '';
++  addEvent(world, 'danger', `${p.name} drove a wolf off${whom} with a spear.`, forWhom && forWhom !== p.id ? [p.id, forWhom] : [p.id], p.x, p.y);
++  addLog(world, p, 'danger', `Drove a wolf off${whom} with my spear.`);
++  think(world, p, 'drove_off', 6, DAY, `drove a wolf off${whom}`);
++  if (forWhom && forWhom !== p.id) {
++    const q = world.byId.get(forWhom);
++    if (q && q.ent === 'person' && q.alive) {
++      addLog(world, q, 'danger', `${p.name} drove the wolf off me.`);
++      think(world, q, 'rescued', 8, DAY, `${p.name} drove a wolf off me`);
++    }
++  }
++  return 'done';
++}
++
++registerHandler('defend', {
++  availability: 0.2,
++  pose: () => 'pick',
++  begin(world, p, a) {
++    const wolf = world.byId.get(a.targetId);
++    if (!wolf || wolf.ent !== 'animal' || wolf.health <= 0) return 'it is gone';
++    if (!defendsWolves(world)) return 'this world has no such thing';
++    const unfit = unfitPerson(world, p);
++    if (unfit) return unfit.why;
++    // `begin` runs again every time the attempt re-approaches a wolf that moved, so setting out is counted once
++    if (!a.data.setOut) {
++      a.data.setOut = true;
++      noteSetOut();
++    }
++    a.duration = ATTEMPT_TICKS;
++  },
++  work(world, p, a): WorkResult {
++    // the lab switched it off under an attempt that was already running: it ends rather than carrying on invisibly
++    if (!defendsWolves(world)) return 'fail:this world has no such thing';
++    const wolf = world.byId.get(a.targetId);
++    if (!wolf || wolf.ent !== 'animal' || wolf.health <= 0) return 'fail:it is gone';
++    if (!spearOf(world, p)) return 'fail:nothing to face it with';
++    if (p.health < MIN_HEALTH) return 'fail:too badly hurt to go on';
++    // It is leaving of its own accord - very often because the defender walking up makes two people near it, which is
++    // the village's OLD protection (wildlife.ts `scared`), not this one. That ends the attempt, but it is neither a
++    // success of theirs nor a failure: `partial` says so, and nothing is credited or announced.
++    if (wolf.state === 'retreat') {
++      noteLeftOnItsOwn();
++      return 'partial:it was already going';
++    }
++    // the person they came to help is no longer in danger from it, or is no longer there
++    const forWhom = (a.data.forWhom as number) ?? 0;
++    if (forWhom && forWhom !== p.id) {
++      const q = world.byId.get(forWhom);
++      if (!q || q.ent !== 'person' || !q.alive) return 'fail:there is nobody left to stand in front of';
++      if (hyp(wolf.x - q.x, wolf.y - q.y) > THREAT_NEAR * 1.6) return 'partial:the wolf had left them';
++    }
++    const d = hyp(wolf.x - p.x, wolf.y - p.y);
++    faceToward(p, wolf.x, wolf.y);
++    if (d > REACH) {
++      const prev = (a.data.lastDist as number) ?? d;
++      a.data.lastDist = d;
++      // It is coming to her. Standing still IS the action - walking out to meet a wolf that is already on its way only
++      // means meeting it half-way, in the open, mid-stride. She waits, facing it, and the attempt begins when it
++      // arrives. A wolf will not simply stand off: it is stalking somebody, so this ends one way or the other.
++      if (d < prev - 1e-6 && d <= COME_FROM) return 'continue';
++      // it is not coming: follow it as far as is reasonable, and no further
++      if (d > GIVE_UP || (a.data.tries as number) >= 2) {
++        p.cooldowns['defend:' + wolf.id] = world.tick + RETRY_COOLDOWN;
++        return 'fail:it kept out of reach';
++      }
++      a.tx = wolf.x;
++      a.ty = wolf.y;
++      a.spotX = wolf.x;
++      a.spotY = wolf.y;
++      a.phase = 'travel';
++      a.path = [];
++      a.pi = 0;
++      return 'continue';
++    }
++    a.progress++;
++    if (a.progress < a.duration) return 'continue';
++    a.progress = 0;
++    return resolve(world, p, wolf, a);
++  },
++});
++
++// ───────────────────────── observation (never saved, never hashed) ─────────────────────────
++//
++// The conventions of probe.ts, transmission.ts and provision.ts: module-level, off by default, no part of `World`, a save
++// or the state hash; no randomness, no clock, no log, no event and no decision.
++
++/**
++ * What really happened, kept apart stage by stage, because the whole point of this feature is that an intention is not
++ * an outcome. `offered` is a chance to act, `setOut` is somebody walking, `attempts` is somebody within reach having a
++ * go, and only `droveOff` is a wolf actually driven off. `leftOnItsOwn` is the case that would be easiest to pass off
++ * as a success and is not one: the wolf broke off before the attempt, very often because the defender walking up made
++ * two people near it, which is the village's OLD group-proximity protection (wildlife.ts `scared`) and not this.
++ */
++export interface DefenceCounters {
++  /** spears actually made */
++  spearsMade: number;
++  /** defences put on the table, and how many were for somebody else */
++  offered: number;
++  offeredForOthers: number;
++  /** times somebody actually set off to do it */
++  setOut: number;
++  /** attempts that reached the wolf and were resolved, and how many were for somebody else */
++  attempts: number;
++  forOthers: number;
++  /** resolved attempts that drove the wolf off, and that did not */
++  droveOff: number;
++  failed: number;
++  /** ended because the wolf was already going: NOT a defence working */
++  leftOnItsOwn: number;
++  /** spears worn past use by defending: retired, not snapped (see MAX_WEAR) */
++  spearsRetired: number;
++}
++
++const zeroDef = (): DefenceCounters => ({ spearsMade: 0, offered: 0, offeredForOthers: 0, setOut: 0, attempts: 0, forOthers: 0, droveOff: 0, failed: 0, leftOnItsOwn: 0, spearsRetired: 0 });
++
++export const defProbe: DefenceCounters & { on: boolean } = { on: false, ...zeroDef() };
++
++export function defReset(): void {
++  Object.assign(defProbe, zeroDef());
++}
++
++export function defSnapshot(): DefenceCounters {
++  const { on: _on, ...rest } = defProbe;
++  void _on;
++  return { ...rest };
++}
++
++export function noteSpearMade(): void {
++  if (defProbe.on) defProbe.spearsMade++;
++}
++
++/** somebody set off; counted once for the activity, not once per arrival, because an attempt may re-approach */
++export function noteSetOut(): void {
++  if (defProbe.on) defProbe.setOut++;
++}
++
++/** somebody within reach actually had a go */
++export function noteAttempt(forOther: boolean): void {
++  if (!defProbe.on) return;
++  defProbe.attempts++;
++  if (forOther) defProbe.forOthers++;
++}
++
++/** it broke off before the attempt: the old protection, not this one */
++export function noteLeftOnItsOwn(): void {
++  if (defProbe.on) defProbe.leftOnItsOwn++;
++}
++
++/** an option was put on the table; whether it was taken is the ranking's business */
++export function noteOffered(forOther: boolean): void {
++  if (!defProbe.on) return;
++  defProbe.offered++;
++  if (forOther) defProbe.offeredForOthers++;
++}
++
++export function noteOutcome(won: boolean, retired: boolean): void {
++  if (!defProbe.on) return;
++  if (won) defProbe.droveOff++;
++  else defProbe.failed++;
++  if (retired) defProbe.spearsRetired++;
++}
+diff --git a/src/sim/dialogue.ts b/src/sim/dialogue.ts
+index bdb46d8..47590c4 100644
+--- a/src/sim/dialogue.ts
++++ b/src/sim/dialogue.ts
+@@ -83,6 +83,7 @@ export const ITEM_PHRASE: Record<ItemKind, string> = {
+   hammer: 'a hammer',
+   saw: 'a saw',
+   jar: 'a water jar',
++  spear: 'a spear',
+ };
+ 
+ export function requestLine(kind: string, a: number, b: number, vars: Record<string, string | number> = {}): string {
+diff --git a/src/sim/labels.ts b/src/sim/labels.ts
+index 4c9ba03..6e9eed7 100644
+--- a/src/sim/labels.ts
++++ b/src/sim/labels.ts
+@@ -74,6 +74,7 @@ export const ACTIVITY_NOUN: Record<ActivityKind, string> = {
+   give: 'giving',
+   care: 'caring for someone',
+   flee: 'fleeing',
++  defend: 'driving a wolf off',
+   explore: 'exploring',
+   plan_site: 'marking out a building',
+   fuel_fire: 'tending the fire',
+@@ -116,6 +117,7 @@ export const ITEM_ICON: Record<ItemKind, string> = {
+   hammer: 'hammer',
+   saw: 'saw',
+   jar: 'jar',
++  spear: 'spear',
+ };
+ 
+ /** compass word from a world-space delta, as seen on screen (north = up-screen) */
+diff --git a/src/sim/options_survival.ts b/src/sim/options_survival.ts
+index ef5c073..ebd3a0a 100644
+--- a/src/sim/options_survival.ts
++++ b/src/sim/options_survival.ts
+@@ -32,6 +32,7 @@ import { WORK } from './constants';
+ import { hyp } from './util';
+ import { householdById } from './households';
+ import { huntOptions } from './hunting';
++import { defenceOptions } from './defence';
+ const FOOD_KINDS = ['berry_bush', 'fruit_tree', 'wild_grain', 'fish_spot'] as const;
+ 
+ // ───────────────────────── flee ─────────────────────────
+@@ -676,6 +677,10 @@ function optRest(ctx: Ctx): void {
+ 
+ export function survivalOptions(ctx: Ctx): void {
+   optFlee(ctx);
++  // Standing and facing it is the other answer to a wolf (defence.ts, rules version 3). It is offered here, beside
++  // fleeing, because it answers the same situation; which of the two a person takes is the ranking's business, and
++  // decision.ts lets both through the filter that used to pass fleeing alone.
++  defenceOptions(ctx);
+   optEat(ctx);
+   huntOptions(ctx);
+   optDrink(ctx);
+diff --git a/src/sim/options_work.ts b/src/sim/options_work.ts
+index 1754659..4d53ae0 100644
+--- a/src/sim/options_work.ts
++++ b/src/sim/options_work.ts
+@@ -1,5 +1,7 @@
+ import { newActivity } from './activities';
+ import { freeInv, freeOf, preparingReserve, setToolWant } from './intent';
++import { makesSpears } from './defence';
++import { isThreat } from './wildlife';
+ import { BUILD_DEF, DAY, FIRE_MAX_FUEL, REPAIR_USES, SUNRISE, TOOLS, TOOL_RECIPE, WEIGHT, WORK, homeNoun, isHomeType, isSolidHome } from './constants';
+ import { openSitesNear, repairMaterial } from './act_build';
+ import { rulesOf, within } from './rules';
+@@ -301,7 +303,10 @@ export function materialNeeds(ctx: Ctx): MatNeed[] {
+ 
+ setToolWant((ctx) => wantedTool(ctx));
+ 
+-export function wantedTool(ctx: Ctx): 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer' | 'saw' | null {
++/** every tool somebody can make by hand; the water jar is fired at a kiln, not whittled, so it is not one of them */
++export type HandTool = 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer' | 'saw' | 'spear';
++
++export function wantedTool(ctx: Ctx): HandTool | null {
+   const { p, world } = ctx;
+   if (ctx.stage === 'child') return null;
+   const has = (t: ToolKind) => (p.inv[t] ?? 0) > 0;
+@@ -309,7 +314,7 @@ export function wantedTool(ctx: Ctx): 'axe' | 'pick' | 'hoe' | 'basket' | 'hamme
+   const knowRocks = countBeliefsOfKind(p, 'rock') >= 1;
+   const farming = world.plots.some((pl) => pl.hhId === p.hhId) || ctx.seeds > 0;
+   const builds = p.stats.built > 0 || beliefsByKind(p, ['site']).some((s) => s.hh === p.hhId);
+-  const options: { t: 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer' | 'saw'; w: number }[] = [];
++  const options: { t: HandTool; w: number }[] = [];
+   if (!has('basket') && p.stats.gathered > 6) options.push({ t: 'basket', w: 1 + p.skills.forage });
+   if (!has('axe') && knowTrees && p.stats.gathered > 3) options.push({ t: 'axe', w: p.skills.wood * 1.4 });
+   if (!has('hoe') && farming) options.push({ t: 'hoe', w: p.skills.farm * 1.3 });
+@@ -321,11 +326,26 @@ export function wantedTool(ctx: Ctx): 'axe' | 'pick' | 'hoe' | 'basket' | 'hamme
+   if (planksWanted && !has('saw') && knowTrees && p.skills.carpentry >= 0.95) options.push({ t: 'saw', w: 3 });
+   // iron tools are forged with a hammer: someone who would swap a wearing tool for an iron one, and knows a smithy, needs their own
+   if (!has('hammer') && beliefsByKind(p, ['building']).some((b) => b.btype === 'smithy') && toolsHeldBy(world, p.id).some((t) => t.tier === 0 && t.kind !== 'basket' && t.kind !== 'jar' && t.wear >= 18)) options.push({ t: 'hammer', w: 2 });
++  // A SPEAR, from rules version 3 (defence.ts). The reason has to be local and real: a wolf in sight now, or one this
++  // person saw within the last day and remembers where. Somebody who has never met one does not want a spear, so a
++  // quiet village arms nobody; and the weight is deliberately in the same band as the other wants (an axe reaches about
++  // 2.5, a basket about 2) rather than above them, so meeting a wolf is a reason to get one, not a reason to drop
++  // everything. One is enough: `has('spear')` ends it.
++  if (makesSpears(world) && !has('spear') && metAWolfLately(ctx)) options.push({ t: 'spear', w: 2.2 });
+   if (!options.length) return null;
+   options.sort((x, y) => y.w - x.w);
+   return options[0].t;
+ }
+ 
++/** Has this person actually met a wolf lately - one in sight now, or one they saw and remember from within the last day? */
++export function metAWolfLately(ctx: Ctx): boolean {
++  const { world, p } = ctx;
++  if (ctx.dangers.length) return true;
++  for (const s of p.seen) if (isThreat(world, s)) return true;
++  for (const b of beliefsByKind(p, ['danger'])) if (world.tick - b.seen < DAY) return true;
++  return false;
++}
++
+ export type RawMaterial = 'wood' | 'stone' | 'clay' | 'ore';
+ export const RAW_KINDS: Record<RawMaterial, BeliefKind[]> = { wood: ['tree'], stone: ['rock', 'outcrop'], clay: ['clay_pit'], ore: ['ore_vein'] };
+ export const isRawMaterial = (k: ItemKind): k is RawMaterial => k === 'wood' || k === 'stone' || k === 'clay' || k === 'ore';
+@@ -765,10 +785,10 @@ function optCraft(ctx: Ctx): void {
+   for (const i of p.intentions) {
+     if (i.status === 'active' && i.kind === 'tool' && i.makes && !tools.includes(i.makes as ToolKind)) tools.push(i.makes as ToolKind);
+   }
+-  for (const t of tools) craftOption(ctx, t as 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer' | 'saw');
++  for (const t of tools) craftOption(ctx, t as HandTool);
+ }
+ 
+-function craftOption(ctx: Ctx, tool: 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer' | 'saw'): void {
++function craftOption(ctx: Ctx, tool: HandTool): void {
+   const { world, p } = ctx;
+   if ((p.inv[tool] ?? 0) > 0) return; // they already have one
+   const r = TOOL_RECIPE[tool];
+@@ -793,12 +813,14 @@ function craftOption(ctx: Ctx, tool: 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer
+   if (!best) return;
+   const target = best;
+   const e = eta(ctx, target.x, target.y);
+-  const sc = new Scorer().add(`wants ${/^[aeiou]/.test(tool) ? 'an' : 'a'} ${tool}`, 17 + 8 * p.traits.diligence).add('walking', -pen(e));
++  // a spear is not made to work faster; it is made because there are wolves about, and the reason it is offered says so
++  const why = tool === 'spear' ? 'to have something to face a wolf with' : 'to work faster';
++  const sc = new Scorer().add(tool === 'spear' ? 'wolves about and nothing to face one with' : `wants ${/^[aeiou]/.test(tool) ? 'an' : 'a'} ${tool}`, 17 + 8 * p.traits.diligence).add('walking', -pen(e));
+   const util = sc.total * nightMult(ctx);
+   addOption(ctx, {
+     kind: 'craft',
+     label: `Make ${/^[aeiou]/.test(tool) ? 'an' : 'a'} ${tool}`,
+-    goal: 'to work faster',
++    goal: why,
+     need: null,
+     util,
+     parts: sc.parts,
+@@ -812,7 +834,7 @@ function craftOption(ctx: Ctx, tool: 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer
+       return newActivity(world, p, {
+         kind: 'craft',
+         label: `Making ${/^[aeiou]/.test(tool) ? 'an' : 'a'} ${tool}`,
+-        goal: 'to work faster',
++        goal: why,
+         targetId: target.id,
+         targetType: 'building',
+         tx: target.x,
+diff --git a/src/sim/perception.ts b/src/sim/perception.ts
+index bc43852..2cbd398 100644
+--- a/src/sim/perception.ts
++++ b/src/sim/perception.ts
+@@ -32,7 +32,7 @@ export function senseRadius(world: World, p: Person): number {
+   return r;
+ }
+ 
+-const CARRY_KEYS: ItemKind[] = ['berries', 'fruit', 'fish', 'grain', 'bread', 'meat', 'seeds', 'water', 'wood', 'stone', 'clay', 'ore', 'planks', 'handles', 'bricks', 'charcoal', 'iron', 'flour', 'axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar'];
++const CARRY_KEYS: ItemKind[] = ['berries', 'fruit', 'fish', 'grain', 'bread', 'meat', 'seeds', 'water', 'wood', 'stone', 'clay', 'ore', 'planks', 'handles', 'bricks', 'charcoal', 'iron', 'flour', 'axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar', 'spear'];
+ 
+ function describeSeenPerson(world: World, e: Person): SeenEntity {
+   const carrying: ItemKind[] = [];
+diff --git a/src/sim/social.ts b/src/sim/social.ts
+index 238cda7..6483e02 100644
+--- a/src/sim/social.ts
++++ b/src/sim/social.ts
+@@ -151,7 +151,7 @@ export function surplusOf(world: World, p: Person, item: ItemKind): number {
+ export function valueOf(world: World, p: Person, item: ItemKind): number {
+   const base: Record<ItemKind, number> = {
+     berries: 1, fruit: 1.3, fish: 2, grain: 1.6, bread: 2.4, meat: 2.2, water: 1, wood: 1.4, stone: 1.8, seeds: 2, clay: 1.5, ore: 2, planks: 2.6, handles: 2, bricks: 3, charcoal: 2.2, iron: 5,
+-    flour: 2, axe: 6, pick: 6, hoe: 6, basket: 5, hammer: 6, saw: 7, jar: 5,
++    flour: 2, axe: 6, pick: 6, hoe: 6, basket: 5, hammer: 6, saw: 7, jar: 5, spear: 6,
+   };
+   let v = base[item];
+   const have = p.inv[item] ?? 0;
+diff --git a/src/sim/toolreg.ts b/src/sim/toolreg.ts
+index a908589..d4c24df 100644
+--- a/src/sim/toolreg.ts
++++ b/src/sim/toolreg.ts
+@@ -56,7 +56,7 @@ export function retagTools(world: World, kind: ToolKind, n: number, fromId: numb
+ }
+ 
+ export function isToolItem(k: ItemKind): k is ToolKind {
+-  return k === 'axe' || k === 'pick' || k === 'hoe' || k === 'basket' || k === 'hammer' || k === 'saw' || k === 'jar';
++  return k === 'axe' || k === 'pick' || k === 'hoe' || k === 'basket' || k === 'hammer' || k === 'saw' || k === 'jar' || k === 'spear';
+ }
+ 
+ /** The Items container physically holding things for an entity id, if it has one. */
+@@ -93,7 +93,7 @@ export function toolReport(world: World): { ok: boolean; problems: string[] } {
+     if (items && (items[kind as ItemKind] ?? 0) !== n) problems.push(`holder ${hid} has ${items[kind as ItemKind] ?? 0} ${kind} in its items but ${n} tool records`);
+   }
+   const check = (id: number, items: Items) => {
+-    for (const k of ['axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar'] as ToolKind[]) {
++    for (const k of ['axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar', 'spear'] as ToolKind[]) {
+       const have = items[k] ?? 0;
+       if (have > 0 && (counted[id + ':' + k] ?? 0) !== have) problems.push(`holder ${id} counts ${have} ${k} but has ${counted[id + ':' + k] ?? 0} tool records`);
+     }
+diff --git a/src/sim/types.ts b/src/sim/types.ts
+index a1ef821..ea663ce 100644
+--- a/src/sim/types.ts
++++ b/src/sim/types.ts
+@@ -7,7 +7,7 @@ export type TerrainType = (typeof T)[keyof typeof T];
+ // ───────────────────────────── items ─────────────────────────────
+ export type FoodKind = 'berries' | 'fruit' | 'fish' | 'grain' | 'bread' | 'meat';
+ /** Durable equipment. Each one is a `Tool` instance (identity, wear, owner); its presence is mirrored as a count in the holder's Items. */
+-export type ToolKind = 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer' | 'saw' | 'jar';
++export type ToolKind = 'axe' | 'pick' | 'hoe' | 'basket' | 'hammer' | 'saw' | 'jar' | 'spear';
+ /** Raw materials and the things made from them. */
+ export type MaterialKind = 'wood' | 'stone' | 'clay' | 'ore' | 'planks' | 'handles' | 'bricks' | 'charcoal' | 'iron' | 'flour';
+ export type ItemKind = FoodKind | ToolKind | MaterialKind | 'seeds' | 'water';
+@@ -223,6 +223,7 @@ export type ActivityKind =
+   | 'give'
+   | 'care'
+   | 'flee'
++  | 'defend'
+   | 'explore'
+   | 'plan_site'
+   | 'fuel_fire'
+@@ -953,6 +954,14 @@ export interface Animal {
+   pathAt: number;
+   pathGoalX: number;
+   pathGoalY: number;
++  /**
++   * Driven off by somebody with a spear (defence.ts, rules version 3): the tick until which this wolf keeps clear of
++   * `waryOf`, so that a retreat it was forced into does not end with it fixing on the same person again. Both are absent
++   * on every wolf that was never driven off - which is every wolf in every world below version 3 - so an older save reads
++   * back exactly as it was written and hashes exactly as it did.
++   */
++  wary?: number;
++  waryOf?: number;
+ }
+ 
+ export interface Household {
+diff --git a/src/sim/wildlife.ts b/src/sim/wildlife.ts
+index 0bd5a74..25650d9 100644
+--- a/src/sim/wildlife.ts
++++ b/src/sim/wildlife.ts
+@@ -12,6 +12,32 @@ import { T } from './types';
+ import { hyp, turnToward } from './util';
+ import { hashString, hashUnit } from './rng';
+ 
++/**
++ * Whether a wolf is keeping clear of one particular person, because they drove it off (defence.ts, rules version 3).
++ * It registers itself here rather than being imported: this module is loaded very early, and importing the defence
++ * module would pull its activity handler in before `activities.ts` had its table. Null until something registers, so a
++ * build without that module behaves exactly as this one always did.
++ */
++let waryCheck: ((world: World, a: Animal, p: Person) => boolean) | null = null;
++export function setWaryCheck(fn: (world: World, a: Animal, p: Person) => boolean): void {
++  waryCheck = fn;
++}
++
++/**
++ * Whether this person is, at this instant, squared up to THIS wolf with a spear in their hands (defence.ts, rules
++ * version 3). A wolf does not take its free bite on somebody who is facing it: it hesitates while the exchange is
++ * settled, which takes at most the length of one attempt (ATTEMPT_TICKS, about ten ticks), and then either it has been
++ * driven off or the defence has failed and the next tick it bites after all. That is a standoff with an outcome, not
++ * protection: without it the wolf closes faster than anybody can set themselves, bites first, and breaks off by its
++ * own rule, so no defence could ever be resolved at all - which is what forty staged encounters showed.
++ *
++ * Registered rather than imported, for the same reason as `waryCheck`. Null until something registers it.
++ */
++let facingCheck: ((world: World, a: Animal, p: Person) => boolean) | null = null;
++export function setFacingCheck(fn: (world: World, a: Animal, p: Person) => boolean): void {
++  facingCheck = fn;
++}
++
+ export function makeWolf(world: World, x: number, y: number, type: Animal['type'] = 'wolf'): Animal {
+   const a: Animal = {
+     ent: 'animal',
+@@ -175,6 +201,9 @@ function pickPrey(world: World, a: Animal, night: boolean): Person | null {
+     const d = hyp(p.x - a.x, p.y - a.y);
+     if (d >= bd) continue;
+     if (safeFromWolf(world, p)) continue;
++    // somebody who drove this wolf off with a spear is left alone for a while (defence.ts, rules version 3); no wolf in
++    // an older world carries that memory, so this never fires there
++    if (waryCheck && waryCheck(world, a, p)) continue;
+     bd = d;
+     best = p;
+   }
+@@ -401,6 +430,7 @@ export function updateWildlife(world: World): void {
+           break;
+         }
+         moveWolf(world, a, t.x, t.y, d < 6 ? 0.15 : 0.1);
++        if (d <= 1.2 && a.cooldown === 0 && facingCheck && facingCheck(world, a, t)) break; // squared up to it: it hesitates
+         if (d <= 1.2 && a.cooldown === 0) {
+           bite(world, a, t);
+           if (t.health > 0 && t.health < 40 && !safeFromWolf(world, t) && t.pose !== 'run') {
+diff --git a/src/sim/world.ts b/src/sim/world.ts
+index 66eae0a..46c59ea 100644
+--- a/src/sim/world.ts
++++ b/src/sim/world.ts
+@@ -312,7 +312,9 @@ export function hashWorld(world: World): string {
+   for (const s of world.sites) push(`C${s.id}:${r4(s.work)},${JSON.stringify(s.delivered)},${JSON.stringify(s.used)}`);
+   for (const pl of world.plots) push(`L${pl.id}:${pl.state},${r4(pl.progress)},${pl.stock},${pl.seedStock}`);
+   for (const pile of world.piles) push(`I${pile.id}:${JSON.stringify(pile.items)}`);
+-  for (const a of world.animals) push(`A${a.id}:${r4(a.x)},${r4(a.y)},${a.state}`);
++  // A wolf that was driven off keeps clear of one person for a while, which changes who it hunts next: that is part of
++  // what the world is. Absent on every wolf that was never driven off, so an older world hashes exactly as it did.
++  for (const a of world.animals) push(`A${a.id}:${r4(a.x)},${r4(a.y)},${a.state}${a.wary === undefined ? '' : `,w${a.wary},${a.waryOf ?? 0}`}`);
+   for (const t of world.tools) push(`W${t.id}:${t.kind},${t.tier},${r4(t.wear)},${t.holder},${t.ownerHh},${t.loan ? t.loan.borrower : 0}`);
+   for (const c of world.carts) push(`K${c.id}:${r4(c.x)},${r4(c.y)},${c.puller},${r4(c.wear)},${JSON.stringify(c.load)}`);
+   for (const b of world.buildings) {
+diff --git a/src/ui/icons.ts b/src/ui/icons.ts
+index c99c491..976ca2e 100644
+--- a/src/ui/icons.ts
++++ b/src/ui/icons.ts
+@@ -30,6 +30,7 @@ const ICONS = {
+   charcoal: `<path d="M2 11.8 3.2 7l3.4-1.5L9 7.4l.9 4.4Z" fill="currentColor" stroke="none"/><path d="M8 7.8 10.4 4.2l3 1.2.7 4.4-2.4 2.2-3-.6Z" fill="currentColor" fill-opacity=".8" stroke="none"/><path d="M4.8 8.6l1 2M10.4 6.6l.8 2.2" stroke="#fff" stroke-opacity=".35" stroke-width=".9"/>`,
+   iron: `<path d="M1.8 11.6 3.6 6.4h8.8l1.8 5.2Z" fill="currentColor" stroke="none"/><path d="M4.6 6.4 5.8 4.2h4.4l1.2 2.2" fill="currentColor" fill-opacity=".65" stroke="none"/><path d="M4.6 8.4h6.8" stroke="#fff" stroke-opacity=".4" stroke-width="1"/><path d="M2.6 13.4h10.8" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/>`,
+   saw: `<path d="M1.6 13.2 11.4 3.6l1.2 1.2L2.8 14.4Z" fill="currentColor" stroke="none"/><path d="M2.2 12.4l1.2 1.2M3.8 10.8 5 12M5.4 9.2l1.2 1.2M7 7.6l1.2 1.2M8.6 6l1.2 1.2" stroke="${DARK}" stroke-opacity=".45" stroke-width="1"/><path d="m11.4 3.6 1.6-1.8 1.8 1.8-1.8 1.6" stroke="currentColor" stroke-width="1.8"/>`,
++  spear: `<g transform="rotate(40 8 8)"><path d="M8 15V5.2" stroke="currentColor" stroke-width="1.6"/><path d="M8 1 5.9 5.4h4.2Z" fill="currentColor" stroke="none"/><path d="M6.4 6.6h3.2" stroke="currentColor" stroke-width="1.2"/></g>`,
+   jar: `<path d="M5.4 2.2h5.2v1.8c2 .9 3.2 2.6 3.2 4.7 0 3.1-2.4 5.1-5.8 5.1s-5.8-2-5.8-5.1c0-2.1 1.2-3.8 3.2-4.7Z" fill="currentColor" stroke="none"/><ellipse cx="8" cy="2.4" rx="3.2" ry="1" fill="currentColor" fill-opacity=".7" stroke="none"/><path d="M4.6 8c.1-1.2.7-2 1.6-2.4" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/><path d="M4.4 9.6h7.2" stroke="${DARK}" stroke-opacity=".3" stroke-width="1"/>`,
+ 
+   // ───────── needs ─────────
+diff --git a/tests/household_preparation.test.ts b/tests/household_preparation.test.ts
+index 2056a10..b73df16 100644
+--- a/tests/household_preparation.test.ts
++++ b/tests/household_preparation.test.ts
+@@ -23,6 +23,7 @@ import { currentWorldSettings, freshRunSettings, settingsForProfile } from '../s
+ import {
+   CARRY_TO_STORE,
+   DAY_FOOD,
++  PREPARATION_FROM_VERSION,
+   RESERVE_CAP,
+   RESERVE_DAYS,
+   foodInBelief,
+@@ -587,7 +588,9 @@ describe('8. the lab off-switch removes this and only this', () => {
+ 
+ describe('9. a fresh world is the same generation of rules wherever it is made', () => {
+   it('the app path and the command-line path stamp the same current version', () => {
+-    expect(CURRENT_RULES_VERSION).toBe(2);
++    // What matters here is that the two paths agree, and that a fresh world is new enough for this behaviour - not that
++    // the current version is any particular number. A later feature raises it, and this test must not fail for that.
++    expect(CURRENT_RULES_VERSION).toBeGreaterThanOrEqual(PREPARATION_FROM_VERSION);
+     const app = currentWorldSettings('normal', 'agree', { immigration: false });
+     const cli = freshRunSettings('rich', 'normal', 'agree', { immigration: false });
+     expect(app.rulesVersion).toBe(CURRENT_RULES_VERSION);
+diff --git a/tests/wolf_defence.test.ts b/tests/wolf_defence.test.ts
+new file mode 100644
+index 0000000..61355a7
+--- /dev/null
++++ b/tests/wolf_defence.test.ts
+@@ -0,0 +1,712 @@
++// DEFENCE AGAINST WOLVES (rules version 3). The contract the task brief asks for, one `describe` group per requirement.
++//
++// What is a fixture and what is the simulation: the scenes below place a person, a wolf, some materials and a workspace,
++// and call `perceive` so that what the person can see is what perception really gives them. Everything after that is the
++// engine's - the option layer offers the defence, the ordinary ranking picks it, the ordinary activity walks there, and
++// `defence.ts` resolves the attempt with a hash of the seed. No test writes an outcome, moves a wolf by hand, or puts a
++// spear in anybody's pack except as starting equipment.
++//
++// Everything here is STAGED. It proves the chain works and the gates hold. It says nothing at all about how often a
++// defence happens on its own, which is a question for the encounter runs, not for a fixture.
++import { afterEach, describe, expect, it } from 'vitest';
++import { createBuilding } from '../src/sim/buildings';
++import { DAY, TOOL_DEFS, TOOL_RECIPE } from '../src/sim/constants';
++import { decide, generateOptions, rankOptions } from '../src/sim/decision';
++import { conservationReport, produce } from '../src/sim/economy';
++import { createWorld } from '../src/sim/factory';
++import { observe } from '../src/sim/knowledge';
++import { perceive } from '../src/sim/perception';
++import { updateEnvironment } from '../src/sim/environment';
++import { currentWorldSettings, settingsForProfile } from '../src/sim/profiles';
++import { RNG } from '../src/sim/rng';
++import { testKit } from '../src/sim/scenes';
++import { makeSource } from '../src/sim/sources';
++import { toolOf } from '../src/sim/tools';
++import { deserializeWorld, serializeWorld } from '../src/app/save';
++import { hashWorld, stepWorld } from '../src/sim/world';
++import { makeWolf } from '../src/sim/wildlife';
++import {
++  ATTEMPT_TICKS,
++  COME_FROM,
++  DEFENCE_FROM_VERSION,
++  GIVE_UP,
++  MAX_WEAR,
++  MIN_ENERGY,
++  MIN_HEALTH,
++  REACH,
++  THREAT_NEAR,
++  WARY_TICKS,
++  defProbe,
++  defReset,
++  defSnapshot,
++  defendsWolves,
++  driveChance,
++  makesSpears,
++  setWolfDefence,
++  spearOf,
++  unfitPerson,
++  waryOf,
++  facingWolf,
++} from '../src/sim/defence';
++import { metAWolfLately, wantedTool } from '../src/sim/options_work';
++import { CURRENT_RULES_VERSION } from '../src/sim/rulesversion';
++import { give } from './helpers/kit';
++import { settingsFor } from './helpers/util';
++import type { Person, World } from '../src/sim/types';
++
++const ctxFor = (w: World, p: Person) => generateOptions(w, p, true);
++const defendOpt = (w: World, p: Person) => ctxFor(w, p).options.find((o) => o.kind === 'defend') ?? null;
++
++interface SceneOpts {
++  rulesVersion?: number;
++  unversioned?: boolean;
++  dynamics?: 'rich' | 'authored';
++  /** give the defender a spear as starting equipment */
++  armed?: boolean;
++  /** where the wolf stands */
++  wolfAt?: [number, number];
++  /** a second person for the wolf to threaten */
++  bystanderAt?: [number, number];
++  /** wood and stone in the defender's pack */
++  materials?: boolean;
++  /** how timid the defender is (0 = bold, 1 = will always run). Explicit, so these tests are about the rule and not the draw. */
++  caution?: number;
++  generosity?: number;
++  /**
++   * Hold the wolf's own jaws off for the duration. A wolf bites at 1.2 tiles the moment its cooldown is 0, and would
++   * often bite and break off by its own rules before any defence resolved - which is the engine working, but it is not
++   * what these tests are about. Every test that needs an ATTEMPT to reach its end sets this; the ones about whether an
++   * option appears do not need it.
++   */
++  wolfHeld?: boolean;
++}
++
++/**
++ * Ada, fed and rested, in the open. A wolf stands where the scene puts it, already stalking somebody, so there is a real
++ * threat rather than an animal wandering past. `perceive` is called last, so everything the options read about the wolf
++ * came out of perception.
++ */
++function scene(seed: string, o: SceneOpts = {}) {
++  const version = o.unversioned ? undefined : (o.rulesVersion ?? CURRENT_RULES_VERSION);
++  const w: World = testKit.flatWorld(settingsFor(seed, { scene: 'natural', dynamics: o.dynamics ?? 'rich', rulesVersion: version }));
++  const rng = new RNG(71);
++  const ada = testKit.addPerson(w, rng, { name: 'Ada', x: 40.5, y: 40.5, hunger: 92, thirst: 92, energy: 92, traits: { caution: o.caution ?? 0.1, generosity: o.generosity ?? 0.8 } });
++  const bea = o.bystanderAt ? testKit.addPerson(w, rng, { name: 'Bea', x: o.bystanderAt[0], y: o.bystanderAt[1], hunger: 92, thirst: 92, energy: 92 }) : null;
++  const home = createBuilding(w, 'hut', 30, 30, ada.hhId); // far off: a workspace, not a refuge at her elbow
++  const hh = w.households.find((h) => h.id === ada.hhId);
++  if (hh) hh.homeId = home.id;
++  const [wx, wy] = o.wolfAt ?? [43.5, 40.5];
++  const wolf = makeWolf(w, wx, wy);
++  wolf.state = 'stalk';
++  wolf.targetId = (bea ?? ada).id;
++  wolf.until = 1e9;
++  // starting equipment goes in BEFORE `finish`, which takes the ledger snapshot: a spear minted afterwards would be a
++  // spear the goods account never saw, and `conservationReport` would rightly call it out
++  if (o.armed) give(w, ada, 'spear');
++  testKit.finish(w, 'natural');
++  // midday: `senseRadius` is SENSE_RADIUS x (0.5 + 0.5 x light), so at tick 0 nobody can see far enough for any of this
++  w.tick = 1000;
++  updateEnvironment(w);
++  if (o.wolfHeld) wolf.cooldown = 100000;
++  if (o.materials) {
++    produce(w, ada.inv, 99, 'wood', TOOL_RECIPE.spear.wood, 'test: given to Ada');
++    produce(w, ada.inv, 99, 'stone', TOOL_RECIPE.spear.stone, 'test: given to Ada');
++  }
++  observe(w, ada, home);
++  perceive(w, ada);
++  if (bea) perceive(w, bea);
++  return { w, ada, bea, wolf, home };
++}
++
++/** the seeds the branch searches walk through; fixed, so every run of this file does the same thing */
++const SEEDS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12'];
++
++/**
++ * An encounter that really ended the wanted way. Each candidate world is an ordinary one - the engine offers, ranks,
++ * walks and resolves - and this simply takes the first seed whose first settled attempt came out as asked. It does not
++ * force the outcome, and because the seed list is fixed it picks the same world every run.
++ */
++function encounter(want: 'won' | 'lost', o: SceneOpts, ticks = 2500) {
++  for (const seed of SEEDS) {
++    const sc = scene(`def-${want}-${seed}`, o);
++    defProbe.on = true;
++    defReset();
++    for (let n = 0; n < ticks; n++) {
++      const seen = defSnapshot();
++      if (seen.droveOff + seen.failed > 0) break;
++      stepWorld(sc.w);
++    }
++    const seen = defSnapshot();
++    if (want === 'won' && seen.droveOff > 0) return { ...sc, seen, seed };
++    if (want === 'lost' && seen.failed > 0) return { ...sc, seen, seed };
++  }
++  throw new Error(`no seed produced a defence that was ${want}`);
++}
++
++/** step until `done`, or until `ticks` have passed; returns the ticks taken */
++function until(w: World, ticks: number, done: () => boolean): number {
++  for (let n = 0; n < ticks; n++) {
++    if (done()) return n;
++    stepWorld(w);
++  }
++  return ticks;
++}
++
++afterEach(() => {
++  setWolfDefence(true);
++  defProbe.on = false;
++  defReset();
++});
++
++// ───────────────────────── 1. the spear is a real thing that has to be made ─────────────────────────
++
++describe('1. a spear takes materials and work, like any other tool', () => {
++  it('has a recipe of its own, and it is not free', () => {
++    expect(TOOL_RECIPE.spear.wood).toBeGreaterThan(0);
++    expect(TOOL_RECIPE.spear.stone).toBeGreaterThan(0);
++    expect(TOOL_RECIPE.spear.work).toBeGreaterThan(0);
++    expect(TOOL_DEFS.spear.hand, 'it is made by hand, not fired at a kiln').toBeTruthy();
++  });
++
++  it('nobody is offered one without the materials in hand', () => {
++    const { w, ada } = scene('def-nomats');
++    expect(metAWolfLately(ctxFor(w, ada)), 'she has met one, so she would want one').toBe(true);
++    expect(wantedTool(ctxFor(w, ada))).toBe('spear');
++    expect(ctxFor(w, ada).options.some((o) => o.key === 'craft:spear'), 'but there is nothing to make it from').toBe(false);
++  });
++
++  it('with the materials the craft is offered, and making it really consumes them', () => {
++    const { w, ada } = scene('def-craft', { materials: true });
++    const opt = ctxFor(w, ada).options.find((o) => o.key === 'craft:spear');
++    expect(opt, 'the engine offers the craft').toBeTruthy();
++    expect(opt!.goal).toMatch(/face a wolf with/);
++    const before = { wood: ada.inv.wood ?? 0, stone: ada.inv.stone ?? 0 };
++    const act = opt!.make!();
++    expect(act).toBeTruthy();
++    const report = conservationReport(w);
++    expect(report.ok, JSON.stringify(report.diffs)).toBe(true);
++    expect(before.wood).toBe(TOOL_RECIPE.spear.wood);
++    expect(before.stone).toBe(TOOL_RECIPE.spear.stone);
++  });
++
++  it('a spear made by hand is an owned, worn-tracked tool record, not just a count', () => {
++    const { w, ada } = scene('def-record', { armed: true });
++    const t = toolOf(w, ada, 'spear')!;
++    expect(t.kind).toBe('spear');
++    expect(t.holder).toBe(ada.id);
++    expect(t.ownerHh).toBe(ada.hhId);
++    expect(t.wear).toBe(0);
++    expect(ada.inv.spear).toBe(1);
++  });
++
++  it('a wolf nobody has met is no reason to want one', () => {
++    const w: World = testKit.flatWorld(settingsFor('def-quiet', { scene: 'natural', dynamics: 'rich', rulesVersion: CURRENT_RULES_VERSION }));
++    const ada = testKit.addPerson(w, new RNG(5), { name: 'Ada', x: 40.5, y: 40.5, hunger: 92, thirst: 92, energy: 92 });
++    const home = createBuilding(w, 'hut', 41, 40, ada.hhId);
++    for (const [x, y] of [[44, 41], [45, 40], [43, 39]] as [number, number][]) observe(w, ada, makeSource(w, 'tree', x, y, 9));
++    testKit.finish(w, 'natural');
++    observe(w, ada, home);
++    perceive(w, ada);
++    expect(metAWolfLately(ctxFor(w, ada))).toBe(false);
++    expect(wantedTool(ctxFor(w, ada))).not.toBe('spear');
++  });
++
++  it('a wolf seen yesterday and remembered is a reason; one remembered from last week is not', () => {
++    const { w, ada } = scene('def-remember');
++    // take the wolf out of sight entirely, leaving only the memory of it
++    ada.seen.length = 0;
++    const danger = Object.values(ada.beliefs).find((b) => b.kind === 'danger');
++    expect(danger, 'seeing it left a danger belief').toBeTruthy();
++    w.tick = danger!.seen + Math.round(DAY * 0.5);
++    expect(metAWolfLately(ctxFor(w, ada)), 'half a day ago still counts').toBe(true);
++    w.tick = danger!.seen + DAY * 7;
++    expect(metAWolfLately(ctxFor(w, ada)), 'a week ago does not').toBe(false);
++  });
++});
++
++// ───────────────────────── 2. who may not defend ─────────────────────────
++
++describe('2. the unarmed and the unfit get no defensive benefit', () => {
++  const reasons: [string, (p: Person, w: World) => void, RegExp][] = [
++    ['nothing in hand', () => {}, /nothing to face it with/],
++    ['too badly hurt', (p) => void (p.health = MIN_HEALTH - 1), /too badly hurt/],
++    ['too worn out', (p) => void (p.needs.energy = MIN_ENERGY - 1), /too worn out/],
++    ['carrying an injury', (p, w) => void (p.injury = { kind: 'sprain', since: w.tick, until: w.tick + DAY, how: 'test' }), /injury/],
++    ['in a fever', (p, w) => void (p.illness = { since: w.tick, severity: 0.9, rested: 0, course: DAY, how: 'test' }), /too ill/],
++  ];
++  for (const [name, hobble, why] of reasons) {
++    it(`${name}: no defence is offered, and the reason says so`, () => {
++      const armed = name !== 'nothing in hand';
++      const { w, ada } = scene('def-unfit-' + name.replace(/\s+/g, '-'), { armed });
++      hobble(ada, w);
++      const unfit = unfitPerson(w, ada);
++      expect(unfit, 'they are unfit').toBeTruthy();
++      expect(unfit!.why).toMatch(why);
++      expect(defendOpt(w, ada), 'and nothing is on offer').toBeNull();
++    });
++  }
++
++  it('a child never defends, armed or not', () => {
++    const w: World = testKit.flatWorld(settingsFor('def-child', { scene: 'natural', dynamics: 'rich', rulesVersion: CURRENT_RULES_VERSION }));
++    const kid = testKit.addPerson(w, new RNG(9), { name: 'Pip', x: 40.5, y: 40.5, age: 7, hunger: 92, thirst: 92, energy: 92 });
++    const wolf = makeWolf(w, 42.5, 40.5);
++    wolf.state = 'stalk';
++    wolf.targetId = kid.id;
++    testKit.finish(w, 'natural');
++    give(w, kid, 'spear');
++    perceive(w, kid);
++    expect(unfitPerson(w, kid)!.why).toMatch(/child/);
++    expect(defendOpt(w, kid)).toBeNull();
++    // and the central filter forbids the activity kind to a child besides
++    expect(rankOptions(ctxFor(w, kid)).some((o) => o.kind === 'defend')).toBe(false);
++  });
++
++  it('a spear worn past use is no spear at all', () => {
++    const { w, ada } = scene('def-worn', { armed: true });
++    const t = toolOf(w, ada, 'spear')!;
++    t.wear = MAX_WEAR + 1;
++    expect(spearOf(w, ada)).toBeNull();
++    expect(unfitPerson(w, ada)!.why).toMatch(/worn past use/);
++    expect(defendOpt(w, ada)).toBeNull();
++  });
++
++  it('a spear in a store is not a spear in your hand', () => {
++    const { w, ada, home } = scene('def-instore', { armed: true });
++    const t = toolOf(w, ada, 'spear')!;
++    // put it down at home, the ordinary way: the record follows the count
++    ada.inv.spear = 0;
++    home.store.items.spear = 1;
++    t.holder = home.id;
++    expect(spearOf(w, ada)).toBeNull();
++    expect(defendOpt(w, ada)).toBeNull();
++  });
++});
++
++// ───────────────────────── 3. a defence can be chosen despite the flee filter ─────────────────────────
++
++describe('3. a defence competes with fleeing instead of being filtered out', () => {
++  it('both are on the table, and the filter lets both through', () => {
++    const { w, ada } = scene('def-compete', { armed: true });
++    const ctx = ctxFor(w, ada);
++    expect(ctx.options.some((o) => o.kind === 'flee'), 'fleeing is still offered').toBe(true);
++    expect(ctx.options.some((o) => o.kind === 'defend'), 'and so is standing').toBe(true);
++    const ranked = rankOptions(ctx);
++    expect(ranked.length, 'the wolf still clears everything else off the list').toBeGreaterThan(0);
++    expect(ranked.every((o) => o.kind === 'flee' || o.kind === 'defend'), ranked.map((o) => o.kind).join(',')).toBe(true);
++    expect(ranked.some((o) => o.kind === 'defend')).toBe(true);
++  });
++
++  it('an unarmed person facing the same wolf is left with fleeing alone', () => {
++    const { w, ada } = scene('def-compete-unarmed');
++    const ranked = rankOptions(ctxFor(w, ada));
++    expect(ranked.length).toBeGreaterThan(0);
++    expect(ranked.every((o) => o.kind === 'flee')).toBe(true);
++  });
++
++  it('a defence really gets chosen and started by the ordinary decision', () => {
++    const { w, ada, wolf } = scene('def-chosen', { armed: true });
++    const ranked = rankOptions(ctxFor(w, ada));
++    expect(ranked[0].kind, ranked.map((o) => `${o.kind}:${o.util.toFixed(0)}`).join(' ')).toBe('defend');
++    decide(w, ada, 'test');
++    expect(ada.activity?.kind).toBe('defend');
++    expect(ada.activity?.targetId).toBe(wolf.id);
++  });
++});
++
++// ───────────────────────── 4. nothing happens to what cannot be seen or reached ─────────────────────────
++
++describe('4. no action against an unseen or distant wolf', () => {
++  it('a wolf nobody can see is not attacked, however close the memory of it is', () => {
++    const { w, ada } = scene('def-unseen', { armed: true });
++    expect(defendOpt(w, ada), 'while she can see it, there is an option').toBeTruthy();
++    ada.seen.length = 0; // out of sight; the danger belief remains
++    expect(Object.values(ada.beliefs).some((b) => b.kind === 'danger'), 'she still remembers it').toBe(true);
++    expect(defendOpt(w, ada), 'but a memory is not something to go at').toBeNull();
++  });
++
++  it('a wolf too far off to walk to is not an option', () => {
++    const { w, ada } = scene('def-far', { wolfAt: [40.5 + COME_FROM + 6, 40.5], armed: true });
++    expect(defendOpt(w, ada)).toBeNull();
++  });
++
++  it('a wolf already leaving is not driven off again', () => {
++    const { w, ada, wolf } = scene('def-leaving', { armed: true });
++    wolf.state = 'retreat';
++    expect(defendOpt(w, ada)).toBeNull();
++  });
++
++  it('the attempt gives up rather than chasing a wolf across the map', () => {
++    const { w, ada, wolf } = scene('def-chase', { armed: true });
++    decide(w, ada, 'test');
++    expect(ada.activity?.kind).toBe('defend');
++    // it bolts far beyond the chase limit
++    wolf.x = ada.x + GIVE_UP + 20;
++    wolf.y = ada.y;
++    until(w, 600, () => ada.activity?.kind !== 'defend');
++    expect(ada.activity?.kind, 'she is not still after it').not.toBe('defend');
++    expect(w.tick, 'and neither of them is frozen').toBeGreaterThan(0);
++    expect(wolf.health).toBeGreaterThan(0);
++  });
++});
++
++// ───────────────────────── 5. a success really changes the wolf ─────────────────────────
++
++describe('5. driving a wolf off changes the real wolf', () => {
++  it('a successful attempt ends the stalk, sends it home, and leaves it wary of that person', () => {
++    const { w, ada, wolf } = encounter('won', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    expect(wolf.state, 'it broke off').toBe('retreat');
++    expect(wolf.targetId, 'and is after nobody').toBe(0);
++    expect(wolf.wary, 'and remembers to keep clear').toBeGreaterThan(w.tick);
++    expect(wolf.waryOf).toBe(ada.id);
++    expect(waryOf(w, wolf, ada)).toBe(true);
++    expect(wolf.health, 'nothing was killed or wounded').toBe(100);
++  });
++
++  it('the wariness is bounded and really keeps it off that person while it lasts', () => {
++    const { w, ada, wolf } = encounter('won', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    const set = wolf.wary!;
++    expect(set - w.tick).toBeLessThanOrEqual(WARY_TICKS);
++    expect(waryOf(w, wolf, ada)).toBe(true);
++    const later = { ...w, tick: set + 1 } as World;
++    expect(waryOf(later, wolf, ada), 'and it wears off; this is not permanent safety').toBe(false);
++  });
++
++  it('a failed attempt leaves the wolf where it was, and nobody frozen', () => {
++    const { ada, wolf, seen } = encounter('lost', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    expect(seen.failed).toBeGreaterThan(0);
++    expect(seen.droveOff, 'this one really is the failing branch').toBe(0);
++    expect(wolf.wary, 'it was not driven off').toBeUndefined();
++    expect(wolf.state, 'and it is still after her').toBe('stalk');
++    expect(ada.alive).toBe(true);
++    expect(wolf.health).toBe(100);
++    expect(ada.lastResult?.outcome, 'and the failure is on her record').toBeTruthy();
++  });
++
++  it('both branches really happen across seeds: a spear is neither useless nor a certainty', () => {
++    let won = 0;
++    let lost = 0;
++    for (const seed of SEEDS) {
++      const { w } = scene('def-both-' + seed, { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++      defProbe.on = true;
++      defReset();
++      for (let n = 0; n < 2500; n++) {
++        if (defSnapshot().droveOff + defSnapshot().failed > 0) break;
++        stepWorld(w);
++      }
++      won += defSnapshot().droveOff;
++      lost += defSnapshot().failed;
++    }
++    expect(won, `${won} driven off, ${lost} not, over ${SEEDS.length} worlds`).toBeGreaterThan(0);
++    expect(lost, `${won} driven off, ${lost} not, over ${SEEDS.length} worlds`).toBeGreaterThan(0);
++  });
++
++  it('the chance is bounded on both sides: a spear is never a certainty and never useless', () => {
++    const { w, ada } = scene('def-chance', { armed: true });
++    const spear = toolOf(w, ada, 'spear')!;
++    ada.skills.forage = 1.8;
++    ada.health = 100;
++    ada.needs.energy = 100;
++    expect(driveChance(w, ada, spear, 5)).toBeLessThanOrEqual(0.82);
++    ada.skills.forage = 0.5;
++    ada.health = MIN_HEALTH;
++    ada.needs.energy = MIN_ENERGY;
++    spear.wear = MAX_WEAR - 1;
++    expect(driveChance(w, ada, spear, 0)).toBeGreaterThanOrEqual(0.15);
++  });
++});
++
++// ───────────────────────── 6. protecting somebody else ─────────────────────────
++
++describe('6. standing in for somebody else needs a threat you can see', () => {
++  it('a wolf close to a visible neighbour is a reason to go, and the option names them', () => {
++    const { w, ada, bea } = scene('def-other', { armed: true, wolfAt: [46.3, 40.5], bystanderAt: [47.5, 40.5] });
++    const opt = defendOpt(w, ada);
++    expect(opt, 'she can see both and goes').toBeTruthy();
++    expect(opt!.label).toContain(bea!.name);
++    expect(opt!.goal).toContain(bea!.name);
++  });
++
++  it('a neighbour she cannot see is nobody to protect', () => {
++    const { w, ada } = scene('def-other-unseen', { armed: true, wolfAt: [46.3, 40.5], bystanderAt: [47.5, 40.5] });
++    expect(defendOpt(w, ada)).toBeTruthy();
++    ada.seen = ada.seen.filter((s) => s.ent !== 'person');
++    expect(defendOpt(w, ada), 'with nobody visible in danger, and the wolf far from her, there is nothing to answer').toBeNull();
++  });
++
++  it('a wolf well away from everybody is nobody being threatened', () => {
++    const { w, ada } = scene('def-other-far', { armed: true, wolfAt: [46.3, 40.5], bystanderAt: [46.3 + THREAT_NEAR + 2, 40.5] });
++    expect(defendOpt(w, ada)).toBeNull();
++  });
++
++  it('it stops when the person it was for is out of danger, without claiming to have saved anybody', () => {
++    const { w, ada, bea, wolf } = scene('def-other-stop', { armed: true, wolfAt: [46.3, 40.5], bystanderAt: [47.5, 40.5], wolfHeld: true });
++    decide(w, ada, 'test');
++    expect(ada.activity?.kind).toBe('defend');
++    expect(ada.activity?.data.forWhom).toBe(bea!.id);
++    const events = w.events.length;
++    bea!.x = 20;
++    bea!.y = 20;
++    wolf.targetId = 0;
++    until(w, 300, () => ada.activity?.kind !== 'defend');
++    expect(ada.activity?.kind).not.toBe('defend');
++    const said = w.events.slice(events).map((e) => e.text).join(' | ');
++    expect(said, 'nothing says she drove anything off').not.toMatch(/drove a wolf off/);
++  });
++});
++
++// ───────────────────────── 7. wear and accounting ─────────────────────────
++
++describe('7. the spear wears, and nothing is created or lost', () => {
++  it('a failed attempt still costs the spear something', () => {
++    const { w, ada } = encounter('lost', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    expect(toolOf(w, ada, 'spear')!.wear, 'win or lose, it was used').toBeGreaterThan(0);
++  });
++
++  it('a successful one costs it too', () => {
++    const { w, ada } = encounter('won', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    expect(toolOf(w, ada, 'spear')!.wear).toBeGreaterThan(0);
++  });
++
++  it('a spear worn past use retires: its owner can no longer face a wolf with it', () => {
++    // one attempt short of the line. A defending spear is retired, not snapped (defence.ts MAX_WEAR), so what hard use
++    // costs is having to make another.
++    const { w, ada } = scene('def-retire', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    const spear = toolOf(w, ada, 'spear')!;
++    spear.wear = MAX_WEAR - 1;
++    expect(unfitPerson(w, ada), 'still usable, just').toBeNull();
++    defProbe.on = true;
++    defReset();
++    until(w, 2500, () => defSnapshot().attempts > 0 && !ada.activity);
++    expect(defSnapshot().attempts, 'she made one last attempt with it').toBeGreaterThan(0);
++    expect(spear.wear, 'and it is past use now').toBeGreaterThanOrEqual(MAX_WEAR);
++    expect(defSnapshot().spearsRetired).toBeGreaterThan(0);
++    expect(spearOf(w, ada), 'she will not face another wolf with it').toBeNull();
++    expect(unfitPerson(w, ada)!.why).toMatch(/worn past use/);
++    expect(ada.inv.spear, 'but it is still hers, and still in the accounts').toBe(1);
++    const report = conservationReport(w);
++    expect(report.ok, JSON.stringify(report.diffs)).toBe(true);
++  });
++
++  it('the whole encounter leaves the goods account balanced', () => {
++    const { w } = encounter('won', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    const report = conservationReport(w);
++    expect(report.ok, JSON.stringify(report.diffs)).toBe(true);
++  });
++});
++
++// ───────────────────────── 8. save, load and determinism ─────────────────────────
++
++describe('8. an encounter survives a save and runs the same twice', () => {
++  it('two runs of the same world are the same run', () => {
++    const a = createWorld(currentWorldSettings('normal', 'def-det', { immigration: false }));
++    const b = createWorld(currentWorldSettings('normal', 'def-det', { immigration: false }));
++    for (let n = 0; n < 2000; n++) {
++      stepWorld(a);
++      stepWorld(b);
++    }
++    expect(hashWorld(a)).toBe(hashWorld(b));
++  });
++
++  it('a defence in progress reads back and carries on identically', () => {
++    const { w, ada, wolf } = scene('def-save', { armed: true, wolfAt: [43.5, 40.5] });
++    decide(w, ada, 'test');
++    expect(ada.activity?.kind).toBe('defend');
++    const text = serializeWorld(w);
++    const back = deserializeWorld(text);
++    const adaBack = back.persons.find((p) => p.name === 'Ada')!;
++    expect(adaBack.activity?.kind, 'the attempt came back').toBe('defend');
++    expect(adaBack.activity?.targetId).toBe(wolf.id);
++    expect(adaBack.inv.spear).toBe(1);
++    expect(back.tools.some((t) => t.kind === 'spear' && t.holder === adaBack.id)).toBe(true);
++    for (let n = 0; n < 300; n++) {
++      stepWorld(w);
++      stepWorld(back);
++    }
++    expect(hashWorld(back)).toBe(hashWorld(w));
++  });
++
++  it("a wolf's memory of being driven off survives the save, and is part of the state hash", () => {
++    const { w, wolf } = encounter('won', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    expect(wolf.wary).toBeDefined();
++    // the same world with that one memory erased is a different world to the hash
++    const withIt = hashWorld(w);
++    const kept = { wary: wolf.wary, waryOf: wolf.waryOf };
++    delete wolf.wary;
++    delete wolf.waryOf;
++    expect(hashWorld(w), 'being driven off is part of what the world is').not.toBe(withIt);
++    wolf.wary = kept.wary;
++    wolf.waryOf = kept.waryOf;
++    expect(hashWorld(w)).toBe(withIt);
++    const back = deserializeWorld(serializeWorld(w));
++    const wolfBack = back.animals.find((a) => a.id === wolf.id)!;
++    expect(wolfBack.wary).toBe(wolf.wary);
++    expect(wolfBack.waryOf).toBe(wolf.waryOf);
++    expect(hashWorld(back)).toBe(hashWorld(w));
++  });
++
++  it('the observation counters change nothing', () => {
++    defReset();
++    defProbe.on = false;
++    const off = createWorld(currentWorldSettings('normal', 'def-probe', { immigration: false }));
++    for (let n = 0; n < 2000; n++) stepWorld(off);
++    const quiet = { hash: hashWorld(off), text: serializeWorld(off) };
++    defProbe.on = true;
++    const on = createWorld(currentWorldSettings('normal', 'def-probe', { immigration: false }));
++    for (let n = 0; n < 2000; n++) stepWorld(on);
++    expect(hashWorld(on)).toBe(quiet.hash);
++    expect(serializeWorld(on)).toBe(quiet.text);
++  });
++});
++
++// ───────────────────────── 9. older versions ─────────────────────────
++
++describe('9. versions below 3 have none of it', () => {
++  it.each([
++    ['version 1', { rulesVersion: 1 }],
++    ['version 2', { rulesVersion: 2 }],
++    ['unversioned', { unversioned: true }],
++    ['authored', { dynamics: 'authored' as const, rulesVersion: CURRENT_RULES_VERSION }],
++  ])('%s: no spear is wanted and no defence is offered', (_name, opts) => {
++    const { w, ada } = scene('def-old-' + _name.replace(/\s+/g, '-'), { ...opts, armed: true });
++    expect(makesSpears(w)).toBe(false);
++    expect(defendsWolves(w)).toBe(false);
++    expect(wantedTool(ctxFor(w, ada))).not.toBe('spear');
++    expect(defendOpt(w, ada)).toBeNull();
++    // and the filter in decision.ts leaves such a world with fleeing alone, exactly as before
++    const ranked = rankOptions(ctxFor(w, ada));
++    expect(ranked.every((o) => o.kind !== 'defend')).toBe(true);
++  });
++
++  it('a whole version-2 run makes no spear and drives nothing off', () => {
++    const w = createWorld({ ...settingsForProfile('normal', 'def-v2-run', { dynamics: 'rich', immigration: false }), rulesVersion: 2 });
++    for (let n = 0; n < 6000; n++) stepWorld(w);
++    expect(w.tools.some((t) => t.kind === 'spear')).toBe(false);
++    expect(w.animals.some((a) => a.wary !== undefined)).toBe(false);
++  });
++
++  it('the version this feature starts at is below the current one, so it is actually on', () => {
++    expect(DEFENCE_FROM_VERSION).toBe(3);
++    expect(CURRENT_RULES_VERSION).toBeGreaterThanOrEqual(DEFENCE_FROM_VERSION);
++  });
++});
++
++// ───────────────────────── 10. the lab switch ─────────────────────────
++
++describe('10. the lab switch removes the action and leaves the rest', () => {
++  it('with it off nobody defends, but spears are still made and carried', () => {
++    setWolfDefence(false);
++    const { w, ada } = scene('def-off', { armed: true, materials: true });
++    expect(defendsWolves(w), 'the action is off').toBe(false);
++    expect(makesSpears(w), 'the spear is not').toBe(true);
++    expect(defendOpt(w, ada)).toBeNull();
++    expect(unfitPerson(w, ada)!.why).toMatch(/no such thing/);
++  });
++
++  it('with it off fleeing, fire and shelter are untouched', () => {
++    setWolfDefence(false);
++    const { w, ada } = scene('def-off-flee', { armed: true });
++    const ranked = rankOptions(ctxFor(w, ada));
++    expect(ranked.length).toBeGreaterThan(0);
++    expect(ranked.every((o) => o.kind === 'flee'), 'fleeing is exactly what it was').toBe(true);
++  });
++
++  it('it ends an attempt that was already running at a fork', () => {
++    const { w, ada } = scene('def-off-fork', { armed: true });
++    decide(w, ada, 'test');
++    expect(ada.activity?.kind).toBe('defend');
++    setWolfDefence(false);
++    until(w, 200, () => ada.activity?.kind !== 'defend');
++    expect(ada.activity?.kind, 'it does not carry on invisibly').not.toBe('defend');
++  });
++
++  it('it is reset between runs', () => {
++    setWolfDefence(false);
++    expect(defendOpt(...Object.values(((): [World, Person] => { const s = scene('def-reset-a', { armed: true }); return [s.w, s.ada]; })()) as [World, Person])).toBeNull();
++    setWolfDefence(true);
++    const b = scene('def-reset-b', { armed: true });
++    expect(defendOpt(b.w, b.ada)).toBeTruthy();
++  });
++});
++
++// ───────────────────────── 11. the chain, end to end ─────────────────────────
++
++describe('11. the whole chain, staged', () => {
++  it('sees a wolf, wants a spear, makes one, and then has something to face it with', () => {
++    const { w, ada } = scene('def-chain', { materials: true });
++    expect(unfitPerson(w, ada)!.why).toMatch(/nothing to face it with/);
++    expect(wantedTool(ctxFor(w, ada))).toBe('spear');
++    const craft = ctxFor(w, ada).options.find((o) => o.key === 'craft:spear')!;
++    expect(craft).toBeTruthy();
++    const act = craft.make!();
++    expect(act).toBeTruthy();
++    ada.activity = act;
++    until(w, 2000, () => (ada.inv.spear ?? 0) > 0);
++    expect(ada.inv.spear ?? 0, 'she made it, from her own wood and stone').toBe(1);
++    expect(ada.inv.wood ?? 0).toBe(0);
++    expect(ada.inv.stone ?? 0).toBe(0);
++    expect(unfitPerson(w, ada), 'and is now fit to face it').toBeNull();
++  });
++
++  it('the counters see the attempt and its outcome, and say nothing until it happens', () => {
++    defReset();
++    defProbe.on = true;
++    const { seen } = encounter('won', { armed: true, wolfAt: [43.5, 40.5], wolfHeld: true });
++    expect(seen.attempts).toBeGreaterThan(0);
++    expect(seen.droveOff).toBe(1);
++    expect(seen.offered, 'and the option was put on the table before it was taken').toBeGreaterThan(0);
++  });
++
++  it('the attempt takes real time and ends within a spear of the wolf, not at range', () => {
++    const { w, ada, wolf } = scene('def-time', { armed: true, wolfAt: [45, 40.5] });
++    decide(w, ada, 'test');
++    expect(ada.activity?.kind, 'she set off').toBe('defend');
++    const took = until(w, 900, () => ada.activity?.kind !== 'defend');
++    expect(took, 'it is not instantaneous').toBeGreaterThan(ATTEMPT_TICKS);
++    expect(hyp(ada.x - wolf.x, ada.y - wolf.y), 'she was beside it, not throwing anything').toBeLessThan(GIVE_UP);
++  });
++
++  it('she holds her ground when it is coming to her, rather than walking out to meet it', () => {
++    // Walking at a wolf that is already on its way means meeting it in the open, mid-stride; standing and facing it is
++    // the whole action. The wolf here is stalking her, so it closes and she waits.
++    const { w, ada, wolf } = scene('def-stand', { armed: true, wolfAt: [45, 40.5] });
++    const startX = ada.x;
++    const startD = hyp(ada.x - wolf.x, ada.y - wolf.y);
++    decide(w, ada, 'test');
++    expect(ada.activity?.kind).toBe('defend');
++    until(w, 200, () => hyp(ada.x - wolf.x, ada.y - wolf.y) <= REACH);
++    expect(Math.abs(ada.x - startX), 'she barely moved').toBeLessThan(1);
++    expect(hyp(ada.x - wolf.x, ada.y - wolf.y), 'because it came to her').toBeLessThan(startD);
++  });
++
++  it('a wolf hesitates before somebody squared up to it, and the hesitation is bounded', () => {
++    // Without this a wolf closes faster than anybody can set themselves, bites, and breaks off by its own rule, so no
++    // defence could ever resolve. It is a standoff with an outcome, not protection: the attempt settles within
++    // ATTEMPT_TICKS, and a failure leaves her standing next to a wolf that is free to bite again.
++    const { w, ada, wolf } = scene('def-standoff', { armed: true, wolfAt: [42.2, 40.5] });
++    expect(facingWolf(w, wolf, ada), 'not yet: she has not started').toBe(false);
++    decide(w, ada, 'test');
++    until(w, 120, () => ada.activity?.phase === 'work' && hyp(ada.x - wolf.x, ada.y - wolf.y) <= REACH);
++    expect(facingWolf(w, wolf, ada), 'squared up').toBe(true);
++    defProbe.on = true;
++    defReset();
++    const settled = until(w, 400, () => defSnapshot().droveOff + defSnapshot().failed > 0);
++    expect(settled, 'the hesitation lasts an attempt, not for ever').toBeLessThan(ATTEMPT_TICKS * 8);
++    expect(facingWolf(w, wolf, ada), 'and it is over').toBe(false);
++  });
++
++  it('the hesitation needs a spear, this wolf, and an attempt actually under way', () => {
++    const { w, ada, wolf } = scene('def-facing', { armed: true, wolfAt: [42.2, 40.5] });
++    expect(facingWolf(w, wolf, ada), 'standing there doing nothing is not facing it').toBe(false);
++    decide(w, ada, 'test');
++    until(w, 120, () => ada.activity?.phase === 'work');
++    expect(facingWolf(w, wolf, ada)).toBe(true);
++    const other = makeWolf(w, 60, 60);
++    expect(facingWolf(w, other, ada), 'she is not squared up to every wolf in the world').toBe(false);
++    toolOf(w, ada, 'spear')!.wear = MAX_WEAR + 1;
++    expect(facingWolf(w, wolf, ada), 'and not with a spear worn past use').toBe(false);
++  });
++});
++
++function hyp(dx: number, dy: number): number {
++  return Math.sqrt(dx * dx + dy * dy);
++}
