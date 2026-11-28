@@ -4,6 +4,8 @@ Source: `src/sim/mending.ts`. Called from `options_social.ts` (`optMend`), `soci
 
 **Not measured.** How often this happens in an ordinary seeded world is not measured: long measurement runs are on hold on Ryan's word. Everything below is the code and the staged checks in `tests/mending.test.ts`. A staged complete chain does not show ordinary uptake.
 
+One observation, which is not a measurement: the rules 294 continuation pin (an ordinary Normal gen-2 world with arrivals, run 20 days to tick 48,000) holds no mended tool, no tool with a mender and no mend memory, and its plain counts equal the rules 293 pin's. In that one world nobody took a tool to a mender in 20 days. The likely reasons, unconfirmed: starting tools record no maker, a made tool's maker is usually of the same household, a person with wood in hand mends their own tool from 52 wear, and the third way of knowing a mender needs them in sight at craft work at the moment of deciding.
+
 ## What stood before
 
 Tools already had identity: a `Tool` record with an id, kind, tier, wear from 0 to 100, owning household, holder, loan and maker (`types.ts`, `toolreg.ts`, `tools.ts`). A person mended their own tool where they stood with one handle or one piece of wood from their own pack (`production.ts optToolMaintenance`, offered from 52 wear; `act_production.ts tool_work`). The rule asked for no skill. A jar could not be mended at all. A person with no wood in hand could only fetch some. Nobody took a tool to anybody else, and a mended tool carried no trace of it.
