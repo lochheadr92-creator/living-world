@@ -1,3 +1,4 @@
+import { breakfastOption, breakfastStore, hasBreakfast } from './breakfast';
 import { FARM_FOODS } from './constants';
 import {hasBrewing,layMealDrinks,sipMealDrink} from './brewing';
 import { nutritionOf } from './bread_feeds';
@@ -65,8 +66,8 @@ export function previousMealOf(world: World, p: Person): Meal | null {
 /** Servings of the host's own food spoken for by a meal they have called: not theirs to give away meanwhile. */
 export function mealReserved(world: World, p: Person): number {
   let n = 0;
-  if(hasMeetingKnowledge(world)){for(const m of world.meals){const k=m.heard?.[p.id];if(m.host===p.id&&k&&!k.ended&&!k.sawTable)n+=k.accepted.length+1;}return n;}
-  for (const m of world.meals) if (m.host === p.id && (m.status === 'inviting') && foodUnits(m.table) === 0) n += m.reserved + 1;
+  if(hasMeetingKnowledge(world)){for(const m of world.meals){const k=m.heard?.[p.id];if(!m.breakfast&&m.host===p.id&&k&&!k.ended&&!k.sawTable)n+=k.accepted.length+1;}return n;}
+  for (const m of world.meals) if (!m.breakfast && m.host === p.id && (m.status === 'inviting') && foodUnits(m.table) === 0) n += m.reserved + 1;
   return n;
 }
 
@@ -133,6 +134,7 @@ export function mealOptions(ctx: Ctx): void {
     }
     return;
   }
+  breakfastOption(ctx);
   if (ctx.drives.hunger > 24 || ctx.drives.thirst > 24 || ctx.drives.energy > 40) return;
   replacementOptions(ctx);
   // an invitation to extend: only to friends or housemates, and only with food actually in hand
@@ -213,7 +215,7 @@ function hostOptions(ctx: Ctx, m: Meal): void {
   const tooLate = world.tick > m.at + 700;
   if (tooLate) return;
   // keep inviting while there is room at the table
-  if (m.status === 'inviting' && m.invited.length < MAX_GUESTS && m.accepted.length + 1 < Math.min(MAX_GUESTS + 1, foodUnits(p.inv) + larderFood(ctx)) && world.tick < m.at - 240) {
+  if (!m.breakfast && m.status === 'inviting' && m.invited.length < MAX_GUESTS && m.accepted.length + 1 < Math.min(MAX_GUESTS + 1, foodUnits(p.inv) + larderFood(ctx)) && world.tick < m.at - 240) {
     for (const s of ctx.seenPersons) {
       if (s.asleep || s.busyTalking || s.child) continue;
       const q = personById(world, s.id);
@@ -266,7 +268,7 @@ function hostOptions(ctx: Ctx, m: Meal): void {
   const short = accepted + 1 - foodUnits(p.inv);
   const larder = hasMealLarder(world) && ctx.home ? p.beliefs[ctx.home.id] : undefined;
   const tableLaid = hasMeetingKnowledge(world) ? !!m.heard?.[p.id]?.sawTable : m.status !== 'inviting'; // a host's own copy of the meal stays 'inviting' once laid
-  if (larder && m.status === 'inviting' && !tableLaid && accepted > 0 && short > 0) {
+  if (!m.breakfast && larder && m.status === 'inviting' && !tableLaid && accepted > 0 && short > 0) {
     const kind = (Object.keys(NUTRITION) as FoodKind[]).find((k) => (larder.items?.[k] ?? 0) > 0);
     if (kind) {
       const e = eta(ctx, larder.x, larder.y);
@@ -310,7 +312,7 @@ function hostOptions(ctx: Ctx, m: Meal): void {
   const py = m.y;
   const eHome = (hyp(px - p.x, py - p.y) * 1.18) / Math.max(0.03, ctx.speed);
   const due = m.at - eHome - 140;
-  if ((!hasMeetingKnowledge(world)||m.accepted.length>0) && world.tick >= Math.min(due, m.at - 160) && (m.status === 'inviting' || m.status === 'gathering') && (place || m.placeName === 'the fire')) {
+  if ((!hasMeetingKnowledge(world)||m.accepted.length>0) && (m.breakfast || world.tick >= Math.min(due, m.at - 160)) && (m.status === 'inviting' || m.status === 'gathering') && (place || m.placeName === 'the fire')) {
     const sc = new Scorer().add('guests are coming: lay the table', 60).add('walking', -pen(eHome) * 0.3);
     addOption(ctx, {
       kind: 'host_meal',
@@ -366,7 +368,7 @@ function guestOptions(ctx: Ctx, m: Meal): void {
   if (m.arrived.includes(p.id)) return;
   const e = eta(ctx, m.x, m.y);
   // leave early enough to arrive when the meal starts
-  if (world.tick < m.at - e - 160) return;
+  if (!m.breakfast && world.tick < m.at - e - 160) return;
   if (world.tick > m.at + 500) return;
   const hostName=hasMeetingKnowledge(world)?m.heard?.[p.id]?.hostName:personById(world,m.host)?.name;
   const sc = new Scorer().add(`promised to eat with ${hostName??'them'}`, 58).add('walking', -pen(e) * 0.3);
@@ -415,6 +417,7 @@ function mealSpot(world: World, p: Person, m: Meal): { x: number; y: number } {
 
 // ───────────────────────── conversations (called from social.ts) ─────────────────────────
 export interface MealPlan {
+  breakfast?: true;
   placeId: number;
   placeName: string;
   x: number;
@@ -431,6 +434,12 @@ export function inviteAsk(world: World, A: Person, B: Person, d: { mealId?: numb
   let m = d.mealId ? world.meals.find((x) => x.id === d.mealId) : undefined;
   if(hasMeetingKnowledge(world)&&m&&(m.host!==A.id||m.heard?.[A.id]?.ended||m.invited.length>=MAX_GUESTS&&!m.invited.includes(B.id)))return 0;
   if (!m && d.mealPlan) {
+    if (d.mealPlan.breakfast) {
+      const home = breakfastStore(world,A,d.mealPlan.placeId);
+      if (!hasBreakfast(world) || A.hhId !== B.hhId || !home || foodUnits(home.store.items) < 3 ||
+          mealOf(world,A) || (A.cooldowns.breakfast ?? 0) > world.tick) return 0;
+      A.cooldowns.breakfast = world.tick + DAY / 2;
+    }
     if(hasMealLeftovers(world)&&world.meals.length>=60){
       const old=world.meals.findIndex(x=>(x.status==='done'||x.status==='cancelled')&&tableUnits(x)===0&&canForgetMeeting(world,x));
       if(old<0){bubble(world,A,'There are too many meals still being arranged. Let us finish those first.');return 0;}
@@ -444,7 +453,8 @@ export function inviteAsk(world: World, A: Person, B: Person, d: { mealId?: numb
       x: d.mealPlan.x,
       y: d.mealPlan.y,
       created: world.tick,
-      at: world.tick + MEAL_LEAD,
+      ...(d.mealPlan.breakfast ? { breakfast: true as const } : {}),
+      at: world.tick + (d.mealPlan.breakfast ? 260 : MEAL_LEAD),
       invited: [],
       accepted: [],
       arrived: [],
@@ -460,7 +470,7 @@ export function inviteAsk(world: World, A: Person, B: Person, d: { mealId?: numb
     if(hasMeetingKnowledge(world)){
       if(previous){m.replacesMealId=previous.id;previous.replacementId=m.id;}
       const experience=A.relations[B.id]?.meeting;
-      if(previous||experience&&experience.outcome!=='ate')m.at+=240;
+      if(!m.breakfast&&(previous||experience&&experience.outcome!=='ate'))m.at+=240;
     }
     if(hasMealLeftovers(world))m.tableOwnerHh=A.hhId;
     if (!hasMealLeftovers(world)&&world.meals.length > 60) world.meals.splice(0, world.meals.length - 60);
@@ -470,7 +480,7 @@ export function inviteAsk(world: World, A: Person, B: Person, d: { mealId?: numb
   d.mealId = m.id;
   if (!m.invited.includes(B.id)) m.invited.push(B.id);
   hearInvitation(world,m,A,B,conversationId);
-  bubble(world, A, hasMeetingKnowledge(world)&&previous?`Our earlier meal did not work out. Shall we meet at ${m.placeName} instead, with more time to prepare?`:m.placeName === 'the communal hall' ? `Eat with us at the hall tonight, ${B.name}?` : `Come and eat with us by the fire, ${B.name}?`, 'ask', 62);
+  bubble(world, A, m.breakfast ? `Breakfast at home together, ${B.name}?` : hasMeetingKnowledge(world)&&previous?`Our earlier meal did not work out. Shall we meet at ${m.placeName} instead, with more time to prepare?`:m.placeName === 'the communal hall' ? `Eat with us at the hall tonight, ${B.name}?` : `Come and eat with us by the fire, ${B.name}?`, 'ask', 62);
   return m.id;
 }
 
@@ -489,7 +499,7 @@ export function inviteRespond(world: World, A: Person, B: Person, mealId: number
   if (mealOf(world, B)) why = 'already promised to eat elsewhere';
   else if (B.needs.thirst < 22 || B.needs.hunger < 12 || B.needs.energy < 14) why = 'had more pressing needs';
   else if (rel && rel.avoidUntil > world.tick) why = 'was not on good terms with the host';
-  else if ((hasMeetingKnowledge(world)?m.heard![A.id].accepted.length:m.accepted.length) + 1 >= Math.min(MAX_GUESTS + 1, foodUnits(A.inv))) why = 'there was no room at the table';
+  else if ((hasMeetingKnowledge(world)?m.heard![A.id].accepted.length:m.accepted.length) + 1 >= Math.min(MAX_GUESTS + 1, m.breakfast ? foodUnits(breakfastStore(world,A,m.placeId)?.store.items ?? {}) - 1 : foodUnits(A.inv))) why = 'there was no room at the table';
   // a reserved person often declines a crowded table, and that is not a slight (rich only)
   else if (isRich(world) && isReserved(B) && (hasMeetingKnowledge(world)?m.heard![A.id].accepted.length:m.accepted.length) >= 3 && hashUnit(B.id, A.id, world.tick >> 4) < 0.6) why = 'would rather eat quietly tonight';
   else {
@@ -500,8 +510,8 @@ export function inviteRespond(world: World, A: Person, B: Person, mealId: number
   if (why) {
     hearReply(world,m,A,B,why);
     m.missed[B.id] = `declined: ${why}`;
-    A.cooldowns['invite' + B.id] = world.tick + INVITE_COOLDOWN;
-    bubble(world, B, why === 'there was no room at the table' ? 'Save it for the others — thank you.' : 'Thank you, but not tonight.', 'say', 52);
+    if (!m.breakfast) A.cooldowns['invite' + B.id] = world.tick + INVITE_COOLDOWN;
+    bubble(world, B, why === 'there was no room at the table' ? 'Save it for the others — thank you.' : m.breakfast ? 'Thank you, but I have other plans this morning.' : 'Thank you, but not tonight.', 'say', 52);
     addLog(world, A, 'social', `${B.name} could not come to the meal (${why}).`);
     return;
   }
@@ -513,7 +523,7 @@ export function inviteRespond(world: World, A: Person, B: Person, mealId: number
   if (pb) observeOffer(world, 'invite', A, B, pb, () => tellBelief(world, A, B, pb));
   bubble(world, B, 'I’d love to.', 'happy', 50);
   addLog(world, B, 'social', `Promised to eat with ${A.name} at ${m.placeName}.`);
-  A.cooldowns['invite' + B.id] = world.tick + INVITE_COOLDOWN;
+  if (!m.breakfast) A.cooldowns['invite' + B.id] = world.tick + INVITE_COOLDOWN;
   adjustRel(B, A.id, world.tick, { aff: 0.8, trust: 0.5, note: `${A.name} invited me to eat` });
   B.nextThink = world.tick;
 }
@@ -525,7 +535,7 @@ export function cancelMeal(world: World, m: Meal, why: string,actor?:Person): vo
   m.end = why;
   returnTable(world, m);
   if(hasMeetingKnowledge(world)){
-    if(actor&&actor.id===m.host){endMeetingKnowledge(world,m,actor,{source:'own choice',reason:why});actor.cooldowns.hostMeal=world.tick+HOST_COOLDOWN_FAILED;}
+    if(actor&&actor.id===m.host){endMeetingKnowledge(world,m,actor,{source:'own choice',reason:why});if(!m.breakfast)actor.cooldowns.hostMeal=world.tick+HOST_COOLDOWN_FAILED;}
     for(const [id,k] of Object.entries(m.heard??{})){const p=personById(world,Number(id));if(p&&atMeeting(p,k)&&k.sawTable)endMeetingKnowledge(world,m,p,{source:'local experience',reason:k.ateAt!==undefined?'I ate at the table':'The table stopped serving; I do not know every cause'});}
     if(m.accepted.length)addEvent(world,'social',`The shared meal at ${m.placeName} was called off (${why}).`,[m.host,...m.accepted].slice(0,3),m.x,m.y);
     return;
@@ -582,11 +592,11 @@ function finishMeal(world: World, m: Meal): void {
   }
   m.status = 'done';
   m.end = `${m.ate.length} ate together`;
-  finishSupperPractice(world,m);
+  if (!m.breakfast) finishSupperPractice(world,m);
   returnTable(world, m);
   const host = personById(world, m.host);
   if (host && (!hasMeetingKnowledge(world)||atMeeting(host,m))) {
-    host.cooldowns.hostMeal = world.tick + HOST_COOLDOWN_DONE;
+    if (!m.breakfast) host.cooldowns.hostMeal = world.tick + HOST_COOLDOWN_DONE;
     if(hasMeetingKnowledge(world)&&m.heard?.[host.id]?.sawTable)endMeetingKnowledge(world,m,host,{source:'local experience',reason:m.heard[host.id].ateAt!==undefined?'I ate at the shared table':'The shared meal here finished'});
   }
   const ate = m.ate.map((id) => personById(world, id)).filter((x): x is Person => !!x);
@@ -604,7 +614,7 @@ function finishMeal(world: World, m: Meal): void {
     think(world, a, 'shared_meal', 6 + (isRich(world) && a.traits.sociability > SOCIABLE && ate.length >= 4 ? 4 : 0), DAY / 2, 'sat down to a shared meal');
     addLog(world, a, 'social', `Shared a meal at ${m.placeName} with ${ate.filter((x) => x !== a).map((x) => x.name).slice(0, 3).join(', ') || 'no one else'}.`);
   }
-  if (host && ate.length >= 2) addEvent(world, 'social', `${host.name} hosted a shared meal at ${m.placeName}: ${ate.length} sat down together.`, ate.map((x) => x.id).slice(0, 4), m.x, m.y);
+  if (host && ate.length >= 2) addEvent(world, 'social', `${host.name} hosted a shared ${m.breakfast ? 'breakfast' : 'meal'} at ${m.placeName}: ${ate.length} sat down together.`, ate.map((x) => x.id).slice(0, 4), m.x, m.y);
 }
 
 // ───────────────────────── upkeep ─────────────────────────
@@ -690,7 +700,7 @@ function eatServing(world: World, m: Meal, p: Person): boolean {
   if (consume(world, m.table, k, 1, 'eaten at a shared meal') < 1) return false;
   takeNutrition(world,p,nutritionOf(world,k));
   p.lastAteTick = world.tick;
-  noteSupperPortion(world,m,p);
+  if (!m.breakfast) noteSupperPortion(world,m,p);
   sipMealDrink(world,p,m);
   addFx(world, 'eat', p.x, p.y, 0);
   return true;
@@ -713,22 +723,25 @@ registerHandler('host_meal', {
       // lay the table with food that is really in the pack
       if(hasMealLeftovers(world))m.tableOwnerHh=p.hhId;
       const need = (hasMeetingKnowledge(world)?m.heard?.[p.id]?.accepted.length??0:m.accepted.length) + 1;
-      let have = foodUnits(p.inv);
+      const home = m.breakfast ? breakfastStore(world,p,m.placeId) : null;
+      const stock = m.breakfast ? home?.store.items ?? {} : p.inv;
+      const source = home ? 'building:' + home.id : 'person:' + p.id;
+      let have = foodUnits(stock) - (m.breakfast ? 1 : 0);
       if (have < need) {
-        cancelMeal(world, m, 'the host did not have enough food after all',p);
+        cancelMeal(world, m, m.breakfast ? 'the home no longer had two portions to share and one to keep' : 'the host did not have enough food after all',p);
         return 'not enough food to lay a table';
       }
-      let left = need + Math.min(1, have - need);
+      let left = need + (m.breakfast ? 0 : Math.min(1, have - need));
       const order: FoodKind[] = ['bread', 'meat', 'fish', 'fruit', 'grain', 'berries', 'dried_fish', 'smoked_fish', 'dried_meat', 'smoked_meat', 'rendered_fat', ...FARM_FOODS];
       for (const k of order) {
-        const n = Math.min(left, p.inv[k] ?? 0);
+        const n = Math.min(left, stock[k] ?? 0);
         if (n > 0) {
-          const t = transfer(world, p.inv, m.table, 99, k, n, 'person:' + p.id, 'meal:' + m.id, 'set out for a shared meal');
+          const t = transfer(world, stock, m.table, 99, k, n, source, 'meal:' + m.id, 'set out for a shared meal');
           left -= t;
         }
         if (left <= 0) break;
       }
-      layMealDrinks(world,p,m,need);
+      if (!m.breakfast) layMealDrinks(world,p,m,need);
       m.servings = tableUnits(m);
       have = m.servings;
       if (have < need) {
@@ -757,7 +770,8 @@ registerHandler('host_meal', {
           if(hasMeetingKnowledge(world)&&m.heard?.[p.id])m.heard[p.id].ateAt=world.tick;
           m.ate.push(p.id);
           a.cycle++;
-        } else m.ate.push(p.id);
+        } else if (m.breakfast) return 'fail:the food ran out';
+        else m.ate.push(p.id);
         a.progress = 0;
         // eating from one table: a fever at it passes more surely than in talk (rich only)
         for (const id of m.ate) {
@@ -818,7 +832,7 @@ registerHandler('attend_meal', {
     faceToward(p, m.x, m.y - 1);
     if (m.status === 'eating') {
       a.data.eating = true;
-      supperContact(world,m,p);
+      if (!m.breakfast) supperContact(world,m,p);
       a.progress++;
       if (a.progress >= a.duration && !m.ate.includes(p.id)) {
         if (eatServing(world, m, p)) {

@@ -1310,6 +1310,7 @@ export interface Conversation {
 
 // ───────────────────────────── shared meals ─────────────────────────────
 export interface Meal {
+  breakfast?: true;
   /** Adults who actually consumed one drink at this table (rules 139). */
   drinkers?: number[];
   heard?: Record<number,import('./meeting_knowledge').HeardMeeting>;

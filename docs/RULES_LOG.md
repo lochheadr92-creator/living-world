@@ -13,6 +13,8 @@ that cite either file for a rules checkpoint mean this file.
 
 ## Checkpoints (newest first)
 
+**Rules 286 checkpoint: breakfast at home (28 November 2026).** A housemate can invite another awake household member to breakfast at a stocked home. The usual social invitation and table draw two real portions and record who ate. See [Shared breakfast at home](SHARED_BREAKFAST.md).
+
 **Rules 285 checkpoint: returning a kindness (28 November 2026).** A completed cross-household grief visit or successful fetch-home can lead to a later gift of one spare portion. The recipient remembers who helped and why. The ordinary approach, conversation and inventory transfer carry the gift. See [Returning a kindness](RETURN_KINDNESS.md) for evidence and limits.
 
 **Rules 284 checkpoint (28 November 2026): quiet company (`quiet_company.ts`, `docs/QUIET_COMPANY.md`; lab arms `rich-no-quiet-company`, `-quiet`, `-earlier`).** On Ryan's "follow that order" of 28 November 2026, from the staged draft of 19 November. `quiet`: two people awake and at rest, eating, drinking, warming or waiting within 3 tiles in the same space each have their want of company eased by 1 point per 150 ticks; no talk and no relation change. `earlier`: the want of company draws from 60 in place of 48. Saves lab (3 saves, 8 days): taking both away cost 10 chats and 19 spare-time entries, 3 of 3 seeds; people, births and hunger unchanged. Free time of people 12 and over 10.9% to 11.2%, within noise. Fresh 30-day worlds ended 5 to 6 people larger than the 282 set; unverified.

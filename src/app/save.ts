@@ -47,6 +47,7 @@ import { validateRememberedSigns } from '../sim/remembered_need';
 import { validateCheckedAccounts } from '../sim/checked_accounts';
 import { validateFlood } from '../sim/flood';
 import { validateOffcuts } from '../sim/offcuts';
+import { validateBreakfast } from '../sim/breakfast';
 import { validateMealLeftovers } from '../sim/meal_leftovers';
 import {validateEstateCustody} from '../sim/estate';
 import {validateWorkHandovers} from '../sim/work_handover';
@@ -424,6 +425,7 @@ export function deserializeWorld(json: string): World {
   validateLivestock(w);
   validateNourishment(w);
   validateMealLeftovers(w);
+  validateBreakfast(w);
   validateEstateCustody(w);
   validateWorkHandovers(w);
   validateKindness(w);
