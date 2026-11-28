@@ -1,0 +1,41 @@
+{
+  "source": {
+    "head": "ea113183cb6811217ee5a9cbe26cf21c124e7025",
+    "rules": 289,
+    "content": "b8e6060cbd823b9ca9b39e6c8d13c40a3b4ef7018baa7caf36f2fbc6ec263947",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 289 and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "1577c7fa78dca2cd480ca0fe321c392b2772cae58fdbb836451936f445d670b1",
+  "continued": "a88fa1b401d4260c26539a9c375b39a7b682824332f67fed25bf684864d4b524",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 39,
+  "animals": {
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 2
+  },
+  "ownedAnimals": 5,
+  "housedAnimals": 2,
+  "farmBuildings": {
+    "barn": 12,
+    "chicken_cage": 1,
+    "paddock": 10
+  },
+  "farmGoods": {
+    "hay": 111,
+    "stock_feed": 117,
+    "wool": 10
+  },
+  "occupations": 30,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 135,
+  "rememberedKindness": 0,
+  "breakfasts": 51,
+  "guestBeds": 0,
+  "foodLoans": 17,
+  "householdLoans": 0
+}
