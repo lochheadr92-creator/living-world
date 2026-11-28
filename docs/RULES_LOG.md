@@ -13,6 +13,8 @@ that cite either file for a rules checkpoint mean this file.
 
 ## Checkpoints (newest first)
 
+Rules 290 checkpoint (28 November 2026). An elder or older forager can tell a younger listener about a productive gathering place. The listener can follow the directions and see how much remains. The staged browser showed the recommendation and the depleted bush on arrival. See `docs/GATHERING_ADVICE.md`.
+
 Rules 289 checkpoint (28 November 2026). A traveller can ask for lodging when their estimated walk home exceeds the daylight remaining. The host may turn them away or provide a bed and a repayable supper portion. The staged Chromium feed showed the guest asleep inside the hut. See `docs/TRAVELLER_LODGING.md`.
 
 Rules 288 checkpoint (28 November 2026). A household short of food with no arranged meal can ask a neighbour at home. A gift or loan comes out of the actual store and the lender may refuse to part with their reserve. A borrowed portion can be repaid on a later day. The staged test and Chromium feed show the loan and repayment. See `docs/NEIGHBOUR_FOOD.md`.

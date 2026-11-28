@@ -1,3 +1,4 @@
+import { tellGatheringPlace } from './gathering_advice';
 import { answerLodging } from './traveller_lodging';
 import { foodRepaymentDue, pantryAnswer } from './neighbour_food';
 import { hasHouseholdLoans, poorBorrower } from './loan_history';
@@ -1168,6 +1169,10 @@ function advance(world: World, c: Conversation, A: Person, B: Person): void {
         c.phase=4;c.nextAt=world.tick+16;break;
       }
       if (!d.sour) {
+        if (c.purpose==='chat') {
+          tellGatheringPlace(world,A,B);
+          tellGatheringPlace(world,B,A);
+        }
         phaseNews(world, A, B);
         phaseNews(world, B, A);
       }

@@ -23,6 +23,7 @@
 // song.ts, called at the same half-way point after a thanks and a story.)
 //
 // Rich worlds at rules 216 and later only; rules 215 and earlier, authored worlds and a part switched off keep the old behaviour.
+import { hasGatheringAdvice, tellGatheringPlace } from './gathering_advice';
 import { newActivity, standSpotFor } from './activities';
 import { DAY } from './constants';
 import { dayFraction } from './environment';
@@ -132,6 +133,8 @@ export const isEveningSit = (a: Activity): boolean => a.data.evening === 'fire';
 /** Each tick of a sitting: halfway through, a story may be told. Returns true if one was (a song, rules 262, is only for a sitting that had none). */
 export function eveningFireWork(w: World, p: Person, a: Activity): boolean {
   if (a.progress !== Math.floor(a.duration / 2)) return false;
+  const fire=w.byId.get(a.data.fireId as number);
+  if (hasGatheringAdvice(w) && fire?.ent==='building' && sittersAt(w,fire,p.id).some(q=>tellGatheringPlace(w,p,q))) return true;
   return tellStory(w, p, a);
 }
 

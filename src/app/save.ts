@@ -25,6 +25,7 @@ import {validateSong} from '../sim/song';
 import {validateDance} from '../sim/dance';
 import {validateReunion} from '../sim/reunion';
 import { validateLoanHistory } from '../sim/loan_history';
+import { validateGatheringAdvice } from '../sim/gathering_advice';
 import { validateLodging } from '../sim/traveller_lodging';
 import { validateFoodLoans } from '../sim/neighbour_food';
 import { validateKindness } from '../sim/kindness';
@@ -434,6 +435,7 @@ export function deserializeWorld(json: string): World {
   validateKindness(w);
   validateFoodLoans(w);
   validateLodging(w);
+  validateGatheringAdvice(w);
   validateLoanHistory(w);
   validateCareSupply(w);
   validateCareHandback(w);

@@ -1,3 +1,4 @@
+import { weighGatheringAdvice } from './gathering_advice';
 import { loanStoreOptions } from './household_loans';
 import { hasOccupations } from './occupation';
 import { occupationStoreOption } from './occupation_storage';
@@ -83,6 +84,7 @@ function collectOptions(world: World, p: Person, collect: boolean, observer: boo
   applyRouteExperience(ctx);
   journeyOptions(ctx);
   scopeWorkOptions(ctx);
+  weighGatheringAdvice(ctx);
   if (probe.on) {
     probe.generations++;
     probe.optionsGenerated += ctx.options.length;

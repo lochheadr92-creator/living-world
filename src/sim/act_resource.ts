@@ -1,3 +1,4 @@
+import { checkGatheringPlace } from './gathering_advice';
 import { clearanceBlocker, DISMANTLE_TICKS, takeDownEmptyShelter } from './retire_lean_to';
 import { mealEatsWhatItTook, mealLeaves } from './light_pack';
 import { nutritionOf } from './bread_feeds';
@@ -154,6 +155,7 @@ registerHandler('gather', {
       return 'it is gone';
     }
     a.data.stype = s.type;
+    checkGatheringPlace(world,p,s);
     observe(world, p, s); // arriving, they see its real state
     if (childHeavyTask(world, p, s.type)) return CHILD_HEAVY_REASON; // rules 156: refused on arrival and on resumption
     const young = childWorkBlock(world, p, s.type); // rules 213 (three_ages.ts): the same, for a child's food gathering

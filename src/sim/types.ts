@@ -665,6 +665,7 @@ export interface Trade {
 }
 
 export interface Person {
+  gatheringAdvice?: import('./gathering_advice').GatheringAdvice;
   lodging?: { home: number; household: number; host: number; until: number; slept?: true };
   foodLoan?: { lender: number; at: number };
   kindness?: import('./kindness').Kindness;

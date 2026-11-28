@@ -56,6 +56,7 @@ import { REVIEW_PARTS, reviewPartOn, setReviewRepairs } from '../../src/sim/revi
 import type { ReviewPart } from '../../src/sim/review_repairs';
 import { NIGHT_SLEEP_PARTS, nightSleepPartOn, setNightSleep } from '../../src/sim/night_sleep';
 import type { NightSleepPart } from '../../src/sim/night_sleep';
+import { gatheringAdviceOn, setGatheringAdvice } from '../../src/sim/gathering_advice';
 import { lodgingOn, setLodging } from '../../src/sim/traveller_lodging';
 import { neighbourFoodOn, setNeighbourFood } from '../../src/sim/neighbour_food';
 import { householdLoansOn, setHouseholdLoans } from '../../src/sim/loan_history';
@@ -412,6 +413,11 @@ export function parseIntervention(specIn: string): Intervention {
     const part = kind === 'rich-no-night-sleep' ? undefined : (kind.slice('rich-no-night-sleep-'.length) as NightSleepPart);
     const what: Record<NightSleepPart, string> = { through: 'a sleeper gets up when rested, in the night', evening: 'a grown person\'s bedtime stays at 0.8 of the day and the wait for the light is offered all evening' };
     return { spec: label, summary: `${part ? what[part] : 'no night\'s sleep: people lie down at 0.8 of the day and get up rested in the night'}, as before rules 283; no effect below rules 283`, install() { const was = Object.fromEntries(NIGHT_SLEEP_PARTS.map((q) => [q, nightSleepPartOn(q)])) as Record<NightSleepPart, boolean>; setNightSleep(false, part); return () => { for (const q of NIGHT_SLEEP_PARTS) setNightSleep(was[q], q); }; } };
+  }
+  if (kind === 'rich-no-gathering-advice') {
+    return {spec:label,summary:'remove firsthand gathering-place lessons',install(){
+      const was=gatheringAdviceOn();setGatheringAdvice(false);return ()=>setGatheringAdvice(was);
+    }};
   }
   if (kind === 'rich-no-traveller-lodging') {
     return { spec: label, summary: 'remove overnight guest beds', install() {
