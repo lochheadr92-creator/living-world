@@ -3,7 +3,7 @@ import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { startActivity } from '../src/sim/activities';
 import { DAY } from '../src/sim/constants';
 import { generateOptions } from '../src/sim/decision';
-import { conservationReport } from '../src/sim/economy';
+import { consume, conservationReport } from '../src/sim/economy';
 import { dueKindness, rememberKindness } from '../src/sim/kindness';
 import { relOf } from '../src/sim/relations';
 import { perceive } from '../src/sim/perception';
@@ -51,4 +51,21 @@ it('ignores earlier rules and same-household help, and an unpaid kindness fades'
   rememberKindness(w,giver,helper,'fetch home');
   w.tick += 7 * DAY;
   expect(dueKindness(w,giver)).toBeUndefined();
+});
+
+it('keeps the thank-you outstanding when the giver spends the portion on the way', () => {
+  const { w, giver, helper } = scene();
+  rememberKindness(w, giver, helper, 'fetch home');
+  w.tick += 2 * DAY;
+  rebuildMobileGrid(w);
+  perceive(w, giver);
+  const offer = generateOptions(w, giver, true, true).options.find(o => o.tag === 'kindness');
+  giver.nextThink = helper.nextThink = w.tick + 1000;
+  startActivity(w, giver, offer!.make!()!);
+  consume(w, giver.inv, 'bread', 4, 'test: bread spent before handoff');
+  for (let i = 0; i < 500 && !giver.log.some(e => e.text.includes('no longer have that portion')); i++) stepWorld(w);
+  expect(giver.log.some(e => e.text.includes('no longer have that portion'))).toBe(true);
+  expect(giver.kindness?.helper).toBe(helper.id);
+  expect(helper.inv.bread ?? 0).toBe(0);
+  expect(conservationReport(w).ok).toBe(true);
 });
