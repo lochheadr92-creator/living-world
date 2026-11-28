@@ -198,6 +198,8 @@ export function returnLoan(world: World, t: Tool, borrower: Person, lender: Pers
   t.holder = lender.id;
   if(t.textile)t.textile.equipped=false;
   t.loan = null;
+  // rules 294 (mending.ts): a mend ends with the custody it rode on; social.ts give reads the job before this and tells how it went
+  if (t.mending) delete t.mending;
   return true;
 }
 
@@ -265,5 +267,7 @@ export function toolsOnDeath(world: World, dead: Person): void {
         if (borrower && borrower.ent === 'person') t.ownerHh = borrower.hhId;
       }
     }
+    // rules 294 (mending.ts): a mend ends with the custody it rode on (the field exists only there)
+    if (t.mending && !t.loan) delete t.mending;
   }
 }

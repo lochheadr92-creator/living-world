@@ -416,6 +416,9 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   // what the world is. Absent on every wolf that was never driven off, so an older world hashes exactly as it did.
   for (const a of world.animals) push(`A${a.id}:${r4(a.x)},${r4(a.y)},${a.state}${a.wary === undefined ? '' : `,w${a.wary},${a.waryOf ?? 0}`}${a.type === 'wolf' && a.health < 100 ? `,h${a.health}` : ''}`);
   for (const t of world.tools) if(t.loan?.home) push('LoanHome'+t.id+':'+t.loan.home+':'+t.loan.lender+':'+t.loan.due);
+  // rules 294 (mending.ts): the mark, the custody and the owner's memory; absent before 294, so an older world hashes as it did
+  for (const t of world.tools) if (t.mended || t.mending) push('Mend'+t.id+':'+JSON.stringify(t.mended ?? null)+':'+JSON.stringify(t.mending ?? null)+':'+(t.mending && t.loan ? t.loan.lender+','+t.loan.due : ''));
+  for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.mend) push('MendMemory'+p.id+':'+id+':'+JSON.stringify(r.mend));
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.lateTool) push('LateTool'+p.id+':'+id+':'+r.lateTool.at+':'+r.lateTool.kind);
   for (const t of world.tools) push(`W${t.id}:${t.kind},${t.tier},${r4(t.wear)},${t.holder},${t.ownerHh},${t.loan ? t.loan.borrower : 0}`);
   for (const c of world.carts) push(`K${c.id}:${r4(c.x)},${r4(c.y)},${c.puller},${r4(c.wear)},${JSON.stringify(c.load)}`);

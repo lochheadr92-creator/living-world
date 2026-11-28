@@ -1,7 +1,9 @@
 import { lateForHome } from './traveller_lodging';
 import { foodRepaymentDue, needsNeighbourFood } from './neighbour_food';
-import { isHomeType } from './constants';
+import { isHomeType, TOOL_DEFS } from './constants';
 import { dueKindness } from './kindness';
+import { hasMending, knownMenders, mendScore, mendSeekOption, wornToolToTake } from './mending';
+import { BEDTIME_DARK } from './bedtime';
 import {gameName,hasGames,nextGame} from './play';
 import { ASK_AFFINITY, ASK_BASE, ASK_EVENING, ASK_PER_AFFINITY, ASK_SOCIABLE, PROPOSE_NOT_YET, PROPOSE_WALKED, WALKS_FOR_PROPOSAL, courtDestination, courtedCount, mayAskToWalk, mayCourtNow } from './courting';
 import { isEveningFor } from './evening_fire';
@@ -149,6 +151,27 @@ function mkSocial(ctx: Ctx, c: Cand, purpose: ConvPurpose, conv: ConvData, label
       });
     },
   });
+}
+
+// rules 294 (mending.ts): take a worn tool of the household's to a mender this person knows of. In sight: walk up and ask (the
+// ordinary request talk). Out of sight: carry it to where they are believed to be (the ordinary seek visit) and ask on arrival.
+function optMend(ctx: Ctx): void {
+  const { world, p } = ctx;
+  if (!hasMending(world) || ctx.criticals.length || ctx.dangers.length || ctx.stage === 'child' || world.light < BEDTIME_DARK) return;
+  if ((p.cooldowns.askMend ?? 0) > world.tick) return;
+  const t = wornToolToTake(world, p);
+  if (!t) return;
+  const pick = knownMenders(ctx, t)[0];
+  if (!pick) return;
+  const cand = candidates(ctx).find((c) => c.q.id === pick.id);
+  if (!cand) {
+    if (!ctx.seenPersons.some((s) => s.id === pick.id)) mendSeekOption(ctx, t, pick);
+    return;
+  }
+  const label = TOOL_DEFS[t.kind].label;
+  mkSocial(ctx, cand, 'request', { reqKind: 'mend', toolKind: t.kind, toolId: t.id, purpose: pick.why },
+    `Take my ${label} to ${cand.q.name} to mend`, `so it does not break: ${pick.why}`, null,
+    mendScore(t).add('walking', -pen(cand.d * 6)), 'request', ':mend');
 }
 
 // ───────────────────────── chat ─────────────────────────
@@ -990,6 +1013,7 @@ export function socialOptions(ctx: Ctx): void {
         null, sc, 'kindness', ':kindness');
     }
   }
+  optMend(ctx);
   optReconcile(ctx);
   optMediate(ctx);
   optRecruit(ctx);

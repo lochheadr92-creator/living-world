@@ -1,5 +1,6 @@
 import { weighGatheringAdvice } from './gathering_advice';
 import { loanStoreOptions } from './household_loans';
+import { menderOptions } from './mending';
 import { hasOccupations } from './occupation';
 import { occupationStoreOption } from './occupation_storage';
 import { childTaskFilter } from './child_tasks';
@@ -77,6 +78,7 @@ function collectOptions(world: World, p: Person, collect: boolean, observer: boo
   productionOptions(ctx);
   workshopToolOptions(ctx);
   loanStoreOptions(ctx);
+  menderOptions(ctx); // rules 294 (mending.ts): the work on a tool taken in to mend
   socialOptions(ctx);
   placeOptions(ctx);
   relocationOptions(ctx);

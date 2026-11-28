@@ -7,7 +7,8 @@ export interface Kindness {
   helper: number;
   household: number;
   at: number;
-  reason: 'grief visit' | 'fetch home';
+  /** 'mend' from rules 294 (mending.ts): a mend that held, done with the mender's own material */
+  reason: 'grief visit' | 'fetch home' | 'mend';
 }
 
 let enabled = true;
@@ -21,7 +22,7 @@ export function rememberKindness(w: World, recipient: Person, helper: Person, re
   // A person keeps one outstanding thank-you. Repeated visits do not reset the wait.
   if (recipient.kindness?.household === recipient.hhId && w.tick - recipient.kindness.at < lasts) return;
   recipient.kindness = { helper: helper.id, household: recipient.hhId, at: w.tick, reason };
-  addLog(w, recipient, 'social', 'I want to thank ' + helper.name + (reason === 'grief visit' ? ' for sitting with me after my loss.' : ' for helping bring family home.'));
+  addLog(w, recipient, 'social', 'I want to thank ' + helper.name + (reason === 'grief visit' ? ' for sitting with me after my loss.' : reason === 'mend' ? ' for the mend done with their own material.' : ' for helping bring family home.'));
 }
 
 export function dueKindness(w: World, p: Person): Kindness | undefined {
@@ -34,7 +35,7 @@ export function dueKindness(w: World, p: Person): Kindness | undefined {
 export function finishKindness(w: World, giver: Person, helper: Person, at: number, food: string, loan = false): void {
   const note = dueKindness(w, giver);
   if (!note || note.at !== at || note.helper !== helper.id) return;
-  const cause = note.reason === 'grief visit' ? 'sitting with the grieving' : 'helping bring family home after dark';
+  const cause = note.reason === 'grief visit' ? 'sitting with the grieving' : note.reason === 'mend' ? 'a mend done with their own material' : 'helping bring family home after dark';
   const line = giver.name + (loan ? ' lent ' : ' brought ') + helper.name + ' ' + food + ' to thank them for ' + cause + '.';
   addEvent(w, 'social', line, [giver.id, helper.id], giver.x, giver.y);
   addLog(w, giver, 'social', line);
@@ -50,6 +51,6 @@ export function validateKindness(w: World): void {
         !Number.isSafeInteger(k.helper) || k.helper <= 0 || k.helper === p.id ||
         !Number.isSafeInteger(k.household) || k.household <= 0 ||
         !Number.isSafeInteger(k.at) || k.at < 0 || k.at > w.tick ||
-        !['grief visit', 'fetch home'].includes(k.reason)) throw Error('Invalid remembered kindness');
+        !(['grief visit', 'fetch home'].includes(k.reason) || (k.reason === 'mend' && runsRulesVersion(w, 294)))) throw Error('Invalid remembered kindness');
   }
 }

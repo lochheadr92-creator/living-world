@@ -846,7 +846,7 @@ function wantsCart(ctx: Ctx): boolean {
 function optToolMaintenance(ctx: Ctx): void {
   const { world, p } = ctx;
   for (const t of toolsHeldBy(world, p.id)) {
-    if (isTextile(t.kind) || t.kind === 'jar' || t.wear < 52) continue;
+    if (isTextile(t.kind) || t.kind === 'jar' || t.wear < 52 || t.mending) continue; // rules 294 (mending.ts): a tool taken in to mend is mended as that job, not as one's own
     const mat = unitsOf(p.inv.handles) > 0 ? 'handles' : unitsOf(p.inv.wood) > 0 ? 'wood' : null;
     if (!mat) continue;
     const sc = new Scorer().add(`my ${TOOL_DEFS[t.kind].label} is wearing out`, 9 + (t.wear - 52) * 0.55 + 6 * p.traits.diligence);

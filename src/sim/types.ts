@@ -151,6 +151,8 @@ export interface FacilitySnapshot {
 
 export interface Relation {
   lateTool?: { at: number; kind: ToolKind };
+  /** rules 294 (mending.ts): this person's own last dealing with the other as a mender: a mend that held, one that did not, a tool brought back untouched, or a refusal and its reason */
+  mend?: import('./mending').MendMemory;
   /** rules 260 (courting.ts): how many walks out this pair has made, and when the last was; on both sides, absent until the first */
   courted?: { n: number; last: number };
   /** rules 260 (courting.ts): how many times running this person's ask to walk out has been refused by the other (1 to 3); absent after a yes */
@@ -1018,6 +1020,10 @@ export interface Tool {
   loan: { lender: number; borrower: number; due: number; home?: number } | null;
   madeTick: number;
   maker: number;
+  /** rules 294 (mending.ts): the mark of a mend that held: who last mended it, when, and how many mends it has had; absent on a tool never mended by a mender */
+  mended?: { by: number; at: number; times: number };
+  /** rules 294 (mending.ts): present only while the tool is in a mender's hands (the custody is the ordinary `loan`, owner as lender): the material set aside, whose it was, when it was taken in, and how the work went once done */
+  mending?: { mat: 'handles' | 'wood' | 'clay'; from: 'owner' | 'mender'; at: number; result?: 'held' | 'failed' };
 }
 
 export interface Cart {
@@ -1192,7 +1198,7 @@ export interface Household {
 export type Entity = Person | Source | Building | Site | Plot | Pile | Grave | Animal | Cart;
 
 // ───────────────────────────── social ─────────────────────────────
-export type RequestKind = 'food' | 'water' | 'wood' | 'stone' | 'seeds' | 'tool' | 'help_build' | 'info' | 'trade' | 'care' | 'goods' | 'repair' | 'haul' | 'work' | 'watch' | 'fire' | 'attend_birth' | 'fetch' | 'lodging';
+export type RequestKind = 'food' | 'water' | 'wood' | 'stone' | 'seeds' | 'tool' | 'help_build' | 'info' | 'trade' | 'care' | 'goods' | 'repair' | 'haul' | 'work' | 'watch' | 'fire' | 'attend_birth' | 'fetch' | 'lodging' | 'mend';
 /**
  * `partial`: it was answered, something real was handed over, and it was less than was asked for. It is not `fulfilled` (the ask was
  * not met) and not `failed` (something did arrive), and it leaves nobody owing the difference: a helper who gives what they can has

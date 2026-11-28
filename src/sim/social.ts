@@ -1,10 +1,11 @@
 import { tellGatheringPlace } from './gathering_advice';
 import { answerLodging } from './traveller_lodging';
 import { foodRepaymentDue, pantryAnswer } from './neighbour_food';
+import { finishMend, hasMending, mendAnswer, mendRefused, takeInToMend } from './mending';
 import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
 import { practiseOccupation } from './occupation';
-import { FARM_FOODS } from './constants';
+import { FARM_FOODS, TOOL_DEFS } from './constants';
 import { giveToy } from './toys';
 import { PROPOSE_AFFINITY, PROPOSE_AFFINITY_WALKED, WALKS_FOR_PROPOSAL, beginCourtWalk, courtRefusal, noteCourtRefusal, noteCourtYes } from './courting';
 import { hasCourting } from './meeting';
@@ -892,6 +893,8 @@ export const MAKING_MEMORY = DAY / 2;
 export interface ConvData {
   kindnessAt?: number;
   foodLoanAt?: number;
+  /** rules 294 (mending.ts): the exact tool brought to be mended */
+  toolId?: number;
   /** rules 211 (play.ts): the game a child proposes when asking another to play */
   game?: string;
   skill?: import('./types').SkillKey;
@@ -1255,7 +1258,13 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       // asked about material for a plan of their own: whatever the answer, they do not raise that material again for a while
       if (d.planId && d.item) A.cooldowns['askPlan:' + d.item] = world.tick + 900;
       const building = d.siteId ? String((world.byId.get(d.siteId) as { type?: string } | undefined)?.type ?? 'building').replace('_', '-') : 'building';
-      if (kind === 'lodging') {
+      if (kind === 'mend') {
+        // rules 294 (mending.ts): the owner has carried the worn tool here and asks
+        A.cooldowns.askMend = world.tick + 300;
+        const worn = d.toolKind ? `worn ${TOOL_DEFS[d.toolKind].label}` : 'worn tool';
+        bubble(world, A, `My ${d.toolKind ? TOOL_DEFS[d.toolKind].label : 'tool'} is nearly worn through. Could you mend it?`, 'ask', 62);
+        addEvent(world, 'social', `${A.name} took a ${worn} to ${B.name} to mend.`, [A.id, B.id], A.x, A.y);
+      } else if (kind === 'lodging') {
         A.cooldowns.askLodging=world.tick+DAY;
         bubble(world,A,'Home is too far before dark. Could I stay here tonight?', 'ask',65);
       } else if (d.milestone === 'neighbour pantry') bubble(world,A,'Our food is running low. Could you spare a portion from home?', 'ask',62);
@@ -1265,7 +1274,7 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       else if (kind === 'fetch') bubble(world, A, D.saying(D.FETCH_ASK_LINES, A.id, B.id, world.tick >> 5, { n: personOf(world, d.destId ?? 0)?.name ?? 'they' }), 'ask', 70); // rules 264 (fetch_home.ts)
       else if (kind === 'repair') bubble(world, A, 'Would you be able to patch our roof? It’s not keeping the rain out.', 'ask', 64);
       else bubble(world, A, D.requestLine(A.hhId === B.hhId && A.needs.hunger < 50 && stageOf(world, A) === 'child' ? 'care' : kind, A.id, B.id, { building, child: d.destKind === 'person' && d.destId ? (personOf(world, d.destId)?.name ?? 'the little one') : 'the little one' }), 'ask', 60);
-      addLog(world, A, 'social', kind === 'fetch' ? `Asked ${B.name} to come with me to look for ${personOf(world, d.destId ?? 0)?.name ?? 'them'} after dark.` : kind === 'attend_birth' ? `Asked ${B.name} to be with ${d.destId === A.id ? 'me' : (personOf(world, d.destId ?? 0)?.name ?? 'her')} when the child comes.` : `Asked ${B.name} for ${kind === 'food' ? 'food' : kind === 'tool' ? `the loan of a ${d.toolKind}` : (d.item ?? kind)}.`);
+      addLog(world, A, 'social', kind === 'fetch' ? `Asked ${B.name} to come with me to look for ${personOf(world, d.destId ?? 0)?.name ?? 'them'} after dark.` : kind === 'attend_birth' ? `Asked ${B.name} to be with ${d.destId === A.id ? 'me' : (personOf(world, d.destId ?? 0)?.name ?? 'her')} when the child comes.` : kind === 'mend' ? `Took my worn ${d.toolKind ?? 'tool'} to ${B.name} and asked them to mend it.` : `Asked ${B.name} for ${kind === 'food' ? 'food' : kind === 'tool' ? `the loan of a ${d.toolKind}` : (d.item ?? kind)}.`);
       break;
     }
     case 'ask_info': {
@@ -1476,6 +1485,24 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
           turnAway('it was not needed after all');
           break;
         }
+      }
+      if (req.kind === 'mend') {
+        // rules 294 (mending.ts): refused with its reason, or taken in as an ordinary loan with the mender's promise to bring it back
+        const answer = mendAnswer(world, B, A, d.toolId ?? 0);
+        const taken = answer.ok ? takeInToMend(world, B, A, answer) : null;
+        if (answer.ok && taken) {
+          settle(world, req, 'fulfilled', taken.line);
+          req.outcome = 'lent';
+          addCommitment(world, B, req, { kind: 'return_tool', to: A.id, item: answer.tool.kind, amount: 1, toolId: answer.tool.id, deadline: taken.due + 400, destKind: 'person', destId: A.id });
+          bubble(world, B, 'Leave it with me. I will bring it back when it is done.', 'say', 58);
+          c.data.thank = true;
+        } else {
+          const refusal = answer.ok ? { ok: false as const, reason: 'no_room' as const, text: 'they cannot carry it just now', tool: answer.tool } : answer;
+          const line = mendRefused(world, B, A, refusal);
+          settle(world, req, 'declined', line);
+          bubble(world, B, refusal.reason === 'too_late' ? 'It is too dark to work. Come back in the morning.' : refusal.reason === 'unpaid_debt' ? 'Not while the last debt stands.' : refusal.reason === 'no_material' ? 'We have nothing to mend it with.' : refusal.reason === 'not_able' ? 'That is beyond what I know how to mend.' : 'I cannot take it on just now.', 'say', 56);
+        }
+        break;
       }
       if (req.kind === 'lodging') {
         const answer=answerLodging(world,B,A,req.destId ?? 0,willingness(world,B,A,0.5));
@@ -2213,8 +2240,17 @@ registerHandler('give', {
       // a borrowed tool goes back into the lender's hands — that exact tool, not another of the same kind
       const tool = toolsHeldBy(world, p.id).find((x) => x.id === (a.data.toolId as number));
       if (!tool || !tool.loan) return 'fail:there is nothing to hand back';
+      const mendJob = hasMending(world) ? tool.mending : undefined;
       if (!returnLoan(world, tool, p, t)) return 'fail:could not hand it back';
       t.cooldowns.pause = 0;
+      if (mendJob) {
+        // rules 294 (mending.ts): the mender brings the same tool back; how the mend went is told and remembered there
+        finishMend(world, tool, mendJob, p, t);
+        bubble(world, p, mendJob.result === 'held' ? `Here is your ${tool.kind}, mended.` : mendJob.result === 'failed' ? `Here is your ${tool.kind}. The mend did not hold.` : `Here is your ${tool.kind}. I could not get to it.`, 'say', 56);
+        if (a.data.commitmentId) fulfillCommitment(world, p, a.data.commitmentId as number);
+        a.cycle = 1;
+        return 'done';
+      }
       bubble(world, p, `Here’s your ${tool.kind} back — thank you.`, 'say', 56);
       bubbleLater(world, t, D.saying(D.THANKS, t.id, p.id, world.tick >> 5, { n: p.name }), 14);
       adjustRel(t, p.id, world.tick, { aff: 1.6, trust: 3.2, note: `${p.name} gave back my ${tool.kind}` });

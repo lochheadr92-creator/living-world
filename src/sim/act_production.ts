@@ -1,4 +1,5 @@
 import {textileBegin,textileWork} from './clothing';
+import { mendBegin, mendWork } from './mending';
 import {pileAccessBlocker} from './pile_access';
 import { faceToward, registerHandler, standSpotFor } from './activities';
 import type { WorkResult } from './activities';
@@ -133,6 +134,7 @@ registerHandler('tool_work', {
   pose: () => 'craft',
   begin(world, p, a) {
     if(a.data.textile)return textileBegin(world,p,a);
+    if (a.data.mendFor) return mendBegin(world, p, a); // rules 294 (mending.ts): a tool taken in to mend for somebody
     if (a.data.cartId) {
       const c = world.byId.get(a.data.cartId as number);
       if (!c || c.ent !== 'cart') return 'the cart is gone';
@@ -155,6 +157,7 @@ registerHandler('tool_work', {
   },
   work(world, p, a): WorkResult {
     if(a.data.textile)return textileWork(world,p,a);
+    if (a.data.mendFor) return mendWork(world, p, a); // rules 294 (mending.ts)
     a.progress++;
     if (a.progress % 12 === 6) addFx(world, 'hammer', p.x, p.y, 0);
     if (a.progress < a.duration) return 'continue';

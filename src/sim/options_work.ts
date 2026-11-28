@@ -1,4 +1,5 @@
 import { hasHouseholdLoans } from './loan_history';
+import { hasMending, heldForMending } from './mending';
 import { remembersRetiredShelter } from './retire_lean_to';
 import {herdReasons} from './herd_value';
 import {houses} from './farm_species';
@@ -430,7 +431,7 @@ export function materialNeeds(ctx: Ctx): MatNeed[] {
   }
   // a worn tool is mended with a handle, or at a pinch a piece of wood
   for (const t of toolsHeldBy(world, p.id)) {
-    if (t.wear >= 55 && (p.inv.handles ?? 0) < 1 && (p.inv.wood ?? 0) < 1 && t.kind !== 'jar') {
+    if (t.wear >= 55 && (p.inv.handles ?? 0) < 1 && (p.inv.wood ?? 0) < 1 && t.kind !== 'jar' && !t.mending) {
       needs.push({ item: 'wood', n: 1, base: 12 + (t.wear - 55) * 0.35, why: `to mend my ${TOOL_RECIPE[t.kind].label}`, tag: 'craft' });
       break;
     }
@@ -1976,6 +1977,9 @@ function optCommitments(ctx: Ctx): void {
       const lender = world.byId.get(c.to);
       if (!t || !t.loan || t.holder !== p.id || !lender || lender.ent !== 'person' || !lender.alive) continue;
       if (hasHouseholdLoans(world) && t.loan.home && world.tick < t.loan.due - 120) continue;
+      // rules 294 (mending.ts): a tool taken in to mend is not carried back until the work is done or the day is nearly up
+      if (heldForMending(world, t, c.deadline)) continue;
+      const mendJob = hasMending(world) ? t.mending : undefined;
       // give it back when finished with it, or when it is due
       const usingNow = !!p.activity && p.activity.phase === 'work' && (p.activity.kind === 'gather' || p.activity.kind === 'operate' || p.activity.kind === 'build' || p.activity.kind === 'repair' || p.activity.kind === 'till' || p.activity.kind === 'tend');
       const dueSoon = world.tick > c.deadline - 500;
@@ -1987,7 +1991,7 @@ function optCommitments(ctx: Ctx): void {
         continue;
       }
       const e = eta(ctx, loc.x, loc.y);
-      const sc = new Scorer().add(`borrowed ${lender.name}’s ${t.kind}`, (dueSoon ? 46 : 26) + 6 * (p.relations[c.to]?.trust ?? 10) / 100).add('walking', -pen(e));
+      const sc = new Scorer().add(mendJob ? (mendJob.result ? `finished with ${lender.name}’s ${t.kind}` : `took in ${lender.name}’s ${t.kind} to mend`) : `borrowed ${lender.name}’s ${t.kind}`, (dueSoon || mendJob ? 46 : 26) + 6 * (p.relations[c.to]?.trust ?? 10) / 100).add('walking', -pen(e));
       addOption(ctx, {
         kind: 'give',
         label: `Take ${lender.name}’s ${t.kind} back`,

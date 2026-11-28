@@ -29,6 +29,8 @@ export function bestOf(world: World, holderId: number, kind: ToolKind, user = 0)
   let best: Tool | null = null;
   for (const t of world.tools) {
     if (t.holder !== holderId || t.kind !== kind) continue;
+    // rules 294 (mending.ts): a tool taken in to mend is not the mender's to work with (the field exists only there)
+    if (t.mending) continue;
     if (user && t.loan && t.loan.lender === 0 && t.loan.borrower !== user && t.loan.due > world.tick) continue;
     if (!best || t.tier > best.tier || (t.tier === best.tier && t.wear < best.wear)) best = t;
   }
@@ -38,6 +40,8 @@ export function bestOf(world: World, holderId: number, kind: ToolKind, user = 0)
 /** A record may leave its holder unless it is on a bench (a rack loan, `lender` 0) for someone other than the receiver. */
 function retaggable(world: World, t: Tool, toId: number): boolean {
   const loan = t.loan;
+  // rules 294 (mending.ts): a tool in a mender's hands goes nowhere but back to its owner (the field exists only there)
+  if (t.mending && loan) return toId === loan.lender;
   if (!loan) return true;
   if (!loan.lender) return loan.due <= world.tick || !loan.borrower || toId === loan.borrower;
   if (!loan.home || !hasHouseholdLoans(world)) return true;

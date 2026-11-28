@@ -60,6 +60,7 @@ import { gatheringAdviceOn, setGatheringAdvice } from '../../src/sim/gathering_a
 import { lodgingOn, setLodging } from '../../src/sim/traveller_lodging';
 import { neighbourFoodOn, setNeighbourFood } from '../../src/sim/neighbour_food';
 import { householdLoansOn, setHouseholdLoans } from '../../src/sim/loan_history';
+import { mendingOn, setMending } from '../../src/sim/mending';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -438,6 +439,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-household-loans') {
     return { spec: label, summary: 'remove household custody and overdue-loan refusal', install() {
       const was = householdLoansOn(); setHouseholdLoans(false); return () => setHouseholdLoans(was);
+    } };
+  }
+  // rules 294 (mending.ts): nobody takes a tool to a mender, as before rules 294; no effect below rules 294
+  if (kind === 'rich-no-mending') {
+    return { spec: label, summary: 'remove taking a worn tool to a mender (rules 294), as before rules 294; no effect below rules 294', install() {
+      const was = mendingOn(); setMending(false); return () => setMending(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {
