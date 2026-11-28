@@ -27,16 +27,18 @@ Below 292, and in authored worlds, the rules 291 code runs unchanged. At 292 wit
 
 Lab arms: `rich-no-livestock-water` (every part off, equal to 291), `rich-no-livestock-water-ahead`, `rich-no-livestock-water-own`, `rich-no-livestock-water-full` and `rich-no-livestock-water-tether`.
 
-## Measured (29 November 2026, partial)
+## Measured (29 November 2026, partial; corrected the same day)
 
-Ryan stopped the measurement before the 120-day runs at 292 finished, so this is the 60-day trace only: three fresh worlds at rules 292 (`C:\dev\lw_labs\water292\trace292-*.out`) against the rules 290 trace (`C:\dev\lw_labs\animals\trace-*.out`). Each world starts with the same 10 farm animals; nothing survived to day 60 in any run, so every animal that ever lived is counted among the deaths, and births are deaths less the 10 founders.
+Ryan stopped the measurement before the 120-day runs at 292 finished, so this is the 60-day trace only: three fresh worlds at rules 292 (`C:\dev\lw_labs\water292\trace292-*.out`) against the rules 290 trace (`C:\dev\lw_labs\animals\trace-*.out`). Each world starts with the same 10 farm animals. Births are deaths plus survivors less the 10 founders.
 
-| World | Deaths 290 | Deaths 292 | Births 290 | Births 292 | Last farm animal died, 290 | 292 |
+| World | Deaths 290 | Deaths 292 | Births 290 | Births 292 | Alive at day 60, 290 | Alive at day 60, 292 |
 |---|---|---|---|---|---|---|
-| meadow | 13 | 40 | 3 | 30 | day 32.9 | day 54.4 |
-| river | 13 | 31 | 3 | 21 | day 50.5 | day 40.1 |
-| cinder | 13 | 11 | 3 | 1 | day 30.2 | day 28.5 |
+| meadow | 13 | 40 | 3 | 30 | 0 | 0 |
+| river | 13 | 31 | 3 | 24 | 0 | 3 (two sheep, a goat) |
+| cinder | 13 | 11 | 3 | 3 | 0 | 2 (a cock, a bull) |
 
-What this shows: in two worlds kept chickens lived long enough to breed many times over, but every farm animal still died, mostly of thirst (meadow: 20 chickens without water, several of them belonging to no household any more). Water ahead of need is not enough on its own. Not measured: the 120-day runs at 292, effects on people's thirst and time.
+An earlier version of this section said every farm animal died at 292 and gave river 21 births and cinder 1. That was wrong: it took deaths less founders as births and did not read the survivors. The figures above are from the traces' own lists.
 
-Still open (for rules 293 and after): animals never heal (`livestock.ts`, health only falls); newborns start with no food or water; chickens left with no keeper when a household ends; breeding pairs split across households; no wild regeneration.
+What this shows: kept chickens lived long enough to breed many times over in two worlds, and five founders in two worlds lived to day 60, but no herd lasted: 32 of the 82 deaths were newborns dying at 1.67 days, and most of the rest were thirst in housing. Water ahead of need is not enough on its own. Not measured: the 120-day runs at 292, effects on people's thirst and time.
+
+Still open (rules 293 and after): animals never heal; newborns start with no food or water; pens collapse and their animals are left tethered beside them; breeding pairs split across households; no wild regeneration.
