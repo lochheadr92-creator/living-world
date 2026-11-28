@@ -25,6 +25,7 @@ import {addEvent,addLog} from './events';
 import {addOption,addBlocked,pen} from './optutil';
 import {earlierFoodRoute} from './livestock_food';
 import {expectedHousingWater,housingRunsDry,livestockWaterOn,ownWaiting,tetherDry,waterKeptBack,waterTripCap} from './livestock_water';
+import {ROAM_RADIUS,healFed,provisionYoung,roamsForFood,roamsForWater,setLoose} from './livestock_care';
 import type {Ctx} from './optutil';
 export interface SheepState {
  housing?:number; lactatingUntil?:number; produceWork?:number;
@@ -44,8 +45,7 @@ export function makeFarmAnimal(w:World,x:number,y:number,species:FarmSpecies,sex
  const a=makeWolf(w,x,y,species);a.sheep={origin:parents.length?'birth':'founder',parents:[...parents],born:w.tick,sex,hhId:0,food:0,water:0,growth:parents.length?0:maturity(w,a),wool:0,woolWork:0,tether:null,pregnancy:null,breedAfter:0,forageTarget:0,forageWork:0,waterMemory:null};return a;
 }
 /** Select the same drinkable bank at placement and when foraging, including scan-order ties. */
-function nearestDrinkingBank(w:World, x:number, y:number, allowed?:(x:number,y:number)=>boolean) {
-  const radius = 8;
+function nearestDrinkingBank(w:World, x:number, y:number, allowed?:(x:number,y:number)=>boolean, radius = 8) {
   let nearest: {id:number; x:number; y:number; kind:'water'} | undefined;
   let best = Infinity;
   for (let dy=-radius; dy<=radius; dy++) for (let dx=-radius; dx<=radius; dx++) {
@@ -181,8 +181,18 @@ function forage(w:World,a:Animal):void{
    if(Math.hypot(m.x-a.x,m.y-a.y)<=1.3&&(shoreWater(w,m.x,m.y)?.body.amount??0)<1)s.waterMemory=null;
    else target={id:-1-Math.floor(m.y)*w.W-Math.floor(m.x),x:m.x,y:m.y,kind:'water'};
   }
+  // rules 293 (livestock_care.ts) part roam: no water within eight tiles and none remembered; an untethered animal looks further now and then
+  else if(!anchor&&!s.waterMemory&&roamsForWater(w,a)){
+   const far=nearestDrinkingBank(w,a.x,a.y,undefined,ROAM_RADIUS);
+   if(far&&localAnimalPath(w,a.x,a.y,far.x,far.y)!==null){s.waterMemory={x:far.x,y:far.y};target=far;}
+  }
  }
- if(!target&&s.food<=22){const source=w.sources.filter(b=>(['berries','fruit','grain'].includes(b.item)||b.item==='hay'&&a.type!=='chicken'&&a.type!=='pig')&&b.amount-b.reserved>=1&&Math.hypot(b.x+.5-a.x,b.y+.5-a.y)<=8&&allowed(b.x+.5,b.y+.5)).sort((b,c)=>Math.hypot(b.x+.5-a.x,b.y+.5-a.y)-Math.hypot(c.x+.5-a.x,c.y+.5-a.y))[0];if(source)target={id:source.id,x:source.x+.5,y:source.y+.5,kind:'food'};}
+ if(!target&&s.food<=22){
+  const nearest=(radius:number)=>w.sources.filter(b=>(['berries','fruit','grain'].includes(b.item)||b.item==='hay'&&a.type!=='chicken'&&a.type!=='pig')&&b.amount-b.reserved>=1&&Math.hypot(b.x+.5-a.x,b.y+.5-a.y)<=radius&&allowed(b.x+.5,b.y+.5)).sort((b,c)=>Math.hypot(b.x+.5-a.x,b.y+.5-a.y)-Math.hypot(c.x+.5-a.x,c.y+.5-a.y))[0];
+  // rules 293 part roam: with no food within eight tiles, an untethered animal heads for the nearest within twenty
+  const source=nearest(8)??(!anchor&&roamsForFood(w)?nearest(ROAM_RADIUS):undefined);
+  if(source)target={id:source.id,x:source.x+.5,y:source.y+.5,kind:'food'};
+ }
  if(!target){s.forageTarget=0;s.forageWork=0;return;}
  // A remembered shore point is not water contact: actually reach a legal shore tile.
  const waterContact=target.kind!=='water'||isWaterAccess(w,Math.floor(a.x),Math.floor(a.y))&&(shoreWater(w,a.x,a.y)?.body.amount??0)>=1;
@@ -196,7 +206,10 @@ export function updateSheep(w:World,a:Animal):void{
  const s=a.sheep;if(!hasLivestock(w)||a.type!=='sheep'&&!farmEnabled(w)||!s||w.byId.get(a.id)!==a)return;
  const farm=farmEnabled(w), profile=FARM_SPECIES[speciesOf(a)];
  const home=farm && s.housing ? homeForAnimal(w,a) : undefined;
+ const lostHome=!!s.housing&&!home;
  if(s.housing && !home) delete s.housing;
+ // rules 293 (livestock_care.ts) part keeper: a fallen pen, or a household that is gone, holds no animal
+ if(setLoose(w,a,lostHome))addEvent(w,'life',lostHome?'A '+a.type+' went loose from a pen that no longer holds it.':'A '+a.type+' whose household is gone went loose.',[],a.x,a.y);
  if(home && s.tether){
   const distance=Math.hypot(a.x-home.doorX,a.y-home.doorY);
   if(distance>1.5){moveLocalAnimal(w,a,home.doorX,home.doorY,.045);s.tether.x=a.x;s.tether.y=a.y;}
@@ -213,6 +226,7 @@ export function updateSheep(w:World,a:Animal):void{
  if(fed){s.growth=Math.min(maturity(w,a),s.growth+1);if(farm&&adult(w,a)&&s.sex==='f'&&(a.type==='chicken'&&!s.pregnancy||(s.lactatingUntil??0)>w.tick))s.produceWork=Math.min(a.type==='chicken'?profile.litter*DAY:DAY,(s.produceWork??0)+1);if(a.type==='sheep'&&s.wool<2&&++s.woolWork>=2*DAY){s.wool++;s.woolWork=0;ledgerCreate(w,'wool',1,'wool grown by fed sheep');}}
  if(s.tether&&!home){s.tether.condition=Math.max(0,s.tether.condition-.005);if(s.tether.condition===0){s.tether=null;s.hhId=0;s.pregnancy=null;addEvent(w,'life','A neglected sheep tether broke.',[],a.x,a.y);}}
  if(!fed)a.health=Math.max(0,a.health-.025);
+ else healFed(w,a); // rules 293 (livestock_care.ts) part heal
  if(a.health<=0){a.health=.001;const body=makeCarcass(w,a,undefined,false,s.hhId);if(body&&!runsRulesVersion(w,269)){const c=body.carcass!;for(const k of ['meat','hide','fat'] as const){ledgerSpoil(w,k,c.remaining[k],'sheep lost to neglect');c.lost[k]+=c.remaining[k];c.remaining[k]=0;}c.emptySince=w.tick;}return;}
  // Kept adults sharing an enclosure can breed without waiting for a keeper's mating job.
  if(home && (w.tick+a.id)%120===0 && !s.pregnancy && s.sex==='f' && adult(w,a)
@@ -237,6 +251,7 @@ export function updateSheep(w:World,a:Animal):void{
      const child=makeFarmAnimal(w,a.x,a.y,speciesOf(a),w.nextId%2?'f':'m',[a.id,pregnancy.father]);
      child.sheep!.hhId=s.hhId;
      if(home){child.sheep!.housing=home.id;child.sheep!.tether={...s.tether!};}
+     provisionYoung(w,a,child); // rules 293 (livestock_care.ts) part young
     }
     if(farm&&['cow','sheep','goat'].includes(a.type))s.lactatingUntil=w.tick+profile.gestation;
     s.pregnancy=null;

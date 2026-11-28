@@ -68,6 +68,8 @@ import { LIVESTOCK_HOUSING_PARTS, livestockHousingPartOn, setLivestockHousing } 
 import type { LivestockHousingPart } from '../../src/sim/livestock_housing';
 import { LIVESTOCK_WATER_PARTS, livestockWaterPartOn, setLivestockWater } from '../../src/sim/livestock_water';
 import type { LivestockWaterPart } from '../../src/sim/livestock_water';
+import { LIVESTOCK_CARE_PARTS, livestockCarePartOn, setLivestockCare } from '../../src/sim/livestock_care';
+import type { LivestockCarePart } from '../../src/sim/livestock_care';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
 import { CHILD_FEEDING_PARTS, childFeedingPartOn, setChildFeeding } from '../../src/sim/child_feeding';
 import {orderedProjectClaimsOn,setOrderedProjectClaims} from '../../src/sim/reserved_goods';
@@ -447,6 +449,12 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 293 (livestock_care.ts): every part removed (equal to rules 292), and each part alone. Nothing else is called `rich-no-livestock-care`.
+  if (kind === 'rich-no-livestock-care' || (kind.startsWith('rich-no-livestock-care-') && (LIVESTOCK_CARE_PARTS as readonly string[]).includes(kind.slice('rich-no-livestock-care-'.length)))) {
+    const part = kind === 'rich-no-livestock-care' ? undefined : (kind.slice('rich-no-livestock-care-'.length) as LivestockCarePart);
+    const what: Record<LivestockCarePart, string> = { heal: 'a farm animal never regains health', young: 'a newborn starts with no food and no water', keeper: 'an animal whose pen fell or whose household ended stays tethered to the spot until the tether wears through', roam: 'an untethered animal looks for water and food within eight tiles only' };
+    return { spec: label, summary: `${part ? what[part] : 'livestock cared for as at rules 292'}, as before rules 293; no effect below rules 293`, install() { const was = Object.fromEntries(LIVESTOCK_CARE_PARTS.map((q) => [q, livestockCarePartOn(q)])) as Record<LivestockCarePart, boolean>; setLivestockCare(false, part); return () => { for (const q of LIVESTOCK_CARE_PARTS) setLivestockCare(was[q], q); }; } };
   }
   // rules 292 (livestock_water.ts): every part removed (equal to rules 291), and each part alone. Nothing else is called `rich-no-livestock-water`.
   if (kind === 'rich-no-livestock-water' || (kind.startsWith('rich-no-livestock-water-') && (LIVESTOCK_WATER_PARTS as readonly string[]).includes(kind.slice('rich-no-livestock-water-'.length)))) {
