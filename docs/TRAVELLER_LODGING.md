@@ -5,3 +5,5 @@ Ryan chose travel time before sunset as the reason a neighbour offers a bed. Rul
 The host reserves beds for their residents and current guests and keeps two food portions per resident. An accepted guest receives one real portion from the store and owes the host one portion under the existing food repayment rule. The guest walks to the actual door to sleep. Critical needs or danger can interrupt sleep. Departure releases the bed and unused invitations expire at sunrise. The removal arm is `rich-no-traveller-lodging`.
 
 The staged Chromium feed showed Lena offering Pia bread and a bed and Pia settling to sleep inside Lena's hut. The tests save and reload Pia indoors, follow her through waking and leaving, and check conservation. A household with all beds needed by residents turned a traveller away even while its residents were outdoors.
+
+Three ordinary mature settlements ran from day 48 for three days. Aspen, gen-4 and River produced 31, 32 and 22 lodging requests respectively. Juno slept in Kira’s hut in gen-4. Neither other settlement recorded a guest sleeping. All three conserved resources.
