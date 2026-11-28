@@ -34,3 +34,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Household tool loans | 287 | 287 | 2026-11-28 | open | Ryan chose use by any housemate with the original borrower responsible for return. |
 | Household breakfast | 286 | 286 | 2026-11-28 | open | Ryan selected shared breakfast for its social value where food and company are available. |
 | Return a kindness | 285 | 285 | 2026-11-28 | open | Next-work item 3. Ryan selected a completed grief visit or successful fetch-home as the qualifying help. |
+| livestock housing by need (Ryan's report of 29 November 2026: a large town built 10 to 15 barns for its few animals; probe: 25 to 33 barns, paddocks and coops in three fresh 60-day worlds, all empty; `docs/LIVESTOCK_HOUSING.md`) | 291 | 291 | 2026-11-29 | open | built in the worktree `C:\dev\lw-barns-20261129` (branch `claude/barns-20261129`); a household plans livestock housing only for animals it keeps that have no room |
