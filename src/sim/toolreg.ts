@@ -1,3 +1,4 @@
+import { hasHouseholdLoans } from './loan_history';
 import type { Items, ItemKind, Tool, ToolKind, World } from './types';
 
 /**
@@ -35,7 +36,16 @@ export function bestOf(world: World, holderId: number, kind: ToolKind, user = 0)
 }
 
 /** A record may leave its holder unless it is on a bench (a rack loan, `lender` 0) for someone other than the receiver. */
-const retaggable = (world: World, t: Tool, toId: number): boolean => !(t.loan && t.loan.lender === 0 && t.loan.due > world.tick && t.loan.borrower !== 0 && toId !== t.loan.borrower);
+function retaggable(world: World, t: Tool, toId: number): boolean {
+  const loan = t.loan;
+  if (!loan) return true;
+  if (!loan.lender) return loan.due <= world.tick || !loan.borrower || toId === loan.borrower;
+  if (!loan.home || !hasHouseholdLoans(world)) return true;
+  const to = world.byId.get(toId);
+  if (to?.ent !== 'person') return true;
+  const borrower = world.byId.get(loan.borrower);
+  return toId === loan.borrower || (t.holder === loan.home && borrower?.ent === 'person' && borrower.hhId === to.hhId);
+}
 
 /** How many records of a kind a transfer from one holder to another could move: the cap on the count it may move (a count must never leave its record behind). */
 export function retaggableCount(world: World, kind: ToolKind, fromId: number, toId: number, prefer = 0): number {

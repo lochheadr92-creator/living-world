@@ -58,7 +58,9 @@ import { adjustRel } from './relations';
 import { contestLost, creditContribution, fulfillCommitment } from './social';
 import { fellTree } from './sources';
 import { isWater } from './registry';
-import { isToolItem } from './toolreg';
+import { isToolItem, toolById } from './toolreg';
+import { noteLoanStorage } from './household_loans';
+import { hasHouseholdLoans } from './loan_history';
 import { creditHauled, creditStocked } from './intent';
 import { noteHauled } from './transport';
 import { customerSuppliedAtSite } from './customers';
@@ -664,6 +666,10 @@ registerHandler('deposit', {
       }
       shareable = storageFoods(world).reduce((n,k)=>n + Math.max(0,(p.inv[k] ?? 0) - reservedFor(world,p,k)),0) - keep;
     }
+    const loanTool = a.data.householdLoan ? toolById(world,a.data.householdLoan) : undefined;
+    if (a.data.householdLoan && (!hasHouseholdLoans(world) || !loanTool?.loan || loanTool.loan.home !== a.targetId ||
+        e?.ent !== 'building' || e.hhId !== p.hhId || Object.keys(want).length !== 1 || want[loanTool.kind] !== 1))
+      return 'fail:the household loan is no longer here';
     for (const k of Object.keys(want)) {
       let n = Math.min(want[k], p.inv[k as ItemKind] ?? 0);
       if (typeof keep === 'number') {
@@ -705,14 +711,15 @@ registerHandler('deposit', {
         partial = true;
         continue;
       }
-      const m = transfer(world, p.inv, c.items, c.cap, k as ItemKind, n, 'person:' + p.id, c.kind + ':' + a.targetId, 'deposit');
+      const m = transfer(world, p.inv, c.items, c.cap, k as ItemKind, n, 'person:' + p.id, c.kind + ':' + a.targetId, 'deposit',loanTool?.id);
       moved += m;
       shareable -= m;
       if (m < n) partial = true;
       if (m > 0) {
         a.data.moved = { ...(a.data.moved ?? {}), [k]: ((a.data.moved ?? {})[k] ?? 0) + m };
         if(a.data.careStore)careJourneyReceipt(world,p,a.data.careRecipient as number,{[k]:m},true);
-        if (e.ent === 'building' && isToolItem(k as ItemKind)) donateToRack(world, e.id, p, k as ToolKind, m);
+        if (loanTool) noteLoanStorage(world,p,loanTool,true);
+        else if (e.ent === 'building' && isToolItem(k as ItemKind)) donateToRack(world, e.id, p, k as ToolKind, m);
         if (e.ent === 'building') {
           noteDeposit(world, e, p, k as ItemKind, m);
           // a food reserve is credited where the food actually moves, not from the store looking full afterwards
@@ -902,11 +909,15 @@ registerHandler('withdraw', {
       if (e) observe(world, p, e);
       return 'fail:this material store is no longer shared or ours';
     }
+    const loanTool = a.data.householdLoan ? toolById(world,a.data.householdLoan) : undefined;
+    if (a.data.householdLoan && (!hasHouseholdLoans(world) || !loanTool?.loan || loanTool.loan.home !== a.targetId ||
+        e?.ent !== 'building' || e.hhId !== p.hhId || Object.keys(want).length !== 1 || want[loanTool.kind] !== 1))
+      return 'fail:the household loan is no longer here';
     for (const k of Object.keys(want)) {
       let n = want[k];
       if (e && e.ent === 'building') n = withdrawAllowance(world, e, p, k as ItemKind, n);
       if (n <= 0) continue;
-      const gear=ownedGearRules(world,k as ItemKind),record=gear?ownedGearAt(world,p,a.targetId,k as ItemKind)[0]:undefined;
+      const gear=ownedGearRules(world,k as ItemKind),record=loanTool ?? (gear?ownedGearAt(world,p,a.targetId,k as ItemKind)[0]:undefined);
       if(gear&&!record)continue;
       const m = transfer(world, c.items, p.inv, carryCap(world, p), k as ItemKind, gear?Math.min(n,1):n, c.kind + ':' + a.targetId, 'person:' + p.id, 'withdraw',record?.id);
       moved += m;
@@ -914,7 +925,8 @@ registerHandler('withdraw', {
       if (m > 0 && e && e.ent === 'building') {
         noteWithdraw(world, e, p, k as ItemKind, m);
         recordCivicBenefit(world, p, e, k as ItemKind, m);
-        if (isToolItem(k as ItemKind)) borrowFromRack(world, p, k as ToolKind, m);
+        if (loanTool) noteLoanStorage(world,p,loanTool,false);
+        else if (isToolItem(k as ItemKind)) borrowFromRack(world, p, k as ToolKind, m);
       }
     }
     if (e) observe(world, p, e);

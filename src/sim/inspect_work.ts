@@ -347,7 +347,7 @@ export function toolViews(world: World, p: Person): ToolView[] {
     label: `${t.tier === 1 ? 'iron ' : ''}${t.textile?.material==='wool'?'wool '+t.kind:t.textile?.material==='hide'?'hide garment':TOOL_DEFS[t.kind].label}${t.textile ? ` — ${t.textile.equipped ? (t.kind==='garment'?'worn':'ready for sleep'):'packed'}, ${Math.round(t.textile.wet*100)}% wet, +${textileProtection(p,t).toFixed(1)} degrees now` : ''}`,
     tier: t.tier,
     wear: Math.round(t.wear),
-    loan: t.loan ? (t.loan.lender === 0 ? `taken from the shared rack, due back ${inFuture(world, t.loan.due)}` : `borrowed from ${nameOf(world, t.loan.lender)}, due back ${inFuture(world, t.loan.due)}`) : t.ownerHh !== p.hhId ? `belongs to the ${hhName(world, t.ownerHh)}` : null,
+    loan: t.loan ? (t.loan.lender === 0 ? `taken from the shared rack, due back ${inFuture(world, t.loan.due)}` : `borrowed from ${nameOf(world, t.loan.lender)}, due back ${inFuture(world, t.loan.due)}${t.loan.home && t.loan.borrower !== p.id ? '; '+nameOf(world,t.loan.borrower)+' owes the return' : ''}`) : t.ownerHh !== p.hhId ? `belongs to the ${hhName(world, t.ownerHh)}` : null,
   }));
 }
 

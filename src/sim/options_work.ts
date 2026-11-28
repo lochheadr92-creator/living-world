@@ -1,3 +1,4 @@
+import { hasHouseholdLoans } from './loan_history';
 import { remembersRetiredShelter } from './retire_lean_to';
 import {herdReasons} from './herd_value';
 import {houses} from './farm_species';
@@ -1785,7 +1786,8 @@ function markBlocked(ctx: Ctx, c: Commitment, why: string): void {
 function optCommitments(ctx: Ctx): void {
   const { world, p } = ctx;
   for (const c of p.commitments) {
-    if (c.status !== 'active') continue;
+    if (c.status !== 'active' && !(hasHouseholdLoans(world) && c.kind === 'return_tool' &&
+        world.tools.some(t => t.id === c.toolId && t.loan?.borrower === p.id && t.loan.lender === c.to))) continue;
     if (c.kind === 'work' && c.milestone === 'attended') {
       // rules 261 (birth_help.ts): a promise to be with a woman when her child comes: go and stay with her
       birthHelpCommitmentOption(ctx, c);
@@ -1964,6 +1966,7 @@ function optCommitments(ctx: Ctx): void {
       const t = world.tools.find((x) => x.id === c.toolId);
       const lender = world.byId.get(c.to);
       if (!t || !t.loan || t.holder !== p.id || !lender || lender.ent !== 'person' || !lender.alive) continue;
+      if (hasHouseholdLoans(world) && t.loan.home && world.tick < t.loan.due - 120) continue;
       // give it back when finished with it, or when it is due
       const usingNow = !!p.activity && p.activity.phase === 'work' && (p.activity.kind === 'gather' || p.activity.kind === 'operate' || p.activity.kind === 'build' || p.activity.kind === 'repair' || p.activity.kind === 'till' || p.activity.kind === 'tend');
       const dueSoon = world.tick > c.deadline - 500;

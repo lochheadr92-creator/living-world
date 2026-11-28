@@ -1,3 +1,4 @@
+import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
 import { practiseOccupation } from './occupation';
 import { FARM_FOODS } from './constants';
@@ -359,7 +360,7 @@ type Response =
   | { kind: 'give'; item: ItemKind; n: number }
   | { kind: 'promise'; item: ItemKind | null; n: number }
   | { kind: 'lend'; tool: import('./types').Tool }
-  | { kind: 'decline'; reason: 'no_item' | 'no_place' | 'own_need' | 'unwilling' | 'disliked' | 'committed' | 'enough' | 'in_use' | 'making' };
+  | { kind: 'decline'; reason: 'no_item' | 'no_place' | 'overdue_loan' | 'own_need' | 'unwilling' | 'disliked' | 'committed' | 'enough' | 'in_use' | 'making' };
 
 export function willingness(world: World, B: Person, A: Person, severity: number): number {
   const rel = B.relations[A.id];
@@ -455,7 +456,9 @@ export function evaluateRequest(world: World, B: Person, A: Person, req: Request
     const w0 = willingness(world, B, A, 0.25) + 0.1 * Math.max(0, ((rel?.trust ?? 10) - 20) / 60);
     const t = lendableTool(world, B, req.toolKind);
     if (!t) return { kind: 'decline', reason: toolsHeldBy(world, B.id, req.toolKind).some((x) => !x.loan) ? 'in_use' : 'no_item' };
-    if (w0 >= 0.62 && (rel?.trust ?? 10) >= 14) return { kind: 'lend', tool: t };
+    if (poorBorrower(world,B,A)) return { kind: 'decline', reason: 'overdue_loan' };
+    const thanks = hasHouseholdLoans(world) && dueKindness(world,B)?.helper === A.id;
+    if ((w0 >= 0.62 || thanks && !dislike) && (rel?.trust ?? 10) >= 14) return { kind: 'lend', tool: t };
     return { kind: 'decline', reason: dislike ? 'disliked' : 'unwilling' };
   }
   if (req.kind === 'repair') {
@@ -737,7 +740,11 @@ export function checkCommitments(world: World, p: Person): void {
       }
     }
     if (c.kind === 'return_tool') {
-      const t = c.toolId ? toolsHeldBy(world, p.id).find((x) => x.id === c.toolId) : undefined;
+      const t = hasHouseholdLoans(world) ? world.tools.find(x => x.id === c.toolId) : toolsHeldBy(world, p.id).find(x => x.id === c.toolId);
+      if (hasHouseholdLoans(world) && !t) {
+        c.status = 'moot'; c.reason = 'the borrowed tool is gone';
+        continue;
+      }
       if (!t || !t.loan) {
         // returned (or gone): nothing left to keep
         c.status = 'done';
@@ -1484,6 +1491,8 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         const t = resp.tool;
         const due = world.tick + LOAN_TERM;
         if (lendTool(world, t, B, A, due)) {
+          const thanks = hasHouseholdLoans(world) ? dueKindness(world,B) : undefined;
+          if (thanks?.helper === A.id) finishKindness(world,B,A,thanks.at,'a '+t.kind,true);
           settle(world, req, 'fulfilled', `lent a ${t.kind} until tomorrow`);
           req.outcome = 'lent';
           addCommitment(world, A, req, { kind: 'return_tool', to: B.id, item: t.kind, amount: 1, toolId: t.id, deadline: due + 400, destKind: 'person', destId: B.id });
@@ -1566,6 +1575,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         if (resp.reason === 'no_place') bubble(world, B, req.kind === 'repair' ? 'I do not know which home I could reach from that old account.' : 'I do not know which fire I could reach from that old account.', 'say', 54);
         else if (resp.reason === 'enough') bubble(world, B, 'I think that’s been seen to already.', 'say', 54);
         else if (resp.reason === 'committed') bubble(world, B, hasSingleRoofDuty(world) && req.kind === 'repair' ? 'I have already promised to see to that roof.' : 'I’ve already promised that to them.', 'say', 54);
+        else if (resp.reason === 'overdue_loan') bubble(world,B,'The last tool was overdue. I am keeping this one.', 'say',54);
         else if (resp.reason === 'in_use') bubble(world, B, 'I’m using it just now — ask me later?', 'say', 54);
         else if (resp.reason === 'making') bubble(world, B, 'I have some, but it is for something I am making.', 'say', 56);
         else bubble(world, B, D.saying(lines, B.id, A.id, world.tick >> 5), 'say', 56);

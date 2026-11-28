@@ -5,6 +5,8 @@ import { addItem, ledgerConsume, ledgerCreate, takeFrom, roomFor } from './econo
 import {carryCap} from './people';
 import { addEvent, addLog } from './events';
 import { bestOf, holderItems, toolsHeldBy } from './toolreg';
+import { hasHouseholdLoans, rememberLateReturn } from './loan_history';
+import { homeBuildingOf } from './households';
 import { newId } from './registry';
 import { hasReviewRepair } from './review_repairs';
 import type { Items, Person, Tool, ToolKind, World } from './types';
@@ -180,14 +182,17 @@ export function lendTool(world: World, t: Tool, from: Person, to: Person, due: n
   addItem(to.inv, t.kind, 1);
   t.holder = to.id;
   if(t.textile)t.textile.equipped=false;
-  t.loan = { lender: from.id, borrower: to.id, due };
+  const home = hasHouseholdLoans(world) && from.hhId !== to.hhId ? homeBuildingOf(world,to) : null;
+  t.loan = { lender: from.id, borrower: to.id, due, ...(home ? { home:home.id } : {}) };
   return true;
 }
 
 /** The borrower hands it back: it returns to the lender's hands and the loan is closed. */
 export function returnLoan(world: World, t: Tool, borrower: Person, lender: Person): boolean {
   if (t.holder !== borrower.id || !t.loan) return false;
+  if (hasHouseholdLoans(world) && (t.loan.borrower !== borrower.id || t.loan.lender !== lender.id)) return false;
   if((t.textile||t.kind==='net'||t.kind==='trap'||t.kind==='rod')&&roomFor(lender.inv,carryCap(world,lender),t.kind)<1)return false;
+  rememberLateReturn(world,lender,borrower,t);
   takeFrom(borrower.inv, t.kind, 1);
   addItem(lender.inv, t.kind, 1);
   t.holder = lender.id;
@@ -216,7 +221,7 @@ export function checkoutFromRack(world: World, t: Tool, rackItems: Items, to: Pe
  */
 export function benchTool(world: World, p: Person, buildingId: number, kind: ToolKind): Tool | null {
   const t = bestOf(world, buildingId, kind, p.id);
-  if (!t) return null;
+  if (!t || t.loan?.home && hasHouseholdLoans(world)) return null;
   if (t.loan && t.loan.borrower !== p.id && t.loan.due > world.tick) return null;
   t.loan = { lender: 0, borrower: p.id, due: world.tick + 40 };
   return t;
@@ -246,7 +251,7 @@ export function onBenchFor(world: World, t: Tool, user: number): boolean {
  */
 export function toolsOnDeath(world: World, dead: Person): void {
   for (const t of world.tools) {
-    if (t.holder === dead.id && t.loan && t.loan.borrower === dead.id) t.loan = null;
+    if ((t.holder === dead.id || t.loan?.home && hasHouseholdLoans(world)) && t.loan && t.loan.borrower === dead.id) t.loan = null;
     if (t.loan && t.loan.lender === dead.id) {
       const heir = world.persons.filter((q) => q.alive && q.hhId === t.ownerHh && q.id !== dead.id).sort((a, b) => a.birthTick - b.birthTick)[0];
       const borrower = world.byId.get(t.loan.borrower);

@@ -150,6 +150,7 @@ export interface FacilitySnapshot {
 }
 
 export interface Relation {
+  lateTool?: { at: number; kind: ToolKind };
   /** rules 260 (courting.ts): how many walks out this pair has made, and when the last was; on both sides, absent until the first */
   courted?: { n: number; last: number };
   /** rules 260 (courting.ts): how many times running this person's ask to walk out has been refused by the other (1 to 3); absent after a yes */
@@ -1011,7 +1012,7 @@ export interface Tool {
   ownerHh: number;
   /** id of the person, building, pile or cart physically holding it */
   holder: number;
-  loan: { lender: number; borrower: number; due: number } | null;
+  loan: { lender: number; borrower: number; due: number; home?: number } | null;
   madeTick: number;
   maker: number;
 }

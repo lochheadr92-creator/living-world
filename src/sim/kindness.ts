@@ -31,11 +31,11 @@ export function dueKindness(w: World, p: Person): Kindness | undefined {
   return age >= 2 * DAY && age < lasts ? note : undefined;
 }
 
-export function finishKindness(w: World, giver: Person, helper: Person, at: number, food: string): void {
+export function finishKindness(w: World, giver: Person, helper: Person, at: number, food: string, loan = false): void {
   const note = dueKindness(w, giver);
   if (!note || note.at !== at || note.helper !== helper.id) return;
   const cause = note.reason === 'grief visit' ? 'sitting with the grieving' : 'helping bring family home after dark';
-  const line = giver.name + ' brought ' + helper.name + ' ' + food + ' to thank them for ' + cause + '.';
+  const line = giver.name + (loan ? ' lent ' : ' brought ') + helper.name + ' ' + food + ' to thank them for ' + cause + '.';
   addEvent(w, 'social', line, [giver.id, helper.id], giver.x, giver.y);
   addLog(w, giver, 'social', line);
   addLog(w, helper, 'social', line);

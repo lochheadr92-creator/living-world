@@ -13,6 +13,8 @@ that cite either file for a rules checkpoint mean this file.
 
 ## Checkpoints (newest first)
 
+**Rules 287 checkpoint: household tool loans (28 November 2026).** A loaned tool can stay at the borrower’s house and other housemates can use it. The borrower owes the exact tool back. A lender remembers a late return and can decline the next request. See [Household tool loans](HOUSEHOLD_TOOL_LOANS.md).
+
 **Rules 286 checkpoint: breakfast at home (28 November 2026).** A housemate can invite another awake household member to breakfast at a stocked home. The usual social invitation and table draw two real portions and record who ate. See [Shared breakfast at home](SHARED_BREAKFAST.md).
 
 **Rules 285 checkpoint: returning a kindness (28 November 2026).** A completed cross-household grief visit or successful fetch-home can lead to a later gift of one spare portion. The recipient remembers who helped and why. The ordinary approach, conversation and inventory transfer carry the gift. See [Returning a kindness](RETURN_KINDNESS.md) for evidence and limits.

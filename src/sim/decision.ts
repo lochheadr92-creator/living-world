@@ -1,3 +1,4 @@
+import { loanStoreOptions } from './household_loans';
 import { hasOccupations } from './occupation';
 import { occupationStoreOption } from './occupation_storage';
 import { childTaskFilter } from './child_tasks';
@@ -74,6 +75,7 @@ function collectOptions(world: World, p: Person, collect: boolean, observer: boo
   occupationStoreOption(ctx);
   productionOptions(ctx);
   workshopToolOptions(ctx);
+  loanStoreOptions(ctx);
   socialOptions(ctx);
   placeOptions(ctx);
   relocationOptions(ctx);
