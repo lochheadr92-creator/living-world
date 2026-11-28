@@ -66,6 +66,8 @@ import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../
 import type { QuietCompanyPart } from '../../src/sim/quiet_company';
 import { LIVESTOCK_HOUSING_PARTS, livestockHousingPartOn, setLivestockHousing } from '../../src/sim/livestock_housing';
 import type { LivestockHousingPart } from '../../src/sim/livestock_housing';
+import { LIVESTOCK_WATER_PARTS, livestockWaterPartOn, setLivestockWater } from '../../src/sim/livestock_water';
+import type { LivestockWaterPart } from '../../src/sim/livestock_water';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
 import { CHILD_FEEDING_PARTS, childFeedingPartOn, setChildFeeding } from '../../src/sim/child_feeding';
 import {orderedProjectClaimsOn,setOrderedProjectClaims} from '../../src/sim/reserved_goods';
@@ -445,6 +447,12 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 292 (livestock_water.ts): every part removed (equal to rules 291), and each part alone. Nothing else is called `rich-no-livestock-water`.
+  if (kind === 'rich-no-livestock-water' || (kind.startsWith('rich-no-livestock-water-') && (LIVESTOCK_WATER_PARTS as readonly string[]).includes(kind.slice('rich-no-livestock-water-'.length)))) {
+    const part = kind === 'rich-no-livestock-water' ? undefined : (kind.slice('rich-no-livestock-water-'.length) as LivestockWaterPart);
+    const what: Record<LivestockWaterPart, string> = { ahead: 'water for housing is asked for only once an animal is believed thirsty', drunk: 'a keeper expects housing to hold the water last seen in it', urgent: 'water for housing about to run dry is wanted no more than any other animal supply', keep: 'water asked for the animals may be taken out of their own housing', own: 'only unowned animals count as about to be housed when housing is stocked', full: 'a keeper stocking housing keeps one unit of water back, three at most', tether: 'a tethered animal is taken water only once believed thirsty' };
+    return { spec: label, summary: `${part ? what[part] : 'livestock watered as at rules 291'}, as before rules 292; no effect below rules 292`, install() { const was = Object.fromEntries(LIVESTOCK_WATER_PARTS.map((q) => [q, livestockWaterPartOn(q)])) as Record<LivestockWaterPart, boolean>; setLivestockWater(false, part); return () => { for (const q of LIVESTOCK_WATER_PARTS) setLivestockWater(was[q], q); }; } };
   }
   // rules 291 (livestock_housing.ts): every part removed (equal to rules 290), and each part alone. Nothing else is called `rich-no-livestock-housing`.
   if (kind === 'rich-no-livestock-housing' || (kind.startsWith('rich-no-livestock-housing-') && (LIVESTOCK_HOUSING_PARTS as readonly string[]).includes(kind.slice('rich-no-livestock-housing-'.length)))) {

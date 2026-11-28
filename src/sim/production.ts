@@ -14,7 +14,7 @@ import {materialsHomeOption} from './pack_materials';
 import {openToAll} from './open_workplaces';
 import {STORED_STONE_SIGNAL,hasQuarryStock,hasStoredStoneCue,knownStoreHoldsStone} from './shared_stone';
 import {wellFetchOptions} from './wells';
-import {hasLivestock,livestockMaterials} from './livestock';
+import {hasLivestock,livestockMaterials,livestockWaterUrgent} from './livestock';
 import {hasCarcassSupply,isBodyPart,knownCarcassUnits,supplyFromCarcass} from './carcass_supply';
 import {reservedFor} from './reserved_goods';
 import {knownGearStock} from './gear_stock';
@@ -66,6 +66,7 @@ import type { Belief, BuildingType, Items, ItemKind, Person, ToolKind, World } f
 import { hashUnit } from './rng';
 import {hasProjectPlans,nextProjectStep} from './project_step';
 import {feelsCrowd} from './known_crowd';
+import {URGENT_WATER_BASE,keepsHousingWater} from './livestock_water';
 import {hasReadyStep,stepPrepared,READY_STEP_BONUS} from './ready_step';
 
 import { hyp } from './util';
@@ -561,6 +562,7 @@ function collectOptions(ctx: Ctx, item: ItemKind | 'cart', unmet: number, base: 
     if(!mayTakeKnownPile(p,b))continue;
     if (dest && b.id === dest.id) continue;
     if(rememberedOnly&&world.tick-b.seen>DAY)continue;
+    if(keepsHousingWater(world,b,item,tag))continue; // rules 292 (livestock_water.ts): part keep
     let n = stockAt(ctx,b, item);
     if (b.kind === 'building') {
       if (b.btype === 'granary') {
@@ -693,7 +695,7 @@ export function demandsOf(ctx: Ctx): Demand[] {
   const { world, p } = ctx;
   const out: Demand[] = [];
   if(brewDemand(ctx))out.push({item:'beer',qty:2,have:p.inv.beer??0,base:24,why:'brew spare grain for an adult shared meal',tag:'meal'});
-  for(const [item,qty] of Object.entries(livestockMaterials(ctx)))if((p.inv[item as ItemKind]??0)<qty!)out.push({item:item as ItemKind,qty:qty!,have:p.inv[item as ItemKind]??0,base:32,why:'supplies for known sheep care',tag:'animals'});
+  for(const [item,qty] of Object.entries(livestockMaterials(ctx)))if((p.inv[item as ItemKind]??0)<qty!)out.push({item:item as ItemKind,qty:qty!,have:p.inv[item as ItemKind]??0,base:item==='water'&&livestockWaterUrgent(ctx)?URGENT_WATER_BASE:32,why:'supplies for known sheep care',tag:'animals'}); // rules 292 (livestock_water.ts): part urgent
   if(hasGear(world)&&ctx.stage!=='child')for(const kind of ['net','trap'] as const){
     const known=kind==='trap'&&runsRulesVersion(world,127)?!!knownTrapGround(ctx):Object.values(p.beliefs).some(b=>b.kind===(kind==='net'?'fish_spot':'tree'));
     if(known&&!p.inv[kind]&&!knowsSetGear(ctx,kind))out.push({item:kind,qty:1,have:0,base:28,why:'set owned gear for later food',tag:'craft'});

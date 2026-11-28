@@ -24,6 +24,7 @@ import {makeCarcass} from './carcass';
 import {addEvent,addLog} from './events';
 import {addOption,addBlocked,pen} from './optutil';
 import {earlierFoodRoute} from './livestock_food';
+import {expectedHousingWater,housingRunsDry,livestockWaterOn,ownWaiting,tetherDry,waterKeptBack,waterTripCap} from './livestock_water';
 import type {Ctx} from './optutil';
 export interface SheepState {
  housing?:number; lactatingUntil?:number; produceWork?:number;
@@ -118,7 +119,7 @@ function issue(w:World,p:Person,a:Activity):string|undefined{
  }
  if(op==='hay_feed'&&(!['cow','goat','sheep'].includes(animal.type)||free(w,p,'hay')<1||s.food>22))return 'cannot feed hay';
  if(op==='feed'&&(free(w,p,'grain')<1||s.food>22))return 'needs spare grain and room for a portion';
- if(op==='water'&&(free(w,p,'water')<1||s.water>1))return 'needs carried water and room for a unit';
+ if(op==='water'&&(free(w,p,'water')<1||(livestockWaterOn(w,'tether')&&s.tether&&!s.housing?s.water>=1.9:s.water>1)))return 'needs carried water and room for a unit';
  if(op==='shear'&&(s.wool<1||roomFor(p.inv,carryCap(w,p),'wool')<1))return 'no grown fleece or no pack room';
  if(op==='repair'&&free(w,p,'fibre')<1)return 'no spare fibre for the tether';
  if(op==='mate'){
@@ -160,7 +161,7 @@ registerHandler('animal_work',{
   }
   if(op==='egg'||op==='milk'){const k=op==='egg'?'egg':'milk';s.produceWork=Math.max(0,(s.produceWork??0)-DAY);addItem(p.inv,k,1);ledgerCreate(w,k,1,'collecting '+k);}
   if(op==='hay_feed'){consume(w,p.inv,'hay',1,'feeding hay');s.food+=22;}
-  if(op==='water'){consume(w,p.inv,'water',1,'watering sheep');s.water+=1;}
+  if(op==='water'){consume(w,p.inv,'water',1,'watering sheep');if(livestockWaterOn(w,'tether'))s.water=Math.min(2,s.water+1);else s.water+=1;}
   if(op==='shear'){s.wool--;transfer(w,{wool:1},p.inv,carryCap(w,p),'wool',1,'animal:'+animal.id,'person:'+p.id,'shearing a fed sheep');}
   if(op==='repair'){consume(w,p.inv,'fibre',1,'repairing sheep tether');s.tether!.condition=Math.min(100,s.tether!.condition+40);}
   if(op==='mate')beginBreeding(w,animal,a.data.mateId);
@@ -252,7 +253,7 @@ export function livestockOptions(ctx:Ctx):void{
  // Grain collection uses the existing source work and claim/capacity machinery.
  const supplies=livestockMaterials(ctx);
  const stations=farmEnabled(w)?Object.values(p.beliefs).filter(b=>b.kind==='building'&&(b.hh===p.hhId||b.btype==='fire')):[];
- const prospective=(station:typeof stations[number])=>valuesHerd(w)&&known.some(b=>!b.sheep!.hhId&&b.sheep!.species&&houses(station.btype as keyof typeof BUILD_DEF,b.sheep!.species));
+ const prospective=(station:typeof stations[number])=>valuesHerd(w)&&known.some(b=>!b.sheep!.hhId&&b.sheep!.species&&houses(station.btype as keyof typeof BUILD_DEF,b.sheep!.species))||ownWaiting(w,ours,station.btype as string);
  const wantsHay=stations.some(b=>prospective(b)&&b.btype!=='chicken_cage'&&(b.items?.hay??0)<4);
 
  if(farmEnabled(w)&&(wantsHay||ours.some(b=>b.sheep!.hungry&&['goat','cow','sheep'].includes(b.sheep!.species??'sheep')))&&!(p.inv.hay??0)){
@@ -293,7 +294,7 @@ export function livestockOptions(ctx:Ctx):void{
   }
   for(const k of ['water','hay','grain'] as const){
    if(k!=='water'&&!(preparing&&(k==='hay'?station.btype!=='chicken_cage':station.btype==='chicken_cage'||known.some(b=>b.sheep!.species==='pig')))&&!residents.some(b=>k==='grain'?['pig','chicken'].includes(b.sheep!.species!):!['pig','chicken'].includes(b.sheep!.species!)))continue;
-   const n=Math.min(3,free(w,p,k)-(k==='hay'?0:1),(residents.length+(preparing?2:0))*2-(station.items?.[k]??0));
+   const n=Math.min(k==='water'?waterTripCap(w):3,free(w,p,k)-(k==='hay'?0:k==='water'?waterKeptBack(w,p):1),Math.floor((residents.length+(preparing?2:0))*2-(k==='water'?expectedHousingWater(w,station,residents):(station.items?.[k]??0))));
    if(n<1)continue;
    const x=station.x-BUILD_DEF[type].w/2+.5,y=station.y+BUILD_DEF[type].h/2+.5;
    const label='Bring '+k+' to the '+BUILD_DEF[type].label;
@@ -320,7 +321,7 @@ export function livestockOptions(ctx:Ctx):void{
    if(s.hungry&&free(w,p,'hay')>=1&&['cow','goat','sheep'].includes(s.species??'sheep'))offer('hay_feed',b,46);
   }
   if(s.hungry&&free(w,p,'grain')>=1&&foodUnits(p.inv)>1)offer('feed',b,43);
-  if(s.thirsty&&free(w,p,'water')>=1)offer('water',b,43);
+  if((s.thirsty||tetherDry(w,p,b))&&free(w,p,'water')>=1)offer('water',b,43);
   if(s.wool>=1&&roomFor(p.inv,carryCap(w,p),'wool')>=1)offer('shear',b,38);
   if(s.tether<50&&free(w,p,'fibre')>=1)offer('repair',b,40);
   if(p.needs.hunger<45&&s.adult&&foodUnits(p.inv)<2){
@@ -345,8 +346,26 @@ export function livestockMaterials(ctx:Ctx):import('./types').Items{
  }
  if(ours.some(b=>b.sheep!.hungry))out.grain=Math.max(out.grain??0,2-(foodUnits(ctx.p.inv)-(ctx.p.inv.grain??0)),1);
  if(ours.some(b=>b.sheep!.thirsty))out.water=2;
+ // rules 292 (livestock_water.ts): part tether, an unseen tethered animal with no water known beside it; part ahead, housing below its water target
+ if(ours.some(b=>tetherDry(w,ctx.p,b)))out.water=Math.max(out.water??0,2);
+ if(livestockWaterOn(w,'ahead')&&farmEnabled(w)){
+  let short=0;
+  for(const h of Object.values(ctx.p.beliefs)){
+   if(h.kind!=='building'||h.hh!==ctx.p.hhId||!housingCapacity(h.btype as keyof typeof BUILD_DEF))continue;
+   const residents=ours.filter(b=>b.sheep!.housing===h.id);
+   const preparing=valuesHerd(w)&&known.some(b=>!b.sheep!.hhId&&b.sheep!.species&&houses(h.btype as keyof typeof BUILD_DEF,b.sheep!.species))||ownWaiting(w,ours,h.btype as string);
+   if(residents.length||preparing)short=Math.max(short,(residents.length+(preparing?2:0))*2-expectedHousingWater(w,h,residents));
+  }
+  if(short>=1)out.water=Math.max(out.water??0,Math.min(4,Math.ceil(short)+waterKeptBack(w,ctx.p)));
+ }
  if(ours.some(b=>b.sheep!.tether<50))out.fibre=1;
  return out;
+}
+/** Rules 292 (livestock_water.ts) part urgent: the household's housing the keeper remembers with residents is expected to run dry within a day. */
+export function livestockWaterUrgent(ctx:Ctx):boolean{
+ const w=ctx.world;if(!livestockWaterOn(w,'urgent')||!hasLivestock(w)||!farmEnabled(w)||ctx.stage==='child')return false;
+ const beliefs=Object.values(ctx.p.beliefs),ours=beliefs.filter(b=>b.sheep?.hhId===ctx.p.hhId);
+ return beliefs.some(h=>h.kind==='building'&&h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&housingRunsDry(w,h,ours.filter(b=>b.sheep!.housing===h.id)));
 }
 export function validateLivestock(w:World):void{
  const int=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>=0,finite=(n:unknown,max:number)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
