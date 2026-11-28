@@ -153,6 +153,8 @@ export interface Relation {
   lateTool?: { at: number; kind: ToolKind };
   /** rules 294 (mending.ts): this person's own last dealing with the other as a mender: a mend that held, one that did not, a tool brought back untouched, or a refusal and its reason */
   mend?: import('./mending').MendMemory;
+  /** rules 295 (mending.ts): the last time this person saw the other, of another household, at craft, carpentry, smith or kiln work, and which; kept 20 days */
+  craftSeen?: import('./mending').CraftSeen;
   /** rules 260 (courting.ts): how many walks out this pair has made, and when the last was; on both sides, absent until the first */
   courted?: { n: number; last: number };
   /** rules 260 (courting.ts): how many times running this person's ask to walk out has been refused by the other (1 to 3); absent after a yes */

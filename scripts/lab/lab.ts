@@ -60,7 +60,7 @@ import { gatheringAdviceOn, setGatheringAdvice } from '../../src/sim/gathering_a
 import { lodgingOn, setLodging } from '../../src/sim/traveller_lodging';
 import { neighbourFoodOn, setNeighbourFood } from '../../src/sim/neighbour_food';
 import { householdLoansOn, setHouseholdLoans } from '../../src/sim/loan_history';
-import { mendingOn, setMending } from '../../src/sim/mending';
+import { mendingOn, rememberedMendersOn, setMending, setRememberedMenders } from '../../src/sim/mending';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -445,6 +445,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-mending') {
     return { spec: label, summary: 'remove taking a worn tool to a mender (rules 294), as before rules 294; no effect below rules 294', install() {
       const was = mendingOn(); setMending(false); return () => setMending(was);
+    } };
+  }
+  // rules 295 (mending.ts): a sight of somebody at craft work is not kept and nobody is sought as a remembered mender, as at rules 294; no effect below rules 295
+  if (kind === 'rich-no-remembered-menders') {
+    return { spec: label, summary: 'remove remembering who was seen at craft work and taking a worn tool to them later (rules 295), as at rules 294; no effect below rules 295', install() {
+      const was = rememberedMendersOn(); setRememberedMenders(false); return () => setRememberedMenders(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {

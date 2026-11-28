@@ -14,6 +14,7 @@ import { observeFlood } from './flood';
 import { SENSE_RADIUS } from './constants';
 import { indoorHome, sameSpace } from './habitation';
 import { ACCESS_CELL, delBelief, learn, observe, putBelief, snapshotEntity, waterBeliefId } from './knowledge';
+import { noteCraftSeen } from './mending';
 import { isRich } from './mood';
 import { rememberRoomContact } from './resident_contact';
 import { stageOf } from './people';
@@ -146,6 +147,7 @@ export function perceive(world: World, p: Person): void {
       if (q !== p && q.alive && sameSpace(world, p, q)) {
         const seen=describeSeenPerson(world,q);p.seen.push(seen);rememberRoomContact(world,p,seen,q.hhId===p.hhId,q.name);
         rememberSigns(world,p,seen); // rules 106: a sight indoors keeps how they looked as a sight outdoors does
+        noteCraftSeen(world, p, seen, q); // rules 295 (mending.ts): somebody known, seen at craft work, is remembered for it
       }
     }
     p.lastPercept = { tick: world.tick, seen: p.seen.length, newBeliefs: fresh };
@@ -172,6 +174,7 @@ export function perceive(world: World, p: Person): void {
       noteReunion(world, p, e, before);
       // rules 106 (remembered_need.ts): how they looked goes with the note of where they were
       rememberSigns(world, p, seenPerson);
+      noteCraftSeen(world, p, seenPerson, e); // rules 295 (mending.ts): somebody known, seen at craft work, is remembered for it
     } else if (e.ent === 'cart') {
       if (hyp(e.x - p.x, e.y - p.y) > r) return;
       if (observe(world, p, e)) fresh++;

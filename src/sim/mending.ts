@@ -41,7 +41,7 @@ import { adjustRel, relOf } from './relations';
 import { hash3, hashString } from './rng';
 import { runsRulesVersion } from './rulesversion';
 import { knowsTechnique } from './techniques';
-import type { Activity, NeedKey, Person, SkillKey, Tool, ToolKind, World } from './types';
+import type { Activity, NeedKey, Person, SeenEntity, SkillKey, Tool, ToolKind, World } from './types';
 
 export const MEND_FROM = 294;
 /** the wear at which an owner thinks of a mender (the old self-mend is offered from 52; a tool is dull from 70 and broken at 100) */
@@ -67,7 +67,26 @@ export interface MendMemory {
   why?: MendRefusal;
 }
 
+// Rules 295, remembered menders (`docs/MENDING.md`, "Rules 295"). In the rules 294 pin world nobody took a tool to a mender. One
+// reason read from the code: the third way of knowing a mender needed them in sight at craft work at the very moment of deciding.
+// From 295 a person who sees somebody they know, of another household, at craft, carpentry, smith or kiln work keeps a dated note
+// of it on their relation to that person (`Relation.craftSeen`, written by perception on the sight it already takes; one note per
+// known person, the latest sight replacing the one before, read for 20 days). A fourth way of knowing a mender follows the three
+// of rules 294: somebody remembered at the right kind of work, nearest believed position first. The trip and the ask are the ones
+// rules 294 already has. One switch (`rich-no-remembered-menders`); nothing is drawn; rules 294 and earlier are as they were.
+export const REMEMBERED_FROM = 295;
+/** how long a sight of somebody at craft work is acted on */
+export const CRAFT_MEMORY = 20 * DAY;
+export type CraftWork = 'craft' | 'carpentry' | 'smith' | 'kiln';
+export interface CraftSeen { at: number; work: CraftWork }
+const CRAFT_WORK: readonly SkillKey[] = ['craft', 'carpentry', 'smith', 'kiln'];
+
 let enabled = true;
+let remembered = true;
+export const rememberedMendersOn = (): boolean => remembered;
+/** Lab switch `rich-no-remembered-menders` (never saved or hashed). */
+export function setRememberedMenders(on: boolean): void { remembered = on; }
+export const hasRememberedMenders = (w: World): boolean => remembered && hasMending(w) && runsRulesVersion(w, REMEMBERED_FROM);
 export const mendingOn = (): boolean => enabled;
 /** Lab switch `rich-no-mending` (never saved or hashed). */
 export function setMending(on: boolean): void { enabled = on; }
@@ -155,7 +174,35 @@ export function knownMenders(ctx: Ctx, t: Tool): { id: number; why: string; rank
     .filter((s) => !s.child && s.work !== undefined && wanted.includes(s.work) && !out.some((o) => o.id === s.id) && usable(s.id))
     .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id);
   for (const s of seen) out.push({ id: s.id, why: 'I can see them at that kind of work', rank: 2 });
+  // rules 295: somebody remembered at that kind of work, nearest first by where this person believes them to be. One the owner
+  // lately walked to and did not find (the seek cooldown) is passed over, so the next remembered mender is tried.
+  if (hasRememberedMenders(world)) {
+    const recalled: { id: number; d: number }[] = [];
+    for (const key of Object.keys(p.relations)) {
+      const id = Number(key);
+      const note = p.relations[id].craftSeen;
+      if (!note || world.tick - note.at >= CRAFT_MEMORY || !wanted.includes(note.work) || out.some((o) => o.id === id) || !usable(id)) continue;
+      if (!ctx.seenPersons.some((s) => s.id === id) && (p.cooldowns['seek' + id] ?? 0) > world.tick) continue;
+      const loc = whereIs(ctx, id, 0);
+      if (loc) recalled.push({ id, d: Math.hypot(loc.x - p.x, loc.y - p.y) });
+    }
+    recalled.sort((a, b) => a.d - b.d || a.id - b.id);
+    for (const r of recalled) out.push({ id: r.id, why: 'I have seen them at that kind of work', rank: 3 });
+  }
   return out;
+}
+
+/**
+ * Perception only (rules 295): this person has just seen `q`. If `q` is somebody they know, of another household, grown, and
+ * visibly at craft, carpentry, smith or kiln work, the sight is kept on their relation to `q`. A note past its time is dropped
+ * at the next sight of that person. No relation is made here: a stranger at work is not remembered.
+ */
+export function noteCraftSeen(w: World, p: Person, seen: SeenEntity, q: Person): void {
+  if (!hasRememberedMenders(w)) return;
+  const rel = p.relations[q.id];
+  if (!rel) return;
+  if (seen.work !== undefined && !seen.child && q.hhId !== p.hhId && CRAFT_WORK.includes(seen.work)) rel.craftSeen = { at: w.tick, work: seen.work as CraftWork };
+  else if (rel.craftSeen && w.tick - rel.craftSeen.at >= CRAFT_MEMORY) delete rel.craftSeen;
 }
 
 /** The walk to a mender who is not in sight: the ordinary seek visit, to where the owner believes them to be. */
@@ -365,5 +412,14 @@ export function validateMending(w: World): void {
     if (m === undefined) continue;
     if (!eligible || !m || !tick(m.at) || !['held', 'failed', 'undone', 'refused'].includes(m.outcome) ||
         (m.outcome === 'refused' ? !m.why || !REFUSALS.includes(m.why) : m.why !== undefined)) throw Error('Invalid mend memory');
+  }
+  // rules 295: the remembered sight of somebody at craft work, on a relation to a real person of this world
+  const recalls = eligible && runsRulesVersion(w, REMEMBERED_FROM);
+  let people: Set<number> | undefined;
+  for (const p of w.persons) for (const [id, r] of Object.entries(p.relations)) {
+    const c = r.craftSeen;
+    if (c === undefined) continue;
+    people ??= new Set(w.persons.map((q) => q.id));
+    if (!recalls || !c || !tick(c.at) || !CRAFT_WORK.includes(c.work) || Object.keys(c).length !== 2 || !people.has(Number(id)) || Number(id) === p.id) throw Error('Invalid craft memory');
   }
 }
