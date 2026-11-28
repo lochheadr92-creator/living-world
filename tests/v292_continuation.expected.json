@@ -1,0 +1,45 @@
+{
+  "source": {
+    "head": "f91507314a0713838fa2b7382b7f4bf54d902f1c",
+    "rules": 292,
+    "content": "b4693b53e717e411e79a4e84f356f77fac398999cef1f44c17666e209a3d47bf",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 292 (livestock water) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "3b8b8c6d8647f38a74618fe30a60eb1096744c437253b95f136fbc8596beb84a",
+  "continued": "cc2800fbd59ea8920176330a3eece2c557c86247b444fbd2e2d1583fad153dd7",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 42,
+  "animals": {
+    "chicken": 11,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 3
+  },
+  "ownedAnimals": 11,
+  "housedAnimals": 11,
+  "farmBuildings": {
+    "chicken_cage": 1,
+    "paddock": 1
+  },
+  "farmGoods": {
+    "hay": 6,
+    "stock_feed": 6,
+    "wool": 4
+  },
+  "occupations": 31,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 74,
+  "rememberedKindness": 0,
+  "breakfasts": 47,
+  "gatheringAdvice": 11,
+  "guestBeds": 0,
+  "foodLoans": 9,
+  "householdLoans": 0,
+  "livestockHousing": 2,
+  "keptAnimals": 11,
+  "housingWater": 0
+}
