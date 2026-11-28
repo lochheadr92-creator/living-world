@@ -1,3 +1,4 @@
+import { answerLodging } from './traveller_lodging';
 import { foodRepaymentDue, pantryAnswer } from './neighbour_food';
 import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
@@ -1249,7 +1250,10 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       // asked about material for a plan of their own: whatever the answer, they do not raise that material again for a while
       if (d.planId && d.item) A.cooldowns['askPlan:' + d.item] = world.tick + 900;
       const building = d.siteId ? String((world.byId.get(d.siteId) as { type?: string } | undefined)?.type ?? 'building').replace('_', '-') : 'building';
-      if (d.milestone === 'neighbour pantry') bubble(world,A,'Our food is running low. Could you spare a portion from home?', 'ask',62);
+      if (kind === 'lodging') {
+        A.cooldowns.askLodging=world.tick+DAY;
+        bubble(world,A,'Home is too far before dark. Could I stay here tonight?', 'ask',65);
+      } else if (d.milestone === 'neighbour pantry') bubble(world,A,'Our food is running low. Could you spare a portion from home?', 'ask',62);
       else if (kind === 'tool') bubble(world, A, `Could I borrow your ${d.toolKind ?? 'tool'}? I’ll bring it back.`, 'ask', 62);
       else if (kind === 'goods' || kind === 'haul') bubble(world, A, `Could you bring ${d.item ?? 'some materials'} to the ${building}?`, 'ask', 62);
       else if (kind === 'attend_birth') bubble(world, A, d.destId === A.id ? 'Will you be with me when my child comes?' : `Will you be with ${personOf(world, d.destId ?? 0)?.name ?? 'her'} when the child comes?`, 'ask', 64); // rules 261 (birth_help.ts)
@@ -1467,6 +1471,19 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
           turnAway('it was not needed after all');
           break;
         }
+      }
+      if (req.kind === 'lodging') {
+        const answer=answerLodging(world,B,A,req.destId ?? 0,willingness(world,B,A,0.5));
+        if (answer.accepted && 'item' in answer && answer.item) {
+          req.delivered=req.offered=1;
+          noteHelperReceipt(world,req,B,A,answer.item,1,'conversation',c.id);
+        }
+        settle(world,req,answer.accepted?'fulfilled':'declined',answer.text);
+        const line=answer.accepted?answer.text:B.name+' turned '+A.name+' away. '+answer.text;
+        for (const person of [A,B]) addLog(world,person,'social',line);
+        addEvent(world,'social',line,[A.id,B.id],A.x,A.y);
+        bubble(world,B,answer.accepted?'Stay with us tonight. There is a bed and supper.':answer.text,'say',65);
+        break;
       }
       hearDemand(world,B,A,req);
       const resp = evaluateRequest(world, B, A, req);

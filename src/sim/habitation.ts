@@ -1,6 +1,7 @@
 // Enclosed homes have an abstract interior reached through their existing door.
 // Person.indoors is authoritative. Building.inside is a legacy unused field;
 // occupant lists are derived from people, never another saved source of truth.
+import { guestPass } from './traveller_lodging';
 import {isStoredDrink} from './stored_water_access';
 import {isHearthAction} from './hearth';
 import { floodMovementBlocked, observeFlood, observeFloodDoor } from './flood';
@@ -33,7 +34,9 @@ export const doorPoint = (b: Building) => ({ x: b.doorX + 0.5, y: b.doorY + 0.5 
 export function canEnterHome(w: World, p: Person, b: Building): string | null {
   if (!hasHabitation(w) || !admissions) return 'indoor admission is disabled';
   if (!p.alive || !isSolidHome(b.type) || b.condition <= 0 || w.byId.get(b.id) !== b) return 'home is no longer usable';
-  if (!p.hhId || p.hhId !== b.hhId) return 'not a home of this household';
+  if (!p.hhId || p.hhId !== b.hhId) {
+    if (!guestPass(w,p,b) || p.activity?.kind !== 'sleep' || p.activity.targetId !== b.id) return 'not a home of this household';
+  }
   if (p.cartId) return 'leave the handcart outside first';
   if (!isWalkable(w, b.doorX, b.doorY)) return 'home entrance is blocked';
   if (p.indoors && p.indoors !== b.id) return 'must leave the other home first';
@@ -64,6 +67,7 @@ export function leaveHome(w: World, p: Person): string | null {
   observeFloodDoor(w,p,b);
   if(floodMovementBlocked(w,p,b.doorX,b.doorY))return 'home exit is flooded';
   const d = doorPoint(b);
+  if (p.lodging?.home === b.id) delete p.lodging;
   delete p.indoors;
   p.x = d.x; p.y = d.y;
   p.seen = [];
@@ -71,6 +75,10 @@ export function leaveHome(w: World, p: Person): string | null {
 }
 /** Only these ordinary activities may execute without leaving the interior. */
 export function staysIndoors(w: World, p: Person, a: Activity): boolean {
+  if (p.lodging && p.lodging.home === p.indoors && p.hhId !== p.lodging.household) {
+    const home = indoorHome(w,p);
+    return !!home && a.kind === 'sleep' && a.targetId === p.indoors && guestPass(w,p,home);
+  }
   if(runsRulesVersion(w,124)&&a.kind==='tool_work'&&a.data.textile)return true;
   if((isStoredDrink(w,a)||isHearthAction(w,a))&&a.targetId===p.indoors)return true;
   if (hasLocalGiving(w) && a.kind === 'give' && indoorHome(w, p)) {

@@ -1,5 +1,7 @@
 import { FIRE_TICKS, eveningFireWork, finishEveningSit, isEveningSit } from './evening_fire';
 import { sleepsTillMorning } from './bedtime';
+import { leaveHome } from './habitation';
+import { noteGuestSleeping } from './traveller_lodging';
 import { sleepsThrough } from './night_sleep';
 import { finishHallEvening, isHallEvening } from './hall_repair';
 import { courtWalkBegin, courtWalkEnd, courtWalkWork, isCourtWalk } from './courting';
@@ -32,16 +34,19 @@ registerHandler('sleep', {
   pose: () => 'sleep',
   begin(world, p, a) {
     a.data.energy0 = p.needs.energy;
+    const home=p.lodging && world.byId.get(a.targetId);
+    if (home?.ent === 'building' && p.indoors===home.id) noteGuestSleeping(world,p,home);
   },
   work(world, p, a): WorkResult {
     a.progress++;
     const n = p.needs;
     // rules 280 (bedtime.ts, part `bed`): a little one asleep sleeps till the morning light, however rested
-    if (n.energy >= 94 && !sleepsTillMorning(world, p) && !sleepsThrough(world)) { // rules 283 (night_sleep.ts, part through): nobody gets up rested in the night
+    const guestNight = p.lodging?.slept && p.indoors === p.lodging.home && world.tick < p.lodging.until;
+    if (!guestNight && n.energy >= 94 && !sleepsTillMorning(world, p) && !sleepsThrough(world)) { // rules 283 (night_sleep.ts, part through): nobody gets up rested in the night
       a.blocked = 'rested';
       return 'done';
     }
-    if (world.light > 0.55 && n.energy >= 62 && a.progress > 120) {
+    if (!guestNight && world.light > 0.55 && n.energy >= 62 && a.progress > 120) {
       a.blocked = 'morning came';
       return 'done';
     }
@@ -51,6 +56,7 @@ registerHandler('sleep', {
     return 'continue';
   },
   onEnd(world, p, a) {
+    if (p.lodging?.slept && p.lodging.home === p.indoors) leaveHome(world,p);
     const gained = Math.round(p.needs.energy - (a.data.energy0 ?? p.needs.energy));
     if (gained > 8) addLog(world, p, 'need', `Slept and recovered ${gained} energy.`);
   },

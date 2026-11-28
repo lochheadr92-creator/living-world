@@ -13,6 +13,8 @@ that cite either file for a rules checkpoint mean this file.
 
 ## Checkpoints (newest first)
 
+Rules 289 checkpoint (28 November 2026). A traveller can ask for lodging when their estimated walk home exceeds the daylight remaining. The host may turn them away or provide a bed and a repayable supper portion. The staged Chromium feed showed the guest asleep inside the hut. See `docs/TRAVELLER_LODGING.md`.
+
 Rules 288 checkpoint (28 November 2026). A household short of food with no arranged meal can ask a neighbour at home. A gift or loan comes out of the actual store and the lender may refuse to part with their reserve. A borrowed portion can be repaid on a later day. The staged test and Chromium feed show the loan and repayment. See `docs/NEIGHBOUR_FOOD.md`.
 
 **Rules 287 checkpoint: household tool loans (28 November 2026).** A loaned tool can stay at the borrower’s house and other housemates can use it. The borrower owes the exact tool back. A lender remembers a late return and can decline the next request. See [Household tool loans](HOUSEHOLD_TOOL_LOANS.md).

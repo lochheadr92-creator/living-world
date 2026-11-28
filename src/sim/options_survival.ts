@@ -1,3 +1,4 @@
+import { guestPass } from './traveller_lodging';
 import {hasRods} from './fishing_rods';
 import { binsGrainIsForBread } from './grain_kept';
 import { wolfSkinOptions } from './wolf_skin';
@@ -485,6 +486,16 @@ function optSleep(ctx: Ctx): void {
   if (p.needs.thirst < 14 || p.needs.hunger < 10) {
     addBlocked(ctx, 'sleep', 'Sleep', 0, 'too thirsty or hungry to sleep', 'rest');
     return;
+  }
+  const pass = p.lodging;
+  const guestHome = pass && world.byId.get(pass.home);
+  if (guestHome?.ent === 'building' && guestPass(world,p,guestHome) && !pass!.slept && !ctx.dangers.length && !ctx.criticals.length) {
+    const label = 'Sleep in the bed offered for the night';
+    const reason = 'a neighbour offered shelter before dark';
+    addOption(ctx,{kind:'sleep',label,goal:reason,need:'energy',util:72,parts:new Scorer().add(reason,72).parts,
+      eta:eta(ctx,guestHome.x,guestHome.y),key:'guest-bed:'+guestHome.id,targetId:guestHome.id,tag:'rest',
+      make:()=>newActivity(world,p,{kind:'sleep',label,goal:reason,need:'energy',targetId:guestHome.id,targetType:'building',
+        spotX:guestHome.doorX+0.5,spotY:guestHome.doorY+0.5,utility:72,minCommit:250,maxTicks:1800})});
   }
   let sd = ctx.drives.energy;
   const frac = dayFraction(world.tick);

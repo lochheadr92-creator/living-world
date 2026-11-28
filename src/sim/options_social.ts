@@ -1,3 +1,4 @@
+import { lateForHome } from './traveller_lodging';
 import { foodRepaymentDue, needsNeighbourFood } from './neighbour_food';
 import { isHomeType } from './constants';
 import { dueKindness } from './kindness';
@@ -196,6 +197,17 @@ function optRequest(ctx: Ctx): void {
   const { world, p } = ctx;
   const cands = candidates(ctx);
   if (!cands.length) return;
+  if ((p.cooldowns.askLodging ?? 0) <= world.tick && !p.foodLoan && !p.cartId &&
+      (!p.lodging || p.lodging.until <= world.tick) && lateForHome(world,p,ctx.speed)) {
+    const homes = beliefsByKind(p,['building']).filter(b => b.hh && b.hh !== p.hhId && (b.btype === 'hut' || b.btype === 'house'));
+    for (const c of cands) {
+      const home = homes.find(b => b.hh === c.q.hhId && hyp(b.x-c.s.x,b.y-c.s.y)<=5);
+      if (!home || c.d>10) continue;
+      const sc = new Scorer().add('my home is too far before dark',53).add('walking',-pen(c.d*6));
+      mkSocial(ctx,c,'request',{reqKind:'lodging',destKind:'building',destId:home.id},
+        'Ask '+c.q.name+' for a bed tonight','home is too far to reach before dark','energy',sc,'request',':lodging');
+    }
+  }
   if ((p.cooldowns.askPantry ?? 0) <= world.tick && needsNeighbourFood(world, p)) {
     const homes = beliefsByKind(p,['building']).filter(b => b.hh && b.hh !== p.hhId && isHomeType(b.btype));
     for (const c of cands) {

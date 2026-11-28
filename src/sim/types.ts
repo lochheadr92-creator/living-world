@@ -665,6 +665,7 @@ export interface Trade {
 }
 
 export interface Person {
+  lodging?: { home: number; household: number; host: number; until: number; slept?: true };
   foodLoan?: { lender: number; at: number };
   kindness?: import('./kindness').Kindness;
   /** rules 262 (reunion.ts): somebody they have just seen first-hand after more than a day and a half apart: who, how long (ticks, by their own last first-hand sighting) and when they saw them; kept 150 ticks, cleared when they set out or it lapses */
@@ -1190,7 +1191,7 @@ export interface Household {
 export type Entity = Person | Source | Building | Site | Plot | Pile | Grave | Animal | Cart;
 
 // ───────────────────────────── social ─────────────────────────────
-export type RequestKind = 'food' | 'water' | 'wood' | 'stone' | 'seeds' | 'tool' | 'help_build' | 'info' | 'trade' | 'care' | 'goods' | 'repair' | 'haul' | 'work' | 'watch' | 'fire' | 'attend_birth' | 'fetch';
+export type RequestKind = 'food' | 'water' | 'wood' | 'stone' | 'seeds' | 'tool' | 'help_build' | 'info' | 'trade' | 'care' | 'goods' | 'repair' | 'haul' | 'work' | 'watch' | 'fire' | 'attend_birth' | 'fetch' | 'lodging';
 /**
  * `partial`: it was answered, something real was handed over, and it was less than was asked for. It is not `fulfilled` (the ask was
  * not met) and not `failed` (something did arrive), and it leaves nobody owing the difference: a helper who gives what they can has
