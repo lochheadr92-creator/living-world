@@ -32,6 +32,8 @@ Lab arms: `rich-no-livestock-care` (every part off, equal to 292), `rich-no-live
 
 Staged scenes in `tests/livestock_care.test.ts`, each with the rules 292 contrast and the part switch: a fed sheep heals 0.01 a tick and stops at 100; a sheep without water still loses 0.025 and dies; two lambs take 11 food and 0.5 water each from the ewe, and ewe and lambs together hold what the ewe alone holds at 292, with the ledger's created goods equal; sheep in a fallen barn go loose at once; a tethered sheep of a household that is gone goes loose and one of a living household stays kept; a loose hungry sheep walks to feed twelve tiles off, a tethered one does not; a loose thirsty sheep with no shore within eight tiles finds one ten to eighteen tiles off and walks to it. Continuation pin: `tests/v293_continuation.*`.
 
+On 29 November 2026: tsc clean, `tests/livestock_care.test.ts` 10 of 10, the full suite 4,516 of 4,516. The pin runs one ordinary world (Normal gen-2) for 20 days at 293 with a save and reload, validation and the conservation check, and they pass. That is a check that the rule runs cleanly, not a measurement of herds.
+
 ## Still open (for rules 294 and after)
 
 - Pens fall down. Nothing in this rule keeps livestock housing in repair, and under `keeper` a fallen pen now empties the herd into the wild.
