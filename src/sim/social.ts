@@ -1,3 +1,4 @@
+import { foodRepaymentDue, pantryAnswer } from './neighbour_food';
 import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
 import { practiseOccupation } from './occupation';
@@ -357,6 +358,7 @@ export function settle(world: World, r: Request, status: Request['status'], note
 }
 
 type Response =
+  | ReturnType<typeof pantryAnswer>
   | { kind: 'give'; item: ItemKind; n: number }
   | { kind: 'promise'; item: ItemKind | null; n: number }
   | { kind: 'lend'; tool: import('./types').Tool }
@@ -430,6 +432,8 @@ function toolInUse(act: string, kind: ToolKind): boolean {
 
 export function evaluateRequest(world: World, B: Person, A: Person, req: Request): Response {
   const rel = B.relations[A.id];
+  if (req.kind === 'food' && req.milestone === 'neighbour pantry')
+    return pantryAnswer(world, B, A, req.destId ?? 0, willingness(world, B, A, 0.4));
   // rules 261 (birth_help.ts): to be with a woman when her child comes, weighed as a watch is
   if (req.kind === 'attend_birth') return answerBirthHelp(world, B, A, req);
   // rules 264 (fetch_home.ts): to come with them to look for one of their household after dark, weighed as a watch is
@@ -885,6 +889,7 @@ export const MAKING_MEMORY = DAY / 2;
 
 export interface ConvData {
   kindnessAt?: number;
+  foodLoanAt?: number;
   /** rules 211 (play.ts): the game a child proposes when asking another to play */
   game?: string;
   skill?: import('./types').SkillKey;
@@ -1238,12 +1243,14 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       const req = createRequest(world, A, B, { kind, item: d.item ?? null, amount: d.amount ?? 1, siteId: d.siteId ?? 0, purpose: d.purpose, destKind: d.destKind, destId: d.destId, deadline: d.deadline, milestone: d.milestone, toolKind: d.toolKind ?? null, planId: d.planId, likely: d.likely });
       d.reqId = req.id;
       c.requestId = req.id;
+      if (d.milestone === 'neighbour pantry') A.cooldowns.askPantry = world.tick + DAY;
       if (kind === 'attend_birth') noteBirthAsked(world, req); // rules 261 (birth_help.ts): somebody has been asked to be with her
       if (kind === 'wood' || kind === 'stone' || kind === 'goods') A.cooldowns.askMaterials = world.tick + 900;
       // asked about material for a plan of their own: whatever the answer, they do not raise that material again for a while
       if (d.planId && d.item) A.cooldowns['askPlan:' + d.item] = world.tick + 900;
       const building = d.siteId ? String((world.byId.get(d.siteId) as { type?: string } | undefined)?.type ?? 'building').replace('_', '-') : 'building';
-      if (kind === 'tool') bubble(world, A, `Could I borrow your ${d.toolKind ?? 'tool'}? I’ll bring it back.`, 'ask', 62);
+      if (d.milestone === 'neighbour pantry') bubble(world,A,'Our food is running low. Could you spare a portion from home?', 'ask',62);
+      else if (kind === 'tool') bubble(world, A, `Could I borrow your ${d.toolKind ?? 'tool'}? I’ll bring it back.`, 'ask', 62);
       else if (kind === 'goods' || kind === 'haul') bubble(world, A, `Could you bring ${d.item ?? 'some materials'} to the ${building}?`, 'ask', 62);
       else if (kind === 'attend_birth') bubble(world, A, d.destId === A.id ? 'Will you be with me when my child comes?' : `Will you be with ${personOf(world, d.destId ?? 0)?.name ?? 'her'} when the child comes?`, 'ask', 64); // rules 261 (birth_help.ts)
       else if (kind === 'fetch') bubble(world, A, D.saying(D.FETCH_ASK_LINES, A.id, B.id, world.tick >> 5, { n: personOf(world, d.destId ?? 0)?.name ?? 'they' }), 'ask', 70); // rules 264 (fetch_home.ts)
@@ -1465,7 +1472,23 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
       const resp = evaluateRequest(world, B, A, req);
       // rules 51 (customers.ts): asked in person and unable to supply, B remembers A as a customer for it
       if (resp.kind === 'decline') noteCustomer(world, B, A, req, resp.reason);
-      if (resp.kind === 'give') {
+      if (resp.kind === 'pantry') {
+        const moved = transfer(world, resp.home.store.items, A.inv, carryCap(world, A), resp.item, 1,
+          'building:' + resp.home.id, 'person:' + A.id, 'neighbour household food');
+        if (!moved) {
+          settle(world, req, 'failed', 'could not carry the portion');
+        } else {
+          req.delivered = req.offered = moved;
+          const line = B.name + (resp.loan ? ' lent ' : ' gave ') + A.name + ' one portion of ' + resp.item + ' from home.';
+          settle(world, req, 'fulfilled', line);
+          if (resp.loan) A.foodLoan = { lender: B.id, at: world.tick };
+          else onGift(world, B, A, { [resp.item]: moved }, 'request');
+          for (const person of [A,B]) addLog(world, person, 'social', line);
+          addEvent(world, 'social', line, [A.id, B.id], A.x, A.y);
+          bubble(world, B, resp.loan ? 'Bring a portion back when you have enough.' : 'Take some of ours.', 'say', 58);
+          c.data.thank = true;
+        }
+      } else if (resp.kind === 'give') {
         const moved = transfer(world, B.inv, A.inv, carryCap(world, A), resp.item, resp.n, 'person:' + B.id, 'person:' + A.id, 'gift on request');
         if (moved > 0) {
           const items: Items = { [resp.item]: moved };
@@ -1572,7 +1595,14 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         adjustRel(A, B.id, world.tick, { aff: 1.5, trust: 1 });
       } else {
         const lines = resp.reason === 'no_item' ? D.RESP_NO_ITEM : resp.reason === 'own_need' || resp.reason === 'in_use' ? D.RESP_OWN_NEED : resp.reason === 'disliked' ? D.RESP_DISLIKED : D.RESP_UNWILLING;
-        if (resp.reason === 'no_place') bubble(world, B, req.kind === 'repair' ? 'I do not know which home I could reach from that old account.' : 'I do not know which fire I could reach from that old account.', 'say', 54);
+        if (req.milestone === 'neighbour pantry') {
+          const why = resp.reason === 'own_need' ? 'We need the food we have left.' :
+            resp.reason === 'committed' ? 'There is already a borrowed portion outstanding.' :
+            resp.reason === 'no_place' ? 'We are too far from my store.' :
+            resp.reason === 'enough' ? 'Your household already has enough or has arranged a meal.' : 'I want to keep our food.';
+          bubble(world,B,why,'say',54);
+          addEvent(world,'social',B.name + ' declined ' + A.name + '’s request for food from home. ' + why,[A.id,B.id],A.x,A.y);
+        } else if (resp.reason === 'no_place') bubble(world, B, req.kind === 'repair' ? 'I do not know which home I could reach from that old account.' : 'I do not know which fire I could reach from that old account.', 'say', 54);
         else if (resp.reason === 'enough') bubble(world, B, 'I think that’s been seen to already.', 'say', 54);
         else if (resp.reason === 'committed') bubble(world, B, hasSingleRoofDuty(world) && req.kind === 'repair' ? 'I have already promised to see to that roof.' : 'I’ve already promised that to them.', 'say', 54);
         else if (resp.reason === 'overdue_loan') bubble(world,B,'The last tool was overdue. I am keeping this one.', 'say',54);
@@ -1669,6 +1699,14 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
     case 'offer': {
       const kindness = d.kindnessAt === undefined ? undefined : dueKindness(world, A);
       const items = d.items ?? {};
+      if (d.foodLoanAt !== undefined) {
+        const [item, ...rest] = Object.keys(items) as ItemKind[];
+        if (!foodRepaymentDue(world,A,B.id) || A.foodLoan?.at !== d.foodLoanAt ||
+            !item || rest.length || !isFood(item) || items[item] !== 1 || surplusOf(world,A,item) < 1) {
+          c.data.giftReceipt = { outcome: 'nothing received', detail: 'No spare portion could be returned.' };
+          break;
+        }
+      }
       if (d.kindnessAt !== undefined) {
         const [item, ...rest] = Object.keys(items) as ItemKind[];
         const valid = kindness && kindness.helper === B.id && kindness.at === d.kindnessAt;
@@ -1695,7 +1733,12 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         addLog(world,A,'social',`${B.name}: ${detail}.`);addLog(world,B,'social',`${A.name} offered goods: ${detail}.`);
       }
       if (moved > 0) {
-        onGift(world, A, B, got, isDependent(world, B) ? 'care' : 'offer');
+        if (d.foodLoanAt !== undefined) {
+          delete A.foodLoan;
+          const line = A.name + ' repaid ' + B.name + ' with ' + itemsToText(got) + ' for food borrowed from home.';
+          for (const person of [A,B]) addLog(world, person, 'social', line);
+          addEvent(world, 'social', line, [A.id, B.id], A.x, A.y);
+        } else onGift(world, A, B, got, isDependent(world, B) ? 'care' : 'offer');
         bubble(world, B, D.saying(D.THANKS, B.id, A.id, world.tick >> 5, { n: A.name }), 'happy', 52);
         if (kindness) finishKindness(world, A, B, kindness.at, itemsToText(got));
         if (d.customer) customerSupplied(world, A, B, got, d.customer, null);

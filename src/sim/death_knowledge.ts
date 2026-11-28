@@ -21,6 +21,10 @@ export function knowsDeath(p:Person,id:number):boolean{
 /** Caller must establish direct witness, a locally observed marker or a co-present telling. */
 export function learnDeath(w:World,p:Person,d:DeathNotice,source:'witness'|'told'|'grave',via=0):void{
  if(!hasLocalDeath(w)||!p.alive)return;
+ if (p.foodLoan?.lender === d.id) {
+   delete p.foodLoan;
+   addLog(w,p,'social','The food I borrowed from '+d.name+' can no longer be returned to them.');
+ }
  const r=p.relations[d.id] ?? (p.hhId===d.hhId ? relOf(p,d.id) : undefined);
  if(!r||r.deathKnown)return; // strangers can retain a bounded story without a permanent relation
  r.deathKnown={learned:w.tick,source,via};

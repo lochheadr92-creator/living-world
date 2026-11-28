@@ -13,6 +13,8 @@ that cite either file for a rules checkpoint mean this file.
 
 ## Checkpoints (newest first)
 
+Rules 288 checkpoint (28 November 2026). A household short of food with no arranged meal can ask a neighbour at home. A gift or loan comes out of the actual store and the lender may refuse to part with their reserve. A borrowed portion can be repaid on a later day. The staged test and Chromium feed show the loan and repayment. See `docs/NEIGHBOUR_FOOD.md`.
+
 **Rules 287 checkpoint: household tool loans (28 November 2026).** A loaned tool can stay at the borrower’s house and other housemates can use it. The borrower owes the exact tool back. A lender remembers a late return and can decline the next request. See [Household tool loans](HOUSEHOLD_TOOL_LOANS.md).
 
 **Rules 286 checkpoint: breakfast at home (28 November 2026).** A housemate can invite another awake household member to breakfast at a stocked home. The usual social invitation and table draw two real portions and record who ate. See [Shared breakfast at home](SHARED_BREAKFAST.md).

@@ -1,3 +1,5 @@
+import { foodRepaymentDue, needsNeighbourFood } from './neighbour_food';
+import { isHomeType } from './constants';
 import { dueKindness } from './kindness';
 import {gameName,hasGames,nextGame} from './play';
 import { ASK_AFFINITY, ASK_BASE, ASK_EVENING, ASK_PER_AFFINITY, ASK_SOCIABLE, PROPOSE_NOT_YET, PROPOSE_WALKED, WALKS_FOR_PROPOSAL, courtDestination, courtedCount, mayAskToWalk, mayCourtNow } from './courting';
@@ -194,6 +196,24 @@ function optRequest(ctx: Ctx): void {
   const { world, p } = ctx;
   const cands = candidates(ctx);
   if (!cands.length) return;
+  if ((p.cooldowns.askPantry ?? 0) <= world.tick && needsNeighbourFood(world, p)) {
+    const homes = beliefsByKind(p,['building']).filter(b => b.hh && b.hh !== p.hhId && isHomeType(b.btype));
+    for (const c of cands) {
+      if ((p.asked[c.q.id] ?? -9999) > world.tick - 650) continue;
+      const home = homes.find(b => b.hh === c.q.hhId && hyp(b.x - c.s.x, b.y - c.s.y) <= 5);
+      if (!home) continue;
+      const sc = new Scorer().add('household food is short', 37 + ctx.drives.hunger * 0.35).add('walking', -pen(c.d * 6));
+      mkSocial(ctx, c, 'request', { reqKind: 'food', amount: 1, destKind: 'building', destId: home.id, milestone: 'neighbour pantry' },
+        'Ask ' + c.q.name + ' for a portion from home', 'to find food for the household', 'hunger', sc, 'request', ':pantry');
+    }
+  }
+  if (p.foodLoan && foodRepaymentDue(world, p, p.foodLoan.lender) && !ctx.criticals.length && !ctx.dangers.length) {
+    const lender = cands.find(c => c.q.id === p.foodLoan!.lender);
+    const item = (Object.keys(p.inv) as ItemKind[]).find(k => isFood(k) && surplusOf(world,p,k) >= 1);
+    if (lender && item) mkSocial(ctx, lender, 'offer', { items: { [item]: 1 }, foodLoanAt: p.foodLoan.at },
+      'Repay food borrowed from ' + lender.q.name, 'to return a borrowed portion', null,
+      new Scorer().add('a portion owed', 45).add('walking', -pen(lender.d * 6)), 'request', ':repay-food');
+  }
   const bestSelf = (need: 'hunger' | 'thirst'): number => {
     let best = 0;
     // only options that actually put food or water in hand count as solving it alone (searching does not)

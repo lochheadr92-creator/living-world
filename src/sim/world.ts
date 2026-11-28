@@ -506,6 +506,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
     for (const hh of world.households) push(`Member${hh.id}:${hh.townshipId}`);
     for (const p of world.persons) if (p.civicOutcomes) push(`CivicMemory${p.id}:${JSON.stringify(p.civicOutcomes)}`);
   }
+  for (const p of world.persons) if (p.foodLoan) push('FoodLoan'+p.id+':'+JSON.stringify(p.foodLoan));
   for (const p of world.persons) if (p.kindness) push('Kindness'+p.id+':'+JSON.stringify(p.kindness));
   for (const p of world.persons) if (p.heard?.some(r => r.relationshipApplied)) push(`CountedStories${p.id}:${JSON.stringify(p.heard)}`);
   if (world.birthCount !== undefined) push(`Births${world.birthCount}`);
