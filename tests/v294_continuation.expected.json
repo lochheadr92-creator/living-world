@@ -1,0 +1,48 @@
+{
+  "source": {
+    "head": "a16ad1448a2dfa5f67fb665b96280565ee26a407",
+    "rules": 294,
+    "content": "bdb45b5891d2758e614b6a262914b39fa0dfb8b59161ba1ac94b93f28886c6d7",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 294 (mending a worn object) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "be37a15c43e8410da7ecf779131f42f1308f35c0e932cc3682ed2fe44c50eb51",
+  "continued": "e2d2665b65537573a6a884c4ad6f9028075146855c1dcfa316a2fecc238c65fc",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 42,
+  "animals": {
+    "chicken": 2,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 2
+  },
+  "ownedAnimals": 5,
+  "housedAnimals": 4,
+  "farmBuildings": {
+    "chicken_cage": 1,
+    "paddock": 1
+  },
+  "farmGoods": {
+    "hay": 6,
+    "stock_feed": 11,
+    "wool": 10
+  },
+  "occupations": 31,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 355,
+  "rememberedKindness": 0,
+  "breakfasts": 47,
+  "gatheringAdvice": 7,
+  "guestBeds": 0,
+  "foodLoans": 9,
+  "householdLoans": 0,
+  "livestockHousing": 2,
+  "keptAnimals": 5,
+  "mendedTools": 0,
+  "toolsAtMender": 0,
+  "mendMemories": 0,
+  "housingWater": 3
+}
