@@ -64,6 +64,7 @@ import { runsRulesVersion } from './rulesversion';
 import { MAX_ACTIVE_COMMITMENTS, activeCommitments, personOf, personalDriveMax, settle, willingness } from './social';
 import { TOGETHER_FROM, hasFetching } from './together_scenes';
 import type { Activity, Building, Commitment, Concern, Person, Request, World } from './types';
+import { rememberKindness } from './kindness';
 import { hyp } from './util';
 
 // ── the cue and the ask ──
@@ -585,6 +586,10 @@ function concludeFetch(world: World, p: Person, a: Activity, d: FetchData): void
     addEvent(world, 'social', brought ? `${listNames(names)} went out after dark and brought ${M.name} home.` : `${listNames(names)} went out after dark looking for ${M.name} and came back without them.`, [p.id, ...withUs.map((q) => q.id), M.id], p.x, p.y);
   }
   if (M && brought) {
+    rememberKindness(world, M, p, 'fetch home');
+    for (const helper of withUs) {
+      rememberKindness(world, p, helper, 'fetch home');
+    }
     think(world, M, 'fetched_home', FETCH_GLAD, FETCH_GLAD_FOR, `${listNames(names)} came out after dark and brought me home`);
     adjustRel(M, p.id, world.tick, { aff: FETCH_AFFINITY, trust: FETCH_TRUST, note: `${p.name} came out after dark and brought me home` });
     for (const q of withUs) adjustRel(M, q.id, world.tick, { aff: FETCH_COMPANION_AFFINITY, note: `${q.name} came out after dark with ${p.name} and brought me home` });

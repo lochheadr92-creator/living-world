@@ -664,6 +664,7 @@ export interface Trade {
 }
 
 export interface Person {
+  kindness?: import('./kindness').Kindness;
   /** rules 262 (reunion.ts): somebody they have just seen first-hand after more than a day and a half apart: who, how long (ticks, by their own last first-hand sighting) and when they saw them; kept 150 ticks, cleared when they set out or it lapses */
   reunion?: { with: number; gap: number; at: number };
   /** rules 261 (birth_help.ts): the tick she began to lie in beside her home before her child; cleared at the birth */

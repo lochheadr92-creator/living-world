@@ -599,3 +599,19 @@ describe('an ordinary world (reported, nothing asserted about how much)', () => 
     expect(w.persons.length).toBeGreaterThan(0);
   }, 400_000);
 });
+
+it.each([6, 10])('a search for a child aged %i records help only on a successful return', age => {
+  const f = scene({ tag:'kindness', version:285 });
+  f.cora.birthTick = f.w.tick - age * TICKS_PER_YEAR;
+  takeAsk(f);
+  goOut(f);
+  expect(f.mira.kindness).toBeUndefined();
+  walk(f,1600,finished(f));
+  if (age === 6) {
+    expect(searchLines(f.w)[0]?.text).toContain('came back without');
+    expect(f.mira.kindness).toBeUndefined();
+  } else {
+    expect(searchLines(f.w)[0]?.text).toContain('brought Cora home');
+    expect(f.mira.kindness).toMatchObject({helper:f.dov.id,reason:'fetch home'});
+  }
+});

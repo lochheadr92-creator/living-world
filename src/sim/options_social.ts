@@ -1,3 +1,4 @@
+import { dueKindness } from './kindness';
 import {gameName,hasGames,nextGame} from './play';
 import { ASK_AFFINITY, ASK_BASE, ASK_EVENING, ASK_PER_AFFINITY, ASK_SOCIABLE, PROPOSE_NOT_YET, PROPOSE_WALKED, WALKS_FOR_PROPOSAL, courtDestination, courtedCount, mayAskToWalk, mayCourtNow } from './courting';
 import { isEveningFor } from './evening_fire';
@@ -946,6 +947,17 @@ export function socialOptions(ctx: Ctx): void {
   optAskInfo(ctx);
   optWarn(ctx);
   optOffer(ctx);
+  const kindness = dueKindness(ctx.world, ctx.p);
+  if (kindness && ctx.criticals.length === 0 && ctx.dangers.length === 0) {
+    const helper = candidates(ctx).find(c => c.q.id === kindness.helper && !leftToWork(ctx.world, c.s));
+    const food = (Object.keys(ctx.p.inv) as ItemKind[]).find(k => isFood(k) && surplusOf(ctx.world, ctx.p, k) >= 1);
+    if (helper && food) {
+      const sc = new Scorer().add('return help our household remembers', 45).add('walking', -pen(helper.d * 6));
+      mkSocial(ctx, helper, 'offer', { items: { [food]: 1 }, kindnessAt: kindness.at },
+        'Bring ' + food + ' to thank ' + helper.q.name, 'to return a kindness after the ' + kindness.reason,
+        null, sc, 'kindness', ':kindness');
+    }
+  }
   optReconcile(ctx);
   optMediate(ctx);
   optRecruit(ctx);

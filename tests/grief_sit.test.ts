@@ -522,3 +522,13 @@ describe('what the partner loss does is unchanged', () => {
     expect(f.eli.concerns.some((c) => c.kind === 'bereaved')).toBe(false);
   });
 });
+
+it('records outside help only when the grief visit finishes under rules 285', () => {
+  const f = scene({tag:'kindness',version:285});
+  bereave(f);
+  sitDown(f, f.dov);
+  for (let i = 0; i < GRIEF_MIN + 2; i++) { keepWell(f.dov,f.ada); stepWorld(f.w); }
+  expect(f.ada.kindness).toBeUndefined();
+  for (let i = 0; i < 1200 && sitting(f.dov); i++) { keepWell(f.dov,f.ada); stepWorld(f.w); }
+  expect(f.ada.kindness).toMatchObject({ helper:f.dov.id, reason:'grief visit' });
+});

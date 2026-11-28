@@ -47,6 +47,7 @@ import { think } from './mood';
 import { addOption } from './optutil';
 import type { Ctx, Scorer } from './optutil';
 import { senseRadius } from './perception';
+import { rememberKindness } from './kindness';
 import { adjustRel } from './relations';
 import { hashUnit } from './rng';
 import { runsRulesVersion } from './rulesversion';
@@ -251,6 +252,7 @@ export function griefEnd(world: World, p: Person, a: Activity, outcome: string, 
   const v = griefOf(a);
   if (!v || !v.began) return;
   const b = personOf(world, v.for);
+  if (b && outcome === 'success' && v.counted && v.sat >= v.len) rememberKindness(world, b, p, 'grief visit');
   p.cooldowns['check' + v.for] = world.tick + (v.counted ? GRIEF_VISIT_REST : GRIEF_RETRY);
   if (v.counted) p.concerns = p.concerns.filter((c) => c.about !== v.for);
   else if (b && v.sat > 0) addLog(world, p, 'social', `Sat with ${b.name} for a little, then ${detail || (outcome === 'interrupted' ? 'had to go' : 'left')}.`);

@@ -1,3 +1,4 @@
+import { dueKindness, finishKindness } from './kindness';
 import { practiseOccupation } from './occupation';
 import { FARM_FOODS } from './constants';
 import { giveToy } from './toys';
@@ -876,6 +877,7 @@ export const MAKING_NOTE = 'making:';
 export const MAKING_MEMORY = DAY / 2;
 
 export interface ConvData {
+  kindnessAt?: number;
   /** rules 211 (play.ts): the game a child proposes when asking another to play */
   game?: string;
   skill?: import('./types').SkillKey;
@@ -1655,7 +1657,19 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
       break;
     }
     case 'offer': {
+      const kindness = d.kindnessAt === undefined ? undefined : dueKindness(world, A);
       const items = d.items ?? {};
+      if (d.kindnessAt !== undefined) {
+        const [item, ...rest] = Object.keys(items) as ItemKind[];
+        const valid = kindness && kindness.helper === B.id && kindness.at === d.kindnessAt;
+        const spare = item && rest.length === 0 && isFood(item) && items[item] === 1 && surplusOf(world, A, item) >= 1;
+        if (!valid || !spare) {
+          const detail = valid ? 'I no longer have that portion to spare.' : 'The kindness I came to return is no longer outstanding.';
+          addLog(world, A, 'social', detail);
+          c.data.giftReceipt = { outcome: 'nothing received', detail };
+          break;
+        }
+      }
       let moved = 0;
       const got: Items = {};
       for (const k of Object.keys(items) as ItemKind[]) {
@@ -1673,6 +1687,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
       if (moved > 0) {
         onGift(world, A, B, got, isDependent(world, B) ? 'care' : 'offer');
         bubble(world, B, D.saying(D.THANKS, B.id, A.id, world.tick >> 5, { n: A.name }), 'happy', 52);
+        if (kindness) finishKindness(world, A, B, kindness.at, itemsToText(got));
         if (d.customer) customerSupplied(world, A, B, got, d.customer, null);
       }
       break;

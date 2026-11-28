@@ -56,6 +56,7 @@ import { REVIEW_PARTS, reviewPartOn, setReviewRepairs } from '../../src/sim/revi
 import type { ReviewPart } from '../../src/sim/review_repairs';
 import { NIGHT_SLEEP_PARTS, nightSleepPartOn, setNightSleep } from '../../src/sim/night_sleep';
 import type { NightSleepPart } from '../../src/sim/night_sleep';
+import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
 import type { QuietCompanyPart } from '../../src/sim/quiet_company';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
@@ -407,6 +408,11 @@ export function parseIntervention(specIn: string): Intervention {
     const part = kind === 'rich-no-night-sleep' ? undefined : (kind.slice('rich-no-night-sleep-'.length) as NightSleepPart);
     const what: Record<NightSleepPart, string> = { through: 'a sleeper gets up when rested, in the night', evening: 'a grown person\'s bedtime stays at 0.8 of the day and the wait for the light is offered all evening' };
     return { spec: label, summary: `${part ? what[part] : 'no night\'s sleep: people lie down at 0.8 of the day and get up rested in the night'}, as before rules 283; no effect below rules 283`, install() { const was = Object.fromEntries(NIGHT_SLEEP_PARTS.map((q) => [q, nightSleepPartOn(q)])) as Record<NightSleepPart, boolean>; setNightSleep(false, part); return () => { for (const q of NIGHT_SLEEP_PARTS) setNightSleep(was[q], q); }; } };
+  }
+  if (kind === 'rich-no-return-kindness') {
+    return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
+      const was = kindnessOn(); setKindness(false); return () => setKindness(was);
+    } };
   }
   // rules 284 (quiet_company.ts): both parts removed (equal to rules 283), and each part alone. Nothing else is called `rich-no-quiet-company`.
   if (kind === 'rich-no-quiet-company' || (kind.startsWith('rich-no-quiet-company-') && (QUIET_COMPANY_PARTS as readonly string[]).includes(kind.slice('rich-no-quiet-company-'.length)))) {
