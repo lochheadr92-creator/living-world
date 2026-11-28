@@ -1,0 +1,49 @@
+{
+  "source": {
+    "head": "8568976b2db9971442a93788ce6ee91c9d296686",
+    "rules": 295,
+    "content": "2e3318949f36a61e235a712dcb0fc1c12269e419db554bfc34203a59e550f8a3",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 295 (remembered menders: a person remembers who they saw at craft work and takes a worn tool to them later) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "336788f3b67bc5d87e331f47e66c4ad284d192fb988c0ff395a20ea82197dc65",
+  "continued": "c31e0a8022808b15eb8717df95ffbdeaaf6af94910c4ad4660da25a950f46d0a",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 42,
+  "animals": {
+    "chicken": 2,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 2
+  },
+  "ownedAnimals": 5,
+  "housedAnimals": 4,
+  "farmBuildings": {
+    "chicken_cage": 1,
+    "paddock": 1
+  },
+  "farmGoods": {
+    "hay": 6,
+    "stock_feed": 11,
+    "wool": 10
+  },
+  "occupations": 31,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 355,
+  "rememberedKindness": 0,
+  "breakfasts": 47,
+  "gatheringAdvice": 7,
+  "guestBeds": 0,
+  "foodLoans": 9,
+  "householdLoans": 0,
+  "livestockHousing": 2,
+  "keptAnimals": 5,
+  "mendedTools": 0,
+  "toolsAtMender": 0,
+  "mendMemories": 0,
+  "craftMemories": 588,
+  "housingWater": 3
+}
