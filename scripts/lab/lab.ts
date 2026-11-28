@@ -64,6 +64,8 @@ import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
 import type { QuietCompanyPart } from '../../src/sim/quiet_company';
+import { LIVESTOCK_HOUSING_PARTS, livestockHousingPartOn, setLivestockHousing } from '../../src/sim/livestock_housing';
+import type { LivestockHousingPart } from '../../src/sim/livestock_housing';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
 import { CHILD_FEEDING_PARTS, childFeedingPartOn, setChildFeeding } from '../../src/sim/child_feeding';
 import {orderedProjectClaimsOn,setOrderedProjectClaims} from '../../src/sim/reserved_goods';
@@ -443,6 +445,12 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 291 (livestock_housing.ts): every part removed (equal to rules 290), and each part alone. Nothing else is called `rich-no-livestock-housing`.
+  if (kind === 'rich-no-livestock-housing' || (kind.startsWith('rich-no-livestock-housing-') && (LIVESTOCK_HOUSING_PARTS as readonly string[]).includes(kind.slice('rich-no-livestock-housing-'.length)))) {
+    const part = kind === 'rich-no-livestock-housing' ? undefined : (kind.slice('rich-no-livestock-housing-'.length) as LivestockHousingPart);
+    const what: Record<LivestockHousingPart, string> = { owned: 'wild and other households’ animals, and the household’s housed ones, ask for a pen', shared: 'a barn does not count against a paddock or a paddock against a barn', room: 'one pen of each kind whatever the household keeps' };
+    return { spec: label, summary: `${part ? what[part] : 'livestock housing laid out as soon as any suitable animal is seen'}, as before rules 291; no effect below rules 291`, install() { const was = Object.fromEntries(LIVESTOCK_HOUSING_PARTS.map((q) => [q, livestockHousingPartOn(q)])) as Record<LivestockHousingPart, boolean>; setLivestockHousing(false, part); return () => { for (const q of LIVESTOCK_HOUSING_PARTS) setLivestockHousing(was[q], q); }; } };
   }
   // rules 284 (quiet_company.ts): both parts removed (equal to rules 283), and each part alone. Nothing else is called `rich-no-quiet-company`.
   if (kind === 'rich-no-quiet-company' || (kind.startsWith('rich-no-quiet-company-') && (QUIET_COMPANY_PARTS as readonly string[]).includes(kind.slice('rich-no-quiet-company-'.length)))) {

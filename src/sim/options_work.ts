@@ -2,6 +2,7 @@ import { hasHouseholdLoans } from './loan_history';
 import { remembersRetiredShelter } from './retire_lean_to';
 import {herdReasons} from './herd_value';
 import {houses} from './farm_species';
+import {HOUSING_NEED_FROM,housingWanted} from './livestock_housing';
 import { FARM_FOODS } from './constants';
 import { eveningFireOptions } from './evening_fire';
 import { hallEveningOptions } from './hall_repair';
@@ -925,10 +926,18 @@ function optPlanBuild(ctx: Ctx): void {
   if(home && runsRulesVersion(world,267) && knowTrees){
     const beliefs=Object.values(p.beliefs);
     const stock=beliefs.filter(b=>b.sheep && (!b.sheep.hhId || b.sheep.hhId===p.hhId));
+    const byNeed=runsRulesVersion(world,HOUSING_NEED_FROM); // rules 291 (livestock_housing.ts): housing by need
     for(const type of ['chicken_cage','paddock','barn'] as const){
-      if(beliefs.some(b=>b.hh===hh.id && b.btype===type))continue;
-      const suitable=stock.filter(b=>b.sheep?.species&&houses(type,b.sheep.species));
-      if(!suitable.length)continue;
+      let suitable:Belief[];
+      if(byNeed){
+        const wanted=housingWanted(world,beliefs,hh.id,type);
+        if(!wanted)continue;
+        suitable=wanted;
+      }else{
+        if(beliefs.some(b=>b.hh===hh.id && b.btype===type))continue;
+        suitable=stock.filter(b=>b.sheep?.species&&houses(type,b.sheep.species));
+        if(!suitable.length)continue;
+      }
       const best=Math.max(...suitable.map(b=>herdReasons(ctx,b).reduce((sum,r)=>sum+r[1],0)));
       tryPlan(type,(type==='barn'?27:32)+Math.max(-8,Math.min(18,best)),'house the livestock I have seen');
     }
