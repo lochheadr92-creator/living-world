@@ -11,6 +11,7 @@ import {observe,recentFailure,noteFailure} from './knowledge';
 import {runsRulesVersion} from './rulesversion';
 import {addOption,pen} from './optutil';
 import type {Ctx} from './optutil';
+import {noteCullMeat} from './culling';
 
 export const CARCASS_WORK=120;
 export const CARCASS_LIFETIME=4800;
@@ -62,6 +63,7 @@ registerHandler('butcher',{
   c.work[part]=0;c.remaining[part]--;c.recovered[part]++;
   // rules 241 (wolf_skin.ts): the hide of a wolf is kept whole as a skin the person holds, not a hide in the pack
   if(keepsWolfSkin(w,c.species,part))takeWolfSkin(w,p);else if(c.species==='pig'&&part==='meat'){ledgerConsume(w,'meat',1,'cutting pork');ledgerCreate(w,'pork',1,'cutting pork');addItem(p.inv,'pork',1);}else addItem(p.inv,part,1);
+  if(part==='meat')noteCullMeat(w,p,b); // rules 298 (culling.ts) part common: meat of a culled body is counted on the one who carries it
   if(PARTS.every(k=>c.remaining[k]===0))c.emptySince=w.tick;
   observe(w,p,b);
   if(hasCarcassBatches(w)){

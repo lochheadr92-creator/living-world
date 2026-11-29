@@ -37,6 +37,7 @@ import {homeStoreBelief} from './provision';
 import type {ItemKind} from './types';
 import type {Ctx} from './optutil';
 import {CHORE_PULL,choreStanding} from './chore_handover';
+import {cullGiftOptions,cullOptions,cullRefusal,cullTick,noteCull} from './culling';
 export interface SheepState {
  housing?:number; lactatingUntil?:number; produceWork?:number;
  origin:'founder'|'birth';parents:number[];born:number;sex:'f'|'m';hhId:number;
@@ -45,7 +46,9 @@ export interface SheepState {
  pregnancy:null|{father:number;started:number;work:number;clutch?:number};breedAfter:number;
  forageTarget:number;forageWork:number;waterMemory:null|{x:number;y:number};
 }
-export interface SheepMemory {species?:FarmSpecies; housing?:number; ready?:boolean;hhId:number;sex:'f'|'m';adult:boolean;hungry:boolean;thirsty:boolean;wool:number;tether:number;pregnant:boolean;breedAfter:number;}
+export interface SheepMemory {species?:FarmSpecies; housing?:number; ready?:boolean;
+ /** rules 298 (culling.ts): when the animal was born and of which mother, remembered while a reason to cull is switched on */
+ born?:number;dam?:number;hhId:number;sex:'f'|'m';adult:boolean;hungry:boolean;thirsty:boolean;wool:number;tether:number;pregnant:boolean;breedAfter:number;}
 export const hasLivestock=(w:World)=>w.settings.dynamics==='rich'&&runsRulesVersion(w,129);
 export const SHEEP_MATURE=8*DAY,SHEEP_GESTATION=4*DAY;
 export function makeSheep(w:World,x:number,y:number,sex:'f'|'m',parents:number[]=[]):Animal{
@@ -132,6 +135,8 @@ function issue(w:World,p:Person,a:Activity):string|undefined{
  if(op==='water'&&(free(w,p,'water')<1||(livestockWaterOn(w,'tether')&&s.tether&&!s.housing?s.water>=1.9:s.water>1)))return 'needs carried water and room for a unit';
  if(op==='shear'&&(s.wool<1||roomFor(p.inv,carryCap(w,p),'wool')<1))return 'no grown fleece or no pack room';
  if(op==='repair'&&free(w,p,'fibre')<1)return 'no spare fibre for the tether';
+ // rules 298 (culling.ts): beside the animal the keeper sees it and its pen as they are; a cull that should not be done is not done
+ if(op==='slaughter'&&a.data.cull!==undefined){const why=cullRefusal(w,p,animal,a.data.cull);if(why)return why;}
  if(op==='mate'){
   if(farmEnabled(w)&&!breedingSeason(w,speciesOf(animal)))return 'outside the breeding season';
   if(farmEnabled(w)&&animal.type==='chicken'&&(s.produceWork??0)<DAY)return 'the hen has no eggs to brood';
@@ -178,7 +183,12 @@ registerHandler('animal_work',{
   if(op==='shear'){s.wool--;transfer(w,{wool:1},p.inv,carryCap(w,p),'wool',1,'animal:'+animal.id,'person:'+p.id,'shearing a fed sheep');}
   if(op==='repair'){consume(w,p.inv,'fibre',1,'repairing sheep tether');s.tether!.condition=Math.min(100,s.tether!.condition+40);}
   if(op==='mate')beginBreeding(w,animal,a.data.mateId);
-  if(op==='slaughter'){makeCarcass(w,animal,p);return 'done';}
+  if(op==='slaughter'){
+   // rules 298 (culling.ts): a cull leaves the ordinary body, marked with its reason
+   const was={id:animal.id,species:speciesOf(animal),sex:s.sex,housing:s.housing,grown:adult(w,animal)},body=makeCarcass(w,animal,p);
+   if(a.data.cull)noteCull(w,p,was,body,a.data.cull);
+   return 'done';
+  }
   observe(w,p,animal);return 'done';
  },
  onEnd(w,p,a,outcome,detail){const animal=w.byId.get(a.targetId);if(animal?.ent==='animal'&&!p.indoors&&Math.hypot(p.x-animal.x,p.y-animal.y)<=2)observe(w,p,animal);if(outcome==='failed')noteFailure(w,p,a.targetId,detail);}
@@ -297,7 +307,7 @@ function setDownForWater(ctx:Ctx):void{
  addOption(ctx,{kind:'deposit',cargo:{[k]:n},key:'upkeep_setdown:'+home.id,label,goal,need:null,util,parts:[['our animals are short of water and my pack is full',UPKEEP_WATER_DEPOSIT],['walking',-pen(walk)*.6]],eta:walk+20,targetId:home.id,tag:'animals',
   make:()=>{const spot=spotNear(w,p,home);return spot?newActivity(w,p,{kind:'deposit',label,goal,targetId:home.id,targetType:'building',tx:home.x,ty:home.y,spotX:spot.x,spotY:spot.y,utility:util,minCommit:20,maxTicks:600,data:{items:{[k]:n}}}):null;}});
 }
-export function livestockTick(w:World):void{if(hasLivestock(w))for(const a of w.animals.slice())if(a.sheep)updateSheep(w,a);}
+export function livestockTick(w:World):void{if(hasLivestock(w)){for(const a of w.animals.slice())if(a.sheep)updateSheep(w,a);cullTick(w);}}
 export function livestockOptions(ctx:Ctx):void{
  const {world:w,p}=ctx;if(!hasLivestock(w)||ctx.stage==='child'||ctx.dangers.length)return;
  const known=Object.values(p.beliefs).filter(b=>b.kind==='livestock'&&b.sheep),ours=known.filter(b=>b.sheep!.hhId===p.hhId);
@@ -400,6 +410,9 @@ export function livestockOptions(ctx:Ctx):void{
   }
   if((!s.species||breedingSeason(w,s.species))&&(s.species!=='chicken'||s.ready)&&s.adult&&s.sex==='f'&&!s.pregnant&&w.tick>=s.breedAfter&&!s.hungry&&!s.thirsty&&ours.length<householdLimit(w)){const mate=ours.find(c=>c.sheep!.species===s.species&&c.sheep!.sex==='m'&&c.sheep!.adult&&c.sheep!.tether>0&&!c.sheep!.hungry&&!c.sheep!.thirsty&&Math.hypot(c.x-b.x,c.y-b.y)<=4);if(mate)offer('mate',b,s.species==='chicken'&&s.housing?45:26,mate.id);}
  }
+ // rules 298 (culling.ts): a cull from housing that is nearly full, cannot be fed, or holds an old animal; and the meat for the common table
+ cullOptions(ctx,ours,duration.slaughter);
+ cullGiftOptions(ctx);
 }
 
 /** Requested material quantities from dated personal sheep memories. */

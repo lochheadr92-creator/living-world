@@ -74,6 +74,8 @@ import { LIVESTOCK_CARE_PARTS, livestockCarePartOn, setLivestockCare } from '../
 import type { LivestockCarePart } from '../../src/sim/livestock_care';
 import { LIVESTOCK_UPKEEP_PARTS, livestockUpkeepPartOn, setLivestockUpkeep } from '../../src/sim/livestock_upkeep';
 import type { LivestockUpkeepPart } from '../../src/sim/livestock_upkeep';
+import { CULLING_PARTS, cullingPartOn, setCulling } from '../../src/sim/culling';
+import type { CullingPart } from '../../src/sim/culling';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
 import { CHILD_FEEDING_PARTS, childFeedingPartOn, setChildFeeding } from '../../src/sim/child_feeding';
 import {orderedProjectClaimsOn,setOrderedProjectClaims} from '../../src/sim/reserved_goods';
@@ -471,6 +473,12 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 298 (culling.ts): every part removed (equal to rules 297), and each part alone. Nothing else is called `rich-no-culling`.
+  if (kind === 'rich-no-culling' || (kind.startsWith('rich-no-culling-') && (CULLING_PARTS as readonly string[]).includes(kind.slice('rich-no-culling-'.length)))) {
+    const part = kind === 'rich-no-culling' ? undefined : (kind.slice('rich-no-culling-'.length) as CullingPart);
+    const what: Record<CullingPart, string> = { crowd: 'no animal is culled because its housing is nearly full', scarce: 'no animal is culled because the feed known of will not last a day', old: 'no animal is culled for its age', common: 'the meat of a cull stays with the household, a hall takes no fresh meat and nobody eats from one' };
+    return { spec: label, summary: `${part ? what[part] : 'kept animals are killed only by a hungry keeper with no food, as at rules 297'}, as before rules 298; no effect below rules 298`, install() { const was = Object.fromEntries(CULLING_PARTS.map((q) => [q, cullingPartOn(q)])) as Record<CullingPart, boolean>; setCulling(false, part); return () => { for (const q of CULLING_PARTS) setCulling(was[q], q); }; } };
   }
   // rules 297 (livestock_upkeep.ts): every part removed (equal to rules 296), and each part alone. Nothing else is called `rich-no-livestock-upkeep`.
   if (kind === 'rich-no-livestock-upkeep' || (kind.startsWith('rich-no-livestock-upkeep-') && (LIVESTOCK_UPKEEP_PARTS as readonly string[]).includes(kind.slice('rich-no-livestock-upkeep-'.length)))) {

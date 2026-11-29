@@ -1,3 +1,4 @@
+import { commonTable } from './culling';
 import { guestPass } from './traveller_lodging';
 import {hasRods} from './fishing_rods';
 import { binsGrainIsForBread } from './grain_kept';
@@ -342,7 +343,8 @@ function optEat(ctx: Ctx): void {
   for (const b of beliefsByKind(p, ['building', 'pile'])) {
     const cellar=hasCellars(world)&&b.kind==='building'&&b.hh===p.hhId&&b.btype==='cellar';
     const mine = b.kind === 'building' && b.hh === p.hhId && (isHomeType(b.btype)||cellar);
-    const comm = b.kind === 'building' && b.btype === 'storehouse';
+    const hall = commonTable(world, b); // rules 298 (culling.ts) part common: a hall's store is eaten from as the storehouse is
+    const comm = b.kind === 'building' && b.btype === 'storehouse' || hall;
     const rack = runsPreservation(world)&&b.kind==='building'&&b.btype==='food_rack'&&(b.hh===p.hhId||b.hh===0);
     const pile = b.kind === 'pile' && mayTakeKnownPile(p,b);
     const theirs = tempted && b.kind === 'building' && !mine && b.hh !== undefined && b.hh !== p.hhId && isHomeType(b.btype);
@@ -367,7 +369,7 @@ function optEat(ctx: Ctx): void {
     const theirName = theirs ? `${householdById(world, b.hh!)?.name ?? 'another'} household` : '';
     addOption(ctx, {
       kind: 'eat_store',
-      label: cellar ? 'Eat from the cellar' : mine ? 'Eat from the home store' : comm ? 'Eat from the storehouse' : bins ? 'Eat from the granary' : rack ? 'Eat from the drying and smoking rack' : theirs ? `Take food from the ${theirName}'s store` : 'Take food from a pile',
+      label: cellar ? 'Eat from the cellar' : mine ? 'Eat from the home store' : hall ? 'Eat from the common table at the hall' : comm ? 'Eat from the storehouse' : bins ? 'Eat from the granary' : rack ? 'Eat from the drying and smoking rack' : theirs ? `Take food from the ${theirName}'s store` : 'Take food from a pile',
       goal: 'to ease hunger',
       need: 'hunger',
       util: sc.total,

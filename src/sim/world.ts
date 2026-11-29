@@ -425,6 +425,8 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.craftSeen) push('CraftSeen'+p.id+':'+id+':'+r.craftSeen.at+':'+r.craftSeen.work);
   // rules 296 (chore_handover.ts): who keeps a household's animals, and an elder's memory of a refusal; absent before 296, so an older world hashes as it did
   for (const hh of world.households) if (hh.chore) push('Chore'+hh.id+':'+JSON.stringify(hh.chore));
+  // rules 298 (culling.ts): the cull meat a person carries; absent before 298 (the reason on a culled body and the remembered age are in the carcass and memory lines)
+  for (const p of world.persons) if (p.culled) push('Culled'+p.id+':'+p.culled.n+':'+p.culled.at);
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.choreAsk) push('ChoreAsk'+p.id+':'+id+':'+r.choreAsk.at+':'+r.choreAsk.why);
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.lateTool) push('LateTool'+p.id+':'+id+':'+r.lateTool.at+':'+r.lateTool.kind);
   for (const t of world.tools) push(`W${t.id}:${t.kind},${t.tier},${r4(t.wear)},${t.holder},${t.ownerHh},${t.loan ? t.loan.borrower : 0}`);

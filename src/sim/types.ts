@@ -675,6 +675,8 @@ export interface Person {
   lodging?: { home: number; household: number; host: number; until: number; slept?: true };
   foodLoan?: { lender: number; at: number };
   kindness?: import('./kindness').Kindness;
+  /** rules 298 (culling.ts) part common: portions of fresh meat in the pack recovered from a culled body of the household's, and when the last was cut; lapses with the meat or after a day */
+  culled?: { n: number; at: number };
   /** rules 262 (reunion.ts): somebody they have just seen first-hand after more than a day and a half apart: who, how long (ticks, by their own last first-hand sighting) and when they saw them; kept 150 ticks, cleared when they set out or it lapses */
   reunion?: { with: number; gap: number; at: number };
   /** rules 261 (birth_help.ts): the tick she began to lie in beside her home before her child; cleared at the birth */
@@ -1108,6 +1110,8 @@ export interface Carcass {
   initial:Record<CarcassPart,number>; remaining:Record<CarcassPart,number>;
   recovered:Record<CarcassPart,number>; lost:Record<CarcassPart,number>; work:Record<CarcassPart,number>;
   claim:{person:number;until:number}|null; emptySince:number|null;
+  /** rules 298 (culling.ts): the body of a kept animal its keeper culled, and why; absent on every other body */
+  cull?:'crowd'|'scarce'|'old';
 }
 export interface GearState {kind:'net'|'trap';toolId:number;owner:number;hhId:number;sourceId:number;setAt:number;readyAt:number;cycle:number;state:'armed'|'ready'|'broken';checked:boolean;catchTick:number|null;bodyId:number|null;lastTended:number}
 export interface Pile {

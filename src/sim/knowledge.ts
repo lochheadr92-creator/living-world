@@ -19,6 +19,7 @@ import { waterIdBase } from './id_ranges';
 import { runsRulesVersion } from './rulesversion';
 import { keepUnseenInterior } from './home_interior';
 import { ownStoreItems } from './own_stores';
+import { cullsAtAll } from './culling_parts';
 import type { Belief, BeliefKind, Entity, Items, Person, Source, Tool, World } from './types';
 
 /** synthetic belief ids for coarse water-access cells (ids below 1e6 are real entities) */
@@ -106,7 +107,7 @@ export function snapshotEntity(world: World, e: Entity, tick: number, held?: Too
       return blank(e.id, 'grave', e.x + 0.5, e.y + 0.5, tick);
     }
     case 'animal': {
-      if(e.sheep){const s=e.sheep,b=blank(e.id,'livestock',e.x,e.y,tick);b.sheep={hhId:s.hhId,sex:s.sex,...(farmEnabled(world)?{species:speciesOf(e), housing:s.housing, ready:(s.produceWork??0)>=DAY&&(e.type==='chicken'||(s.lactatingUntil??0)>tick)}:{}),adult:s.growth>=maturity(world,e),hungry:s.food<=22,thirsty:s.water<=1,wool:s.wool,tether:s.tether?.condition??0,pregnant:!!s.pregnancy,breedAfter:s.breedAfter};return b;}
+      if(e.sheep){const s=e.sheep,b=blank(e.id,'livestock',e.x,e.y,tick);b.sheep={hhId:s.hhId,sex:s.sex,...(farmEnabled(world)?{species:speciesOf(e), housing:s.housing, ready:(s.produceWork??0)>=DAY&&(e.type==='chicken'||(s.lactatingUntil??0)>tick)}:{}),...(cullsAtAll(world)?{born:s.born,...(s.parents.length?{dam:s.parents[0]}:{})}:{}),adult:s.growth>=maturity(world,e),hungry:s.food<=22,thirsty:s.water<=1,wool:s.wool,tether:s.tether?.condition??0,pregnant:!!s.pregnancy,breedAfter:s.breedAfter};return b;}
       if(e.type==='deer'&&world.settings.dynamics==='rich'&&runsRulesVersion(world,127)){const b=blank(e.id,'prey',e.x,e.y,tick);b.amount=1;b.max=1;return b;}
       const b = blank(e.id, 'danger', e.x, e.y, tick);
       b.amount = 1;

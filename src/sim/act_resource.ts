@@ -7,6 +7,7 @@ import { childWorkBlock, noteChildWork, practiceScale } from './three_ages';
 import {hasRods} from './fishing_rods';
 import { depositableOutput } from './occupation_storage';
 import {communalSpare,communalStockBlock,communalRoom} from './communal_stock';
+import {cullGiftBlock,cullGiftGiven,cullGiftTaken} from './culling';
 import {cellarAccess} from './cellars';
 import {isWellAction,wellSource} from './wells';
 import {takeNutrition} from './nourishment';
@@ -623,6 +624,7 @@ registerHandler('deposit', {
   pose: () => 'store',
   begin(world, p, a) {
     {const block=communalStockBlock(world,p,a);if(block)return block;}
+    {const block=cullGiftBlock(world,a);if(block)return block;} // rules 298 (culling.ts) part common
     {const block=cellarAccess(world,p,world.byId.get(a.targetId));if(block)return block;}
     const careBlocked = careStoreBlocker(world, p, a);
     if (careBlocked) return careBlocked;
@@ -644,6 +646,7 @@ registerHandler('deposit', {
   },
   work(world, p, a): WorkResult {
     {const block=communalStockBlock(world,p,a);if(block)return `fail:${block}`;}
+    {const block=cullGiftBlock(world,a);if(block)return `fail:${block}`;}
     {const block=cellarAccess(world,p,world.byId.get(a.targetId));if(block)return `fail:${block}`;}
     const careBlocked = careStoreBlocker(world, p, a);
     if (careBlocked) return `fail:${careBlocked}`;
@@ -709,7 +712,7 @@ registerHandler('deposit', {
         if (n < want[k]) partial = true;
       }
       if (n <= 0) continue;
-      if (e.ent === 'building' && !mayDeposit(e, k as ItemKind)) {
+      if (e.ent === 'building' && !mayDeposit(e, k as ItemKind) && !cullGiftTaken(world, a, e, k as ItemKind)) { // rules 298 (culling.ts): a hall takes the meat of a cull
         partial = true;
         continue;
       }
@@ -743,6 +746,7 @@ registerHandler('deposit', {
       return partial ? 'fail:no room' : 'fail:nothing to put down';
     }
     a.cycle = moved;
+    cullGiftGiven(world, p, a, a.data.moved as Record<string, number> | undefined); // rules 298 (culling.ts) part common: the feed line, and the count of cull meat carried
     // rules 48 (delivery_place.ts): left at the agreed place, the promise and the request record what actually arrived, once
     if (a.data.mode === 'promise' && a.data.commitmentId && hasDeliveryPlace(world)) {
       const cm = p.commitments.find((x) => x.id === (a.data.commitmentId as number));
@@ -770,7 +774,7 @@ registerHandler('deposit', {
       const moved = a.data.moved as Record<string, number> | undefined;
       const txt = moved ? Object.entries(moved).map(([k, n]) => `${n} ${k}`).join(', ') : `${a.cycle} items`;
       const e = world.byId.get(a.targetId);
-      const where = e && e.ent === 'site' ? 'the building site' : e && e.ent === 'building' ? 'the ' + (e.type === 'storehouse' ? 'storehouse' : 'home store') : 'the pile';
+      const where = e && e.ent === 'site' ? 'the building site' : e && e.ent === 'building' ? 'the ' + (e.type === 'storehouse' ? 'storehouse' : a.data.cullGift && e.type === 'hall' ? 'hall' : 'home store') : 'the pile';
       // a left-over put down to make room says so (leave_heaviest.ts); every other deposit reads exactly as it always did
       addLog(world, p, 'work', typeof a.data.leftAt === 'string' ? `Left ${txt} at ${a.data.leftAt} to free my hands.` : `Put ${txt} into ${where}.`);
     }
