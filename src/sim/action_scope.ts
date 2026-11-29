@@ -13,8 +13,10 @@ export const hasActionScope=(w:World)=>enabled&&w.settings.dynamics==='rich'&&ru
 /** The return is to a remembered own home, or back to the departure point if none is known. */
 export function workWindow(ctx:Ctx,o:Option,e:ScopeEstimate,extraWater=0,extraFood=0):{work:number;back:number;reason:string}{
  const {p,world}=ctx,b=p.beliefs[o.targetId],x=b?.x??p.x,y=b?.y??p.y,speed=Math.max(0.01,ctx.speed);
- const homes=Object.values(p.beliefs).filter(b=>b.kind==='building'&&b.hh===p.hhId&&isHomeType(b.btype));
- homes.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)||a.id-b.id);
+ // The remembered buildings come from the per-kind index, not from a scan of the whole memory. Only the first of the sorted
+ // homes is used and the order (nearest, then the lower id) is total, so the home found does not depend on the order read.
+ const homes=(p.bykind.building??[]).map(id=>p.beliefs[id]).filter(b=>b.hh===p.hhId&&isHomeType(b.btype));
+ if(homes.length>1)homes.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)||a.id-b.id);
  const home=homes[0],back=Math.ceil(Math.hypot((home?.x??p.x)-x,(home?.y??p.y)-y)/speed*1.2);
  const margin=9+Math.round(6*p.traits.caution),harsh=world.settings.harsh?1.18:1,heat=1+Math.max(0,world.weather.temp-19)*0.04;
  const supplies=journeyCredit(world,p,extraWater,extraFood);

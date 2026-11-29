@@ -13,7 +13,9 @@ export const hasCarcassSupply=(w:World)=>w.settings.dynamics==='rich'&&runsRules
 export const isBodyPart=(k:ItemKind):k is CarcassPart=>k==='meat'||k==='hide'||k==='fat';
 function sources(ctx:Ctx,part:CarcassPart){
  if(!hasCarcassSupply(ctx.world)||ctx.stage==='child')return [];
- return Object.values(ctx.p.beliefs).filter(b=>b.kind==='pile'&&b.state==='carcass'&&
+ // Remembered piles come from the per-kind index, not from a scan of the whole memory: the filter reads only the belief and
+ // this person's failures, and the sort (nearest, then the lower id) is total, so the list is the same in the same order.
+ return (ctx.p.bykind.pile??[]).map(id=>ctx.p.beliefs[id]).filter(b=>b.state==='carcass'&&
   (b.hh===0||b.hh===ctx.p.hhId)&&ctx.world.tick-b.seen<=DAY&&(b.carcassParts?.[part]??0)>0&&
   !recentFailure(ctx.world,ctx.p,b.id,240)).sort((a,b)=>Math.hypot(a.x-ctx.p.x,a.y-ctx.p.y)-Math.hypot(b.x-ctx.p.x,b.y-ctx.p.y)||a.id-b.id);
 }
