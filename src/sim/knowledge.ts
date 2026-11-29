@@ -138,8 +138,21 @@ export function putBelief(p: Person, b: Belief): void {
     (p.bykind[b.kind] ??= []).push(b.id);
   }
   // Moving animals are remembered as four dated sightings, not a growing global herd map.
-  if(b.kind==='livestock'){const sightings=Object.values(p.beliefs).filter(x=>x.kind==='livestock').sort((a,b)=>b.seen-a.seen||b.id-a.id);for(const old of sightings.slice(12))delBelief(p,old.id);}
-  if(b.kind==='prey'){const sightings=Object.values(p.beliefs).filter(x=>x.kind==='prey').sort((a,b)=>b.seen-a.seen||b.id-a.id);for(const old of sightings.slice(4))delBelief(p,old.id);}
+  if(b.kind==='livestock')capSightings(p,'livestock',12);
+  if(b.kind==='prey')capSightings(p,'prey',4);
+}
+
+/**
+ * Keep the `keep` freshest sightings of one kind and forget the rest. The candidates are read from the per-kind index and not
+ * from a scan of the whole memory (about 800 beliefs, on every sighting of an animal). The result is the same: the index holds
+ * exactly the beliefs of that kind (every write and delete goes through putBelief and delBelief), and the order, freshest first
+ * and then the higher id, is total because ids are unique, so the sort does not depend on the order it is given.
+ */
+function capSightings(p: Person, kind: 'livestock' | 'prey', keep: number): void {
+  const ids = p.bykind[kind];
+  if (!ids || ids.length <= keep) return;
+  const sightings = ids.map((id) => p.beliefs[id]).sort((a, b) => b.seen - a.seen || b.id - a.id);
+  for (const old of sightings.slice(keep)) delBelief(p, old.id);
 }
 
 export function delBelief(p: Person, id: number): void {
