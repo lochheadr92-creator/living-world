@@ -1,5 +1,6 @@
 import {foodUnits} from './economy';
 import {farmEnabled,houses,housingCapacity} from './farm_species';
+import {PAIR_FRESH,PAIR_PULL,PAIR_YIELD,pairsKept} from './livestock_upkeep';
 import type {Ctx} from './optutil';
 import type {Belief,BuildingType} from './types';
 
@@ -34,7 +35,16 @@ export function herdReasons(ctx:Ctx,target:Belief):[string,number][] {
     if(species==='chicken')reasons.push(['a hen can lay eggs without a rooster',18]);
     if(['goat','cow','sheep'].includes(species))reasons.push(['milk after the first birth',male?16:8]);
   }
-  if(animal.sex==='m'&&female&&!male||animal.sex==='f'&&male&&!female)reasons.push(['completes a breeding pair',16]);
+  const completes=animal.sex==='m'&&female&&!male||animal.sex==='f'&&male&&!female;
+  if(completes)reasons.push(['completes a breeding pair',16]);
+  // rules 297 (livestock_upkeep.ts) part pair: the household that keeps one of a pair has first call on its mate
+  if(pairsKept(ctx.world)&&!animal.hhId){
+    if(completes)reasons.push(['first call on the mate of the one we keep',PAIR_PULL]);
+    else{
+      const theirs=known.filter(b=>b.id!==target.id&&b.kind==='livestock'&&b.sheep?.species===species&&!!b.sheep.hhId&&b.sheep.hhId!==ctx.p.hhId&&ctx.world.tick-b.seen<=PAIR_FRESH);
+      if(theirs.some(b=>b.sheep!.sex!==animal.sex&&!theirs.some(c=>c.sheep!.hhId===b.sheep!.hhId&&c.sheep!.sex===animal.sex)))reasons.push(['left for the household that keeps its mate',-PAIR_YIELD]);
+    }
+  }
   if(species==='sheep'&&!same.length&&!(ctx.p.inv.garment??0))reasons.push(['a first fleece for warm clothing',10]);
   if(species==='pig'&&!same.length&&food>=2)reasons.push(['pork to preserve for later',9]);
   if(buildings.some(b=>houses(b.btype as BuildingType,species)&&owned.filter(a=>a.sheep!.housing===b.id).length<housingCapacity(b.btype as BuildingType)))reasons.push(['room in household livestock housing',8]);
