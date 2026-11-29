@@ -1,0 +1,56 @@
+{
+  "source": {
+    "head": "8f9bac27da3ac3e575f939445afa52d0d4d7181a",
+    "rules": 297,
+    "content": "814c05a4ec24e6ea41ca2b39f931787c9c77791efbd769c1e7c75f6793971ce5",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 297 (livestock upkeep: pen stores are not a pantry, a water trip needs pack room, water the animals are short of outranks routine work, feed is stocked ahead, no conception into a store that cannot carry one more, the mate of a kept animal is left for its household, and the thirstiest housed animal drinks first) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "a04dd0dfa6af1067f287601167c1a7a652185e2e583aad56272e63e3d0a854d7",
+  "continued": "5b887768a086235854ce31e865ecaca233adcfcbdb49d6e4248479acea95a85c",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 43,
+  "animals": {
+    "chicken": 12,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 3
+  },
+  "ownedAnimals": 18,
+  "housedAnimals": 18,
+  "farmBuildings": {
+    "chicken_cage": 1,
+    "paddock": 1
+  },
+  "farmGoods": {
+    "hay": 9,
+    "wool": 4
+  },
+  "occupations": 31,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 278,
+  "rememberedKindness": 0,
+  "breakfasts": 34,
+  "gatheringAdvice": 9,
+  "guestBeds": 0,
+  "foodLoans": 5,
+  "householdLoans": 0,
+  "livestockHousing": 2,
+  "keptAnimals": 18,
+  "mendedTools": 0,
+  "toolsAtMender": 0,
+  "mendMemories": 0,
+  "craftMemories": 665,
+  "housingWater": 21,
+  "housingFeed": 3,
+  "pairsHoused": 3,
+  "choreRecords": 1,
+  "choreRefusalMemories": 0,
+  "choreAsked": 1,
+  "choreAccepted": 1,
+  "choreRefused": 0,
+  "choreLapsed": 0
+}
