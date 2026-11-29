@@ -1,6 +1,6 @@
 import { farmEnabled, speciesOf, maturity } from './farm_species';
 import {rememberGrave} from './personal_places';
-import {ownedGearRules,ownedGearAt} from './gear_stock';
+import {ownedGearRules,ownedGearIn} from './gear_stock';
 import { biological, conditionAt, ecologicalSign, hasEcology, rememberedGrowth } from './ecology';
 import { deathStory, hasLocalDeath } from './death_knowledge';
 import { SOURCE_REGROW, DAY } from './constants';
@@ -19,7 +19,7 @@ import { waterIdBase } from './id_ranges';
 import { runsRulesVersion } from './rulesversion';
 import { keepUnseenInterior } from './home_interior';
 import { ownStoreItems } from './own_stores';
-import type { Belief, BeliefKind, Entity, Items, Person, Source, World } from './types';
+import type { Belief, BeliefKind, Entity, Items, Person, Source, Tool, World } from './types';
 
 /** synthetic belief ids for coarse water-access cells (ids below 1e6 are real entities) */
 export const WATER_ID_BASE = 1_000_000;
@@ -38,8 +38,11 @@ function blank(id: number, kind: BeliefKind, x: number, y: number, tick: number)
   return { id, kind, x, y, amount: 0, max: 0, seen: tick, src: 'seen', from: 0, learned: tick };
 }
 
-/** Snapshot an entity as it is right now. Used when a person actually observes it. */
-export function snapshotEntity(world: World, e: Entity, tick: number): Belief | null {
+/**
+ * Snapshot an entity as it is right now. Used when a person actually observes it. `held`, when given, is toolsHeldBy(world, e.id)
+ * as the caller has just read it, so that one sight of a building scans the tool records once.
+ */
+export function snapshotEntity(world: World, e: Entity, tick: number, held?: Tool[]): Belief | null {
   switch (e.ent) {
     case 'source': {
       const b = blank(e.id, e.type, e.x + 0.5, e.y + 0.5, tick);
@@ -57,7 +60,7 @@ export function snapshotEntity(world: World, e: Entity, tick: number): Belief | 
       if(e.hearth)b.hearth={fuel:null,heat:null,seen:tick};
       b.items = glancedItems(world, e.store.items, e.store.cap);
       if (e.ops) b.ops = facilitySnapshot(world, e);
-      const racked = toolsHeldBy(world, e.id);
+      const racked = held ?? toolsHeldBy(world, e.id);
       if (racked.length) b.tools = racked.map((t) => t.kind);
       return b;
     }
@@ -198,7 +201,11 @@ function noteDepletedSource(world: World, p: Person, e: Source, b: Belief): void
 export function observe(world: World, p: Person, e: Entity): boolean {
   if (hasLocalDeath(world) && e.ent==='grave' && e.death && !p.indoors && p.pose!=='sleep' && Math.hypot(p.x-e.x,p.y-e.y)<=10) deathStory(world,p,e.death,'grave');
   if(e.ent==='grave')rememberGrave(world,p,e);
-  const b = snapshotEntity(world, e, world.tick);
+  // One scan of the tool records serves the rack of a building and both counts of owned gear below (it was three scans). Nothing
+  // between here and those counts moves, makes or lends a tool: the calls in between only read.
+  const gearSeen = ownedGearRules(world,'net')&&(e.ent==='building'||e.ent==='cart'||e.ent==='pile')&&!(e.ent==='pile'&&e.gear);
+  const held = e.ent === 'building' || gearSeen ? toolsHeldBy(world, e.id) : undefined;
+  const b = snapshotEntity(world, e, world.tick, held);
   if (!b) return false;
   if (e.ent === 'building') { const own = ownStoreItems(world, p, e); if (own) b.items = own; } // rules 245 (own_stores.ts): a household's own store is remembered exactly, not by the glance
   if(e.ent==='building'&&world.settings.dynamics==='rich'&&runsRulesVersion(world,124)&&textileGoods(world).some(k=>(e.store.items[k]??0)>0)){
@@ -208,8 +215,8 @@ export function observe(world: World, p: Person, e: Entity): boolean {
     if(p.indoors===e.id)b.hearth={...e.hearth,seen:world.tick};
     else if(p.beliefs[e.id]?.hearth)b.hearth={...p.beliefs[e.id].hearth!};
   }
-  if(ownedGearRules(world,'net')&&(e.ent==='building'||e.ent==='cart'||e.ent==='pile')&&!(e.ent==='pile'&&e.gear)){
-    b.gearStock={observer:p.id,items:Object.fromEntries((['net','trap'] as const).map(k=>[k,Math.min(ownedGearAt(world,p,e.id,k).length,e.ent==='building'?usableUnits(world,e,p,k):Infinity)]))};
+  if(gearSeen&&held){
+    b.gearStock={observer:p.id,items:Object.fromEntries((['net','trap'] as const).map(k=>[k,Math.min(ownedGearIn(held,p,k).length,e.ent==='building'?usableUnits(world,e,p,k):Infinity)]))};
   }
   if (e.ent === 'building') keepUnseenInterior(world, p, e, b); // rules 184: a home's contents are not seen from the yard
   b.origin = p.id;
