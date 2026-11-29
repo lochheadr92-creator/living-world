@@ -11,6 +11,7 @@ import { generateOptions } from '../src/sim/decision';
 import { conservationReport } from '../src/sim/economy';
 import { dayFraction, lightAt } from '../src/sim/environment';
 import { CRAFT_MEMORY, hasRememberedMenders, rememberedMendersOn } from '../src/sim/mending';
+import { killPerson } from '../src/sim/lifecycle';
 import { perceive } from '../src/sim/perception';
 import { relOf } from '../src/sim/relations';
 import { toolReport } from '../src/sim/toolreg';
@@ -290,4 +291,18 @@ it('the memory is saved, loaded and hashed, and a bad one is refused', () => {
   bad((v) => { relOf(me(v), 987654).craftSeen = { at: 1, work: 'craft' }; }); // nobody of that id
   bad((v) => { relOf(me(v), v.buildings[0]?.id ?? 987655).craftSeen = { at: 1, work: 'craft' }; }); // not a person
   bad((v) => { v.settings.rulesVersion = 294; }); // a save from before 295 may not carry one
+});
+
+// Found 29 November 2026: every meadow save from day 30 was refused on load, because a carpenter remembered at work had died.
+it('a save loads after somebody remembered at craft work has died', () => {
+  const x = scene(), { w, bo, mira } = x;
+  worksInSight(x, mira);
+  expect(relOf(bo, mira.id).craftSeen).toBeDefined();
+  killPerson(w, mira, 'a fall');
+  expect(w.persons.includes(mira)).toBe(false);
+  expect(relOf(bo, mira.id).craftSeen).toBeDefined();
+  const raw = serializeWorld(w), copy = deserializeWorld(raw);
+  expect(serializeWorld(copy)).toBe(raw);
+  for (let i = 0; i < 60; i++) { stepWorld(w); stepWorld(copy); }
+  expect(serializeWorld(copy)).toBe(serializeWorld(w));
 });

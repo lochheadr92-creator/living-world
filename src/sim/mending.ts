@@ -31,6 +31,7 @@ import { BEDTIME_DARK } from './bedtime';
 import { CRITICAL, DAY, SKILL_MAX, TOOL_DEFS, TOOL_REPAIR } from './constants';
 import { consume, transfer } from './economy';
 import { addEvent, addFx, addLog } from './events';
+import { deceasedById } from './historical_index';
 import { rememberKindness } from './kindness';
 import { poorBorrower } from './loan_history';
 import { hasOccupations } from './occupation';
@@ -413,13 +414,14 @@ export function validateMending(w: World): void {
     if (!eligible || !m || !tick(m.at) || !['held', 'failed', 'undone', 'refused'].includes(m.outcome) ||
         (m.outcome === 'refused' ? !m.why || !REFUSALS.includes(m.why) : m.why !== undefined)) throw Error('Invalid mend memory');
   }
-  // rules 295: the remembered sight of somebody at craft work, on a relation to a real person of this world
+  // rules 295: the remembered sight of somebody at craft work, on a relation to a real person of this world, living or dead (the note outlives the
+  // person seen: a world where somebody remembered at craft work had died could not be loaded, found in the meadow saves of 29 November 2026)
   const recalls = eligible && runsRulesVersion(w, REMEMBERED_FROM);
   let people: Set<number> | undefined;
   for (const p of w.persons) for (const [id, r] of Object.entries(p.relations)) {
     const c = r.craftSeen;
     if (c === undefined) continue;
     people ??= new Set(w.persons.map((q) => q.id));
-    if (!recalls || !c || !tick(c.at) || !CRAFT_WORK.includes(c.work) || Object.keys(c).length !== 2 || !people.has(Number(id)) || Number(id) === p.id) throw Error('Invalid craft memory');
+    if (!recalls || !c || !tick(c.at) || !CRAFT_WORK.includes(c.work) || Object.keys(c).length !== 2 || !(people.has(Number(id)) || deceasedById(w, Number(id))) || Number(id) === p.id) throw Error('Invalid craft memory');
   }
 }
