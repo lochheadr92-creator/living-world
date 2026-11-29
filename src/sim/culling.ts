@@ -18,9 +18,10 @@
 //           rules 297 part feed keeps only two days ahead, so "under two days" is the ordinary state of a stocked trough.
 //   old     An animal past OLD_FACTOR times the age at which its kind is grown is culled while it is still worth eating.
 //   common  Of the fresh meat a person recovers from a culled body, the household keeps COMMON_KEEP_SHARE (half, rounded up, at least
-//           COMMON_KEEP_MIN) and the rest is carried to a hall they know, or else a shared storehouse, and left there for everyone. A
-//           household that can see it is short of food (under half a day of meals in the home store and the pack, provision.ts
-//           LOW_FOOD_DAYS) keeps it all. From 298 a hall's store takes that meat and anybody may eat from a hall as from the storehouse.
+//           COMMON_KEEP_MIN), or more where it needs more to hold half a day of meals for its members (provision.ts LOW_FOOD_DAYS, counting
+//           the home store as remembered and the rest of the pack); a household that needs all of it keeps it all. The rest is carried
+//           to a hall they know, or else a shared storehouse, and left there for everyone. From 298 a hall's store takes that meat and
+//           anybody may eat from a hall as from the storehouse.
 //
 // Which animal: grown, of that housing, not carrying young, not a mother of young not yet grown, and never the last grown male or the last
 // grown female of its kind in that housing. Males first, then the oldest. For want of feed only (part scarce), when no grown animal may
@@ -59,6 +60,8 @@ export const OLD_FACTOR = 8;
 export const oldAge = (species: FarmSpecies): number => OLD_FACTOR * FARM_SPECIES[species].mature;
 /** What the choice is worth before the walk, by reason. Routine work scores 30 to 47; water the animals are short of 70, feed about to run out 52. */
 export const CULL_BASE: Record<CullReason, number> = { crowd: 46, scarce: 48, old: 42 };
+/** Part scarce: the worth while an animal of that housing is remembered hungry: above another trip for grain (52), below water the animals are short of (60 and 70). */
+export const SCARCE_HUNGRY_BASE = 56;
 /** Part common: the share of a cull a household keeps and the least it keeps, the worth of carrying the rest to the common table, and how long the meat counts as a cull's. */
 export const COMMON_KEEP_SHARE = 0.5, COMMON_KEEP_MIN = 1, COMMON_BASE = 50, CULL_MEAT_HOLD = DAY;
 
@@ -142,7 +145,9 @@ export function cullOptions(ctx: Ctx, ours: Belief[], work: number): void {
     const v = pick.victim, s = v.sheep!, name = animalName(s.species, s.sex, s.adult), label = `Cull a ${name} from the ${penLabel(h.btype)}`;
     if (body) { addBlocked(ctx, 'animal_work', label, v.id, 'the last body of ours is not butchered yet', 'animals'); continue; }
     if (recentFailure(w, p, v.id, 240)) continue;
-    const travel = Math.hypot(p.x - v.x, p.y - v.y) / Math.max(0.03, ctx.speed), walk = -pen(travel) * 0.6, util = CULL_BASE[pick.reason] + walk;
+    // for want of feed, with an animal of that housing remembered hungry, the cull comes before another trip for grain (wanted at 52)
+    const base = pick.reason === 'scarce' && ours.some((b) => b.sheep!.housing === h.id && b.sheep!.hungry) ? SCARCE_HUNGRY_BASE : CULL_BASE[pick.reason];
+    const travel = Math.hypot(p.x - v.x, p.y - v.y) / Math.max(0.03, ctx.speed), walk = -pen(travel) * 0.6, util = base + walk;
     if (util < 5) continue;
     const goal = 'turn an animal we cannot keep into food';
     // She stands at the trough, where feed and water are left (livestock.ts): the spot 1.2 tiles from a housed animal toward the walker can
@@ -151,7 +156,7 @@ export function cullOptions(ctx: Ctx, ours: Belief[], work: number): void {
     const def = BUILD_DEF[h.btype as BuildingType], troughX = h.x - def.w / 2 + 0.5, troughY = h.y + def.h / 2 + 0.5, atTrough = Math.hypot(v.x - troughX, v.y - troughY) <= 1.5;
     const spotX = atTrough ? troughX : v.x, spotY = atTrough ? troughY : v.y;
     addOption(ctx, {
-      kind: 'animal_work', key: `sheep:cull:${v.id}`, label, goal, need: null, util, parts: [[reasonText(pick.reason, h, { species: s.species, sex: s.sex }), CULL_BASE[pick.reason]], ['walking', walk]],
+      kind: 'animal_work', key: `sheep:cull:${v.id}`, label, goal, need: null, util, parts: [[reasonText(pick.reason, h, { species: s.species, sex: s.sex }) + (base === SCARCE_HUNGRY_BASE ? ', and they are going hungry' : ''), base], ['walking', walk]],
       eta: travel + work, targetId: v.id, tag: 'animals',
       make: () => newActivity(w, p, { kind: 'animal_work', label, goal, need: null, targetId: v.id, targetType: 'animal', tx: v.x, ty: v.y, spotX, spotY, utility: util, minCommit: 20, maxTicks: 900, data: { op: 'slaughter', cull: pick.reason, ...(atTrough ? { beside: true } : {}) } }),
     });
@@ -215,10 +220,11 @@ export function cullShare(ctx: Ctx): { carried: number; keep: number; gift: numb
   const carried = Math.min(p.culled.n, fresh(w, p, 'meat') + fresh(w, p, 'pork'));
   if (carried < 1) return null;
   const members = Math.max(1, ctx.members.length), home = homeStoreBelief(p);
-  const have = (home ? reserveHeld(w, p, home) : 0) + foodCarried(p) - carried;
-  const short = have < LOW_FOOD_DAYS * DAY_FOOD * members; // the test provision.ts uses for a household that can see it is short
-  const keep = short ? carried : Math.min(carried, Math.max(COMMON_KEEP_MIN, Math.ceil(carried * COMMON_KEEP_SHARE)));
-  return { carried, keep, gift: carried - keep, short };
+  // what the household needs of this meat to reach the line below which it can see it is short (provision.ts LOW_FOOD_DAYS): half a day of
+  // meals for its members, counting the home store as remembered and the rest of this pack
+  const lacks = Math.ceil(LOW_FOOD_DAYS * DAY_FOOD * members - ((home ? reserveHeld(w, p, home) : 0) + foodCarried(p) - carried));
+  const keep = Math.min(carried, Math.max(COMMON_KEEP_MIN, Math.ceil(carried * COMMON_KEEP_SHARE), lacks));
+  return { carried, keep, gift: carried - keep, short: lacks >= carried };
 }
 
 /** Part common: a hall's store is eaten from as the storehouse is (options_survival.ts optEat). */

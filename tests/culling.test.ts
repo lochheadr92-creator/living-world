@@ -8,7 +8,8 @@ import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { startActivity } from '../src/sim/activities';
 import { makeCarcass } from '../src/sim/carcass';
 import { DAY } from '../src/sim/constants';
-import { CULLING_PARTS, CULL_BASE, COMMON_BASE, cullShare, cullingPartOn, oldAge, setCulling } from '../src/sim/culling';
+import { CULLING_PARTS, CULL_BASE, COMMON_BASE, SCARCE_HUNGRY_BASE, cullShare, cullingPartOn, oldAge, setCulling } from '../src/sim/culling';
+import { FEED_OUT_BASE, UPKEEP_WATER_DEPOSIT } from '../src/sim/livestock_upkeep';
 import { generateOptions } from '../src/sim/decision';
 import { conservationReport } from '../src/sim/economy';
 import { mayDeposit } from '../src/sim/facilities';
@@ -24,13 +25,13 @@ afterEach(() => { setCulling(true); });
 
 interface Cfg {
   pen?: BuildingType; species?: FarmSpecies; sexes?: string; store?: Items; home?: Items; inv?: Items; hunger?: number; day?: number; hour?: number;
-  young?: string; hall?: boolean; storehouse?: boolean; dynamics?: 'rich' | 'authored'; tag?: string;
+  young?: string; kin?: number; hall?: boolean; storehouse?: boolean; dynamics?: 'rich' | 'authored'; tag?: string;
 }
 /**
  * Ada's household has a hut holding `home` (plenty of bread unless told) and a pen (a coop of chickens unless told) holding `store` (feed and
  * water for days unless told), with one grown animal for each letter of `sexes` at the trough: the first is the oldest, each later one a
- * hundred ticks younger; `young` adds half-grown young of the first female and the first male, the first the oldest. Bea is another
- * household beside them. `hall` and `storehouse` put a hall and a shared storehouse nearby, which both
+ * hundred ticks younger; `young` adds half-grown young of the first female and the first male, the first the oldest. `kin` adds grown housemates who stay where they are.
+ * Bea is another household beside them. `hall` and `storehouse` put a hall and a shared storehouse nearby, which both
  * women know. It is late morning of day `day` (3 unless told; `hour` 1500 is night).
  */
 function scene(version: number, o: Cfg = {}) {
@@ -41,6 +42,7 @@ function scene(version: number, o: Cfg = {}) {
   s.w.households.find((h) => h.id === ada.hhId)!.homeId = home.id;
   const species = o.species ?? 'chicken';
   const pen = building(s, o.pen ?? 'chicken_cage', 32, 34, ada.hhId, o.store ?? { grain: 20, water: 24 });
+  for (let i = 0; i < (o.kin ?? 0); i++) pin(addPerson(s, `Kin${i}`, 41.5 + i, 27.5, { age: 30, hunger: 95, thirst: 95, energy: 95, hh: ada.hhId }));
   const bea = addPerson(s, 'Bea', 46.5, 26.5, { age: 30, hunger: 95, thirst: 95, energy: 95 });
   const beaHome = building(s, 'hut', 46, 24, bea.hhId, {});
   s.w.households.find((h) => h.id === bea.hhId)!.homeId = beaHome.id;
@@ -154,6 +156,10 @@ it('scarce: with under a day of feed known for the coop a hen is culled at 48; n
   const [o] = culls(now);
   expect(o.key).toBe(`sheep:cull:${now.kept[2].id}`);
   expect(o.parts[0]).toEqual(['the feed we have will not last them a day', CULL_BASE.scarce]);
+  now.ada.beliefs[now.kept[0].id].sheep!.hungry = true; // one of them remembered hungry: the cull comes before another trip for grain
+  expect(culls(now)[0].parts[0]).toEqual(['the feed we have will not last them a day, and they are going hungry', SCARCE_HUNGRY_BASE]);
+  expect(SCARCE_HUNGRY_BASE).toBeGreaterThan(FEED_OUT_BASE);
+  expect(SCARCE_HUNGRY_BASE).toBeLessThan(UPKEEP_WATER_DEPOSIT);
   expect(culls(scene(298, { ...cfg, store: { water: 8, grain: 1 }, tag: 's1' }))).toEqual([]);
   expect(culls(scene(298, { ...cfg, store: { water: 8, stock_feed: 2 }, tag: 's2' }))).toEqual([]); // prepared feed counts half a unit
   expect(culls(scene(298, { ...cfg, inv: { grain: 1 }, tag: 's3' }))).toEqual([]);
@@ -315,7 +321,7 @@ it('common: a woman of another household eats the meat at the hall; at 297, or w
   expect(conservationReport(x.w).ok).toBe(true);
 });
 
-it('common: with no hall the meat goes to the shared storehouse; a household short of food keeps it all; with neither place known it stays', () => {
+it('common: with no hall the meat goes to the shared storehouse; a household keeps what it needs for half a day of meals, all of it if need be; with neither place known it stays', () => {
   const x = culled({ storehouse: true, tag: 'h' });
   carry(x, `cull_gift:${x.storehouse!.id}`);
   expect(x.storehouse!.store.items.meat).toBe(2);
@@ -323,18 +329,24 @@ it('common: with no hall the meat goes to the shared storehouse; a household sho
   x.bea.cooldowns.pause = 0; x.bea.needs.hunger = 30; learn(x.w, x.bea, x.storehouse!);
   carry(x, `eat_store:${x.storehouse!.id}`, x.bea); // the path that stood before 298: anybody eats from the storehouse
   expect(x.storehouse!.store.items.meat ?? 0).toBeLessThan(2);
-  const poor = culled({ hall: true, home: {}, tag: 'h2' });
+  const poor = culled({ hall: true, home: {}, kin: 2, tag: 'h2' }); // three to feed and no other food: half a day of meals is six, and the four stay
   expect(cullShare(opts(poor))).toMatchObject({ carried: 4, keep: 4, gift: 0, short: true });
   expect(option(poor, `cull_gift:${poor.hall!.id}`)).toBeUndefined();
   expect(held(poor).map((o) => o.blocked)).toContain('our household is short of food: the meat stays with us');
   for (let i = 0; i < DAY + 200; i++) stepWorld(poor.w); // the count lapses with the meat, or after a day
   expect(poor.ada.culled).toBeUndefined();
-  const some = culled({ hall: true, home: { bread: 2 }, tag: 'h3' }); // one member: half a day of meals is 2, and she knows of 2
+  const lean = culled({ hall: true, home: { bread: 1 }, kin: 1, tag: 'h5' }); // two to feed and one loaf: they need three of the four
+  expect(cullShare(opts(lean))).toMatchObject({ keep: 3, gift: 1, short: false });
+  expect(option(lean, `cull_gift:${lean.hall!.id}`)!.cargo).toEqual({ meat: 1 });
+  const some = culled({ hall: true, home: {}, tag: 'h3' }); // alone with no other food: she needs two for half a day of meals, which is the half she keeps anyway
   expect(cullShare(opts(some))).toMatchObject({ keep: 2, gift: 2, short: false });
   some.ada.inv.meat = 3; some.ada.culled = { n: 3, at: some.w.tick }; // of three she keeps two; one alone stays with her
   expect(cullShare(opts(some))).toMatchObject({ keep: 2, gift: 1 });
   some.ada.inv.meat = 1; some.ada.culled = { n: 1, at: some.w.tick };
-  expect(held(some).map((o) => o.blocked)).toContain('the household keeps this much for its own meals');
+  expect(held(some).map((o) => o.blocked)).toContain('our household is short of food: the meat stays with us');
+  const fed = culled({ hall: true, tag: 'h6' }); // bread at home: of one portion she keeps the one
+  fed.ada.inv.meat = 1; fed.ada.culled = { n: 1, at: fed.w.tick };
+  expect(held(fed).map((o) => o.blocked)).toContain('the household keeps this much for its own meals');
   const alone = culled({ tag: 'h4' });
   expect(held(alone).map((o) => o.blocked)).toContain('knows of no hall or shared storehouse with room: the meat stays with us');
   expect(conservationReport(x.w).ok && conservationReport(poor.w).ok && conservationReport(alone.w).ok).toBe(true);
