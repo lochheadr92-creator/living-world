@@ -3,7 +3,8 @@
 import {DAY,WORK} from './constants';
 import {GROUND_CAP,WELL_BY_HOMES,WELL_DRAWN_DRY,WELL_NEAR,WELL_SPACING,groundAt,hasGroundwater,wantsMoreWells,wellsAnywhere} from './groundwater';
 import {newActivity} from './activities';
-import {addItem,roomFor} from './economy';
+import {addItem,invRoom,roomFor} from './economy';
+import {waterTripAmount,waterTripFits} from './livestock_upkeep';
 import {drawWater,waterBodyAt} from './hydrology';
 import type {WaterBody} from './hydrology';
 import {Scorer,addOption,beliefsByKind,eta,pen} from './optutil';
@@ -59,8 +60,10 @@ export function wellOptions(ctx:Ctx):void{
 }
 /** Existing production/care callers retain their reason and quantity; a well is another known source. */
 export function wellFetchOptions(ctx:Ctx,n:number,base:number,why:string,tag:string,care?:{to:number;seen:number}):void{
+ const room=invRoom(ctx.world,ctx.p,'water');
+ if(!waterTripFits(ctx.world,room))return; // rules 297 (livestock_upkeep.ts): part pack
  for(const b of knownWells(ctx)){
-  const amount=Math.min(Math.ceil(n-(ctx.p.inv.water??0)),b.items?.water??0,care?12:4);if(amount<=0)continue;
+  const amount=waterTripAmount(ctx.world,Math.min(Math.ceil(n-(ctx.p.inv.water??0)),b.items?.water??0,care?12:4),room);if(amount<=0)continue;
   const walk=eta(ctx,b.x-.5,b.y+1.5),sc=new Scorer().add(why,base).add('walking',-pen(walk));
   addOption(ctx,{kind:'fetch_water',label:'Draw water from the well',goal:why,need:null,util:sc.total,parts:sc.parts,eta:walk+WORK.water*amount,key:care?`care_supply:${care.to}:water:${b.id}`:'fetch_water:well:'+b.id,targetId:b.id,tag,make:()=>{const a=action(ctx,b,'fetch_water',amount,sc.total,why);if(care)a.data.careSupply={...care};return a;}});
  }

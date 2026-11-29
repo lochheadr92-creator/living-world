@@ -14,7 +14,7 @@ import {materialsHomeOption} from './pack_materials';
 import {openToAll} from './open_workplaces';
 import {STORED_STONE_SIGNAL,hasQuarryStock,hasStoredStoneCue,knownStoreHoldsStone} from './shared_stone';
 import {wellFetchOptions} from './wells';
-import {hasLivestock,livestockMaterials,livestockWaterUrgent} from './livestock';
+import {hasLivestock,livestockMaterials,livestockPressing,livestockSupplyBase} from './livestock';
 import {hasCarcassSupply,isBodyPart,knownCarcassUnits,supplyFromCarcass} from './carcass_supply';
 import {reservedFor} from './reserved_goods';
 import {knownGearStock} from './gear_stock';
@@ -66,7 +66,8 @@ import type { Belief, BuildingType, Items, ItemKind, Person, ToolKind, World } f
 import { hashUnit } from './rng';
 import {hasProjectPlans,nextProjectStep} from './project_step';
 import {feelsCrowd} from './known_crowd';
-import {URGENT_WATER_BASE,keepsHousingWater} from './livestock_water';
+import {keepsHousingWater} from './livestock_water';
+import {penStoreKept,waterTripFits} from './livestock_upkeep';
 import {hasReadyStep,stepPrepared,READY_STEP_BONUS} from './ready_step';
 
 import { hyp } from './util';
@@ -295,6 +296,7 @@ function waterLeaf(ctx: Ctx, n: number, util0: number, why: string, tag: string)
   wellFetchOptions(ctx,n,util0,why,tag);
   const { world, p } = ctx;
   if ((p.inv.water ?? 0) >= n) return;
+  if (!waterTripFits(world, invRoom(world, p, 'water'))) return; // rules 297 (livestock_upkeep.ts): part pack
   const spot = rankWaterSpots(ctx, 1)[0];
   if (!spot) return;
   const b = spot.b;
@@ -563,6 +565,7 @@ function collectOptions(ctx: Ctx, item: ItemKind | 'cart', unmet: number, base: 
     if (dest && b.id === dest.id) continue;
     if(rememberedOnly&&world.tick-b.seen>DAY)continue;
     if(keepsHousingWater(world,b,item,tag))continue; // rules 292 (livestock_water.ts): part keep
+    if(penStoreKept(world,p,b,item))continue; // rules 297 (livestock_upkeep.ts): part pantry
     let n = stockAt(ctx,b, item);
     if (b.kind === 'building') {
       if (b.btype === 'granary') {
@@ -695,7 +698,7 @@ export function demandsOf(ctx: Ctx): Demand[] {
   const { world, p } = ctx;
   const out: Demand[] = [];
   if(brewDemand(ctx))out.push({item:'beer',qty:2,have:p.inv.beer??0,base:24,why:'brew spare grain for an adult shared meal',tag:'meal'});
-  for(const [item,qty] of Object.entries(livestockMaterials(ctx)))if((p.inv[item as ItemKind]??0)<qty!)out.push({item:item as ItemKind,qty:qty!,have:p.inv[item as ItemKind]??0,base:item==='water'&&livestockWaterUrgent(ctx)?URGENT_WATER_BASE:32,why:'supplies for known sheep care',tag:'animals'}); // rules 292 (livestock_water.ts): part urgent
+  for(const [item,qty] of Object.entries(livestockMaterials(ctx)))if((p.inv[item as ItemKind]??0)<qty!)out.push({item:item as ItemKind,qty:qty!,have:p.inv[item as ItemKind]??0,base:livestockSupplyBase(ctx,item),why:'supplies for known sheep care',tag:'animals'}); // rules 292 (livestock_water.ts): part urgent; rules 297 (livestock_upkeep.ts): parts urgent and feed
   if(hasGear(world)&&ctx.stage!=='child')for(const kind of ['net','trap'] as const){
     const known=kind==='trap'&&runsRulesVersion(world,127)?!!knownTrapGround(ctx):Object.values(p.beliefs).some(b=>b.kind===(kind==='net'?'fish_spot':'tree'));
     if(known&&!p.inv[kind]&&!knowsSetGear(ctx,kind))out.push({item:kind,qty:1,have:0,base:28,why:'set owned gear for later food',tag:'craft'});
@@ -1388,7 +1391,12 @@ export function productionOptions(ctx: Ctx): void {
   const { world, p } = ctx;
   if (ctx.stage === 'child') return;
   if (!workRules(world.settings.scene)) return; // staged scenes stay exactly as staged
-  if (ctx.drives.hunger > 30 || ctx.drives.thirst > 30 || ctx.drives.energy > 45) return;
+  if (ctx.drives.hunger > 30 || ctx.drives.thirst > 30 || ctx.drives.energy > 45) {
+    // rules 297 (livestock_upkeep.ts) parts urgent and feed: a keeper who is peckish or thirsty, but not tired, hurt or in critical need, still goes
+    // for the water the animals are short of and the feed about to run out. Without this the trip was not offered at all for most of the day.
+    if (ctx.drives.energy <= 45 && p.health >= 45) for (const d of livestockPressing(ctx)) supply(ctx, d.item, d.qty, d.base, 'supplies for known sheep care', 'animals', 0, null);
+    return;
+  }
   if (p.health < 45) return;
   preservationOptions(ctx);
   hearthOptions(ctx);
