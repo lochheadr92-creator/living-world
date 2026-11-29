@@ -150,6 +150,8 @@ export interface FacilitySnapshot {
 }
 
 export interface Relation {
+  /** rules 296 (chore_handover.ts): this person asked the other to take over keeping the animals and was refused: when, and why; the other is not asked again for seven days */
+  choreAsk?: import('./chore_handover').ChoreAskMemory;
   lateTool?: { at: number; kind: ToolKind };
   /** rules 294 (mending.ts): this person's own last dealing with the other as a mender: a mend that held, one that did not, a tool brought back untouched, or a refusal and its reason */
   mend?: import('./mending').MendMemory;
@@ -1187,6 +1189,8 @@ export interface Household {
   unfinished?: import('./succession').Unfinished[];
   /** rules 53 (winter_practice.ts): the year the household's winter reserve was laid, and by whom */
   reserveLaid?: { year: number; by: number; tick: number };
+  /** rules 296 (chore_handover.ts): who keeps the household's animals (the daily feed and water round), who handed the round over, and when; absent until a handover is accepted */
+  chore?: import('./chore_handover').ChoreRecord;
   townshipId?: number;
   id: number;
   name: string;

@@ -43,6 +43,7 @@ import './social';
 import { stepActivity, abortActivity, cancelCareAcquisition } from './activities';
 import { settleIntentions } from './intent';
 import {reviewHandovers} from './work_handover';
+import {reviewChores} from './chore_handover';
 import {reviewCareJourney} from './care_journey';
 import { BELIEF_REFRESH_EVERY, DECAY_PER_TICK, PERCEIVE_EVERY, PERISHABLE, PROJECT_PATIENCE, SITE_PATIENCE, isHomeType } from './constants';
 import { decide, reviewActivity, urgentInterrupt } from './decision';
@@ -132,6 +133,7 @@ export function stepWorld(world: World): void {
   quietCompanyStep(world); // rules 284 (quiet_company.ts, part quiet): being together at rest eases the want of company
   updateCarts(world);
   updateConversations(world);
+  reviewChores(world); // rules 296 (chore_handover.ts): a keeper who left the household, or whose death the former keeper has learned of
   if (tick % 10 === 3) mealTick(world);
 
   // slow world processes
@@ -421,6 +423,9 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.mend) push('MendMemory'+p.id+':'+id+':'+JSON.stringify(r.mend));
   // rules 295 (mending.ts): the remembered sight of somebody at craft work; absent before 295, so an older world hashes as it did
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.craftSeen) push('CraftSeen'+p.id+':'+id+':'+r.craftSeen.at+':'+r.craftSeen.work);
+  // rules 296 (chore_handover.ts): who keeps a household's animals, and an elder's memory of a refusal; absent before 296, so an older world hashes as it did
+  for (const hh of world.households) if (hh.chore) push('Chore'+hh.id+':'+JSON.stringify(hh.chore));
+  for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.choreAsk) push('ChoreAsk'+p.id+':'+id+':'+r.choreAsk.at+':'+r.choreAsk.why);
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.lateTool) push('LateTool'+p.id+':'+id+':'+r.lateTool.at+':'+r.lateTool.kind);
   for (const t of world.tools) push(`W${t.id}:${t.kind},${t.tier},${r4(t.wear)},${t.holder},${t.ownerHh},${t.loan ? t.loan.borrower : 0}`);
   for (const c of world.carts) push(`K${c.id}:${r4(c.x)},${r4(c.y)},${c.puller},${r4(c.wear)},${JSON.stringify(c.load)}`);

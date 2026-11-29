@@ -27,6 +27,7 @@ import {earlierFoodRoute} from './livestock_food';
 import {expectedHousingWater,housingRunsDry,livestockWaterOn,ownWaiting,tetherDry,waterKeptBack,waterTripCap} from './livestock_water';
 import {ROAM_RADIUS,healFed,provisionYoung,roamsForFood,roamsForWater,setLoose} from './livestock_care';
 import type {Ctx} from './optutil';
+import {CHORE_PULL,choreStanding} from './chore_handover';
 export interface SheepState {
  housing?:number; lactatingUntil?:number; produceWork?:number;
  origin:'founder'|'birth';parents:number[];born:number;sex:'f'|'m';hhId:number;
@@ -297,6 +298,7 @@ export function livestockOptions(ctx:Ctx):void{
   addOption(ctx,{kind:'animal_work',key:`sheep:${op}:${b.id}`,label,goal,need:op==='slaughter'?'hunger':null,util,parts,eta:travel+duration[op],targetId:b.id,tag:'animals',
    make:()=>newActivity(w,p,{kind:'animal_work',label,goal,need:op==='slaughter'?'hunger':null,targetId:b.id,targetType:'animal',tx:b.x,ty:b.y,spotX:b.x,spotY:b.y,utility:util,minCommit:20,maxTicks:900,data:{op,mateId,...(homeId?{homeId}:{})}})});
  };
+ const standing=choreStanding(ctx); // rules 296 (chore_handover.ts): null below 296, with no record, and for anyone not part of the handing over
  if(farmEnabled(w))for(const station of stations){
   const residents=ours.filter(b=>b.sheep!.housing===station.id);
   const preparing=prospective(station);
@@ -305,7 +307,10 @@ export function livestockOptions(ctx:Ctx):void{
   if(grainFeedEnabled(w)&&!ctx.critical&&free(w,p,'grain')>=1&&foodUnits(p.inv)>2&&(station.items?.stock_feed??0)<6){
    const x=station.x-BUILD_DEF[type].w/2+.5,y=station.y+BUILD_DEF[type].h/2+.5;
    const label='Prepare grain feed at the '+BUILD_DEF[type].label;
-   addOption(ctx,{kind:'animal_work',key:'mix_feed:'+station.id,label,goal:'fill the livestock trough',need:null,util:47,parts:[['livestock need prepared feed',47]],eta:50,targetId:station.id,tag:'animals',make:()=>newActivity(w,p,{kind:'animal_work',label,goal:label,utility:47,targetId:station.id,targetType:'building',tx:x,ty:y,spotX:x,spotY:y,minCommit:20,maxTicks:900,data:{op:'mix_feed'}})});
+   // rules 296 (chore_handover.ts): the former keeper leaves the round to the keeper; the keeper's pull to it is named for the handing over
+   if(standing?.role==='former')addBlocked(ctx,'animal_work',label,station.id,standing.reason,'animals');
+   else{const util=47+(standing?.role==='keeper'?CHORE_PULL:0);
+   addOption(ctx,{kind:'animal_work',key:'mix_feed:'+station.id,label,goal:'fill the livestock trough',need:null,util,parts:standing?.role==='keeper'?[['livestock need prepared feed',47],[standing.reason,CHORE_PULL]]:[['livestock need prepared feed',47]],eta:50,targetId:station.id,tag:'animals',...(standing?.role==='cover'?{selectionReason:standing.reason}:{}),make:()=>newActivity(w,p,{kind:'animal_work',label,goal:label,utility:util,targetId:station.id,targetType:'building',tx:x,ty:y,spotX:x,spotY:y,minCommit:20,maxTicks:900,data:{op:'mix_feed'}})});}
   }
   for(const k of ['water','hay','grain'] as const){
    if(k!=='water'&&!(preparing&&(k==='hay'?station.btype!=='chicken_cage':station.btype==='chicken_cage'||known.some(b=>b.sheep!.species==='pig')))&&!residents.some(b=>k==='grain'?['pig','chicken'].includes(b.sheep!.species!):!['pig','chicken'].includes(b.sheep!.species!)))continue;
@@ -313,7 +318,9 @@ export function livestockOptions(ctx:Ctx):void{
    if(n<1)continue;
    const x=station.x-BUILD_DEF[type].w/2+.5,y=station.y+BUILD_DEF[type].h/2+.5;
    const label='Bring '+k+' to the '+BUILD_DEF[type].label;
-   addOption(ctx,{kind:'deposit',cargo:{[k]:n},key:'farm_store:'+station.id+':'+k,label,goal:label,util:40,need:null,parts:[['feed and water for housed animals',40]],eta:60,targetId:station.id,tag:'animals',make:()=>newActivity(w,p,{kind:'deposit',label,goal:label,targetId:station.id,targetType:'building',tx:x,ty:y,spotX:x,spotY:y,utility:40,minCommit:20,maxTicks:900,data:{items:{[k]:n}}})});
+   if(standing?.role==='former'){addBlocked(ctx,'deposit',label,station.id,standing.reason,'animals');continue;} // rules 296 (chore_handover.ts)
+   const util=40+(standing?.role==='keeper'?CHORE_PULL:0);
+   addOption(ctx,{kind:'deposit',cargo:{[k]:n},key:'farm_store:'+station.id+':'+k,label,goal:label,util,need:null,parts:standing?.role==='keeper'?[['feed and water for housed animals',40],[standing.reason,CHORE_PULL]]:[['feed and water for housed animals',40]],eta:60,targetId:station.id,tag:'animals',...(standing?.role==='cover'?{selectionReason:standing.reason}:{}),make:()=>newActivity(w,p,{kind:'deposit',label,goal:label,targetId:station.id,targetType:'building',tx:x,ty:y,spotX:x,spotY:y,utility:util,minCommit:20,maxTicks:900,data:{items:{[k]:n}}})});
   }
  }
  if(farmEnabled(w))for(const [key,r] of Object.entries(FARM_RECIPES)){
@@ -363,7 +370,8 @@ export function livestockMaterials(ctx:Ctx):import('./types').Items{
  if(ours.some(b=>b.sheep!.thirsty))out.water=2;
  // rules 292 (livestock_water.ts): part tether, an unseen tethered animal with no water known beside it; part ahead, housing below its water target
  if(ours.some(b=>tetherDry(w,ctx.p,b)))out.water=Math.max(out.water??0,2);
- if(livestockWaterOn(w,'ahead')&&farmEnabled(w)){
+ // rules 296 (chore_handover.ts): the former keeper no longer fetches water ahead for the housing; a thirsty animal is still seen to above
+ if(livestockWaterOn(w,'ahead')&&farmEnabled(w)&&choreStanding(ctx)?.role!=='former'){
   let short=0;
   for(const h of Object.values(ctx.p.beliefs)){
    if(h.kind!=='building'||h.hh!==ctx.p.hhId||!housingCapacity(h.btype as keyof typeof BUILD_DEF))continue;

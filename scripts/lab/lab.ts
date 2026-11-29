@@ -61,6 +61,7 @@ import { lodgingOn, setLodging } from '../../src/sim/traveller_lodging';
 import { neighbourFoodOn, setNeighbourFood } from '../../src/sim/neighbour_food';
 import { householdLoansOn, setHouseholdLoans } from '../../src/sim/loan_history';
 import { mendingOn, rememberedMendersOn, setMending, setRememberedMenders } from '../../src/sim/mending';
+import { choreHandoverOn, setChoreHandover } from '../../src/sim/chore_handover';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -451,6 +452,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-remembered-menders') {
     return { spec: label, summary: 'remove remembering who was seen at craft work and taking a worn tool to them later (rules 295), as at rules 294; no effect below rules 295', install() {
       const was = rememberedMendersOn(); setRememberedMenders(false); return () => setRememberedMenders(was);
+    } };
+  }
+  // rules 296 (chore_handover.ts): no elder asks a housemate to take over keeping the animals, and a record already made is not acted on; no effect below rules 296
+  if (kind === 'rich-no-chore-handover') {
+    return { spec: label, summary: 'remove handing the keeping of the household animals from an elder to a younger housemate for good (rules 296), as at rules 295; no effect below rules 296', install() {
+      const was = choreHandoverOn(); setChoreHandover(false); return () => setChoreHandover(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {

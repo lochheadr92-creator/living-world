@@ -12,7 +12,8 @@ import {acceptCommunicatedPlan} from './intent';
 import {releaseClaims} from './economy';
 import {addLog} from './events';
 import type {Intention,Person,World} from './types';
-export type HandoverMode='offer'|'return'|'report';
+// 'chore' (rules 296, chore_handover.ts): a recurring household job handed over for good; it has no return and no report.
+export type HandoverMode='offer'|'return'|'report'|'chore';
 function cause(w:World,p:Person,to:number):WorkHandover['cause']|null{
  if(laidUp(w,p))return 'incapacity';
  const r=currentRelocation(householdById(w,p.hhId));
@@ -49,6 +50,7 @@ function stopPlan(w:World,p:Person,i:Intention,reason:string):void{
  addLog(w,p,'work',reason);
 }
 export function proposeHandover(w:World,a:Person,b:Person,planId:number,conversationId:number,mode:HandoverMode,id=0):string|null{
+ if(mode==='chore')return proposeChore(w,a,b);
  if(!hasWorkHandover(w)||!completionContact(w,a,b))return null;
  a.cooldowns['handover:'+b.id]=w.tick+400;
  if(mode!=='offer'){
@@ -65,6 +67,7 @@ export function proposeHandover(w:World,a:Person,b:Person,planId:number,conversa
  return `I ${why==='incapacity'?'am laid up':'have agreed to leave'}. Will you take responsibility for my undertaking: ${work.goal}? My goods and other promises stay with me.`;
 }
 export function answerHandover(w:World,a:Person,b:Person,id:number,mode:HandoverMode,conversationId:number):string|null{
+ if(mode==='chore')return answerChore(w,a,b,conversationId);
  if(!hasWorkHandover(w)||!completionContact(w,a,b))return null;
  const [own,heard]=pair(a,b,id);if(!own||!heard)return null;
  if(mode==='report'){
@@ -126,3 +129,4 @@ export function validateWorkHandovers(w:World):void{
  if(!allowed&&(w.conversations.some(c=>c.purpose==='handover_work')||w.persons.some(p=>[p.activity,p.suspended].some(a=>a?.data.purpose==='handover_work'))))throw new Error('Unsupported work handover');
 }
 import {runsRulesVersion} from './rulesversion';
+import {answerChore,proposeChore} from './chore_handover';

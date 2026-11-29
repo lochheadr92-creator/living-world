@@ -10,6 +10,7 @@ import { describeUnfinished } from './succession';
 import {describeHelperTask} from './helper_learning';
 import { deceasedById } from './historical_index';
 import { supperHistory } from './household_practices';
+import { choreLines } from './chore_handover';
 import { factionHistory } from './political_alignment';
 import { exchangeHistory, exchangeTownHistory } from './exchange_journeys';
 import { economicHistory } from './settlement_economy';
@@ -65,6 +66,7 @@ export function householdHistory(w: World, p: Person): string[] {
  return [ `${h.name} household formed at tick ${h.formed}; formation cause is not recorded.`,
   `Members: ${h.members.map(id => name(w,id)).join(', ')}.`,
   ...supperHistory(w,p),
+  ...choreLines(w,p), // rules 296 (chore_handover.ts): who keeps the animals, who handed the round over, and refusals this person remembers
   ...(p.careJourney?[`Care journey for ${p.careJourney.name}: ${p.careJourney.phase}; observed at tick ${p.careJourney.seen}, started ${p.careJourney.since}, ends by ${p.careJourney.until}. ${p.careJourney.reason}.`]:[]),
   ...describeUnfinished(w,h),
   home?.ent === 'building' ? `Home #${home.id}: ${home.type}; recorded builders: ${(home.builtBy ?? []).map(id => name(w,id)).join(', ') || 'unknown'}.` : 'No current home.',
