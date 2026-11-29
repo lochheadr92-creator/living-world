@@ -120,6 +120,8 @@ What this shows: in one ordinary world the round did change hands and stay chang
 
 ## Staged checks (`tests/chore_handover.test.ts`, 11 tests)
 
+Run on 29 November 2026: this file 11/11, `npm run test:quick` 3,602/3,602, the full suite 4,554/4,554 (864 s), the rules 295 pin unchanged. The rules 296 pin (`tests/v296_continuation.*`, recorded in a clean checkout of 56460800) holds: 42 alive, 1 chore record, 1 asked, 1 accepted, 0 refused, 0 lapsed, 0 refusal memories.
+
 Every scene is hand-made (an elder, a younger housemate, a hut, a barn with two of the household's sheep; the elder's occupation record is written by the fixture). The talk, the options, the decisions and the work are the real code.
 
 1. Rules 296 is current and supported.
