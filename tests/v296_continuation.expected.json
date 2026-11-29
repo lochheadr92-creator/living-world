@@ -1,0 +1,55 @@
+{
+  "source": {
+    "head": "5646080071b4ebe360a38c9653c3a292698097a7",
+    "rules": 296,
+    "content": "6251de930ab78922f06528a54038d84fcff5172d1ae4e8c22b5ce0cf4c5edfb5",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 296 (hand over a chore: an elder who has been doing the daily feed and water round for the household's animals asks a younger housemate to take it over for good; the elder then leaves the round alone and the younger keeps it) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "95d921dd69336bf15c354d12499a221dd12828dd3493dbc2ab3faa88556b3826",
+  "continued": "bb20972f9f74d11f6e2144ef065465d00bff71b7c84ec0358ffc13347cec7869",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 42,
+  "animals": {
+    "chicken": 11,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 3
+  },
+  "ownedAnimals": 13,
+  "housedAnimals": 11,
+  "farmBuildings": {
+    "chicken_cage": 1,
+    "paddock": 1
+  },
+  "farmGoods": {
+    "egg": 1,
+    "hay": 12,
+    "stock_feed": 6
+  },
+  "occupations": 31,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 172,
+  "rememberedKindness": 0,
+  "breakfasts": 52,
+  "gatheringAdvice": 9,
+  "guestBeds": 0,
+  "foodLoans": 11,
+  "householdLoans": 0,
+  "livestockHousing": 2,
+  "keptAnimals": 13,
+  "mendedTools": 0,
+  "toolsAtMender": 0,
+  "mendMemories": 0,
+  "craftMemories": 572,
+  "housingWater": 0,
+  "choreRecords": 1,
+  "choreRefusalMemories": 0,
+  "choreAsked": 1,
+  "choreAccepted": 1,
+  "choreRefused": 0,
+  "choreLapsed": 0
+}
