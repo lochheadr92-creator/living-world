@@ -6,6 +6,70 @@ It records the tools, the measurements taken so far, and the places where the cu
 
 Nothing here changes how the simulation behaves.
 
+## Tick cost at rules 296: a profile, four exact speed-ups, and what remains - 29 November 2026
+
+Pure performance work. No rule changed, no rules version was claimed, no pin or golden file was re-recorded.
+
+**The profile.** A CPU profile of seed `river` continued from its day-110 save (152 people, about 800 beliefs each, 361 tool
+records; 60 warm-up ticks, then 1,200 timed) cost 63.9 ms per tick before this work. Self time by function: `putBelief` 22.5%,
+`describeSeenPerson` 5.5%, `personalHandovers` 3.9%, `snapshotEntity` 3.7%, `workWindow` 1.9%, `toolsHeldBy` 1.6%, `sources`
+(carcass_supply.ts) 1.5%. The same world at day 20 (48 people) cost 8 ms per tick: the cost per person grows with what each person
+remembers, because several places read a person's whole memory where they wanted one kind of belief.
+
+**What was changed** (one commit each; every one returns the same values in the same order as before):
+
+| | Where | Before | After | Why the result is the same |
+|---|---|---|---|---|
+| A | `putBelief` (knowledge.ts): the cap on remembered animals (12 kept animals, 4 deer) | every sighting copied, filtered and sorted the whole memory | reads `p.bykind.livestock` or `.prey`, and does nothing at or under the cap | the index holds exactly the beliefs of a kind (the only writes to `p.beliefs` are in `putBelief` and `delBelief`, and the index is saved with the person); the order (freshest, then the higher id) is total, so the sorted list does not depend on the order it is read in |
+| C | `personalHandovers` (handover_state.ts) | `Object.values(relations).flatMap(...)`, an empty array for each relation without a handover | one loop into one array | the same relations in the same order (`Object.keys`), each list in its own order, a fresh array as before |
+| E | `workWindow` (action_scope.ts) and `sources` (carcass_supply.ts) | filtered the whole memory | read `p.bykind.building` and `p.bykind.pile` | the filters read only the belief and the person's own failures; both sorts are total (distance, then the lower id) |
+| B | `observe` (knowledge.ts, gear_stock.ts) | three scans of every tool record for one building seen, two for a cart or a heap | one scan, handed to the snapshot and to both counts of owned gear | the calls between the scan and its uses only read; no index of holders is kept, because `holder` is written in many places and a stale index would change results without an error |
+
+**How exactness was checked.** The full suite (1,226 files, 4,555 tests, every continuation pin and the golden test) and `test:quick`
+(3,603 tests) pass unchanged. A twin run stepped the same world in a worktree of the commit before this work and in this branch and
+compared the sha256 of `serializeWorld` at the start, on the way and at the end: the saves of `river` day 20, 60 and 110, `cinder`
+day 110 and `meadow` day 60 for 2,400 ticks each (a digest every 600 ticks), and fresh worlds of `meadow` and `river` from tick 0
+for 12,000 ticks (a digest every 2,400). All 37 digests are equal. The same run checked, at every digest, that each person's `bykind` describes their beliefs exactly
+(no stray id, no missing id, no duplicate): no fault in either tree. The saves exercise the changed paths: at `river` day 110, 148
+of 149 people hold exactly twelve animal sightings, 16 handovers are open and 21 bodies are remembered.
+
+**The gain** (ms per tick, 1,200 ticks after 60 warm-up ticks, one process at a time, no profiler, on a machine that was also
+running other work, so read the figures to about one part in ten):
+
+| Save | People | Before | After | Change |
+|---|---:|---:|---:|---:|
+| `river` day 20 | 48 | 7.70 | 4.95 | -36% |
+| `river` day 60 | 86 | 28.40 | 20.44 | -28% |
+| `river` day 110 | 152 | 72.49 | 44.74 | -38% |
+| `river` day 110, second pass | 152 | 67.47 | 47.87 | -29% |
+| `cinder` day 110 | 142 | 43.71 | 43.77 | 0% |
+| `cinder` day 110, second pass | 142 | 37.59 | 35.11 | -7% |
+
+Nearly all of it is A, and A only pays where animals are kept: nobody in `cinder` at day 110 holds twelve animal sightings, so that
+world gains only the few percent of C, E and B, which is within the noise of one pass.
+
+**What now leads** (`river` day 110 after the change, self time): `stepPerson` 8.6%, `describeSeenPerson` 7.8%, the two callbacks of
+`perceive` 6.1% and 2.8%, `observe` 3.0%, `personalHandovers` 2.8%, `materialNeeds` 2.4%, `snapshotEntity` 2.4%, `updateNeeds`
+2.4%, `beliefsByKind` 2.1%, `facilitySnapshot` 2.0%. Inclusive: `perceive` 39%, option generation 26%. No single line dominates
+any more.
+
+**What remains, and was left alone on purpose.**
+
+- D. Perception builds a fresh snapshot of every building and a fresh description of every person for every observer, every tick
+  (`perceive` 39% inclusive). One snapshot per entity per tick, shared by its observers, is the next large gain, and it is NOT
+  exact as it stands: parts of a sight depend on the observer (own stores, usable units, what is seen from the yard), and
+  entities change within a tick as people act in turn. It needs a design that separates the observer-free part and proves that
+  nothing writes the entity between two observers, or a rules version.
+- `repairStake` and `friendlyTo` (options_work.ts, about 2% together) and `earnedAccess` (facilities.ts) loop over every person
+  to find the members of one household. `Household.members` exists, but nothing proves that it equals the set of living people
+  with that `hhId` at every moment, so it was not used.
+- `personalHandovers` still walks every relation of a person on every call (2.8%). Doing less needs a kept count of open
+  handovers, which is new saved state.
+- `toolsHeldBy`, `toolById` and `bestOf` still scan every tool record (under 1% each now).
+
+The evidence (profiles, digests, timings) is in `C:\dev\lw_labs\lw-speed-20261129\` and `C:\dev\lw_labs\profile\`; the scripts are
+in `C:\dev\_claude_scratch\lw-speed-20261129\` and `C:\dev\_claude_scratch\profile\`.
+
 ## Product save format 5 — 4 November 2026
 
 Format 4's column writer deliberately falls back to one object per person when optional fields or key insertion order differ. That fallback preserves state but loses the compression advantage during ordinary play. This is a performance limitation, not established save corruption.
