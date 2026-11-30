@@ -140,3 +140,13 @@ it('a world with animals standing inside the fence of an open paddock saves and 
   run(b, 600);
   expect(serializeWorld(deserializeWorld(serializeWorld(b.w)))).toBe(serializeWorld(b.w));
 });
+
+it('a world loaded from a save costs a path across a paddock as the world it was saved from does (the cost is derived from the buildings, never saved)', () => {
+  const c = scene(CURRENT_RULES_VERSION, 'paddock', 1, 'cost');
+  const inside = (c.pen.y + 1) * c.w.W + (c.pen.x + 1);
+  const outside = (c.pen.y - 3) * c.w.W + (c.pen.x + 1);
+  const copy = deserializeWorld(serializeWorld(c.w));
+  expect(tileCost(c.w, inside)).toBeGreaterThan(tileCost(c.w, outside) * (PEN_PATH_COST - 1));
+  expect(tileCost(copy, inside)).toBe(tileCost(c.w, inside));
+  expect(tileCost(copy, outside)).toBe(tileCost(c.w, outside));
+});

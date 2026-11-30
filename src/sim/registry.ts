@@ -139,8 +139,13 @@ function markPen(world: World, e: { x: number; y: number; w: number; h: number }
 }
 /** this tile is the ground of an open paddock */
 export function penTile(world: World, i: number): boolean {
-  if (world !== penWorld) { penWorld = world; penOf = penTiles.get(world); }
+  if (world !== penWorld) { penWorld = world; penOf = penTiles.get(world) ?? buildPenTiles(world); }
   return penOf !== undefined && penOf[i] === 1;
+}
+/** A world that was loaded, or copied, did not register its buildings one by one: build the table from the buildings it has. */
+function buildPenTiles(world: World): Uint8Array | undefined {
+  for (const b of world.buildings) if (paddockGroundOpen(world, b.type)) markPen(world, b, true);
+  return penTiles.get(world);
 }
 
 export function unregisterBuilding(world: World, b: Building): void {
