@@ -28,7 +28,7 @@ import {hasLivedLife} from './lived_life';
 import {hasChildhood} from './childhood_rules';
 import {reservedFor} from './reserved_goods';
 import {toolCapacityBlock} from './tool_feasibility';
-import {harvestPackFull} from './hungry_harvest';
+import {harvestPackFull,harvestRoomBlocked} from './hungry_harvest';
 import {hasCriticalSearch} from './water_search';
 import {hungryHarvestOptions} from './hungry_harvest';
 import { hasEcology } from './ecology';
@@ -1333,6 +1333,7 @@ function optFarm(ctx: Ctx): void {
       }
     } else if (b.state === 'ripe') {
       if(harvestPackFull(ctx)){addBlocked(ctx,'harvest','Harvest the crop',b.id,'no room to carry grain or seed from the crop','farm');continue;}
+      if(harvestRoomBlocked(ctx)){addBlocked(ctx,'harvest','Harvest the crop',b.id,'the last harvest took nothing: no room for the grain','farm');continue;} // rules 301 (hungry_harvest.ts) part crop
       const sc = new Scorer().add('ripe crop', 38 * Math.max(0.8, mult) + insecure * 1.2).add('walking', -pen(e));
       mk('harvest', 'Harvest the crop', 'to bring in food and seed', sc.total, sc.parts);
     }

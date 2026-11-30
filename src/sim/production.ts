@@ -69,6 +69,7 @@ import {feelsCrowd} from './known_crowd';
 import {keepsHousingWater} from './livestock_water';
 import {penStoreKept,waterTripFits} from './livestock_upkeep';
 import {hasReadyStep,stepPrepared,READY_STEP_BONUS} from './ready_step';
+import {FULL_STORE_BLOCK,foundFullStore} from './full_store';
 
 import { hyp } from './util';
 const unitsOf = (n: number | undefined): number => n ?? 0;
@@ -256,6 +257,8 @@ function depositLeaf(ctx: Ctx, b: Belief, items: Items, util0: number, why: stri
   const take: Items = {};
   for (const k of Object.keys(items) as ItemKind[]) if (accepted.includes(k) && unitsOf(p.inv[k]) > 0) take[k] = Math.min(unitsOf(items[k]), unitsOf(p.inv[k]));
   if (!Object.keys(take).length) return;
+  // rules 301 (full_store.ts) part store: this person found the place without room for all of this a short while ago
+  if (foundFullStore(world, p, b.id, take)) { addBlocked(ctx, 'deposit', `Bring ${itemPhrase(take, world)} to the ${nameOf(b)}`, b.id, FULL_STORE_BLOCK, tag); return; }
   const e = eta(ctx, b.x, b.y);
   const sc = new Scorer().add(why, util0).add('walking', -pen(e));
   const util = sc.total * nightMult(ctx) * weatherMult(ctx);

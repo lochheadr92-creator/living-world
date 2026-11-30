@@ -37,6 +37,7 @@ import {homeStoreBelief} from './provision';
 import type {ItemKind} from './types';
 import type {Ctx} from './optutil';
 import {CHORE_PULL,choreStanding} from './chore_handover';
+import {FULL_STORE_BLOCK,foundFullStore} from './full_store';
 import {cullGiftOptions,cullOptions,cullRefusal,cullTick,noteCull} from './culling';
 export interface SheepState {
  housing?:number; lactatingUntil?:number; produceWork?:number;
@@ -370,6 +371,7 @@ export function livestockOptions(ctx:Ctx):void{
    const x=station.x-BUILD_DEF[type].w/2+.5,y=station.y+BUILD_DEF[type].h/2+.5;
    const label='Bring '+k+' to the '+BUILD_DEF[type].label;
    if(standing?.role==='former'){addBlocked(ctx,'deposit',label,station.id,standing.reason,'animals');continue;} // rules 296 (chore_handover.ts)
+   if(foundFullStore(w,p,station.id,{[k]:n})){addBlocked(ctx,'deposit',label,station.id,FULL_STORE_BLOCK,'animals');continue;} // rules 301 (full_store.ts) part store
    // rules 297 (livestock_upkeep.ts): part urgent, water the animals are short of is left at 52; part feed, feed about to run out at 48
    const press:[string,number]|null=k==='water'?(waterLow(w,station,residents,ownWaiting(w,ours,station.btype as string))&&upkeepPressing(ctx,'urgent')?['our animals are short of water',UPKEEP_WATER_DEPOSIT-40]:null)
     :feedRunsOut(w,station,residents,k)&&upkeepPressing(ctx,'feed')?['the feed is about to run out',FEED_OUT_DEPOSIT-40]:null;
