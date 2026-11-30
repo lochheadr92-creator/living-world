@@ -76,6 +76,8 @@ import { LIVESTOCK_UPKEEP_PARTS, livestockUpkeepPartOn, setLivestockUpkeep } fro
 import type { LivestockUpkeepPart } from '../../src/sim/livestock_upkeep';
 import { CULLING_PARTS, cullingPartOn, setCulling } from '../../src/sim/culling';
 import type { CullingPart } from '../../src/sim/culling';
+import { LIVING_FIRST_PARTS, livingFirstPartOn, setLivingFirst } from '../../src/sim/living_first';
+import type { LivingFirstPart } from '../../src/sim/living_first';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
 import { CHILD_FEEDING_PARTS, childFeedingPartOn, setChildFeeding } from '../../src/sim/child_feeding';
 import {orderedProjectClaimsOn,setOrderedProjectClaims} from '../../src/sim/reserved_goods';
@@ -473,6 +475,12 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 299 (living_first.ts): every part removed (equal to rules 298), and each part alone. Nothing else is called `rich-no-living-first`.
+  if (kind === 'rich-no-living-first' || (kind.startsWith('rich-no-living-first-') && (LIVING_FIRST_PARTS as readonly string[]).includes(kind.slice('rich-no-living-first-'.length)))) {
+    const part = kind === 'rich-no-living-first' ? undefined : (kind.slice('rich-no-living-first-'.length) as LivingFirstPart);
+    const what: Record<LivingFirstPart, string> = { living: "the meat of the household's dead animal keeps its pull of 85 while the living animals are believed short of feed or water" };
+    return { spec: label, summary: `${part ? what[part] : "the household's dead animals are butchered first, as at rules 298"}, as before rules 299; no effect below rules 299`, install() { const was = Object.fromEntries(LIVING_FIRST_PARTS.map((q) => [q, livingFirstPartOn(q)])) as Record<LivingFirstPart, boolean>; setLivingFirst(false, part); return () => { for (const q of LIVING_FIRST_PARTS) setLivingFirst(was[q], q); }; } };
   }
   // rules 298 (culling.ts): every part removed (equal to rules 297), and each part alone. Nothing else is called `rich-no-culling`.
   if (kind === 'rich-no-culling' || (kind.startsWith('rich-no-culling-') && (CULLING_PARTS as readonly string[]).includes(kind.slice('rich-no-culling-'.length)))) {
