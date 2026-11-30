@@ -9,7 +9,7 @@ import { Critters, Effects, ambientColor, drawGlows, drawWeather } from './effec
 import { CanvasInput } from './input';
 import { project } from './iso';
 import { drawBubble, drawFootprintHighlight, drawGlyphBadge, drawKnowledge, drawLabel, measureLabel, drawPath, drawPerceptionRadius, glyphFor } from './overlays';
-import { Scenery } from './scenery';
+import { PADDOCK_NEAR_PIECES, Scenery } from './scenery';
 import { TerrainPainter } from './terrain';
 import { speechVisible, type ViewRect } from '../app/viewer';
 import { intersects, overlayPolicy, placeBubble, speechDetail, SpeechLayoutCache, type SpeechDetail } from './speech_layout';
@@ -165,7 +165,15 @@ export class Renderer {
     }
     for (const b of world.buildings) if (this.visible(cam, b.x + b.w / 2, b.y + b.h / 2, 120, 110)) {
       // animals stand inside a paddock (rules 300): the paddock goes before anything inside it, the near sides of its fence after
-      if (b.type === 'paddock') { push(b.x + b.y, 1, b, b.id); push(b.x + b.y + b.w + b.h - 0.2, 10, b, b.id); }
+      if (b.type === 'paddock') {
+        push(b.x + b.y, 1, b, b.id);
+        // each piece of a near side sorts by the point of the fence it stands on, so what is inside goes before it and what is outside after
+        for (let i = 0; i < PADDOCK_NEAR_PIECES; i++) {
+          const along = (i + 0.5) / PADDOCK_NEAR_PIECES;
+          push(b.x + along * b.w + b.y + b.h, 10, { b, side: 0, piece: i }, b.id * 16 + i);
+          push(b.x + b.w + b.y + along * b.h, 10, { b, side: 1, piece: i }, b.id * 16 + 8 + i);
+        }
+      }
       else push(b.x + b.y + b.w + b.h - 1.5, 1, b, b.id);
     }
     for (const s of world.sites) if (this.visible(cam, s.x + s.w / 2, s.y + s.h / 2, 120, 110)) push(s.x + s.y + s.w + s.h - 1.5, 2, s, s.id);
@@ -226,7 +234,7 @@ export class Renderer {
           this.scenery.drawBuilding(ctx, it.o as Building, simT);
           break;
         case 10:
-          this.scenery.drawPaddockNear(ctx, it.o as Building);
+          { const near = it.o as { b: Building; side: 0 | 1; piece: number }; this.scenery.drawPaddockNear(ctx, near.b, near.side, near.piece); }
           break;
         case 2:
           this.scenery.drawSite(ctx, it.o as Site, world, simT);

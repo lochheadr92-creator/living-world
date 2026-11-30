@@ -1055,7 +1055,8 @@ export class CharacterRenderer {
     ctx.beginPath();
     ctx.ellipse(base[0], base[1] + 1, 15, 6.2, 0, 0, Math.PI * 2);
     ctx.fill();
-    if(a.sheep?.tether){const t=a.sheep.tether;ctx.strokeStyle='#74512e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo((t.x-t.y)*32,(t.x+t.y)*16);ctx.lineTo(base[0],base[1]);ctx.stroke();ctx.fillStyle='#67442b';ctx.fillRect((t.x-t.y)*32-2,(t.x+t.y)*16-8,4,8);}
+    if(a.sheep?.tether&&!a.sheep.housing){const t=a.sheep.tether; // a rope for an animal tied out; one kept in housing is not on a rope
+ctx.strokeStyle='#74512e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo((t.x-t.y)*32,(t.x+t.y)*16);ctx.lineTo(base[0],base[1]);ctx.stroke();ctx.fillStyle='#67442b';ctx.fillRect((t.x-t.y)*32-2,(t.x+t.y)*16-8,4,8);}
     if (selected) {
       ctx.strokeStyle = 'rgba(255,120,100,0.9)';
       ctx.lineWidth = 2;
