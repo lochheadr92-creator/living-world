@@ -14,9 +14,15 @@
 //   living  While the person reckons housing of their own household holds animals they remember that will run out of feed within a day
 //           (rules 297 feedRunsOut, grain or hay as the residents eat it) or will run out of water within a day (half the two days of
 //           drinking rules 297 waterLow asks, since under two days is the ordinary state of a stocked pen), the meat of
-//           the household's dead animal is worth only what any body's meat is worth to them (their hunger, and more when they hold little
-//           food): the pull of 85 waits until the living animals are seen to. The body still decays on its old clock. What the person
-//           reckons is their own memory of the housing and of its residents, not the real store.
+//           the household's dead animal is worth LIVING_WAIT_PULL (46), or the person's own need of the meat when that is more, not the
+//           pull of 85: below every care of the living at its pressing weight (prepared feed 47, feed left at the pen 52, feed asked for
+//           52, water 60 and 70), above most ordinary work. The body still decays on its old clock. What the person reckons is their own
+//           memory of the housing and of its residents, not the real store.
+//
+// Why 46 and not the body's ordinary worth. The first draft left the body at what any body's meat is worth to the person (their hunger,
+// and 24 more with under two portions of food), so it often lay unbutchered for days. Rules 298 culls no animal while a body of the
+// household's still holds meat ("the last body of ours is not butchered yet"), so in the meadow checkpoint run culls fell from 34 to 18
+// and the hunger deaths in housing rose from 0 to 6. At 46 the body is still butchered as soon as no care of the living is on offer.
 //
 // Nothing saved, no random draw. Rich worlds at rules 299 and later only; below 299, and with the part off, rules 298 is unchanged.
 import { FARM_SPECIES, housingCapacity } from './farm_species';
@@ -26,6 +32,8 @@ import { runsRulesVersion } from './rulesversion';
 import type { BuildingType, Person, World } from './types';
 
 export const LIVING_FIRST_FROM = 299;
+/** Part living: what the household's dead animal is worth while the living ones wait (carcass.ts), below the care of the living. */
+export const LIVING_WAIT_PULL = 46;
 
 const on = { living: true };
 export type LivingFirstPart = keyof typeof on;

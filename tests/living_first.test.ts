@@ -10,7 +10,7 @@ import { DAY } from '../src/sim/constants';
 import { generateOptions } from '../src/sim/decision';
 import { makeFarmAnimal } from '../src/sim/livestock';
 import { FEED_OUT_BASE } from '../src/sim/livestock_upkeep';
-import { LIVING_FIRST_PARTS, livingAnimalsWait, livingFirstPartOn, setLivingFirst } from '../src/sim/living_first';
+import { LIVING_FIRST_PARTS, LIVING_WAIT_PULL, livingAnimalsWait, livingFirstPartOn, setLivingFirst } from '../src/sim/living_first';
 import { CURRENT_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from '../src/sim/rulesversion';
 import type { Animal, Items, World } from '../src/sim/types';
 import { stepWorld } from '../src/sim/world';
@@ -65,22 +65,24 @@ it('rules 299 is current and supported, with one part', () => {
   expect(LIVING_FIRST_PARTS).toEqual(['living']);
 });
 
-it('living: with the coop remembered out of grain, the dead hen waits at 299 and is butchered first at 298', () => {
+it('living: with the coop remembered out of grain, the dead hen waits at 46 at 299 and is butchered first at 298', () => {
   const old = butcher(scene(298, { tag: 'a' }));
   expect(old!.util).toBeGreaterThan(80);
   expect(old!.parts[0]).toEqual(['recover household livestock before it spoils', 85]);
   const x = scene(299, { tag: 'a' });
   expect(livingAnimalsWait(x.w, x.ada)).toBe('our living animals need feeding first');
-  const now = butcher(x);
-  expect(now === undefined || now.util < FEED_OUT_BASE).toBe(true);
-  if (now) expect(now.parts).toContainEqual(['our living animals need feeding first', 0]);
+  const now = butcher(x)!;
+  expect(now.parts[0]).toEqual(['our living animals need feeding first', LIVING_WAIT_PULL]);
+  expect(now.util).toBeLessThan(FEED_OUT_BASE); // below the feed about to run out (and the prepared feed at 47), above most work
+  expect(now.util).toBeGreaterThan(40);
 });
 
 it('living: with water remembered short and grain for days, the dead hen waits for the water', () => {
   const x = scene(299, { store: { grain: 20 }, tag: 'w' });
   expect(livingAnimalsWait(x.w, x.ada)).toBe('our living animals need water first');
-  const now = butcher(x);
-  expect(now === undefined || now.util < FEED_OUT_BASE).toBe(true);
+  const now = butcher(x)!;
+  expect(now.parts[0]).toEqual(['our living animals need water first', LIVING_WAIT_PULL]);
+  expect(now.util).toBeLessThan(FEED_OUT_BASE);
 });
 
 it('living: with the coop remembered stocked, the pull of 85 stands at 299, even when the real store has since been emptied', () => {
