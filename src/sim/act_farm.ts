@@ -8,6 +8,7 @@ import { noteHarvest } from './occasions';
 import { addEvent, addFx, addLog } from './events';
 import { createPlot,hasReachableTilling,plotFailureKey } from './farming';
 import { observe,noteFailure } from './knowledge';
+import { noteHarvestRoom } from './hungry_harvest';
 import { taskMultiplier, wearFor } from './tools';
 import { isFreeLand } from './registry';
 import type { Activity, Person, Plot, World } from './types';
@@ -227,7 +228,8 @@ registerHandler('harvest', {
     observe(world, p, plot);
     return got.grain + got.seeds > 0 ? 'done' : 'fail:cannot carry any more';
   },
-  onEnd(world, p, a, outcome) {
+  onEnd(world, p, a, outcome, detail) {
+    if (outcome === 'failed') noteHarvestRoom(world, p, detail); // rules 301 (hungry_harvest.ts) part crop
     if (outcome === 'success') {
       addLog(world, p, 'work', `Harvested ${a.data.grain} grain and ${a.data.seeds} seed${a.data.seeds === 1 ? '' : 's'}.`);
       noteHarvest(world, a.data.grain as number);

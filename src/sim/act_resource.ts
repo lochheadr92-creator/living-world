@@ -75,6 +75,7 @@ import { eatsAtTheStore } from './tableeating';
 import type { Activity, FoodKind, Items, ItemKind, Person, Source, ToolKind, World } from './types';
 import { clamp, hyp } from './util';
 import { grainSeedRoll } from './keyed_draws';
+import { forgetFullStore, noteFullStore } from './full_store';
 
 // ───────────────────────── helpers ─────────────────────────
 function skillOf(p: Person, s: Source): number {
@@ -721,6 +722,7 @@ registerHandler('deposit', {
       shareable -= m;
       if (m < n) partial = true;
       if (m > 0) {
+        if (e.ent === 'building') forgetFullStore(world, p, e.id); // rules 301 (full_store.ts): it took something, so it has room
         a.data.moved = { ...(a.data.moved ?? {}), [k]: ((a.data.moved ?? {})[k] ?? 0) + m };
         if(a.data.careStore)careJourneyReceipt(world,p,a.data.careRecipient as number,{[k]:m},true);
         if (loanTool) noteLoanStorage(world,p,loanTool,true);
@@ -769,7 +771,9 @@ registerHandler('deposit', {
     }
     return partial ? a.data.careStore ? a.data.careWaterStore && runsRulesVersion(world, 68) ? 'partial:only water that remained spare and fit was left' : 'partial:only food that remained spare and fit was left' : 'partial:no room for everything' : 'done';
   },
-  onEnd(world, p, a, outcome) {
+  onEnd(world, p, a, outcome, detail) {
+    // rules 301 (full_store.ts) part store: the person stood at the door and the store had no room for what they carried
+    if (outcome === 'failed' && detail === 'no room') { const store = world.byId.get(a.targetId); if (store?.ent === 'building') noteFullStore(world, p, a, store); }
     if (a.cycle > 0) {
       const moved = a.data.moved as Record<string, number> | undefined;
       const txt = moved ? Object.entries(moved).map(([k, n]) => `${n} ${k}`).join(', ') : `${a.cycle} items`;

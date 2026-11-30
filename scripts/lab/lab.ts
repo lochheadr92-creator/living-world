@@ -82,7 +82,8 @@ import {orderedProjectClaimsOn,setOrderedProjectClaims} from '../../src/sim/rese
 import {childhoodOn,setChildhood} from '../../src/sim/childhood_rules';
 import {setLivedLife,livedLifeOn} from '../../src/sim/lived_life';
 import {toolPlanCapacityOn,setToolPlanCapacity} from '../../src/sim/intent';
-import {harvestCapacityOn,setHarvestCapacity} from '../../src/sim/hungry_harvest';
+import {harvestCapacityOn,harvestRoomOn,setHarvestCapacity,setHarvestRoom} from '../../src/sim/hungry_harvest';
+import {fullStoreMemoryOn,setFullStoreMemory} from '../../src/sim/full_store';
 import {reachableTillingOn,setReachableTilling} from '../../src/sim/farming';
 import {criticalSearchOn,setCriticalSearch} from '../../src/sim/water_search';
 import {projectAcquireOn,setProjectAcquire} from '../../src/sim/project_acquire';
@@ -311,6 +312,9 @@ export const DEFAULT_BRANCHES = ['nudge:1', 'nudge:2', 'no-wolf-memory', 'random
 export function parseIntervention(specIn: string): Intervention {
   if(specIn==='rich-no-tool-plan-capacity')return {spec:specIn,summary:'restore tool adoption regardless of complete recipe carrying capacity',install(){const was=toolPlanCapacityOn();setToolPlanCapacity(false);return ()=>setToolPlanCapacity(was);}};
   if(specIn==='rich-no-harvest-capacity')return {spec:specIn,summary:'restore discretionary harvest offers with no carrying room',install(){const was=harvestCapacityOn();setHarvestCapacity(false);return ()=>setHarvestCapacity(was);}};
+  // rules 301 (refusal memory): each part removed alone
+  if(specIn==='rich-no-full-store-memory')return {spec:specIn,summary:'a person forgets at once that a store had no room for what they carried, and the deposit is offered again as before rules 301 (full_store.ts); no effect below rules 301',install(){const was=fullStoreMemoryOn();setFullStoreMemory(false);return ()=>setFullStoreMemory(was);}};
+  if(specIn==='rich-no-harvest-room')return {spec:specIn,summary:'a harvest that took nothing for want of room is not remembered, and the discretionary harvest is offered again as before rules 301 (hungry_harvest.ts); no effect below rules 301',install(){const was=harvestRoomOn();setHarvestRoom(false);return ()=>setHarvestRoom(was);}};
   if(specIn==='rich-no-reachable-tilling')return {spec:specIn,summary:'restore fixed south-side tilling and unrecorded tile failures',install(){const was=reachableTillingOn();setReachableTilling(false);return ()=>setReachableTilling(was);}};
   if(specIn==='rich-no-critical-search')return {spec:specIn,summary:'restore exploration cooldown for critical water searches',install(){const was=criticalSearchOn();setCriticalSearch(false);return ()=>setCriticalSearch(was);}};
   if(specIn==='rich-no-project-acquire')return {spec:specIn,summary:'restore double subtraction of carried project inputs',install(){const was=projectAcquireOn();setProjectAcquire(false);return ()=>setProjectAcquire(was);}};
