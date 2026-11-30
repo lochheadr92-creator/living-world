@@ -1,3 +1,4 @@
+import { openPaddockSwitchOn, setOpenPaddock } from '../../src/sim/open_paddock';
 import { MADE_FOR_SITE, SITE_SUPPLY_PARTS, setMadeForSiteDose, setSiteSupply, siteSupplyPartOn } from '../../src/sim/site_supply';
 import { BUILDER_FETCHES_PARTS, builderFetchesPartOn, setBuilderFetches } from '../../src/sim/builder_fetches';
 import { PICKED_UP_PARTS, pickedUpPartOn, setPickedUp } from '../../src/sim/picked_up';
@@ -312,6 +313,8 @@ export const DEFAULT_BRANCHES = ['nudge:1', 'nudge:2', 'no-wolf-memory', 'random
  */
 export function parseIntervention(specIn: string): Intervention {
   if(specIn==='rich-no-tool-plan-capacity')return {spec:specIn,summary:'restore tool adoption regardless of complete recipe carrying capacity',install(){const was=toolPlanCapacityOn();setToolPlanCapacity(false);return ()=>setToolPlanCapacity(was);}};
+  // rules 300 (open_paddock.ts): housed animals are held at the gate again; the paddock's ground stays open (it is set when the paddock is registered)
+  if(specIn==='rich-no-open-paddock')return {spec:specIn,summary:'paddock animals are held at the gate as before rules 300 (the ground of a paddock stays open); no effect below rules 300',install(){const was=openPaddockSwitchOn();setOpenPaddock(false);return()=>setOpenPaddock(was);}};
   if(specIn==='rich-no-harvest-capacity')return {spec:specIn,summary:'restore discretionary harvest offers with no carrying room',install(){const was=harvestCapacityOn();setHarvestCapacity(false);return ()=>setHarvestCapacity(was);}};
   if(specIn==='rich-no-reachable-tilling')return {spec:specIn,summary:'restore fixed south-side tilling and unrecorded tile failures',install(){const was=reachableTillingOn();setReachableTilling(false);return ()=>setReachableTilling(was);}};
   if(specIn==='rich-no-critical-search')return {spec:specIn,summary:'restore exploration cooldown for critical water searches',install(){const was=criticalSearchOn();setCriticalSearch(false);return ()=>setCriticalSearch(was);}};

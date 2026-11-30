@@ -270,6 +270,26 @@ const FACILITIES: ReadonlySet<BuildKind> = new Set([
   'well','food_rack','paddock','chicken_cage','cellar','quarry','mine','kiln','brewery','mill',
 ]);
 
+/**
+ * The two sides of a paddock's fence nearest the viewer, alone. Animals stand inside a paddock (rules 300, open_paddock.ts), so the
+ * whole paddock is drawn before them and these two sides again after them: an animal is then behind the near fence, not in front of it.
+ */
+export function paddockFront(cache: SpriteCache, meta: StructMeta): Sprite | undefined {
+  const {w, h: d} = BUILD_DEF.paddock;
+  const width = (w+d)*32 + 28, anchorY = (w+d)*8 + meta.click + 9;
+  return meshSprite(cache,'building:paddock:near',[width, anchorY + (w+d)*8 + 18, width/2, anchorY],[w/2,d/2,0],null,() => {
+    const m = new SceneryModel();
+    const a = .12, b = w-.12, c = d-.12;
+    for (const [x,y] of [[b,a],[a,c],[b,c]]) m.box(x-.045,y-.045,0,.09,.09,13,OAK);
+    for (const z of [4,8]) {
+      m.beam([a,c,z],[b,c,z],.034,.034,LIGHT_WOOD,5);
+      m.beam([b,a,z],[b,c,z],.034,.034,LIGHT_WOOD,5);
+    }
+    for (const p of [.33,.67]) for (const [x,y] of [[w*p,c],[b,d*p]]) m.box(x-.038,y-.038,0,.076,.076,12.5,TRIM);
+    return m;
+  });
+}
+
 export function buildingMesh(cache: SpriteCache, kind: BuildKind, variant: number, meta: StructMeta): Sprite[] | undefined {
   const def = BUILD_DEF[kind];
   if (!def) return;

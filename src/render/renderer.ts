@@ -163,7 +163,11 @@ export class Renderer {
       const up = s.type === 'tree' ? 110 : s.type === 'fruit_tree' ? 90 : 40;
       if (this.visible(cam, s.x + 0.5, s.y + 0.5, up, 50)) push(s.x + s.y + 1, 0, s, s.id);
     }
-    for (const b of world.buildings) if (this.visible(cam, b.x + b.w / 2, b.y + b.h / 2, 120, 110)) push(b.x + b.y + b.w + b.h - 1.5, 1, b, b.id);
+    for (const b of world.buildings) if (this.visible(cam, b.x + b.w / 2, b.y + b.h / 2, 120, 110)) {
+      // animals stand inside a paddock (rules 300): the paddock goes before anything inside it, the near sides of its fence after
+      if (b.type === 'paddock') { push(b.x + b.y, 1, b, b.id); push(b.x + b.y + b.w + b.h - 0.2, 10, b, b.id); }
+      else push(b.x + b.y + b.w + b.h - 1.5, 1, b, b.id);
+    }
     for (const s of world.sites) if (this.visible(cam, s.x + s.w / 2, s.y + s.h / 2, 120, 110)) push(s.x + s.y + s.w + s.h - 1.5, 2, s, s.id);
     for (const p of world.plots) if (this.visible(cam, p.x + 0.5, p.y + 0.5, 40, 50)) push(p.x + p.y + 0.9, 3, p, p.id);
     for (const p of world.piles) if (this.visible(cam, p.x + 0.5, p.y + 0.5, 30, 40)) push(p.x + p.y + 1, 4, p, p.id);
@@ -220,6 +224,9 @@ export class Renderer {
           break;
         case 1:
           this.scenery.drawBuilding(ctx, it.o as Building, simT);
+          break;
+        case 10:
+          this.scenery.drawPaddockNear(ctx, it.o as Building);
           break;
         case 2:
           this.scenery.drawSite(ctx, it.o as Site, world, simT);
