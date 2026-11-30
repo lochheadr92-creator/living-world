@@ -515,6 +515,11 @@ export function livestockWaterUrgent(ctx:Ctx):boolean{
  const beliefs=Object.values(ctx.p.beliefs),ours=beliefs.filter(b=>b.sheep?.hhId===ctx.p.hhId);
  return beliefs.some(h=>h.kind==='building'&&h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&housingRunsDry(w,h,ours.filter(b=>b.sheep!.housing===h.id)));
 }
+/** rules 300 (open_paddock.ts): a tethered animal standing inside the fence of its own open paddock is contained, wherever its tether is (the tether stays at the door tile). */
+function standsInOwnOpenPaddock(w:World,a:Animal):boolean{
+ const pen=a.sheep?.housing?w.buildings.find(b=>b.id===a.sheep!.housing):undefined;
+ return !!pen&&isOpenPaddock(w,pen)&&insidePen(pen,a.x,a.y);
+}
 export function validateLivestock(w:World):void{
  const int=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>=0,finite=(n:unknown,max:number)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
  const sheep=w.animals.filter(a=>a.sheep);if(sheep.length>worldLimit(w))throw Error('too many sheep');
@@ -530,7 +535,7 @@ export function validateLivestock(w:World):void{
   }
   if(s.tether===undefined||s.pregnancy===undefined||s.waterMemory===undefined)throw Error('missing sheep state');
   if(s.waterMemory&&(!finite(s.waterMemory.x,w.W)||!finite(s.waterMemory.y,w.H)))throw Error('invalid sheep water memory');
-  if(s.tether&&(!s.hhId||!finite(s.tether.condition,100)||s.tether.condition===0||!finite(s.tether.x,w.W)||!finite(s.tether.y,w.H)||Math.hypot(a.x-s.tether.x,a.y-s.tether.y)>2.0000001))throw Error('invalid sheep containment');
+  if(s.tether&&(!s.hhId||!finite(s.tether.condition,100)||s.tether.condition===0||!finite(s.tether.x,w.W)||!finite(s.tether.y,w.H)||Math.hypot(a.x-s.tether.x,a.y-s.tether.y)>2.0000001&&!standsInOwnOpenPaddock(w,a)))throw Error('invalid sheep containment');
   if(s.pregnancy&&(!s.hhId||!s.tether||s.sex!=='f'||!adult(w,a)||!int(s.pregnancy.father)||s.pregnancy.father<=0||s.pregnancy.father===a.id||!int(s.pregnancy.started)||s.pregnancy.started>w.tick||!int(s.pregnancy.work)||s.pregnancy.work>w.tick-s.pregnancy.started||s.pregnancy.work>(farmEnabled(w)?2*FARM_SPECIES[speciesOf(a)].gestation:8*DAY)))throw Error('invalid sheep pregnancy');
  }
  const check=(items:import('./types').Items|undefined)=>{if(items?.wool!==undefined&&(!hasLivestock(w)||!int(items.wool)))throw Error('invalid wool');};

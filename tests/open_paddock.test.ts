@@ -11,6 +11,7 @@ import { isWalkable } from '../src/sim/registry';
 import { CURRENT_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from '../src/sim/rulesversion';
 import type { Animal } from '../src/sim/types';
 import { parseIntervention } from '../scripts/lab/lab';
+import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { addPerson, building, done, stage } from './helpers/kit';
 
 afterEach(() => setOpenPaddock(true));
@@ -121,4 +122,21 @@ it('the switch holds the animals at the gate again and is a lab arm; the ground 
   restore!();
   run(c, 600);
   for (const a of c.herd) expect(insidePen(c.pen, a.x, a.y)).toBe(true);
+});
+
+it('a world with animals standing inside the fence of an open paddock saves and loads (the tether stays at the door; a load check holds an animal within two tiles of it)', () => {
+  const c = scene(CURRENT_RULES_VERSION, 'paddock', 4, 'save');
+  // no breeding here: this checks where the animals stand, and a staged pregnancy is not what is being saved
+  for (const x of c.herd) x.sheep!.breedAfter = 20 * DAY + 100000;
+  run(c, 1200);
+  const far = c.herd.filter((a) => insidePen(c.pen, a.x, a.y) && Math.hypot(a.x - c.pen.doorX, a.y - c.pen.doorY) > 2.0000001);
+  expect(far.length).toBeGreaterThan(0);
+  const raw = serializeWorld(c.w);
+  const copy = deserializeWorld(raw);
+  expect(serializeWorld(copy)).toBe(raw);
+  // a barn is as before: its animals stay within two tiles of the tether, so the same check holds for them
+  const b = scene(CURRENT_RULES_VERSION, 'barn', 4, 'save-barn');
+  for (const x of b.herd) x.sheep!.breedAfter = 20 * DAY + 100000;
+  run(b, 600);
+  expect(serializeWorld(deserializeWorld(serializeWorld(b.w)))).toBe(serializeWorld(b.w));
 });
