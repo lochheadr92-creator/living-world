@@ -133,6 +133,9 @@ function talkAnim(world: World, p: Person, c: Conversation): AnimId {
     }
     case 'play_together': {
       const g = c.data.game as string | undefined;
+      // rules 302 (hide_seek.ts): on foot, the one hiding crouches where they hid and the one counting covers their eyes, whoever asked
+      const hs = c.childhood?.hide;
+      if (hs && c.childhood?.outcome === 'sharing') return hs.phase === 'meet' ? 'talk' : hs.hider === p.id ? 'game_hide' : hs.phase === 'count' ? 'game_count' : 'talk';
       if (g === 'chase') return lead ? 'game_chaser' : 'game_runner';
       if (g === 'hide') return lead ? 'game_count' : 'game_hide';
       if (g === 'house') return 'game_house';

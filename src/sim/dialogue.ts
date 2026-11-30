@@ -44,9 +44,16 @@ const SMALL_FIRE = ['Nice to sit by the fire.', 'The fire’s good tonight.'];
 const SMALL_FOOD = ['Food’s been scarce lately.', 'Good fishing today, I heard.', 'The berries are thinning out.'];
 const SMALL_KIDS = ['The little ones are growing fast.', 'Kids are full of energy today.'];
 
-export function smallTalk(world: World, a: number, b: number, atFire: boolean, coldish: boolean, hardTimes: boolean): string {
+/** `avoid` (rules 302, hide_seek.ts part lines): the line being answered; the reply is never that same line. */
+export function smallTalk(world: World, a: number, b: number, atFire: boolean, coldish: boolean, hardTimes: boolean, avoid?: string): string {
   const w = world.weather;
   const k = Math.floor(world.tick / 80);
+  if (avoid !== undefined) {
+    const said = smallTalk(world, a, b, atFire, coldish, hardTimes);
+    if (said !== avoid) return said;
+    const list = [SMALL_RAIN, SMALL_STORM, SMALL_CLEAR, SMALL_CLOUD, SMALL_COLD, SMALL_FIRE, SMALL_FOOD, SMALL_KIDS].find((l) => l.includes(avoid)) ?? SMALL_CLEAR;
+    return saying(list.filter((l) => l !== avoid), a, b, k);
+  }
   if (w.storm > 0.5) return saying(SMALL_STORM, a, b, k);
   if (w.rain > 0.4) return saying(SMALL_RAIN, a, b, k);
   if (coldish && world.light < 0.35) return saying(SMALL_COLD, a, b, k);
@@ -114,6 +121,8 @@ export function requestLine(kind: string, a: number, b: number, vars: Record<str
   return saying(lists[kind] ?? ['Could you help me?'], a, b, 17, vars);
 }
 
+// rules 302 (hide_seek.ts part lines): a household short of food asks a neighbour; before 302 only the first wording was said
+export const PANTRY_ASK = ['Our food is running low. Could you spare a portion from home?', 'We are short of food at home. Could you let us have a portion?', 'There is little left to eat at ours. Have you a portion to spare?', 'Could your household spare us a portion? Ours is nearly out.'];
 export const RESP_GIVE = ['Here, take {what}.', 'Of course — have {what}.', 'Take it, you need it more.'];
 export const RESP_PROMISE_ITEM = ['I can bring {what}.', 'I’ll bring you {what} soon.', 'Give me a little while — I’ll fetch {what}.'];
 export const RESP_PROMISE_HELP = ['I’ll come and help.', 'Count me in — I’ll be there.', 'I can lend a hand soon.'];

@@ -271,7 +271,8 @@ function stepTravel(world: World, p: Person, a: Activity): TravelResult {
   }
   // chasing a person: the destination is refreshed only while the target is actually in sight,
   // otherwise the walker keeps heading for where they were last seen
-  if ((a.targetType === 'person' || a.targetType === 'animal') && (world.tick + p.id) % 10 === 0) {
+  // rules 302 (hide_seek.ts): a child walking off to hide is not walking after the one they talk with
+  if ((a.targetType === 'person' || a.targetType === 'animal') && !a.data.hideLeg && (world.tick + p.id) % 10 === 0) {
     const sighted = p.seen.find((s) => s.id === a.targetId);
     if (sighted) {
       // Seeing the recipient outside replaces the remembered indoor destination.

@@ -1506,7 +1506,7 @@ export interface World {
   events: WorldEvent[];
   fx: FxEvent[];
   /** speech bubbles queued for a few ticks from now (purely cosmetic) */
-  delayed: { tick: number; id: number; text: string }[];
+  delayed: { tick: number; id: number; text: string; to?: number }[];
   weather: Weather;
   /** 0 (night) .. 1 (full daylight), recomputed each tick */
   light: number;

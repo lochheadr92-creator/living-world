@@ -75,6 +75,8 @@ import type { LivestockCarePart } from '../../src/sim/livestock_care';
 import { LIVESTOCK_UPKEEP_PARTS, livestockUpkeepPartOn, setLivestockUpkeep } from '../../src/sim/livestock_upkeep';
 import type { LivestockUpkeepPart } from '../../src/sim/livestock_upkeep';
 import { CULLING_PARTS, cullingPartOn, setCulling } from '../../src/sim/culling';
+import { HIDE_SEEK_PARTS, hideSeekPartOn, setHideSeek } from '../../src/sim/hide_seek';
+import type { HideSeekPart } from '../../src/sim/hide_seek';
 import type { CullingPart } from '../../src/sim/culling';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
 import { CHILD_FEEDING_PARTS, childFeedingPartOn, setChildFeeding } from '../../src/sim/child_feeding';
@@ -473,6 +475,12 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 302 (hide_seek.ts): both parts removed (equal to the rules before 302), and each part alone. Nothing else is called `rich-no-hide-seek`.
+  if (kind === 'rich-no-hide-seek' || (kind.startsWith('rich-no-hide-seek-') && (HIDE_SEEK_PARTS as readonly string[]).includes(kind.slice('rich-no-hide-seek-'.length)))) {
+    const part = kind === 'rich-no-hide-seek' ? undefined : (kind.slice('rich-no-hide-seek-'.length) as HideSeekPart);
+    const what: Record<HideSeekPart, string> = { hide: 'hide and seek is played standing on the spot', lines: 'games alternate two lines, a queued thank-you is said into any talk, a place tip ends a childhood time, a small-talk reply may repeat the line it answers and the neighbour food ask has one wording' };
+    return { spec: label, summary: `${part ? what[part] : 'hide and seek is played standing and the spoken lines are as they were'}, as before rules 302; no effect below rules 302`, install() { const was = Object.fromEntries(HIDE_SEEK_PARTS.map((q) => [q, hideSeekPartOn(q)])) as Record<HideSeekPart, boolean>; setHideSeek(false, part); return () => { for (const q of HIDE_SEEK_PARTS) setHideSeek(was[q], q); }; } };
   }
   // rules 298 (culling.ts): every part removed (equal to rules 297), and each part alone. Nothing else is called `rich-no-culling`.
   if (kind === 'rich-no-culling' || (kind.startsWith('rich-no-culling-') && (CULLING_PARTS as readonly string[]).includes(kind.slice('rich-no-culling-'.length)))) {

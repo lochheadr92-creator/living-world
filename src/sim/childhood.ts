@@ -10,6 +10,9 @@ import {CANNOT_TEACH,NO_TEACH_DAYS,lessonName,lessonSkill,lessonSkillWord,olderC
 import type {LessonSkill} from './shown';
 import {gameAccept,gameName,gameTurn,hasGames,isGame,nextGame,notePlayed,playedToday} from './play';
 import type {Game} from './play';
+import {GAME_SCRIPT} from './play';
+import {HIDE_MAX,beginHide,hasSpokenOrder,hideApart,hideTurn,validHideState} from './hide_seek';
+import type {HideState} from './hide_seek';
 import {adjustRel} from './relations';
 import {think} from './mood';
 import {recordCompany} from './companionship';
@@ -20,7 +23,9 @@ export type ChildTime = typeof CHILD_TIMES[number];
 export interface ChildhoodExperience {kind:ChildTime;last:number;times:number}
 /** `skill` (rules 210, shown.ts): what a practice was about when it was not foraging; absent means foraging, as before 210. */
 /** `game` (rules 211, play.ts): which game a play was when it was not the guessing game; absent means the guessing game, as before 211. */
-export interface ChildhoodSession {since:number;until:number;outcome:'sharing'|'completed'|'declined'|'interrupted';reason:string;gain:number;skill?:'fish'|'farm';game?:'chase'|'hide'|'house'}
+export interface ChildhoodSession {since:number;until:number;outcome:'sharing'|'completed'|'declined'|'interrupted';reason:string;gain:number;skill?:'fish'|'farm';game?:'chase'|'hide'|'house';
+ /** rules 302 (hide_seek.ts): a game of hide and seek played on foot, while it is under way */
+ hide?:HideState}
 export const isChildTime=(s:ConvPurpose):s is ChildTime=>(CHILD_TIMES as readonly string[]).includes(s);
 export const childTimeTicks=(kind:ChildTime)=>kind==='learn_foraging'?160:120;
 export const childTimeName=(kind:ChildTime)=>kind==='family_time'?'Family time':kind==='play_together'?'A guessing game':'Foraging practice';
@@ -48,7 +53,7 @@ function practiceSkill(w:World,c:Conversation,a:Person,b:Person):LessonSkill|nul
 
 export function childTimeProblem(w:World,c:Conversation,a:Person,b:Person):string{
  if(!hasChildhood(w)||!isChildTime(c.purpose)||stageOf(w,a)!=='child')return 'this is no longer a childhood activity';
- if((a.indoors??0)!==(b.indoors??0)||Math.hypot(a.x-b.x,a.y-b.y)>3)return 'we were no longer together';
+ if((a.indoors??0)!==(b.indoors??0)||Math.hypot(a.x-b.x,a.y-b.y)>hideApart(c))return 'we were no longer together';
  if([a,b].some(p=>p.pose==='sleep'||Math.min(p.needs.hunger,p.needs.thirst,p.needs.energy,p.needs.warmth,p.needs.safety)<28))return 'someone needed to take care of themselves';
  if([a,b].some((p,i)=>(p.relations[[b,a][i].id]?.avoidUntil??0)>w.tick))return 'someone wanted space';
  if(c.purpose==='family_time'&&!a.relations[b.id]?.kin)return 'we are not family';
@@ -81,6 +86,8 @@ export function beginChildTime(w:World,c:Conversation,a:Person,b:Person):string{
  }
  if(game&&game!=='guess'){
   for(const [p,q] of [[a,b],[b,a]])if(p.activity){p.activity.label=`${gameName(game)} with ${q.name}`;p.activity.goal=childQuestion(c.purpose);}
+  // rules 302 (hide_seek.ts): with somewhere to hide, the one asked runs off to it and the one who asked counts
+  if(game==='hide')beginHide(w,c,a,b);
   return gameAccept(game);
  }
  // Both accepted participants actually stop their work. Labels persist in the ordinary inspector.
@@ -91,7 +98,13 @@ export function beginChildTime(w:World,c:Conversation,a:Person,b:Person):string{
 /** Called every shared tick; turn-taking is visible while the existing conversation holds both people. */
 export function childTurn(w:World,c:Conversation,a:Person,b:Person):{p:Person;text:string}|null{
  const s=c.childhood;if(s?.outcome!=='sharing'||c.purpose!=='play_together')return null;
+ // rules 302 (hide_seek.ts): a game of hide and seek on foot runs itself; a standing game says its lines in order, each once
+ if(s.hide)return hideTurn(w,c,a,b);
  const elapsed=w.tick-s.since;
+ if(hasSpokenOrder(w)){
+  const line=GAME_SCRIPT[s.game??'guess'].find(l=>l.at===elapsed);if(!line)return null;
+  const p=line.who==='a'?a:b;p.wave=w.tick+12;return {p,text:line.text};
+ }
  if(elapsed<=0||elapsed>=120||elapsed%20)return null;
  const p=elapsed%40===0?a:b;p.wave=w.tick+12;
  if(s.game)return {p,text:gameTurn(s.game,elapsed%40===0)};
@@ -100,7 +113,7 @@ export function childTurn(w:World,c:Conversation,a:Person,b:Person):{p:Person;te
 
 export function finishChildTime(w:World,c:Conversation,a:Person,b:Person):void{
  const s=c.childhood;if(!isChildTime(c.purpose)||s?.outcome!=='sharing'||w.tick<s.until)return;
- const why=childTimeProblem(w,c,a,b);if(why){s.outcome='interrupted';s.reason=why;return;}
+ const why=childTimeProblem(w,c,a,b)||(s.hide&&!s.hide.over?'the game was not played out':'');if(why){s.outcome='interrupted';s.reason=why;return;}
  s.outcome='completed';
  const k:LessonSkill=s.skill??'forage';
  if(c.purpose==='learn_foraging'){
@@ -110,7 +123,9 @@ export function finishChildTime(w:World,c:Conversation,a:Person,b:Person):void{
   s.gain=Math.round((a.skills[k]-before)*10000)/10000;
  }
  const named=s.skill?lessonName(k):s.game?gameName(s.game):childTimeName(c.purpose);
- s.reason=`${named} together for ${childTimeTicks(c.purpose)} ticks${s.gain?`; ${lessonSkillWord(k)} skill improved by ${s.gain}`:''}.`;
+ // rules 302: a game of hide and seek on foot lasts as long as it took
+ const took=s.hide?w.tick-s.since:childTimeTicks(c.purpose);
+ s.reason=`${named} together for ${took} ticks${s.gain?`; ${lessonSkillWord(k)} skill improved by ${s.gain}`:''}.`;
  for(const [p,q] of [[a,b],[b,a]]){
   const r=adjustRel(p,q.id,w.tick,{aff:3,fam:1,trust:0.5,note:`${s.reason} With ${q.name}.`});
   const old=r.childhood?.find(e=>e.kind===c.purpose);
@@ -144,6 +159,6 @@ export function validateChildhood(w:World):void{
   }if(count>4)throw new Error('Too many childhood relationships');
  }
  for(const c of w.conversations){const s=c.childhood;if(!s)continue;
-  if(!allowed()||!isChildTime(c.purpose)||!Number.isSafeInteger(s.since)||s.since<0||s.since>w.tick||s.until!==s.since+childTimeTicks(c.purpose)||!['sharing','completed','declined','interrupted'].includes(s.outcome)||typeof s.reason!=='string'||(s.skill!==undefined&&(c.purpose!=='learn_foraging'||!runsRulesVersion(w,210)||(s.skill!=='fish'&&s.skill!=='farm')))||(s.game!==undefined&&(c.purpose!=='play_together'||!runsRulesVersion(w,211)||!['chase','hide','house'].includes(s.game)))||!Number.isFinite(s.gain)||s.gain<0||s.gain>0.026)throw new Error('Invalid childhood session');
+  if(!allowed()||!isChildTime(c.purpose)||!Number.isSafeInteger(s.since)||s.since<0||s.since>w.tick||(s.hide?!validHideState(w,c,s.hide)||s.until<s.since||s.until>s.since+HIDE_MAX:s.until!==s.since+childTimeTicks(c.purpose))||!['sharing','completed','declined','interrupted'].includes(s.outcome)||typeof s.reason!=='string'||(s.skill!==undefined&&(c.purpose!=='learn_foraging'||!runsRulesVersion(w,210)||(s.skill!=='fish'&&s.skill!=='farm')))||(s.game!==undefined&&(c.purpose!=='play_together'||!runsRulesVersion(w,211)||!['chase','hide','house'].includes(s.game)))||!Number.isFinite(s.gain)||s.gain<0||s.gain>0.026)throw new Error('Invalid childhood session');
  }
 }

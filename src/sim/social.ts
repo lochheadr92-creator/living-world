@@ -12,6 +12,7 @@ import { hasCourting } from './meeting';
 import { completeWelcome, planWelcome } from './welcome';
 import { noteFed } from './child_feeding';
 import {gameQuestion,hasGames,isGame} from './play';
+import {HIDE_FAR,THANKS_HOLD,hasSpokenOrder} from './hide_seek';
 import {beginCoaching,coachingProblem,finishCoaching,interruptCoaching} from './skill_coaching';
 import { companyUrgency } from './company';
 import { alreadyArguing } from './argue_once';
@@ -636,6 +637,13 @@ export function socialOnDeath(world: World, p: Person): void {
   }
 }
 
+/** rules 302 (hide_seek.ts, part lines): `p` is in a talk with somebody other than `to`, so a line meant for `to` is not said now. */
+function talkingElsewhere(world: World, p: Person, to: Person): boolean {
+  if (!hasSpokenOrder(world) || !p.convId) return false;
+  const c = world.conversations.find((x) => x.id === p.convId);
+  return !!c && c.a !== to.id && c.b !== to.id;
+}
+
 /** Called when a promised delivery arrives. */
 export function fulfillCommitment(world: World, B: Person, commitmentId: number): void {
   const c = B.commitments.find((x) => x.id === commitmentId);
@@ -655,14 +663,14 @@ export function fulfillCommitment(world: World, B: Person, commitmentId: number)
   }
   if(hasPromiseKnowledge(world)){
     const witnessed=req&&recordPromiseCompletion(world,A,B,req,c);
-    if(witnessed&&A){bubble(world,A,D.saying(D.THANKS,A.id,B.id,world.tick>>4,{n:B.name}),'happy');addEvent(world,'social',`${A.name} saw ${B.name} complete a promised contribution.`,[A.id,B.id],A.x,A.y);}
+    if(witnessed&&A){if(!talkingElsewhere(world,A,B))bubble(world,A,D.saying(D.THANKS,A.id,B.id,world.tick>>4,{n:B.name}),'happy');addEvent(world,'social',`${A.name} saw ${B.name} complete a promised contribution.`,[A.id,B.id],A.x,A.y);}
     return;
   }
   if (A) {
     adjustRel(A, B.id, world.tick, { aff: 3, trust: 6, note: `${B.name} kept their promise` });
     adjustRel(B, A.id, world.tick, { aff: 1, trust: 1 });
     noteDeed(world, A, B, 'reliable', `${B.name} kept a promise to ${A.name}`, true);
-    bubble(world, A, D.saying(D.THANKS, A.id, B.id, world.tick >> 4, { n: B.name }), 'happy');
+    if (!talkingElsewhere(world, A, B)) bubble(world, A, D.saying(D.THANKS, A.id, B.id, world.tick >> 4, { n: B.name }), 'happy');
     addEvent(world, 'social', `${B.name} kept a promise to ${A.name}.`, [A.id, B.id], A.x, A.y);
   }
 }
@@ -1108,13 +1116,15 @@ export function updateConversations(world: World): void {
       finishConversation(world, c, 'interrupted');
       continue;
     }
-    if (hyp(A.x - B.x, A.y - B.y) > CONV_REACH + 2.5 || world.tick - c.start > 400) {
+    // rules 302 (hide_seek.ts): a game of hide and seek on foot takes the two apart and lasts as long as the game may
+    const hiding = c.childhood?.outcome === 'sharing' ? c.childhood.hide : undefined;
+    if (hiding ? hyp(A.x - B.x, A.y - B.y) > HIDE_FAR || world.tick > c.childhood!.until + 30 : hyp(A.x - B.x, A.y - B.y) > CONV_REACH + 2.5 || world.tick - c.start > 400) {
       finishConversation(world, c, 'interrupted');
       continue;
     }
     if(c.purpose==='learn_skill'&&c.skillLesson?.outcome==='learning'&&coachingProblem(world,c,A,B)){finishConversation(world,c,'interrupted');continue;}
     if(isChildTime(c.purpose)){
-      if(!completionContact(world,A,B)||(c.childhood?.outcome==='sharing'&&childTimeProblem(world,c,A,B))){finishConversation(world,c,'interrupted');continue;}
+      if(!(hiding?A.alive&&B.alive&&A.activity?.kind==='converse'&&B.activity?.kind==='converse':completionContact(world,A,B))||(c.childhood?.outcome==='sharing'&&childTimeProblem(world,c,A,B))){finishConversation(world,c,'interrupted');continue;}
       const turn=childTurn(world,c,A,B);if(turn)bubble(world,turn.p,turn.text,'happy',24);
     }
     if((hasCareHandback(world)&&c.purpose==='return_care'||hasWorkHandover(world)&&c.purpose==='handover_work'||hasContinuityKnowledge(world)&&c.purpose==='share_work'||hasMeetingKnowledge(world)&&(c.purpose==='cancel_meeting'||c.purpose==='invite')||(hasPromiseKnowledge(world)||hasPromiseOutcomes(world))&&c.purpose==='report'||hasRequestCancellation(world)&&c.purpose==='cancel_request'||hasPromiseDelays(world)&&c.purpose==='delay_request')&&!completionContact(world,A,B)){finishConversation(world,c,'interrupted');continue;}
@@ -1126,7 +1136,7 @@ export function updateConversations(world: World): void {
       const why=lessonProblem(world,B,A,lessonKind(c));
       if(why){interruptLesson(c,why);finishConversation(world,c,'interrupted');continue;}
     }
-    if (world.tick < c.nextAt) continue;
+    if (world.tick < (hiding ? c.childhood!.until : c.nextAt)) continue; // rules 302: a game of hide and seek ends when it is played out
     advance(world, c, A, B);
   }
 }
@@ -1267,7 +1277,7 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       } else if (kind === 'lodging') {
         A.cooldowns.askLodging=world.tick+DAY;
         bubble(world,A,'Home is too far before dark. Could I stay here tonight?', 'ask',65);
-      } else if (d.milestone === 'neighbour pantry') bubble(world,A,'Our food is running low. Could you spare a portion from home?', 'ask',62);
+      } else if (d.milestone === 'neighbour pantry') bubble(world,A,hasSpokenOrder(world)?D.saying(D.PANTRY_ASK,A.id,B.id,world.tick>>5):'Our food is running low. Could you spare a portion from home?', 'ask',62);
       else if (kind === 'tool') bubble(world, A, `Could I borrow your ${d.toolKind ?? 'tool'}? I’ll bring it back.`, 'ask', 62);
       else if (kind === 'goods' || kind === 'haul') bubble(world, A, `Could you bring ${d.item ?? 'some materials'} to the ${building}?`, 'ask', 62);
       else if (kind === 'attend_birth') bubble(world, A, d.destId === A.id ? 'Will you be with me when my child comes?' : `Will you be with ${personOf(world, d.destId ?? 0)?.name ?? 'her'} when the child comes?`, 'ask', 64); // rules 261 (birth_help.ts)
@@ -1458,7 +1468,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
       break;
     }
     case 'chat': {
-      if (hashUnit(B.id, A.id, world.tick >> 5) < 0.3) bubble(world, B, D.smallTalk(world, B.id, A.id, false, B.needs.warmth < 45, false), 'say', 46);
+      if (hashUnit(B.id, A.id, world.tick >> 5) < 0.3) bubble(world, B, D.smallTalk(world, B.id, A.id, false, B.needs.warmth < 45, false, hasSpokenOrder(world) ? A.speech?.text ?? '' : undefined), 'say', 46);
       break;
     }
     case 'request': {
@@ -1935,8 +1945,9 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
   }
 }
 
-function bubbleLater(world: World, p: Person, text: string, after: number): void {
-  world.delayed.push({ tick: world.tick + after, id: p.id, text });
+/** `to` (rules 302, hide_seek.ts part lines): whom the line is said to, so that it is not said into a talk with somebody else. */
+function bubbleLater(world: World, p: Person, text: string, after: number, to?: Person): void {
+  world.delayed.push({ tick: world.tick + after, id: p.id, text, ...(to && hasSpokenOrder(world) ? { to: to.id } : {}) });
 }
 
 export function flushDelayedBubbles(world: World): void {
@@ -1945,6 +1956,14 @@ export function flushDelayedBubbles(world: World): void {
     const d = delayed[i];
     if (world.tick >= d.tick) {
       const p = personOf(world, d.id);
+      // rules 302: a line meant for one person waits while the speaker is talking with another, and is dropped if it waits too long
+      if (p && d.to !== undefined && p.convId) {
+        const c = convOf(world, p.convId);
+        if (c && c.a !== d.to && c.b !== d.to) {
+          if (world.tick - d.tick >= THANKS_HOLD) delayed.splice(i, 1);
+          continue;
+        }
+      }
       if (p) bubble(world, p, d.text, 'say', 44);
       delayed.splice(i, 1);
     }
@@ -1968,7 +1987,8 @@ function phaseNews(world: World, S: Person, L: Person): void {
     const isNew = observeOffer(world, 'news', S, L, b, () => tellBelief(world, S, L, b));
     if (isNew) {
       learned++;
-      if (!shown && !S.speech) {
+      // rules 302: no place tip is spoken at the end of a game, a practice or family time (the news still passes)
+      if (!shown && !S.speech && !(hasSpokenOrder(world) && S.convId && isChildTime(convOf(world, S.convId)?.purpose ?? 'chat'))) {
         shown = true;
         if (b.kind === 'danger') bubble(world, S, D.saying(D.WARN_LINES, S.id, L.id, world.tick >> 5, { dir: D.dangerWords(world, b) }), 'warn', 62);
         else bubble(world, S, D.infoLine(world, b, S.id, L.id), 'say', 66);
@@ -2252,7 +2272,7 @@ registerHandler('give', {
         return 'done';
       }
       bubble(world, p, `Here’s your ${tool.kind} back — thank you.`, 'say', 56);
-      bubbleLater(world, t, D.saying(D.THANKS, t.id, p.id, world.tick >> 5, { n: p.name }), 14);
+      bubbleLater(world, t, D.saying(D.THANKS, t.id, p.id, world.tick >> 5, { n: p.name }), 14, p);
       adjustRel(t, p.id, world.tick, { aff: 1.6, trust: 3.2, note: `${p.name} gave back my ${tool.kind}` });
       adjustRel(p, t.id, world.tick, { aff: 0.5, trust: 0.8 });
       addEvent(world, 'social', `${p.name} returned ${t.name}'s ${tool.kind}.`, [p.id, t.id], t.x, t.y);
@@ -2306,7 +2326,7 @@ registerHandler('give', {
       addLog(world, t, 'social', `${p.name} fed me ${itemsToText(got)} by hand: my pack had no room for it.`);
     }
     bubble(world, p, mode==='care'&&runsRulesVersion(world,95)?`Here is ${itemsToText(got)}, ${t.name}.`:D.saying(mode === 'care' ? D.CARE_LINES : D.OFFER_LINES, p.id, t.id, world.tick >> 5, { n: t.name, what: Object.keys(got)[0] }), 'say', 56);
-    bubbleLater(world, t, D.saying(D.THANKS, t.id, p.id, world.tick >> 5, { n: p.name }), 14);
+    bubbleLater(world, t, D.saying(D.THANKS, t.id, p.id, world.tick >> 5, { n: p.name }), 14, p);
     if (mode === 'promise' && a.data.commitmentId) {
       const cm = p.commitments.find((x) => x.id === (a.data.commitmentId as number));
       if (cm && cm.item) cm.delivered = (cm.delivered ?? 0) + (got[cm.item] ?? 0);

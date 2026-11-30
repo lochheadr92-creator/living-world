@@ -61,6 +61,41 @@ export const gameAccept = (g: Game): string =>
 /** The line said at each turn of a game; `asker` is whose turn it is. */
 export const gameTurn = (g: Game, asker: boolean): string =>
   g === 'chase' ? (asker ? 'Caught you. Now you chase me.' : 'You cannot catch me.') : g === 'hide' ? (asker ? 'Found you. My turn to hide.' : 'Ready or not, here I come.') : g === 'house' ? (asker ? 'You fetch the water, and I will cook.' : 'Supper is ready. Sit down.') : asker ? 'Your turn to choose. I will guess.' : 'My turn to guess. Is it something near us?';
+/**
+ * Rules 302 (hide_seek.ts, part lines): what is said through a game played standing, in order, each line once. `a` is the child who
+ * asked, `at` the tick of the game. In hide and seek the one who asked counts first and the one asked hides, as the ask and its answer
+ * say; this standing form is played when there is nowhere to hide.
+ */
+export const GAME_SCRIPT: Record<Game, readonly { at: number; who: 'a' | 'b'; text: string }[]> = {
+  guess: [
+    { at: 20, who: 'a', text: 'I have chosen. It is something near us.' },
+    { at: 40, who: 'b', text: 'Is it that stone?' },
+    { at: 60, who: 'a', text: 'No. Guess again.' },
+    { at: 80, who: 'b', text: 'Then is it your own shoe?' },
+    { at: 100, who: 'a', text: 'Yes! Now you choose, and I will guess.' },
+  ],
+  chase: [
+    { at: 20, who: 'a', text: 'One, two, three, four, five!' },
+    { at: 40, who: 'b', text: 'You cannot catch me.' },
+    { at: 60, who: 'a', text: 'Caught you. Now you chase me.' },
+    { at: 80, who: 'b', text: 'I am coming!' },
+    { at: 100, who: 'a', text: 'Too slow!' },
+  ],
+  hide: [
+    { at: 20, who: 'a', text: 'One, two, three, four, five…' },
+    { at: 40, who: 'a', text: 'Ready or not, here I come.' },
+    { at: 60, who: 'a', text: 'Found you! My turn to hide.' },
+    { at: 80, who: 'b', text: 'One, two, three, four, five…' },
+    { at: 100, who: 'b', text: 'Found you! That was a good game.' },
+  ],
+  house: [
+    { at: 20, who: 'a', text: 'You fetch the water, and I will cook.' },
+    { at: 40, who: 'b', text: 'Here is the water. Mind the fire.' },
+    { at: 60, who: 'a', text: 'Supper is ready. Sit down.' },
+    { at: 80, who: 'b', text: 'It is good. Tomorrow I will cook.' },
+    { at: 100, who: 'a', text: 'Then I will sweep the floor.' },
+  ],
+};
 const gameKey = (g: Game): string => 'game:' + g;
 export const playedToday = (w: World, p: Person, g: Game): boolean => (p.cooldowns[gameKey(g)] ?? 0) > w.tick;
 /** The game this child would ask for now: the first, in an order that turns with the day and the child, they have not played today. */
