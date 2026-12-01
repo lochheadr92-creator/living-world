@@ -67,7 +67,7 @@ world with the switch off is byte for byte that world apart from the version num
 
 ## Checks
 
-`tests/sapling_site.test.ts` 10 of 10. `tsc` exit 0. The full suite 4,654 of 4,654 (544 files, 902 s), run before the pin test was added. The rules 305 pin (`tests/v305_continuation.*`) is recorded in a clean checkout of the commit that lands the rule: gen-2 at tick 48,000.
+`tests/sapling_site.test.ts` 10 of 10. `tsc` exit 0. The full suite 4,654 of 4,654 (544 files, 902 s), run before the pin test was added. The rules 305 pin (`tests/v305_continuation.*`) recorded in a clean checkout of 45b4c031: gen-2 at tick 48,000, 43 alive, 719 trees, 4 saplings, 42 buildings, no door found blocked on the way, and a loaded copy continued 120 ticks to the same bytes; its test passes.
 
 ## Limits and what is not shown
 
