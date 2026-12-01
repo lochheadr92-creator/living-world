@@ -1,0 +1,41 @@
+{
+  "source": {
+    "head": "45b4c03174f66cf9efa5164fa267ec9e9a22ebfc",
+    "rules": 305,
+    "content": "5343ad8a9dd41ad439aa19f9d5b16c8a68054bbd5c4610aa4b713882fcdd4d5a",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 305 (sapling site: a self-seeded sapling is not sown on a door tile, under somebody, or where it would cut walkable ground in two) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "08c2531209e6f55984508edc814d6e729c774a6e794a632fac8dac8578da5ec0",
+  "continued": "0190f3eff5542ca7a0fd249f228aa970a354832e93608224ae93aa4650cbf0b8",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 43,
+  "animals": {
+    "chicken": 12,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 3
+  },
+  "ownedAnimals": 13,
+  "housedAnimals": 12,
+  "farmBuildings": {
+    "chicken_cage": 1,
+    "paddock": 1
+  },
+  "farmGoods": {
+    "hay": 12,
+    "stock_feed": 3,
+    "wool": 2
+  },
+  "occupations": 31,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 282,
+  "trees": 719,
+  "saplings": 4,
+  "buildings": 42,
+  "doorsEverBlocked": 0,
+  "shutInSamples": 0
+}
