@@ -1,0 +1,48 @@
+{
+  "source": {
+    "head": "1578c310557eb9fba938b12b3c737ee3e1ab2da7",
+    "rules": 303,
+    "content": "e2223eb6d235915f2d9748affbe750dff81f51080ae66b3ff7a0103b5c3814d1",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 303 (meal danger: only a wolf within 6 tiles of the table calls off a shared meal, not a deer or a farm animal) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "00ee24d651b39e3b428034aec65b0aae80ecd6775de4cabe562e5fc41d12bcbe",
+  "continued": "9b171c8e812688dcd4fcd1e817fec17f9aacfc338c580f28f32dfa817913596c",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 43,
+  "animals": {
+    "chicken": 11,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 3
+  },
+  "ownedAnimals": 14,
+  "housedAnimals": 11,
+  "farmBuildings": {
+    "chicken_cage": 1
+  },
+  "farmGoods": {
+    "hay": 8,
+    "stock_feed": 1,
+    "wool": 1
+  },
+  "occupations": 31,
+  "workshopErrands": 1,
+  "beliefsWithSeenBuilders": 277,
+  "breakfasts": {
+    "called": 44,
+    "done": 29,
+    "cancelled": 14,
+    "animalNear": 1
+  },
+  "otherMeals": {
+    "called": 3,
+    "done": 3,
+    "cancelled": 0,
+    "animalNear": 0
+  },
+  "wolves": 3
+}
