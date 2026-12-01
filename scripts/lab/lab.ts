@@ -1,3 +1,4 @@
+import { openPaddockSwitchOn, setOpenPaddock } from '../../src/sim/open_paddock';
 import { MADE_FOR_SITE, SITE_SUPPLY_PARTS, setMadeForSiteDose, setSiteSupply, siteSupplyPartOn } from '../../src/sim/site_supply';
 import { BUILDER_FETCHES_PARTS, builderFetchesPartOn, setBuilderFetches } from '../../src/sim/builder_fetches';
 import { PICKED_UP_PARTS, pickedUpPartOn, setPickedUp } from '../../src/sim/picked_up';
@@ -78,6 +79,8 @@ import { CULLING_PARTS, cullingPartOn, setCulling } from '../../src/sim/culling'
 import { HIDE_SEEK_PARTS, hideSeekPartOn, setHideSeek } from '../../src/sim/hide_seek';
 import type { HideSeekPart } from '../../src/sim/hide_seek';
 import type { CullingPart } from '../../src/sim/culling';
+import { LIVING_FIRST_PARTS, livingFirstPartOn, setLivingFirst } from '../../src/sim/living_first';
+import type { LivingFirstPart } from '../../src/sim/living_first';
 import { TOY_PARTS, setToys, toyPartOn } from '../../src/sim/toys';
 import { CHILD_FEEDING_PARTS, childFeedingPartOn, setChildFeeding } from '../../src/sim/child_feeding';
 import {orderedProjectClaimsOn,setOrderedProjectClaims} from '../../src/sim/reserved_goods';
@@ -312,6 +315,8 @@ export const DEFAULT_BRANCHES = ['nudge:1', 'nudge:2', 'no-wolf-memory', 'random
  */
 export function parseIntervention(specIn: string): Intervention {
   if(specIn==='rich-no-tool-plan-capacity')return {spec:specIn,summary:'restore tool adoption regardless of complete recipe carrying capacity',install(){const was=toolPlanCapacityOn();setToolPlanCapacity(false);return ()=>setToolPlanCapacity(was);}};
+  // rules 300 (open_paddock.ts): housed animals are held at the gate again; the paddock's ground stays open (it is set when the paddock is registered)
+  if(specIn==='rich-no-open-paddock')return {spec:specIn,summary:'paddock animals are held at the gate as before rules 300 (the ground of a paddock stays open); no effect below rules 300',install(){const was=openPaddockSwitchOn();setOpenPaddock(false);return()=>setOpenPaddock(was);}};
   if(specIn==='rich-no-harvest-capacity')return {spec:specIn,summary:'restore discretionary harvest offers with no carrying room',install(){const was=harvestCapacityOn();setHarvestCapacity(false);return ()=>setHarvestCapacity(was);}};
   if(specIn==='rich-no-reachable-tilling')return {spec:specIn,summary:'restore fixed south-side tilling and unrecorded tile failures',install(){const was=reachableTillingOn();setReachableTilling(false);return ()=>setReachableTilling(was);}};
   if(specIn==='rich-no-critical-search')return {spec:specIn,summary:'restore exploration cooldown for critical water searches',install(){const was=criticalSearchOn();setCriticalSearch(false);return ()=>setCriticalSearch(was);}};
@@ -481,6 +486,12 @@ export function parseIntervention(specIn: string): Intervention {
     const part = kind === 'rich-no-hide-seek' ? undefined : (kind.slice('rich-no-hide-seek-'.length) as HideSeekPart);
     const what: Record<HideSeekPart, string> = { hide: 'hide and seek is played standing on the spot', lines: 'games alternate two lines, a queued thank-you is said into any talk, a place tip ends a childhood time, a small-talk reply may repeat the line it answers and the neighbour food ask has one wording' };
     return { spec: label, summary: `${part ? what[part] : 'hide and seek is played standing and the spoken lines are as they were'}, as before rules 302; no effect below rules 302`, install() { const was = Object.fromEntries(HIDE_SEEK_PARTS.map((q) => [q, hideSeekPartOn(q)])) as Record<HideSeekPart, boolean>; setHideSeek(false, part); return () => { for (const q of HIDE_SEEK_PARTS) setHideSeek(was[q], q); }; } };
+  }
+  // rules 299 (living_first.ts): every part removed (equal to rules 298), and each part alone. Nothing else is called `rich-no-living-first`.
+  if (kind === 'rich-no-living-first' || (kind.startsWith('rich-no-living-first-') && (LIVING_FIRST_PARTS as readonly string[]).includes(kind.slice('rich-no-living-first-'.length)))) {
+    const part = kind === 'rich-no-living-first' ? undefined : (kind.slice('rich-no-living-first-'.length) as LivingFirstPart);
+    const what: Record<LivingFirstPart, string> = { living: "the meat of the household's dead animal keeps its pull of 85 while the living animals are believed short of feed or water" };
+    return { spec: label, summary: `${part ? what[part] : "the household's dead animals are butchered first, as at rules 298"}, as before rules 299; no effect below rules 299`, install() { const was = Object.fromEntries(LIVING_FIRST_PARTS.map((q) => [q, livingFirstPartOn(q)])) as Record<LivingFirstPart, boolean>; setLivingFirst(false, part); return () => { for (const q of LIVING_FIRST_PARTS) setLivingFirst(was[q], q); }; } };
   }
   // rules 298 (culling.ts): every part removed (equal to rules 297), and each part alone. Nothing else is called `rich-no-culling`.
   if (kind === 'rich-no-culling' || (kind.startsWith('rich-no-culling-') && (CULLING_PARTS as readonly string[]).includes(kind.slice('rich-no-culling-'.length)))) {

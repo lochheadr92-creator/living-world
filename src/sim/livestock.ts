@@ -38,6 +38,7 @@ import type {ItemKind} from './types';
 import type {Ctx} from './optutil';
 import {CHORE_PULL,choreStanding} from './chore_handover';
 import {cullGiftOptions,cullOptions,cullRefusal,cullTick,noteCull} from './culling';
+import {atPen,insidePen,isOpenPaddock,penStep} from './open_paddock';
 export interface SheepState {
  housing?:number; lactatingUntil?:number; produceWork?:number;
  origin:'founder'|'birth';parents:number[];born:number;sex:'f'|'m';hhId:number;
@@ -195,7 +196,10 @@ registerHandler('animal_work',{
 });
 /** The animal's own nearby senses, not a keeper's remote knowledge. */
 function forage(w:World,a:Animal):void{
- const s=a.sheep!,anchor=s.tether;const allowed=(x:number,y:number)=>!anchor||Math.hypot(x-anchor.x,y-anchor.y)<=2;
+ const s=a.sheep!,anchor=s.tether;
+ // rules 300 (open_paddock.ts): the inside of its own open paddock is ground a tethered animal may stand on
+ const pen=anchor&&s.housing?homeForAnimal(w,a):undefined,openPen=pen&&isOpenPaddock(w,pen)?pen:undefined;
+ const allowed=(x:number,y:number)=>!anchor||Math.hypot(x-anchor.x,y-anchor.y)<=2||!!openPen&&insidePen(openPen,x,y);
  let target:{id:number;x:number;y:number;kind:'food'|'water'}|undefined;
  if(s.water<1){
   target=nearestDrinkingBank(w,a.x,a.y,allowed);
@@ -234,8 +238,8 @@ export function updateSheep(w:World,a:Animal):void{
  // rules 293 (livestock_care.ts) part keeper: a fallen pen, or a household that is gone, holds no animal
  if(setLoose(w,a,lostHome))addEvent(w,'life',lostHome?'A '+a.type+' went loose from a pen that no longer holds it.':'A '+a.type+' whose household is gone went loose.',[],a.x,a.y);
  if(home && s.tether){
-  const distance=Math.hypot(a.x-home.doorX,a.y-home.doorY);
-  if(distance>1.5){moveLocalAnimal(w,a,home.doorX,home.doorY,.045);s.tether.x=a.x;s.tether.y=a.y;}
+  // rules 300 (open_paddock.ts): inside the fence of an open paddock is at home, as within a tile and a half of the door is
+  if(!atPen(w,a,home)){moveLocalAnimal(w,a,home.doorX,home.doorY,.045);s.tether.x=a.x;s.tether.y=a.y;}
   else {
    s.tether.x=home.doorX;s.tether.y=home.doorY;
    const feed=a.type==='pig'||a.type==='chicken'?'grain':'hay';
@@ -256,7 +260,7 @@ export function updateSheep(w:World,a:Animal):void{
  if(home && (w.tick+a.id)%120===0 && !s.pregnancy && s.sex==='f' && adult(w,a)
     && w.tick>=s.breedAfter && s.food>=11 && s.water>=.5 && breedingSeason(w,speciesOf(a))
     && (a.type!=='chicken'||(s.produceWork??0)>=DAY)
-    && Math.hypot(a.x-home.doorX,a.y-home.doorY)<=1.5){
+    && atPen(w,a,home)){
   const herd=w.animals.filter(b=>b.sheep?.housing===home.id);
   const mate=herd.find(b=>b.type===a.type&&b.sheep!.sex==='m'&&adult(w,b)&&b.sheep!.food>=11&&b.sheep!.water>=.5&&Math.hypot(b.x-a.x,b.y-a.y)<=2);
   if(mate&&herd.length<housingCapacity(home.type)&&ownedCount(w,s.hhId)<householdLimit(w)&&w.animals.filter(b=>b.sheep).length<worldLimit(w)
@@ -284,7 +288,14 @@ export function updateSheep(w:World,a:Animal):void{
    }
   }
  }
- if(!home||home.type==='paddock'&&Math.hypot(a.x-home.doorX,a.y-home.doorY)<=1.5)forage(w,a);
+ const x0=a.x,y0=a.y;
+ if(!home||home.type==='paddock'&&atPen(w,a,home))forage(w,a);
+ // rules 300 (open_paddock.ts): with nothing drawing it out to graze or drink, a housed animal goes in to its spot in the paddock
+ if(home&&s.tether&&isOpenPaddock(w,home)&&a.x===x0&&a.y===y0&&atPen(w,a,home)){
+  if(insidePen(home,a.x,a.y))penStep(w,a,home);
+  // from the gate it goes in by the corner beside the door; from further round the fence it comes to the door first
+  else{const inX=home.x+.5,inY=home.y+home.h-.5;if(Math.hypot(inX-a.x,inY-a.y)<1.2)moveLocalAnimal(w,a,inX,inY,.045);else moveLocalAnimal(w,a,home.doorX,home.doorY,.045);}
+ }
 }
 /** What a keeper may put down at home to carry water (rules 297 part pack): materials only, never food, tools, seed or anything spoken for. */
 const SET_DOWN:readonly ItemKind[]=['stone','wood','planks','bricks','clay','ore','iron','charcoal','handles'];
@@ -504,6 +515,11 @@ export function livestockWaterUrgent(ctx:Ctx):boolean{
  const beliefs=Object.values(ctx.p.beliefs),ours=beliefs.filter(b=>b.sheep?.hhId===ctx.p.hhId);
  return beliefs.some(h=>h.kind==='building'&&h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&housingRunsDry(w,h,ours.filter(b=>b.sheep!.housing===h.id)));
 }
+/** rules 300 (open_paddock.ts): a tethered animal standing inside the fence of its own open paddock is contained, wherever its tether is (the tether stays at the door tile). */
+function standsInOwnOpenPaddock(w:World,a:Animal):boolean{
+ const pen=a.sheep?.housing?w.buildings.find(b=>b.id===a.sheep!.housing):undefined;
+ return !!pen&&isOpenPaddock(w,pen)&&insidePen(pen,a.x,a.y);
+}
 export function validateLivestock(w:World):void{
  const int=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>=0,finite=(n:unknown,max:number)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
  const sheep=w.animals.filter(a=>a.sheep);if(sheep.length>worldLimit(w))throw Error('too many sheep');
@@ -519,7 +535,7 @@ export function validateLivestock(w:World):void{
   }
   if(s.tether===undefined||s.pregnancy===undefined||s.waterMemory===undefined)throw Error('missing sheep state');
   if(s.waterMemory&&(!finite(s.waterMemory.x,w.W)||!finite(s.waterMemory.y,w.H)))throw Error('invalid sheep water memory');
-  if(s.tether&&(!s.hhId||!finite(s.tether.condition,100)||s.tether.condition===0||!finite(s.tether.x,w.W)||!finite(s.tether.y,w.H)||Math.hypot(a.x-s.tether.x,a.y-s.tether.y)>2.0000001))throw Error('invalid sheep containment');
+  if(s.tether&&(!s.hhId||!finite(s.tether.condition,100)||s.tether.condition===0||!finite(s.tether.x,w.W)||!finite(s.tether.y,w.H)||Math.hypot(a.x-s.tether.x,a.y-s.tether.y)>2.0000001&&!standsInOwnOpenPaddock(w,a)))throw Error('invalid sheep containment');
   if(s.pregnancy&&(!s.hhId||!s.tether||s.sex!=='f'||!adult(w,a)||!int(s.pregnancy.father)||s.pregnancy.father<=0||s.pregnancy.father===a.id||!int(s.pregnancy.started)||s.pregnancy.started>w.tick||!int(s.pregnancy.work)||s.pregnancy.work>w.tick-s.pregnancy.started||s.pregnancy.work>(farmEnabled(w)?2*FARM_SPECIES[speciesOf(a)].gestation:8*DAY)))throw Error('invalid sheep pregnancy');
  }
  const check=(items:import('./types').Items|undefined)=>{if(items?.wool!==undefined&&(!hasLivestock(w)||!int(items.wool)))throw Error('invalid wool');};

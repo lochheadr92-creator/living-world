@@ -48,6 +48,7 @@ import { DAY } from './constants';
 import { FARM_SPECIES, houses, housingCapacity, speciesOf } from './farm_species';
 import { valuesHerd } from './herd_value';
 import { ownWaiting } from './livestock_water';
+import { atPen } from './open_paddock';
 import { runsRulesVersion } from './rulesversion';
 import type { Animal, Belief, Building, BuildingType, FarmSpecies, Person, World } from './types';
 
@@ -141,7 +142,7 @@ export function waitsToDrink(w: World, a: Animal, home: Building): boolean {
   let ahead = 0;
   for (const b of w.animals) {
     const s = b.sheep;
-    if (b === a || !s || s.housing !== home.id || b.health <= 0 || s.water > 1 || Math.hypot(b.x - home.doorX, b.y - home.doorY) > 1.5) continue;
+    if (b === a || !s || s.housing !== home.id || b.health <= 0 || s.water > 1 || !atPen(w, b, home)) continue;
     if ((s.water < mine || s.water === mine && b.id < a.id) && ++ahead >= store) return true;
   }
   return false;

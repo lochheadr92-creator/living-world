@@ -2,6 +2,9 @@ import { biological, conditionAt, fieldResting } from '../sim/ecology';
 import { hashUnit } from '../sim/rng';
 import type { Building, Grave, Pile, Plot, Site, Source, World } from '../sim/types';
 import { BuildingPainter, sack } from './buildings';
+import { paddockFront } from './building_models';
+export { PADDOCK_NEAR_PIECES } from './building_models';
+import { STRUCT } from './structures';
 import { SiteDrawer } from './construction';
 import { clayPitSprite, oreVeinSprite, outcropSprite, stageOf } from './deposits';
 import { brickStack, breadBasket, handleBundle, ironBars, lumpHeap, plankStack, sackPile, stackSprite } from './goods';
@@ -181,6 +184,14 @@ export class Scenery {
       return;
     }
     this.buildings.draw(ctx, b);
+  }
+
+  /** the near sides of a paddock's fence, drawn after the animals inside it */
+  drawPaddockNear(ctx: CanvasRenderingContext2D, b: Building, side: 0 | 1, piece: number): void {
+    const near = paddockFront(this.cache, STRUCT.paddock, side, piece);
+    if (!near) return;
+    const [x, y] = iso(b.x + b.w / 2, b.y + b.h / 2);
+    blit(ctx, near, x, y);
   }
 
   private drawFire(ctx: CanvasRenderingContext2D, b: Building, simT: number): void {

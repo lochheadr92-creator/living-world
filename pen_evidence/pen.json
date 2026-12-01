@@ -1,0 +1,307 @@
+{
+  "generated": "2026-11-30T16:56:08.077Z",
+  "url": "http://127.0.0.1:5312/",
+  "worktree": "C:\\dev\\lw-pen300-20261201",
+  "head": "7c59a4ee",
+  "note": "staged paddock, not an ordinary world",
+  "setup": {
+    "zoom": 2,
+    "canvas": {
+      "w": 1440,
+      "h": 900,
+      "css": 1440
+    },
+    "rulesVersion": 300,
+    "dynamics": "rich",
+    "pen": {
+      "id": 3,
+      "x": 40,
+      "y": 40,
+      "w": 3,
+      "h": 3,
+      "doorX": 40,
+      "doorY": 43,
+      "store": {
+        "hay": 20,
+        "water": 20
+      },
+      "groundOpen": true,
+      "solidTiles": 0,
+      "isOpenPaddock": true
+    },
+    "herd": [
+      {
+        "id": 4,
+        "species": "sheep",
+        "sex": "f"
+      },
+      {
+        "id": 5,
+        "species": "sheep",
+        "sex": "m"
+      },
+      {
+        "id": 6,
+        "species": "cow",
+        "sex": "f"
+      },
+      {
+        "id": 7,
+        "species": "goat",
+        "sex": "f"
+      }
+    ]
+  },
+  "frames": [
+    {
+      "tick": 0,
+      "worldTick": 48000,
+      "animals": [
+        {
+          "id": 4,
+          "species": "sheep",
+          "sex": "f",
+          "x": 40.5,
+          "y": 43.5,
+          "inside": false,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 5,
+          "species": "sheep",
+          "sex": "m",
+          "x": 40.5,
+          "y": 43.5,
+          "inside": false,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 6,
+          "species": "cow",
+          "sex": "f",
+          "x": 40.5,
+          "y": 43.5,
+          "inside": false,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 7,
+          "species": "goat",
+          "sex": "f",
+          "x": 40.5,
+          "y": 43.5,
+          "inside": false,
+          "alive": true,
+          "housing": true
+        }
+      ],
+      "file": "pen_0.png",
+      "insideCount": 0,
+      "of": 4
+    },
+    {
+      "tick": 150,
+      "worldTick": 48150,
+      "animals": [
+        {
+          "id": 4,
+          "species": "sheep",
+          "sex": "f",
+          "x": 41.015,
+          "y": 41.788,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 5,
+          "species": "sheep",
+          "sex": "m",
+          "x": 41.695,
+          "y": 41.399,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 6,
+          "species": "cow",
+          "sex": "f",
+          "x": 40.807,
+          "y": 42.235,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 7,
+          "species": "goat",
+          "sex": "f",
+          "x": 41.627,
+          "y": 41.058,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        }
+      ],
+      "file": "pen_150.png",
+      "insideCount": 4,
+      "of": 4
+    },
+    {
+      "tick": 600,
+      "worldTick": 48600,
+      "animals": [
+        {
+          "id": 4,
+          "species": "sheep",
+          "sex": "f",
+          "x": 42.071,
+          "y": 40.869,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 5,
+          "species": "sheep",
+          "sex": "m",
+          "x": 41.825,
+          "y": 41.185,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 6,
+          "species": "cow",
+          "sex": "f",
+          "x": 41.452,
+          "y": 41.419,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 7,
+          "species": "goat",
+          "sex": "f",
+          "x": 42.412,
+          "y": 41.409,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        }
+      ],
+      "file": "pen_600.png",
+      "insideCount": 4,
+      "of": 4
+    },
+    {
+      "tick": 1200,
+      "worldTick": 49200,
+      "animals": [
+        {
+          "id": 4,
+          "species": "sheep",
+          "sex": "f",
+          "x": 40.54,
+          "y": 42.193,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 5,
+          "species": "sheep",
+          "sex": "m",
+          "x": 41.944,
+          "y": 42.359,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 6,
+          "species": "cow",
+          "sex": "f",
+          "x": 42.285,
+          "y": 41.523,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 7,
+          "species": "goat",
+          "sex": "f",
+          "x": 41.258,
+          "y": 41.804,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        }
+      ],
+      "file": "pen_1200.png",
+      "insideCount": 4,
+      "of": 4
+    },
+    {
+      "tick": 2400,
+      "worldTick": 50400,
+      "animals": [
+        {
+          "id": 4,
+          "species": "sheep",
+          "sex": "f",
+          "x": 41.287,
+          "y": 40.872,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 5,
+          "species": "sheep",
+          "sex": "m",
+          "x": 42.274,
+          "y": 40.764,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 6,
+          "species": "cow",
+          "sex": "f",
+          "x": 42.416,
+          "y": 41.078,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        },
+        {
+          "id": 7,
+          "species": "goat",
+          "sex": "f",
+          "x": 41.1,
+          "y": 41.391,
+          "inside": true,
+          "alive": true,
+          "housing": true
+        }
+      ],
+      "file": "pen_2400.png",
+      "insideCount": 4,
+      "of": 4
+    }
+  ],
+  "pageErrors": {
+    "count": 0,
+    "messages": []
+  },
+  "runFailure": null
+}

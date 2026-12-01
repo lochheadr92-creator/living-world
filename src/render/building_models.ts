@@ -270,6 +270,33 @@ const FACILITIES: ReadonlySet<BuildKind> = new Set([
   'well','food_rack','paddock','chicken_cage','cellar','quarry','mine','kiln','brewery','mill',
 ]);
 
+/** how many pieces each near side of a paddock's fence is drawn in */
+export const PADDOCK_NEAR_PIECES = 6;
+/**
+ * One piece of one of the two sides of a paddock's fence nearest the viewer (`side` 0 the side of greater y, 1 the side of greater x).
+ * Animals stand inside a paddock (rules 300, open_paddock.ts), so the whole paddock is drawn before them and the near sides again in
+ * pieces, each at its own depth: an animal inside is behind the near fence, and one standing outside it is in front.
+ */
+export function paddockFront(cache: SpriteCache, meta: StructMeta, side: 0 | 1, piece: number): Sprite | undefined {
+  const {w, h: d} = BUILD_DEF.paddock;
+  const width = (w+d)*32 + 28, anchorY = (w+d)*8 + meta.click + 9;
+  return meshSprite(cache,`building:paddock:near:${side}:${piece}`,[width, anchorY + (w+d)*8 + 18, width/2, anchorY],[w/2,d/2,0],null,() => {
+    const m = new SceneryModel();
+    const a = .12, b = w-.12, c = d-.12, long = side === 0 ? w : d, step = long / PADDOCK_NEAR_PIECES;
+    const from = Math.max(a, piece * step), to = Math.min(side === 0 ? b : c, (piece + 1) * step);
+    const at = (t: number): [number, number] => side === 0 ? [t, c] : [b, t];
+    for (const z of [4,8]) m.beam([...at(from), z],[...at(to), z],.034,.034,LIGHT_WOOD,5);
+    const posts: [number, number, number, Finish][] = [[a,.045,13,OAK],[side === 0 ? b : c,.045,13,OAK],[long*.33,.038,12.5,TRIM],[long*.67,.038,12.5,TRIM]];
+    for (const [t, half, high, finish] of posts) {
+      if (Math.min(PADDOCK_NEAR_PIECES - 1, Math.floor(t / step)) !== piece) continue;
+      if (side === 1 && t === c) continue; // the corner post belongs to the other side's last piece
+      const [x, y] = at(t);
+      m.box(x-half,y-half,0,half*2,half*2,high,finish);
+    }
+    return m;
+  });
+}
+
 export function buildingMesh(cache: SpriteCache, kind: BuildKind, variant: number, meta: StructMeta): Sprite[] | undefined {
   const def = BUILD_DEF[kind];
   if (!def) return;

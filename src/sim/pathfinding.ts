@@ -3,6 +3,8 @@ import type { PathOutcome } from './probe';
 import { MinHeap, hyp } from './util';
 import { T } from './types';
 import type { World } from './types';
+import { PEN_PATH_COST } from './open_paddock';
+import { penTile } from './registry';
 
 const DX = [1, -1, 0, 0, 1, 1, -1, -1];
 const DY = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -45,6 +47,7 @@ export function tileCost(world: World, i: number): number {
   else if (t === T.FOREST) c = 1.12;
   const w = world.wear[i];
   if (w > 0) c *= 1 - 0.3 * Math.min(1, w);
+  if (penTile(world, i)) c *= PEN_PATH_COST; // rules 300 (open_paddock.ts): a walk goes round a paddock
   return c*(local??1);
 }
 

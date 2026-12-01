@@ -1,6 +1,7 @@
 import { checkCounter } from './id_ranges';
 import type { Building, Entity, Person, Plot, Site, SpatialGrid, Source, World } from './types';
 import { T } from './types';
+import { paddockGroundOpen } from './open_paddock';
 
 import { hyp } from './util';
 // ───────── spatial grid ─────────
@@ -115,7 +116,36 @@ export function registerBuilding(world: World, b: Building): void {
   world.buildings.push(b);
   world.byId.set(b.id, b);
   gridInsert(world.grid, b, b.x + b.w / 2, b.y + b.h / 2);
-  setFootprint(world, b, true, true);
+  // rules 300 (open_paddock.ts): a paddock's ground is not solid, and stays the paddock's
+  const open = paddockGroundOpen(world, b.type);
+  setFootprint(world, b, !open, true);
+  if (open) markPen(world, b, true);
+}
+
+// rules 300 (open_paddock.ts): which tiles are the ground of an open paddock, for the cost of a path across one. Derived from the
+// buildings as they are registered, never saved.
+const penTiles = new WeakMap<World, Uint8Array>();
+let penWorld: World | undefined;
+let penOf: Uint8Array | undefined;
+function markPen(world: World, e: { x: number; y: number; w: number; h: number }, pen: boolean): void {
+  let tiles = penTiles.get(world);
+  if (!tiles) {
+    if (!pen) return;
+    tiles = new Uint8Array(world.W * world.H);
+    penTiles.set(world, tiles);
+    penWorld = undefined;
+  }
+  for (let yy = e.y; yy < e.y + e.h; yy++) for (let xx = e.x; xx < e.x + e.w; xx++) if (inBounds(world, xx, yy)) tiles[yy * world.W + xx] = pen ? 1 : 0;
+}
+/** this tile is the ground of an open paddock */
+export function penTile(world: World, i: number): boolean {
+  if (world !== penWorld) { penWorld = world; penOf = penTiles.get(world) ?? buildPenTiles(world); }
+  return penOf !== undefined && penOf[i] === 1;
+}
+/** A world that was loaded, or copied, did not register its buildings one by one: build the table from the buildings it has. */
+function buildPenTiles(world: World): Uint8Array | undefined {
+  for (const b of world.buildings) if (paddockGroundOpen(world, b.type)) markPen(world, b, true);
+  return penTiles.get(world);
 }
 
 export function unregisterBuilding(world: World, b: Building): void {
@@ -124,6 +154,7 @@ export function unregisterBuilding(world: World, b: Building): void {
   world.byId.delete(b.id);
   gridRemove(world.grid, b, b.x + b.w / 2, b.y + b.h / 2);
   setFootprint(world, b, false, false);
+  markPen(world, b, false);
 }
 
 export function registerSite(world: World, s: Site): void {
