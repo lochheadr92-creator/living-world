@@ -63,7 +63,7 @@ function afterTick(w: World, meal: Meal): string {
 }
 
 it('rules 303 is the current version and is supported', () => {
-  expect(CURRENT_RULES_VERSION).toBe(303);
+  expect(CURRENT_RULES_VERSION).toBeGreaterThanOrEqual(303);
   expect(SUPPORTED_RULES_VERSIONS).toContain(303);
   expect(SUPPORTED_RULES_VERSIONS).toContain(302);
   expect(MEAL_DANGER_PARTS).toEqual(['wolf']);

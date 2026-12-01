@@ -13,6 +13,7 @@ import { isFreeLand, newId, registerSource, unregisterSource } from './registry'
 import type { Source, SourceType, World } from './types';
 import { T } from './types';
 import { treeRng } from './keyed_draws';
+import { saplingMayTake } from './sapling_site';
 
 export function makeSource(world: World, type: SourceType, x: number, y: number, amount?: number, growth = 1): Source {
   const capacity = type === 'wild_grain' && moreGrain(world) ? 8 : SOURCE_MAX[type];
@@ -64,6 +65,20 @@ function treesNear(world: World, x: number, y: number, r: number): number {
   return n;
 }
 
+/**
+ * A grown tree's seed lands on this tile: a sapling starts if the ground will take it (free grass or forest, away from the camp's hub
+ * and the water's edge, not too many trees about) and, from rules 305 (sapling_site.ts), if it is not a doorway and shuts nothing in.
+ */
+export function seedSapling(world: World, tx: number, ty: number): Source | null {
+  if (!isFreeLand(world, tx, ty)) return null;
+  const t = world.terrain[ty * world.W + tx];
+  const nearCamp = hubWithin(world, tx, ty, 7);
+  if ((t === T.GRASS || t === T.FOREST) && !nearCamp && treesNear(world, tx, ty, 3) < 9 && world.waterDist[ty * world.W + tx] > 1 && saplingMayTake(world, tx, ty)) {
+    return makeSource(world, 'tree', tx, ty, 0, 0.02);
+  }
+  return null;
+}
+
 /** Renewal and growth: every unit created here is recorded in the ledger as an explicit world process. */
 export function updateSources(world: World): void {
   const rainBoost = 1 + 0.8 * world.weather.rain;
@@ -85,13 +100,7 @@ export function updateSources(world: World): void {
         const dy = rng.int(7) - 3;
         const tx = s.x + dx;
         const ty = s.y + dy;
-        if ((dx || dy) && isFreeLand(world, tx, ty)) {
-          const t = world.terrain[ty * world.W + tx];
-          const nearCamp = hubWithin(world, tx, ty, 7);
-          if ((t === T.GRASS || t === T.FOREST) && !nearCamp && treesNear(world, tx, ty, 3) < 9 && world.waterDist[ty * world.W + tx] > 1) {
-            makeSource(world, 'tree', tx, ty, 0, 0.02);
-          }
-        }
+        if (dx || dy) seedSapling(world, tx, ty);
       }
       continue;
     }
