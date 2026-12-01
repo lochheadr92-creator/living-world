@@ -47,6 +47,10 @@ across the three rule-on arms, none called off by an animal.
 Guardrails: nobody died in any of the 24 runs, and all 24 conserved. Adults below 30 hunger were 0.75% to 2.53% of samples with the
 rule on and 0.69% to 1.85% with it off, the same range world by world (the largest gap is river, 0.83% to 0.99% on against 1.22% off).
 
+## Checks
+
+`tests/meal_danger.test.ts` 6 of 6. The full suite 4,639 of 4,639 (542 files, 1014 s). The rules 303 pin, recorded in a clean checkout of 1578c310: gen-2 at tick 48,000, 43 alive, 3 wolves, 44 breakfasts called, 29 eaten, 1 called off by an animal near the table, and a loaded copy continued 120 ticks to the same bytes.
+
 ## Limits and what is not shown
 
 - Twenty days, six worlds. Nothing past day 20, no larger town.
