@@ -7,6 +7,7 @@ import { T } from '../sim/types';
 import type { World } from '../sim/types';
 import { fbm } from '../sim/worldgen';
 import { SpriteCache, blit, mix } from './sprites';
+import { paintWornPaths } from './worn_paths';
 
 const STEPS = 8;
 function ramp(a: string, b: string): string[] {
@@ -208,7 +209,8 @@ export class TerrainPainter {
       }
     }
 
-    // pass 2: wear (desire paths), shore foam, water glints, decor
+    // pass 2: wear (desire paths, one soft connected shape: worn_paths.ts), shore foam, water glints, decor
+    paintWornPaths(ctx, world, b.x0, b.y0, b.x1, b.y1);
     const detail = z >= 0.5;
     const foam:(Path2D|undefined)[][]=[[],[]];
     ctx.lineCap = 'round';
@@ -226,19 +228,6 @@ export class TerrainPainter {
         if (px < -margin * z || px > view.w + margin * z || py < -margin * z || py > view.h + margin * z) continue;
         const i = y * W + x;
         const type = world.terrain[i];
-        // wear
-        const wr = world.wear[i];
-        if (wr > 0.06) {
-          ctx.fillStyle = `rgba(150,112,70,${Math.min(0.62, wr * 0.7)})`;
-          ctx.beginPath();
-          const j = (hashUnit(x, y, 3) - 0.5) * 4;
-          ctx.moveTo(sx + j, sy + 3.5);
-          ctx.lineTo(sx + 25, sy + 16 + j * 0.3);
-          ctx.lineTo(sx - j, sy + 29);
-          ctx.lineTo(sx - 25, sy + 16 - j * 0.3);
-          ctx.closePath();
-          ctx.fill();
-        }
         const waterBody=waterBodyAt(world,x,y),dryWater=waterBody&&waterSign(waterBody)==='dry';
         if ((type === T.SHALLOW || type === T.DEEP) && !dryWater) {
           // foam where water meets land
