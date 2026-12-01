@@ -77,6 +77,8 @@ import { LIVESTOCK_UPKEEP_PARTS, livestockUpkeepPartOn, setLivestockUpkeep } fro
 import type { LivestockUpkeepPart } from '../../src/sim/livestock_upkeep';
 import { CULLING_PARTS, cullingPartOn, setCulling } from '../../src/sim/culling';
 import { HIDE_SEEK_PARTS, hideSeekPartOn, setHideSeek } from '../../src/sim/hide_seek';
+import { MEAL_DANGER_PARTS, mealDangerPartOn, setMealDanger } from '../../src/sim/meal_danger';
+import type { MealDangerPart } from '../../src/sim/meal_danger';
 import type { HideSeekPart } from '../../src/sim/hide_seek';
 import type { CullingPart } from '../../src/sim/culling';
 import { LIVING_FIRST_PARTS, livingFirstPartOn, setLivingFirst } from '../../src/sim/living_first';
@@ -480,6 +482,11 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 303 (meal_danger.ts): the part removed (equal to the rules before 303). Nothing else is called `rich-no-meal-danger`.
+  if (kind === 'rich-no-meal-danger' || (kind.startsWith('rich-no-meal-danger-') && (MEAL_DANGER_PARTS as readonly string[]).includes(kind.slice('rich-no-meal-danger-'.length)))) {
+    const part = kind === 'rich-no-meal-danger' ? undefined : (kind.slice('rich-no-meal-danger-'.length) as MealDangerPart);
+    return { spec: label, summary: 'any animal within 6 tiles of the table calls a shared meal off, as before rules 303; no effect below rules 303', install() { const was = Object.fromEntries(MEAL_DANGER_PARTS.map((q) => [q, mealDangerPartOn(q)])) as Record<MealDangerPart, boolean>; setMealDanger(false, part); return () => { for (const q of MEAL_DANGER_PARTS) setMealDanger(was[q], q); }; } };
   }
   // rules 302 (hide_seek.ts): both parts removed (equal to the rules before 302), and each part alone. Nothing else is called `rich-no-hide-seek`.
   if (kind === 'rich-no-hide-seek' || (kind.startsWith('rich-no-hide-seek-') && (HIDE_SEEK_PARTS as readonly string[]).includes(kind.slice('rich-no-hide-seek-'.length)))) {

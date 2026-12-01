@@ -28,6 +28,7 @@ import type { Activity, FoodKind, Items, ItemKind, Meal, Person, World } from '.
 import { SOCIABLE, isReserved } from './people';
 
 import { hyp } from './util';
+import { MEAL_DANGER_RANGE, callsOffMeal } from './meal_danger';
 /**
  * Shared meals, as one interaction from start to finish:
  *   invitation (a real conversation) → acceptance (a servings reservation) → travel to a physical place → the host sets out
@@ -633,8 +634,8 @@ export function mealTick(world: World): void {
       cancelMeal(world, m, 'the place was lost');
       continue;
     }
-    // danger puts an end to a meal
-    if (world.animals.some((a) => hyp(a.x - m.x, a.y - m.y) < 6)) {
+    // danger puts an end to a meal: any animal near the table, and from rules 303 (meal_danger.ts) only a wolf
+    if (world.animals.some((a) => hyp(a.x - m.x, a.y - m.y) < MEAL_DANGER_RANGE && callsOffMeal(world, a))) {
       cancelMeal(world, m, 'a wolf came near');
       continue;
     }
