@@ -13,6 +13,8 @@ before any successor behavior or number is allocated.
 - `sources.ts/fellTree` already unregisters the tree, retains a dated stump and aggregates the
   latest mark per tile under memory-retention rules. That stump is explicitly cosmetic, not a
   remaining wood inventory. Do not credit more wood simply because its mark remains visible.
+  Since 2 December 2026 the viewer no longer draws stumps (`src/render/renderer.ts`, at Ryan's
+  request): a felled tree leaves clear ground on screen, while `world.stumps` is still kept and saved.
 - Roads/wear, piles and source quantities already render persistent local use. Rules 86 adds
   persistent productive condition independently of harvestable stock, actual sowing/harvest
   pressure and paid field care/rest. Do not implement another field-exhaustion owner.

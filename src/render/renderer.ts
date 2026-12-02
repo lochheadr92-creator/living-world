@@ -180,9 +180,8 @@ export class Renderer {
     for (const p of world.plots) if (this.visible(cam, p.x + 0.5, p.y + 0.5, 40, 50)) push(p.x + p.y + 0.9, 3, p, p.id);
     for (const p of world.piles) if (this.visible(cam, p.x + 0.5, p.y + 0.5, 30, 40)) push(p.x + p.y + 1, 4, p, p.id);
     for (const g of world.graves) if (this.visible(cam, g.x + 0.5, g.y + 0.5, 50, 40)) push(g.x + g.y + 1, 5, g, g.id);
-    world.stumps.forEach((s, i) => {
-      if (this.visible(cam, s.x + 0.5, s.y + 0.5, 30, 40)) push(s.x + s.y + 0.9, 6, s, -i);
-    });
+    // Stumps are not drawn: a felled tree leaves clear ground (Ryan's request, 2 December 2026). `world.stumps` is still kept and
+    // saved by the simulation (sources.ts fellTree), so saves and hashes are unchanged. Only the drawing is dropped.
     const huts = world.buildings.filter((b) => b.type === 'hut' || b.type === 'house');
     const hidden = new Set<number>();
     const residents = new Map<number, Person[]>();
