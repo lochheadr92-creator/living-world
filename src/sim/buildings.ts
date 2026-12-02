@@ -302,11 +302,12 @@ function footprintFree(world: World, x: number, y: number, w: number, h: number)
 
 /**
  * Find a spot the person could plausibly lay out a building: land they have seen, free of objects,
- * not hard against water, with a clear doorway tile.
+ * not hard against water, with a clear doorway tile. Pre-existing founding infrastructure
+ * passes null: the generator locates an object without attributing planning or knowledge to a person.
  */
 export function findBuildSpot(
   world: World,
-  p: Person,
+  p: Person | null,
   type: BuildingType,
   ax: number,
   ay: number,
@@ -327,12 +328,12 @@ export function findBuildSpot(
       const cy = y + d.h / 2;
       const dd = dist(cx, cy, ax, ay);
       if (dd < rMin || dd > rMax) continue;
-      if(type==='well'&&!wellSpotKnown(world,p,cx,cy))continue;
+      if(type==='well'&&(!p||!wellSpotKnown(world,p,cx,cy)))continue;
       if (!footprintFree(world, x, y, d.w, d.h)) continue;
       const dx = x;
       const dy = y + d.h;
       if (!isFreeLand(world, dx, dy) && !isWalkable(world, dx, dy)) continue;
-      if (p.explored[y * world.W + x] === 0) continue;
+      if (p && p.explored[y * world.W + x] === 0) continue;
       let ok = true;
       let wd = 255;
       for (let yy = y - 1; yy <= y + d.h && ok; yy++) {
@@ -357,7 +358,7 @@ export function findBuildSpot(
       }
       if (!ok) continue;
       if (wd < 2) continue;
-      let score = -Math.abs(dd - prefer) * 1.2 + hashUnit(p.id, x, y) * 2.2;
+      let score = -Math.abs(dd - prefer) * 1.2 + hashUnit(p?.id ?? 0, x, y) * 2.2;
       const t0 = world.terrain[y * world.W + x];
       if (t0 === T.GRASS) score += 1.2;
       if (t0 === T.FOREST) score -= 1.5;

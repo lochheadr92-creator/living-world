@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 // Rules 294 (`docs/MENDING.md`): a worn tool or jar is carried to a mender. Ryan's queue of 20, item 9.
 //
 // What stood before: a person mended their OWN tool where they stood, with a handle or a piece of wood from their own pack
@@ -348,7 +349,7 @@ export function mendWork(w: World, p: Person, a: Activity): WorkResult {
   t.wear = Math.max(0, t.wear - (held ? repairOf(job.mat).restore : MEND_FAILED_RESTORE));
   job.result = held ? 'held' : 'failed';
   if (held) t.mended = { by: p.id, at: w.tick, times: (t.mended?.times ?? 0) + 1 };
-  p.skills[key] = Math.min(SKILL_MAX, p.skills[key] + 0.006);
+  p.skills[key] = Math.min(SKILL_MAX, p.skills[key] + practiceGain(w, 0.006));
   const owner = t.loan ? nameOf(w, t.loan.lender) : 'its owner';
   addLog(w, p, 'work', held ? `Mended ${owner}'s ${labelOf(t)} (${Math.round(t.wear)}% worn).` : `My mend on ${owner}'s ${labelOf(t)} did not hold, and the ${matWord(job.mat)} is spent.`);
   return 'done';

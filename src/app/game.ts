@@ -1,4 +1,6 @@
 // The app controller: owns the world, the fixed-timestep clock and view state (selection, camera, overlays).
+import { observeExperiment } from './experiment_report';
+declare const __EXPERIMENT_REVISION__: string;
 import { selectedWater } from '../sim/inspect_water';
 import { selectedFlood } from '../sim/inspect_flood';
 // It knows nothing about canvases or DOM, so it is unit-testable and the simulation can never depend on frame rate.
@@ -112,11 +114,24 @@ export class Game {
   /** real seconds spent playing, and when (on that clock) ticks were given up, for the "recent" part of the report */
   private playClock = 0;
   private dropLog: { at: number; n: number }[] = [];
+  private observer?: ReturnType<typeof observeExperiment>;
   private listeners = new Set<(e: GameEvent) => void>();
 
   constructor(settings?: Partial<Settings>) {
     this.settings = { ...defaultSettings(), dynamics: 'rich', rulesVersion: CURRENT_RULES_VERSION, ...settings };
     this.world = createWorld(this.settings);
+    this.attachExperimentalObserver();
+    this.settings = { ...this.world.settings };
+  }
+
+  private attachExperimentalObserver(): void {
+    this.observer?.stop();
+    this.observer = this.world.settings.experiment ? observeExperiment(this.world,
+      typeof __EXPERIMENT_REVISION__ === 'string' ? __EXPERIMENT_REVISION__ : 'revision unavailable') : undefined;
+  }
+
+  experimentalReport() {
+    return this.observer?.report(this.worldFaulted ? 'simulation fault' : 'viewer export') ?? null;
   }
 
   setViewer(patch: Partial<ViewerPreferences>): void {
@@ -243,6 +258,7 @@ export class Game {
 
   private tickOnce(): void {
     stepWorld(this.world);
+    this.observer?.sample();
     if (this.selectedId && !this.world.byId.has(this.selectedId) && !selectedWater(this.world,this.selectedId) && !selectedFlood(this.world,this.selectedId)) {
       // the selected person died or the thing was removed
       this.selectedId = 0;
@@ -315,12 +331,15 @@ export class Game {
 
   // ── worlds ──
   restart(opts: Partial<Settings> = {}): void {
-    this.emit('beforeWorldChange');
     // A restart creates a new current world. Explicit diagnostic settings can still request legacy rules;
     // restoring an existing save uses restoreWorld instead and never passes through this default.
     // a restart makes a NEW world: the current rules generation, whatever the world being left was running
-    this.settings = { ...this.settings, dynamics: 'rich', rulesVersion: CURRENT_RULES_VERSION, ...opts };
-    this.world = createWorld(this.settings);
+    const { experiment: previousExperiment, ...ordinary } = this.settings;
+    const next = createWorld({ ...ordinary, dynamics: 'rich', rulesVersion: CURRENT_RULES_VERSION, ...opts });
+    this.emit('beforeWorldChange');
+    this.settings = { ...next.settings };
+    this.world = next;
+    this.attachExperimentalObserver();
     this.forgetFault();
     this.acc = 0;
     this.alpha = 0;
@@ -336,7 +355,10 @@ export class Game {
   restoreWorld(world: World, settings: Settings): void {
     this.emit('beforeWorldChange');
     this.settings = { ...settings };
+    if (world.settings.experiment) this.settings = { ...world.settings };
+    else delete this.settings.experiment;
     this.world = world;
+    this.attachExperimentalObserver();
     this.forgetFault();
     this.acc = 0;
     this.alpha = 0;

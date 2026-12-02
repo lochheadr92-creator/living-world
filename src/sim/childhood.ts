@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 import { practiseOccupation } from './occupation';
 // Childhood owns invitations and paid shared experiences; social.ts owns contact and consent.
 import {markShown} from './three_ages';
@@ -119,7 +120,9 @@ export function finishChildTime(w:World,c:Conversation,a:Person,b:Person):void{
  if(c.purpose==='learn_foraging'){
   practiseOccupation(w,b,'Teacher');
   markShown(w,a,k); // rules 213 (three_ages.ts): the child has now been shown this task
-  const before=a.skills[k];a.skills[k]=Math.min(b.skills[k],Math.round((before+0.025)*10000)/10000);
+  const before = a.skills[k];
+  const gain = Math.min(0.025, practiceGain(w, 0.025));
+  if (gain > 0) a.skills[k] = Math.min(b.skills[k], Math.round((before + gain) * 10000) / 10000);
   s.gain=Math.round((a.skills[k]-before)*10000)/10000;
  }
  const named=s.skill?lessonName(k):s.game?gameName(s.game):childTimeName(c.purpose);

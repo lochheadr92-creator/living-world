@@ -1,3 +1,4 @@
+import { prepareExperimentSettings } from '../sim/experiment';
 import { validateOccupations } from '../sim/occupation';
 import {validateFinalAccounts} from '../sim/final_account';
 import {validateSharedProjects} from '../sim/shared_projects';
@@ -360,6 +361,17 @@ export function deserializeWorld(json: string): World {
   if (!verdict.ok) throw new Error(`cannot load this world: ${verdict.reason}`);
   validateSaveLineage(parsed.world.settings?.rulesVersion, parsed.rulesLineage, parsed.rulesGeneration);
   const w = parsed.world as World;
+  const recorded = w.settings;
+  w.settings = prepareExperimentSettings(recorded);
+  if (w.settings.experiment && w.settings.population !== recorded.population)
+    throw new Error('Experimental founder count disagrees with the recorded world settings.');
+  const scaledAge = (w.settings.experiment?.runtime.ageing ?? 1) !== 1;
+  for (const p of w.persons) {
+    const entry = p.ageStartTick;
+    if (entry === undefined && !scaledAge) continue;
+    if (!scaledAge || entry === undefined || !Number.isSafeInteger(entry) || entry < 0 || entry > w.tick || !Number.isSafeInteger(p.birthTick) || p.birthTick > entry)
+      throw new Error('Invalid experimental age clock.');
+  }
   validateTownships(w);
   validateEconomicObservations(w);
   validateRelocations(w);

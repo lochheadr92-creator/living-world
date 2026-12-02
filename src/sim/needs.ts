@@ -116,7 +116,8 @@ export function updateNeeds(world: World, p: Person): void {
   const wet = w.rain * 3.6 * (1 - sh.cover);
   const eff = w.temp + 2 + sh.bonus + fire + hearthWarmth(world,p) + clothingWarmth(world,p) - wet;
   const target = clamp(50 + (eff - 10) * 5, 0, 100);
-  n.warmth += (target - n.warmth) * 0.006;
+  const thermalChange = (target - n.warmth) * 0.006;
+  n.warmth += thermalChange < 0 ? thermalChange * (world.settings.experiment?.runtime.warmthLoss ?? 1) : thermalChange;
 
   // energy
   if (sleeping) {
@@ -125,7 +126,7 @@ export function updateNeeds(world: World, p: Person): void {
   } else if (resting) {
     n.energy += REST_RECOVER;
   } else {
-    n.energy -= ENERGY_RATE * (heavy ? 1.35 : running ? 1.5 : 1) * (stage === 'child' ? 0.8 : stage === 'elder' ? 1.15 : 1);
+    n.energy -= (world.settings.experiment?.runtime.fatigueAccumulation ?? 1) * ENERGY_RATE * (heavy ? 1.35 : running ? 1.5 : 1) * (stage === 'child' ? 0.8 : stage === 'elder' ? 1.15 : 1);
   }
 
   // safety
@@ -154,7 +155,7 @@ export function updateNeeds(world: World, p: Person): void {
   n.safety += (safetyTarget - n.safety) * (safetyTarget < n.safety ? 0.08 : 0.02);
 
   // social
-  n.social -= SOCIAL_RATE * (0.55 + 0.9 * p.traits.sociability) * (sleeping ? 0.3 : 1);
+  n.social -= (world.settings.experiment?.runtime.socialDecay ?? 1) * SOCIAL_RATE * (0.55 + 0.9 * p.traits.sociability) * (sleeping ? 0.3 : 1);
   if (!sleeping) {
     let near = 0;
     for (const s of p.seen) {
@@ -181,7 +182,9 @@ export function updateNeeds(world: World, p: Person): void {
   // an elder mends slower (rich only; 1 otherwise)
   if (dh > 0 && stage === 'elder') dh *= elderFactor(world, p);
   if(dh>0&&hasNourishment(world))dh=spendNourishment(world,p,Math.max(0,Math.min(dh,100-p.health)),'recovery');
-  p.health = clamp(p.health + dh, 0, 100);
+  // Only deprivation damage stops at one health. A prior injury below one is never healed by this floor.
+  const floor = dh < 0 && world.settings.experiment?.runtime.lethalNeeds === false ? Math.min(p.health, 1) : 0;
+  p.health = clamp(p.health + dh, floor, 100);
 }
 
 /** Single number for UI: how well is this person doing right now? */

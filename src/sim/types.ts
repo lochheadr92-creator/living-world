@@ -726,6 +726,8 @@ export interface Person {
   heading: number;
   pheading: number;
   birthTick: number;
+  /** Entry tick when an experimental biological clock is active. birthTick remains chronological. */
+  ageStartTick?: number;
   alive: boolean;
   health: number;
   needs: Needs;
@@ -1419,6 +1421,7 @@ export interface Ledger {
 }
 
 export interface Settings {
+  experiment?: import('./experiment').ExperimentConfig;
   seed: string;
   population: number;
   harsh: boolean;
@@ -1552,6 +1555,8 @@ export interface World {
     onFoodDemand?: (p: Person, stage: Stage, demand: number, unmet: number) => void;
     onFoodIntake?: (p: Person, nutrition: number) => void;
     onNourishment?: (p:Person,event:import('./nourishment').NourishmentEvent)=>void;
+    /** Physical production events, emitted after inputs, work or output have actually been recorded. */
+    onProduction?: (event: 'batchStarted' | 'batchWork' | 'batchCompleted' | 'batchAbandoned' | 'batchFailed' | 'output' | 'handWork', subject: string, units?: number, reason?: string) => void;
     onActivityStart?: (p: Person, a: Activity) => void;
     /** Observation only; called once at the ordinary ending boundary, after claims are released. Never saved. */
     onActivityEnd?: (p: Person, a: Activity, outcome: 'success' | 'failed' | 'interrupted' | 'partial', detail: string) => void;

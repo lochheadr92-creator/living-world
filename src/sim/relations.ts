@@ -1,6 +1,7 @@
+import { ageYears } from './people';
 import { TICKS_PER_YEAR } from './constants';
 import { hashUnit } from './rng';
-import type { Person, Relation } from './types';
+import type { Person, Relation, World } from './types';
 import { clamp } from './util';
 
 export function newRelation(): Relation {
@@ -28,11 +29,12 @@ export function trustOf(p: Person, otherId: number): number {
  * Is there a spark between these two? A fixed, symmetric property of the pair: most pairs of adults are only ever
  * friends; some click. (Pairs of the same sex click less often than mixed pairs.)
  */
-export function spark(a: Person, b: Person): boolean {
+export function spark(a: Person, b: Person, world?: World): boolean {
   const lo = Math.min(a.id, b.id);
   const hi = Math.max(a.id, b.id);
   if (hashUnit(lo, hi, 11) >= 0.5) return false;
-  if (Math.abs(a.birthTick - b.birthTick) > 18 * TICKS_PER_YEAR) return false;
+  const gap = world && a.ageStartTick !== undefined ? Math.abs(ageYears(world, a) - ageYears(world, b)) : Math.abs(a.birthTick - b.birthTick) / TICKS_PER_YEAR;
+  if (gap > 18) return false;
   return a.sex !== b.sex || hashUnit(lo, hi, 13) < 0.14;
 }
 

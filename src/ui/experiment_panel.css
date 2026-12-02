@@ -1,0 +1,14 @@
+.exp-panel { min-width: 0; border-top: 1px solid var(--line); padding-top: 5px; }
+.exp-panel summary { cursor: pointer; padding: 8px 2px; line-height: 1.35; }
+.exp-panel > summary { font-weight: 650; }
+.exp-master { display: flex; gap: 8px; align-items: center; padding: 5px 0 9px; cursor: pointer; }
+.exp-editor, .exp-fields { display: grid; gap: 6px; min-width: 0; }
+.exp-editor > details { border-top: 1px solid var(--line); }
+.exp-panel p { margin: 4px 0; }
+.exp-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(65px, 42%); gap: 2px 6px; align-items: center; padding: 5px 0; }
+.exp-field small { grid-column: 1 / -1; line-height: 1.4; }
+.exp-panel select, .exp-panel input[type=number] { width: 100%; min-width: 0; color: var(--text); background: #172530; border: 1px solid var(--line-hi); border-radius: var(--r-sm); padding: 6px; font: inherit; }
+.exp-panel input[type=checkbox] { justify-self: end; width: 18px; height: 18px; accent-color: var(--accent); }
+.exp-effective { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4px; margin: 4px 0 10px; font-size: .9em; }
+.exp-effective dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.exp-error { color: #ffbd9b; line-height: 1.4; }

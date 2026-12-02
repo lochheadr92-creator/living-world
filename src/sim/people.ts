@@ -47,8 +47,11 @@ function toRoman(n: number): string {
   return s;
 }
 
-export function ageYears(world: World, p: Person): number {
-  return (world.tick - p.birthTick) / TICKS_PER_YEAR;
+export function ageYears(world: World, p: Person, tick = world.tick): number {
+  const elapsed = tick - p.birthTick;
+  if (p.ageStartTick === undefined) return elapsed / TICKS_PER_YEAR;
+  const rate = world.settings.experiment!.runtime.ageing;
+  return (elapsed + (tick - p.ageStartTick) * (rate - 1)) / TICKS_PER_YEAR;
 }
 
 /** sociability below this is reserved; above the other, sociable (temperament.ts, meals.ts) */
@@ -170,6 +173,7 @@ export function createPerson(world: World, rng: RNG, o: NewPersonOpts): Person {
     heading: rng.next() * Math.PI * 2 - Math.PI,
     pheading: 0,
     birthTick: world.tick - Math.round(o.age * TICKS_PER_YEAR),
+    ...((world.settings.experiment?.runtime.ageing ?? 1) !== 1 ? { ageStartTick: world.tick } : {}),
     alive: true,
     health: 100,
     ...(hasNourishment(world)?{nourishment:0}:{}),

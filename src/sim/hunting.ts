@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 // Deer and hunting (rich worlds only). Deer graze at the forest's edge and bolt from anyone who comes near; a hunter who stalks
 // one may bring it down for meat, and two or three together far more surely, so a hunt is a reason to go out with others.
 // Nothing is created from nothing: meat comes only from a deer that was there, and the herd comes back slowly (wildlife.ts
@@ -114,7 +115,7 @@ function strike(world: World, p: Person, a: Animal, act: { data: Record<string, 
   }
   if(hasCarcasses(world)){
     if(!makeCarcass(world,a,p))return 'fail:the animal is gone';
-    p.skills.forage=Math.min(1.8,p.skills.forage+.01);
+    p.skills.forage=Math.min(1.8,p.skills.forage+practiceGain(world, .01));
     p.stats.gathered++;
     addEvent(world,'work',`${p.name} brought down a deer; its body needs butchering.`,[p.id,...party.map(q=>q.id)],a.x,a.y);
     addLog(world,p,'work','Brought down a deer. Its meat, hide and fat remain in the body.');
@@ -122,7 +123,7 @@ function strike(world: World, p: Person, a: Animal, act: { data: Record<string, 
     return 'done';
   }
   removeAnimal(world, a);
-  p.skills.forage = Math.min(1.8, p.skills.forage + 0.01);
+  p.skills.forage = Math.min(1.8, p.skills.forage + practiceGain(world, 0.01));
   const names = party.map((q) => q.name);
   const total = MEAT_PER_DEER + party.length;
   const mine = Math.max(1, Math.min(total, Math.floor(carryCap(world, p) - weightOf(p.inv))));

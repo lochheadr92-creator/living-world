@@ -81,6 +81,7 @@ export function seedSapling(world: World, tx: number, ty: number): Source | null
 
 /** Renewal and growth: every unit created here is recorded in the ledger as an explicit world process. */
 export function updateSources(world: World): void {
+  const refill = world.settings.experiment?.runtime.resourceRegeneration ?? 1;
   const rainBoost = 1 + 0.8 * world.weather.rain;
   const list = world.sources;
   for (let i = 0; i < list.length; i++) {
@@ -110,8 +111,8 @@ export function updateSources(world: World): void {
       continue;
     }
     const waterRate=waterFraction===undefined?1:Math.min(1,waterFraction/0.25);
-    if (s.regrowEvery > 0 && s.amount < s.max) {
-      s.regrowTimer += rainBoost * regrowRate(world) * productiveRate(world, s.x, s.y) * waterRate * wildPlenty(world, s.type); // rules 226 (plenty.ts): wild food comes back faster
+    if (refill > 0 && s.regrowEvery > 0 && s.amount < s.max) {
+      s.regrowTimer += refill * rainBoost * regrowRate(world) * productiveRate(world, s.x, s.y) * waterRate * wildPlenty(world, s.type); // rules 226 (plenty.ts): wild food comes back faster
       if (s.regrowTimer >= s.regrowEvery) {
         s.regrowTimer = 0;
         s.amount++;

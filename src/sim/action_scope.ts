@@ -10,6 +10,10 @@ let enabled=true;
 export const actionScopeOn=()=>enabled;
 export function setActionScope(on:boolean):void{enabled=on;}
 export const hasActionScope=(w:World)=>enabled&&w.settings.dynamics==='rich'&&runsRulesVersion(w,71);
+/** Zero drain leaves a comfortable margin indefinitely; a pre-existing shortfall still limits the trip. */
+function ticksBeforeShortfall(margin: number, rate: number): number {
+ return rate > 0 ? margin / rate : margin < 0 ? 0 : Number.MAX_SAFE_INTEGER;
+}
 /** The return is to a remembered own home, or back to the departure point if none is known. */
 export function workWindow(ctx:Ctx,o:Option,e:ScopeEstimate,extraWater=0,extraFood=0):{work:number;back:number;reason:string}{
  const {p,world}=ctx,b=p.beliefs[o.targetId],x=b?.x??p.x,y=b?.y??p.y,speed=Math.max(0.01,ctx.speed);
@@ -21,9 +25,9 @@ export function workWindow(ctx:Ctx,o:Option,e:ScopeEstimate,extraWater=0,extraFo
  const margin=9+Math.round(6*p.traits.caution),harsh=world.settings.harsh?1.18:1,heat=1+Math.max(0,world.weather.temp-19)*0.04;
  const supplies=journeyCredit(world,p,extraWater,extraFood);
  const budget:[number,string][]=[
-  [(p.needs.hunger+supplies.food-CRITICAL.hunger-margin)/(hungerRate(world)*1.25*harsh),'food margin'], // rules 195: the world's base rates
-  [(p.needs.thirst+supplies.water-CRITICAL.thirst-margin)/(thirstRate(world)*1.3*harsh*heat),'water margin'],
-  [(p.needs.energy-CRITICAL.energy-margin)/(ENERGY_RATE*1.35*(ctx.stage==='elder'?1.15:1)),'energy for the return'],
+  [ticksBeforeShortfall(p.needs.hunger+supplies.food-CRITICAL.hunger-margin,hungerRate(world)*1.25*harsh),'food margin'], // rules 195: the world's base rates
+  [ticksBeforeShortfall(p.needs.thirst+supplies.water-CRITICAL.thirst-margin,thirstRate(world)*1.3*harsh*heat),'water margin'],
+  [ticksBeforeShortfall(p.needs.energy-CRITICAL.energy-margin,(world.settings.experiment?.runtime.fatigueAccumulation ?? 1)*ENERGY_RATE*1.35*(ctx.stage==='elder'?1.15:1)),'energy for the return'],
  ];
  let [available,reason]=budget.sort((a,b)=>a[0]-b[0])[0];available-=e.walk+back+20+supplies.ticks;
  for(const c of p.commitments){

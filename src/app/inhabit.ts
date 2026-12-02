@@ -1,3 +1,4 @@
+import { ageYears } from '../sim/people';
 // The AI inhabitant in the app (docs/INHABITANT.md): the same LiveSession the headless runner uses, driven by the Game's clock.
 //
 // Started from the page's query string, e.g.  ?inhabit=Pavel&api=openai&model=gpt-5&memory=1&seed=meadow&from=1&days=5
@@ -247,7 +248,7 @@ export class InhabitDriver {
   private begin(): void {
     const game = this.game;
     const w = game.world;
-    const person = this.cfg.person ? w.persons.find((q) => q.alive && q.name === this.cfg.person) : w.persons.find((q) => q.alive && (w.tick - q.birthTick) / DAY / 12 >= 20);
+    const person = this.cfg.person ? w.persons.find((q) => q.alive && q.name === this.cfg.person) : w.persons.find((q) => q.alive && ageYears(w, q) >= 20);
     if (!person) {
       this.set('failed', this.cfg.person ? `nobody alive is called ${this.cfg.person}; try one of ${w.persons.filter((q) => q.alive).map((q) => q.name).join(', ')}` : 'no adult to inhabit');
       return;

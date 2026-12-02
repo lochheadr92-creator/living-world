@@ -194,7 +194,7 @@ function canAskToWalk(w: World, p: Person, q: Person, d: number): boolean {
   if (st === 'child' || st === 'youth') return false;
   const rel = p.relations[q.id];
   if (!rel || rel.kin || rel.familiarity < ASK_FAMILIARITY || rel.affinity < ASK_AFFINITY || rel.trust < ASK_TRUST) return false;
-  return spark(p, q);
+  return spark(p, q, w);
 }
 
 /** The place the asker would walk to, from what they know: a haunt of theirs within WALK_RANGE, else water, else near a fire. Null if none. */
@@ -277,7 +277,7 @@ export function courtRefusal(w: World, A: Person, B: Person): string {
   if (A.partnerId !== 0 || B.partnerId !== 0) return 'one of them was already partnered';
   const rel = B.relations[A.id];
   if (rel?.kin) return 'they are kin';
-  if (!spark(A, B)) return 'no spark';
+  if (!spark(A, B, w)) return 'no spark';
   if (!rel || rel.affinity < YES_AFFINITY) return 'not fond enough';
   if (drive(B.needs.hunger, 'hunger', w) > YES_DRIVE_MAX || drive(B.needs.thirst, 'thirst', w) > YES_DRIVE_MAX) return 'hungry or thirsty';
   if (drive(B.needs.energy, 'energy', w) > WORN_OUT_DRIVE) return 'worn out';

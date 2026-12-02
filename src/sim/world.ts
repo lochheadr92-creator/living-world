@@ -374,11 +374,18 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
     trace?.(s);
     h = fnv(h, s);
   };
+  if (world.settings.experiment) {
+    const { version, initial, runtime } = world.settings.experiment;
+    // The ordinary landscape retains the exact hash representation of early experimental replays.
+    const { landscape, ...legacyInitial } = initial;
+    push('Experiment' + JSON.stringify({ version, initial: landscape === 'ordinary' ? legacyInitial : initial, runtime }));
+  }
   push(`T${world.tick}|${world.rng.a},${world.rng.b},${world.rng.c},${world.rng.d}|${world.weather.kind}`);
   for (const p of world.persons) {
     push(
       `P${p.id}:${r4(p.x)},${r4(p.y)},${r4(p.heading)}|${r4(p.health)}|${NEED_KEYS_STR.map((k) => r4(p.needs[k as keyof Person['needs']])).join(',')}|${JSON.stringify(p.inv)}|${p.hhId}|${p.activity ? p.activity.kind + ':' + p.activity.targetId + ':' + r4(p.activity.progress) + ':' + p.activity.phase : '-'}|${p.commitments.length}`,
     );
+    if (p.ageStartTick !== undefined) push('AgeEntry' + p.ageStartTick + ':' + p.birthTick);
     if (hasHabitation(world)) push('IN' + (p.indoors ?? 0));
     if(hasNourishment(world))push('Nourishment'+(p.nourishment??0));
     let aff = 0;

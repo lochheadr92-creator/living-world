@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 import { conditionAt, cultivationPressure, fieldResting, hasEcology, tendCondition } from './ecology';
 import { notePractice } from './apprentice';
 import { faceToward, registerHandler } from './activities';
@@ -77,7 +78,7 @@ registerHandler('till', {
     plot.progress = 0;
     wearFor(world, p, 'till', a.duration);
     p.stats.farmed++;
-    p.skills.farm = Math.min(1.8, p.skills.farm + 0.012);
+    p.skills.farm = Math.min(1.8, p.skills.farm + practiceGain(world, 0.012));
     notePractice(world, p, 'farm', 0.012);
     observe(world, p, plot);
     return 'done';
@@ -129,7 +130,7 @@ registerHandler('plant', {
     plot.sownTick = world.tick;
     plot.lastTended = world.tick;
     p.stats.farmed++;
-    p.skills.farm = Math.min(1.8, p.skills.farm + 0.008);
+    p.skills.farm = Math.min(1.8, p.skills.farm + practiceGain(world, 0.008));
     notePractice(world, p, 'farm', 0.008);
     addFx(world, 'seed', a.tx, a.ty, 0);
     observe(world, p, plot);
@@ -180,7 +181,7 @@ registerHandler('tend', {
     p.cooldowns['tend' + plot.id] = world.tick;
     wearFor(world, p, 'tend', a.duration);
     p.stats.farmed++;
-    p.skills.farm = Math.min(1.8, p.skills.farm + 0.005);
+    p.skills.farm = Math.min(1.8, p.skills.farm + practiceGain(world, 0.005));
     notePractice(world, p, 'farm', 0.005);
     observe(world, p, plot);
     return 'done';
@@ -216,7 +217,7 @@ registerHandler('harvest', {
     const got = harvestPlot(world, plot, p);
     a.cycle = got.grain + got.seeds;
     p.stats.farmed++;
-    p.skills.farm = Math.min(1.8, p.skills.farm + 0.012);
+    p.skills.farm = Math.min(1.8, p.skills.farm + practiceGain(world, 0.012));
     if (plot.stock <= 0 && plot.seedStock <= 0) {
       plot.state = 'tilled';
       plot.progress = 0;

@@ -119,8 +119,14 @@ export function profileFacts(profile: ProfileName): { W: number; H: number; foun
 
 /** where the camps are and how many people each starts with, or null for the ordinary world */
 export function layoutFor(settings: Settings): Layout | null {
-  if (!settings.profile) return null;
-  const def = REGIONS[settings.profile];
+  const initial = settings.experiment?.initial;
+  const split = initial !== undefined && initial.settlementPattern !== 'ordinary';
+  if (!settings.profile && !split) return null;
+  const native = settings.profile ? REGIONS[settings.profile] : null;
+  const width = native?.W ?? profileFacts('normal').W;
+  const def = split
+    ? { W: width, H: native?.H ?? width, cols: 2, rows: 1, spacing: Math.round(width * .55), scatter: 2 }
+    : native!;
   const rng = new RNG(hashString(settings.seed + '|layout'));
   const n = def.cols * def.rows;
   const total = Math.max(n, settings.population);
@@ -128,12 +134,16 @@ export function layoutFor(settings: Settings): Layout | null {
   for (let j = 0; j < def.rows; j++) {
     for (let i = 0; i < def.cols; i++) {
       const k = j * def.cols + i;
-      const founders = Math.floor(total / n) + (k < total % n ? 1 : 0);
+      const founders = split && initial.settlementPattern === 'outsider'
+        ? k === 0 ? total - initial.outsiderCount : initial.outsiderCount
+        : Math.floor(total / n) + (k < total % n ? 1 : 0);
       hubs.push({
         x: Math.round(def.W / 2 + (i - (def.cols - 1) / 2) * def.spacing + rng.range(-def.scatter, def.scatter)),
         y: Math.round(def.H / 2 + (j - (def.rows - 1) / 2) * def.spacing + rng.range(-def.scatter, def.scatter)),
         founders,
-        scale: founders / ORDINARY_CAMP,
+        // The ordinary single camp uses one camp's worth of resources at any
+        // population. Divide that recipe between groups on its original map.
+        scale: split && !native ? founders / total : founders / ORDINARY_CAMP,
         fires: Math.max(1, Math.ceil(founders / ORDINARY_CAMP)),
       });
     }

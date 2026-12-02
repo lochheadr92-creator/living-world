@@ -1,4 +1,6 @@
+import { prepareExperimentSettings } from './experiment';
 import {foundChickenCoop} from './founding_coop';
+import { applyInitialConditions } from './experiment_generation';
 import {seedSheep} from './livestock';
 import { depositRichness } from './geology';
 import { depositPlenty } from './deposit_plenty';
@@ -277,12 +279,14 @@ export interface Layout {
 }
 
 export function generateNatural(settings: Settings): World {
+  settings = prepareExperimentSettings(settings);
   const layout = layoutFor(settings);
   const world = blankWorld(settings, layout?.W, layout?.H);
   const { W, H } = world;
   const gen = new RNG(hashString(settings.seed + '|gen'));
   const S = hashString(settings.seed + '|noise') & 0xfffff;
   const harsh = settings.harsh;
+  const landscape = settings.experiment?.initial.landscape ?? 'ordinary';
 
   // camp somewhere around the middle (a larger world says where its camps are)
   let hubs: FoundingHub[];
@@ -338,6 +342,14 @@ export function generateNatural(settings: Settings): World {
     }
   });
 
+  // Expand the same seeded basins before deriving shore distances and reachable resource sites.
+  if (landscape === 'lake-country') for (const basin of waters) basin.R *= basin.R > 6 ? 1.35 : 1.8;
+
+  const forestThreshold = landscape === 'open-plains' ? 0.79 : landscape === 'woodlands' ? 0.39 : 0.56;
+  const rockThreshold = landscape === 'rocky-ridges' ? 0.57 : 0.665;
+  const ridgeAngle = (S % 180) * Math.PI / 180;
+  const ridgeCos = Math.cos(ridgeAngle), ridgeSin = Math.sin(ridgeAngle);
+
   // water pass
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -362,9 +374,11 @@ export function generateNatural(settings: Settings): World {
       if (dw <= 1 || (dw === 2 && nz > 0.52) || (dw === 3 && nz > 0.78)) t = T.SAND;
       else {
         const ff = fbm(x / 11, y / 11, S + 2) + clamp((dC - 10) / 45, 0, 0.22);
-        if (ff > 0.56) t = T.FOREST;
-        const rf = fbm(x / 8, y / 8, S + 3);
-        if (rf > 0.665 && dC > 14 && dw > 2) t = T.STONY;
+        if (ff > forestThreshold) t = T.FOREST;
+        const rf = landscape === 'rocky-ridges'
+          ? fbm((x * ridgeCos + y * ridgeSin) / 26, (y * ridgeCos - x * ridgeSin) / 4, S + 3)
+          : fbm(x / 8, y / 8, S + 3);
+        if (rf > rockThreshold && dC > 14 && dw > 2) t = T.STONY;
       }
       world.terrain[i] = t;
     }
@@ -575,12 +589,19 @@ export function generateNatural(settings: Settings): World {
   computeAccessCells(world);
   initializeWater(world);
   seedSheep(world,terrainReach);
-  foundChickenCoop(world,terrainReach);
+  if (settings.experiment?.initial.supplies !== 'none') foundChickenCoop(world,terrainReach);
+  applyInitialConditions(world);
   if(runsRulesVersion(world,267))rebuildMobileGrid(world);
-  seedKnowledge(world, gen);
+  if (settings.experiment?.initial.expertise !== 'primitive') seedKnowledge(world, gen);
   lookAround(world);
   snapshotInitial(world);
   return world;
+}
+
+function changesFounderPlacement(world: World): boolean {
+  const initial = world.settings.experiment?.initial;
+  return !!initial && (initial.landscape !== 'ordinary' || initial.population > 0 || initial.settlementPattern !== 'ordinary'
+    || initial.demographics !== 'ordinary' || initial.relationships !== 'ordinary' || initial.infrastructure !== 'ordinary');
 }
 
 /**
@@ -594,6 +615,12 @@ function placeDeposits(world: World, dg: RNG, hubs: FoundingHub[], reach: Uint8A
   let campY = hubs[0].y;
   const free = (x: number, y: number): boolean => x >= 4 && y >= 4 && x < W - 4 && y < H - 4 && world.occ[y * W + x] === 0 && world.solid[y * W + x] === 0 && reach[y * W + x] === 1;
   const placed: { x: number; y: number }[] = [];
+  // Deposits are placed after the population. Protect founder tiles when the
+  // experiment changes placement or adds a structure. Neutral and runtime-only
+  // comparisons retain the ordinary generator's exact choices and draw order.
+  const founderTiles = changesFounderPlacement(world)
+    ? new Set(world.persons.map(p => Math.floor(p.y) * W + Math.floor(p.x)))
+    : null;
   const apart = (x: number, y: number, d: number): boolean => placed.every((q) => dist(q.x, q.y, x, y) >= d);
   const stonyNear = (x: number, y: number, r: number): boolean => {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (world.terrain[(y + dy) * W + (x + dx)] === T.STONY) return true;
@@ -607,7 +634,7 @@ function placeDeposits(world: World, dg: RNG, hubs: FoundingHub[], reach: Uint8A
       if (k >= n) break;
       const x = i % W;
       const y = (i / W) | 0;
-      if (!free(x, y) || !apart(x, y, spacing)) continue;
+      if (!free(x, y) || !apart(x, y, spacing) || (type !== 'clay_pit' && founderTiles?.has(i))) continue;
       const baseline=Math.max(2,Math.round(dg.range(lo,hi)));
       // rules 231 (deposit_plenty.ts): an outcrop and an ore vein hold ten times as much
       const amount=Math.max(2,Math.round(baseline*depositRichness(world,type,x,y)*depositPlenty(world,type)));
@@ -689,7 +716,7 @@ function finalizeReachability(world: World, hubs: FoundingHub[]): void {
 interface Member {
   age: number;
   sex: 'f' | 'm';
-  role: 'adult' | 'kid' | 'elder' | 'youth';
+  role: 'adult' | 'kid' | 'elder' | 'youth' | 'housemate';
 }
 
 function buildHouseholdSpecs(gen: RNG, population: number, scale = 1): Member[][] {
@@ -761,7 +788,7 @@ function buildHouseholdSpecs(gen: RNG, population: number, scale = 1): Member[][
 
 function populate(world: World, gen: RNG, population: number, campX: number, campY: number, scale = 1): void {
   const firstPerson = world.persons.length; // a camp is one band: its people know each other, and not the people of other camps
-  const specs = buildHouseholdSpecs(gen, population, scale);
+  let specs = buildHouseholdSpecs(gen, population, scale);
   // trim if oversized after the fix-ups
   let total = specs.reduce((s, m) => s + m.length, 0);
   while (total > population) {
@@ -770,6 +797,37 @@ function populate(world: World, gen: RNG, population: number, campX: number, cam
     if (!last.length) specs.pop();
     total--;
   }
+  const initial = world.settings.experiment?.initial;
+  if (initial?.relationships === 'families') {
+    specs = [];
+    let remaining = population;
+    while (remaining >= 2) {
+      const members: Member[] = [
+        { age: gen.range(27,45), sex: 'f', role: 'adult' },
+        { age: gen.range(27,45), sex: 'm', role: 'adult' },
+      ];
+      remaining -= 2;
+      // Leave at least a pair for the next household.
+      if (remaining === 1 || remaining >= 3) {
+        members.push({ age: gen.range(2,11), sex: gen.chance(.5) ? 'f' : 'm', role: 'kid' });
+        remaining--;
+      }
+      specs.push(members);
+    }
+  }
+  if (initial && initial.demographics !== 'ordinary') {
+    // Preserve the drawn households and any founding couple. Members drawn
+    // from a different generation now start as peers in the same household,
+    // without an impossible parent/child bond between people the same age.
+    const ages = initial.demographics === 'older' ? [64, 76] : [20, 48];
+    const ageSeed = hashString(world.seed + '|founder-ages');
+    let index = firstPerson;
+    for (const household of specs) for (const member of household) {
+      member.age = ages[0] + (ages[1] - ages[0]) * hashUnit(ageSeed, index++, 0);
+      if (member.role !== 'adult') member.role = 'housemate';
+    }
+  }
+  if (initial?.relationships === 'strangers') specs = specs.flat().map(person => [person]);
   const shelterCount = Math.max(1, Math.round(specs.length * 0.6));
   const households: Household[] = [];
   const homes: { x: number; y: number }[] = [];
@@ -797,6 +855,12 @@ function populate(world: World, gen: RNG, population: number, campX: number, cam
     if (!placed) homes.push({ x: -1, y: -1 });
   }
 
+  // All shelters were laid out above, including those the next households
+  // will register. An altered founder placement must leave those tiles clear.
+  const shelterTiles = changesFounderPlacement(world)
+    ? new Set(homes.filter(home => home.x >= 0).map(home => home.y * world.W + home.x))
+    : null;
+  const freeToStand = (tx: number, ty: number): boolean => isWalkable(world, tx, ty) && !shelterTiles?.has(ty * world.W + tx);
   specs.forEach((members, hIdx) => {
     const hh = createHousehold(world, gen);
     captureHouseholdCamp(world, hh, campX, campY);
@@ -818,8 +882,21 @@ function populate(world: World, gen: RNG, population: number, campX: number, cam
         x = ax + gen.range(-2.2, 2.2);
         y = ay + gen.range(-2.2, 2.2);
       }
+      if (shelterTiles && !freeToStand(Math.floor(x), Math.floor(y))) {
+        const cx = Math.floor(x), cy = Math.floor(y);
+        let found = false;
+        for (let r = 1; r < Math.max(world.W, world.H) && !found; r++) {
+          for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !freeToStand(cx + dx, cy + dy)) continue;
+            x = cx + dx + .5;
+            y = cy + dy + .5;
+            found = true;
+          }
+        }
+        if (!found) throw new Error('No walkable starting tile beside the founding household.');
+      }
       const p = createPerson(world, gen, { age: m.age, sex: m.sex, hhId: hh.id, x, y });
-      if (m.role === 'elder') p.health = 82;
+      if (m.role === 'elder' || initial?.demographics === 'older') p.health = 82;
       addToHousehold(world, p, hh);
       world.persons.push(p);
       world.byId.set(p.id, p);
@@ -883,6 +960,7 @@ function populate(world: World, gen: RNG, population: number, campX: number, cam
   registerStartingTools(world);
 
   // acquaintance among band members
+  if (initial?.relationships === 'strangers') return;
   const ps = world.persons.slice(firstPerson);
   for (let i = 0; i < ps.length; i++) {
     for (let j = i + 1; j < ps.length; j++) {
@@ -933,7 +1011,9 @@ function seedKnowledge(world: World, gen: RNG): void {
     });
     // places noticed on the way here: with several camps, only those in one's own part of the map
     const farthest = camps.length > 1 ? 50 : Infinity;
-    const far = world.sources.filter((s) => s.type !== 'tree' && !DEPOSIT_TYPES.includes(s.type) && dist(s.x, s.y, camp.x, camp.y) > R + 1 && dist(s.x, s.y, camp.x, camp.y) <= farthest);
+    const separated = world.settings.experiment && world.settings.experiment.initial.settlementPattern !== 'ordinary';
+    const far = world.sources.filter((s) => s.type !== 'tree' && !DEPOSIT_TYPES.includes(s.type) && dist(s.x, s.y, camp.x, camp.y) > R + 1 && dist(s.x, s.y, camp.x, camp.y) <= farthest
+      && (!separated || nearestHub(world, s.x + .5, s.y + .5) === camp));
     return { near, far };
   });
   const cw = Math.ceil(world.W / ACCESS_CELL);

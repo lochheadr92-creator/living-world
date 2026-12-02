@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 import { checkGatheringPlace } from './gathering_advice';
 import { clearanceBlocker, DISMANTLE_TICKS, takeDownEmptyShelter } from './retire_lean_to';
 import { mealEatsWhatItTook, mealLeaves } from './light_pack';
@@ -212,7 +213,7 @@ registerHandler('gather', {
     const sk = SOURCE_SKILL[s.type];
     if (s.type === 'tree' || s.type === 'rock') riskOfHarm(world, p, s.type, 0.004);
     const practice = 0.004 * practiceScale(world, p); // rules 213: what gathering teaches a child is scaled by age
-    p.skills[sk] = Math.min(SKILL_MAX, p.skills[sk] + practice);
+    p.skills[sk] = Math.min(SKILL_MAX, p.skills[sk] + practiceGain(world, practice));
     notePractice(world, p, sk, practice);
     let retained=got;
     if (s.type === 'wild_grain' && grainSeedRoll(world, p.id, s.id)) {

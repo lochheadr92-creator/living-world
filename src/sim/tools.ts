@@ -2,7 +2,7 @@ import {hasRods} from './fishing_rods';
 import { injuryFactor } from './life';
 import { LOAN_TERM, TOOL_DEFS, TOOL_DULL_FROM, TOOL_EFFECT, TOOLS } from './constants';
 import { addItem, ledgerConsume, ledgerCreate, takeFrom, roomFor } from './economy';
-import {carryCap} from './people';
+import {ageYears,carryCap} from './people';
 import { addEvent, addLog } from './events';
 import { bestOf, holderItems, toolsHeldBy } from './toolreg';
 import { hasHouseholdLoans, rememberLateReturn } from './loan_history';
@@ -255,7 +255,7 @@ export function toolsOnDeath(world: World, dead: Person): void {
   for (const t of world.tools) {
     if ((t.holder === dead.id || t.loan?.home && hasHouseholdLoans(world)) && t.loan && t.loan.borrower === dead.id) t.loan = null;
     if (t.loan && t.loan.lender === dead.id) {
-      const heir = world.persons.filter((q) => q.alive && q.hhId === t.ownerHh && q.id !== dead.id).sort((a, b) => a.birthTick - b.birthTick)[0];
+      const heir = world.persons.filter((q) => q.alive && q.hhId === t.ownerHh && q.id !== dead.id).sort((a, b) => a.ageStartTick === undefined ? a.birthTick - b.birthTick : ageYears(world, b) - ageYears(world, a))[0];
       const borrower = world.byId.get(t.loan.borrower);
       if (heir) {
         t.loan.lender = heir.id;

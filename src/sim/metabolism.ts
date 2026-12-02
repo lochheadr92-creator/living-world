@@ -39,12 +39,12 @@ export const hasMetabolism = (w: World): boolean => enabled && w.settings.dynami
 
 /** The base hunger drain a tick for this world (before the multipliers in needs.ts updateNeeds). */
 export function hungerRate(w: World): number {
-  if (!hasMetabolism(w)) return HUNGER_RATE;
-  return labRates ? labRates.hunger : HUNGER_RATE_195;
+  const base = hasMetabolism(w) ? labRates?.hunger ?? HUNGER_RATE_195 : HUNGER_RATE;
+  return base * (w.settings.experiment?.runtime.hungerDecay ?? 1);
 }
 
 /** The base thirst drain a tick for this world (before the multipliers in needs.ts updateNeeds). */
 export function thirstRate(w: World): number {
-  if (!hasMetabolism(w)) return THIRST_RATE;
-  return labRates ? labRates.thirst : THIRST_RATE_195;
+  const base = hasMetabolism(w) ? labRates?.thirst ?? THIRST_RATE_195 : THIRST_RATE;
+  return base * (w.settings.experiment?.runtime.thirstDecay ?? 1);
 }

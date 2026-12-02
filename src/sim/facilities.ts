@@ -1,3 +1,5 @@
+import { ageYears } from './people';
+import { practiceGain } from './experiment';
 import {mineDepositProblem} from './recovered_workshops';
 import {hasCellars,cellarAccepts} from './cellars';
 import {recipeAvailable} from './recipes';
@@ -220,7 +222,7 @@ export function withdrawAllowance(world: World, b: Building, p: Person, item: It
 
 function hasHungryDependent(world: World, p: Person): boolean {
   if (hasKnownRation(world)) return knownHungryDependant(world, p); // rules 177: what the person knows of a housemate, not their live state
-  return world.persons.some((q) => q.alive && q.hhId === p.hhId && q.id !== p.id && q.needs.hunger < 30 && (q.birthTick > world.tick - 12 * 2400 * 16 || q.health < 60));
+  return world.persons.some((q) => q.alive && q.hhId === p.hhId && q.id !== p.id && q.needs.hunger < 30 && (ageYears(world, q) < 16 || q.health < 60));
 }
 
 /** Called after a person has taken goods out. Keeps earmarks and granary shares in step. */
@@ -454,6 +456,7 @@ export function startJob(world: World, b: Building, p: Person, r: Recipe, client
     ...(trial && techniqueLacking(world, p, r.id) ? { trial: p.id } : {}),
   };
   ops.job = job;
+  world.hooks?.onProduction?.('batchStarted', r.id);
   ops.lastBlocker = '';
   return null;
 }
@@ -499,6 +502,7 @@ export function workJob(world: World, b: Building, p: Person): 'continue' | 'wor
   job.lastWork = world.tick;
   job.workers[p.id] = (job.workers[p.id] ?? 0) + 1;
   ops.present[p.id] = world.tick;
+  world.hooks?.onProduction?.('batchWork', r.id);
   ops.contributions[p.id] = (ops.contributions[p.id] ?? 0) + 1;
   ops.lastRun = world.tick;
   if (tool && r.tool) wearTool(world, tool, 1);
@@ -569,6 +573,7 @@ export function shelveJob(world: World, b: Building, why: string): void {
   addEvent(world, 'work', `A batch of ${r.label} at the ${b.type.replace('_', ' ')} was set aside (${why}); its materials went back on the shelves.`, [], b.x + b.w / 2, b.y + b.h / 2);
   ops.job = null;
   ops.lastBlocker = why;
+  world.hooks?.onProduction?.('batchAbandoned', r.id, 1, why);
 }
 
 /** The batch is done: inputs are used up, products appear in the store and are held for whoever asked for them. */
@@ -632,6 +637,7 @@ export function finishJob(world: World, b: Building): boolean {
       for (const k of Object.keys(r.inputs) as ItemKind[]) if ((r.inputs[k] ?? 0) > 0) spent[k] = r.inputs[k];
       for (const k of Object.keys(r.fuel) as ItemKind[]) if ((r.fuel[k] ?? 0) > 0) spent[k] = (spent[k] ?? 0) + (r.fuel[k] ?? 0);
       if (!trialFinished(world, trialist, kind, spent, b.type.replace('_', ' '))) {
+        world.hooks?.onProduction?.('batchFailed', r.id, 1, 'failed technique trial');
         ops.wasted['a failed attempt'] = (ops.wasted['a failed attempt'] ?? 0) + 1;
         ops.job = null;
         ops.lastBlocker = '';
@@ -674,9 +680,11 @@ export function finishJob(world: World, b: Building): boolean {
   if (r.cartOut) {
     const ownerHh = clientP ? clientP.hhId : b.hhId;
     newCart(world, b.doorX + 0.5, b.doorY + 0.5, ownerHh);
+    world.hooks?.onProduction?.('output', 'cart', 1);
   }
   // effect on the workplace itself
   if (r.id === 'tend_granary') ops.tended = world.tick;
+  world.hooks?.onProduction?.('batchCompleted', r.id);
   ops.batches++;
   ops.lastRun = world.tick;
   // skill comes from finished work: everyone who put in a fair share learns a little, less the better they already are
@@ -687,7 +695,7 @@ export function finishJob(world: World, b: Building): boolean {
       if (!q || job.workers[Number(k)] / total < 0.2) continue;
       const base = SKILL_GAIN[r.skill as keyof typeof SKILL_GAIN] ?? 0.012;
       const gain = base * Math.max(0.15, (SKILL_MAX - q.skills[r.skill]) / (SKILL_MAX - 0.7));
-      q.skills[r.skill] = Math.min(SKILL_MAX, q.skills[r.skill] + gain);
+      q.skills[r.skill] = Math.min(SKILL_MAX, q.skills[r.skill] + practiceGain(world, gain));
       notePractice(world, q, r.skill, gain);
     }
     // a job done together is where a tradesperson may take on an apprentice (rich only)

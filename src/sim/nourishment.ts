@@ -1,13 +1,12 @@
 // Paid nutrition stored in the body, separate from immediate hunger and inventory.
 import type {Person,World} from './types';
-import {stageOfAge} from './people';
-import {TICKS_PER_YEAR} from './constants';
+import {ageYears,stageOfAge} from './people';
 import {runsRulesVersion} from './rulesversion';
 export const NOURISHMENT_EFFICIENCY=.8;
 export const hasNourishment=(w:World)=>w.settings.dynamics==='rich'&&runsRulesVersion(w,132);
 export type NourishmentEvent={kind:'meal';input:number;immediate:number;stored:number;lost:number}|{kind:'shortage'|'recovery'|'capacity';spent:number};
 export function nourishmentCapacity(w:World,p:Person,tick=w.tick):number{
- const stage=stageOfAge((tick-p.birthTick)/TICKS_PER_YEAR);return stage==='child'?24:stage==='elder'?30:36;
+ const stage=stageOfAge(ageYears(w,p,tick));return stage==='child'?24:stage==='elder'?30:36;
 }
 export function nourishmentOf(w:World,p:Person):number{return hasNourishment(w)?Math.min(nourishmentCapacity(w,p),p.nourishment??0):0;}
 function settleCapacity(w:World,p:Person):number{

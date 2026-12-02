@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 import {textileBegin,textileWork} from './clothing';
 import { mendBegin, mendWork } from './mending';
 import {pileAccessBlocker} from './pile_access';
@@ -167,7 +168,7 @@ registerHandler('tool_work', {
       const c = world.byId.get(a.data.cartId as number);
       if (!c || c.ent !== 'cart') return 'fail:the cart is gone';
       c.wear = Math.max(0, c.wear - 40);
-      p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + 0.006);
+      p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + practiceGain(world, 0.006));
       addLog(world, p, 'work', 'Mended the handcart.');
       return 'done';
     }
@@ -175,7 +176,7 @@ registerHandler('tool_work', {
     if (!t) return 'fail:the tool is gone';
     const restore = mat === 'handles' ? TOOL_REPAIR.handles.restore : TOOL_REPAIR.wood.restore;
     t.wear = Math.max(0, t.wear - restore);
-    p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + 0.006);
+    p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + practiceGain(world, 0.006));
     addLog(world, p, 'work', `Mended my ${t.kind} (${Math.round(t.wear)}% worn).`);
     return 'done';
   },

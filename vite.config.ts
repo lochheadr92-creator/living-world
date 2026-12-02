@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
+import { experimentRevision } from './scripts/experiment_revision';
 import { inhabitDevServer } from './scripts/inhabit/devserver';
 import { pinFiles } from './tests/helpers/archived_pins';
 import { EVIDENCE_TESTS } from './tests/helpers/evidence_tests';
 
 export default defineConfig({
   base: './',
+  define: { __EXPERIMENT_REVISION__: JSON.stringify(experimentRevision()) },
   plugins: [inhabitDevServer()],
   server: { port: 5273, strictPort: true, host: '127.0.0.1' },
   // Production artifacts must not ship source maps (they embed the original source); opt in per build with --sourcemap.

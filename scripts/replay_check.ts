@@ -1,3 +1,4 @@
+import { ageYears } from '../src/sim/people';
 // Does a recorded run really replay to the same world? The strict replay in scripts/inhabit.ts compares hashWorld, which is a
 // summary: it carries the tick, the random state, every person's position, needs, inventory and current activity, the sources,
 // buildings, sites, plots, piles, animals, tools, carts, meals, the ledger, and the inhabitant's own state — but only the COUNT of
@@ -42,7 +43,7 @@ async function main(): Promise<void> {
   const w = createWorld(settings);
   while (w.tick < from) stepWorld(w);
   const name = opt('person', '');
-  const person = name ? w.persons.find((p) => p.alive && p.name === name) : w.persons.find((p) => p.alive && (w.tick - p.birthTick) / DAY / 12 >= 20);
+  const person = name ? w.persons.find((p) => p.alive && p.name === name) : w.persons.find((p) => p.alive && ageYears(w, p) >= 20);
   if (!person) throw new Error(name ? `nobody alive is called ${name}` : 'no adult to inhabit');
 
   const sources = sourcesFingerprint();

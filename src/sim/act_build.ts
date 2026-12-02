@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 import {farmEnabled,housingCapacity} from './farm_species';
 import { noteToyMade, takeToyWood } from './toys';
 import { toolRecipe } from './wooden_spear';
@@ -144,7 +145,7 @@ registerHandler('build', {
     wearFor(world, p, 'build', 1);
     if (a.cycle % 50 === 0) riskOfHarm(world, p, 'build', 0.003);
     if (site.contrib) site.contrib[p.hhId] = (site.contrib[p.hhId] ?? 0) + 1 / 25;
-    p.skills.build = Math.min(SKILL_MAX, p.skills.build + 0.0004);
+    p.skills.build = Math.min(SKILL_MAX, p.skills.build + practiceGain(world, 0.0004));
     notePractice(world, p, 'build', 0.0004);
     consumeForProgress(world, site);
     for (const c of p.commitments) if (c.status === 'active' && c.siteId === site.id) c.contrib = (c.contrib ?? 0) + 1;
@@ -213,7 +214,7 @@ registerHandler('repair', {
     a.cycle++;
     if(hasPromiseKnowledge(world))for(const c of p.commitments)if(c.status==='active'&&c.kind==='work'&&c.destKind==='building'&&c.destId===b.id&&c.milestone!=='fire kept')c.contrib=(c.contrib??0)+40;
     a.progress = 0;
-    p.skills.build = Math.min(SKILL_MAX, p.skills.build + 0.003);
+    p.skills.build = Math.min(SKILL_MAX, p.skills.build + practiceGain(world, 0.003));
     notePractice(world, p, 'build', 0.003);
     observe(world, p, b);
     if (b.condition >= 92) return 'done';
@@ -260,6 +261,7 @@ registerHandler('craft', {
   work(world, p, a): WorkResult {
     faceToward(p, a.tx, a.ty);
     a.progress++;
+    world.hooks?.onProduction?.('handWork', String(a.data.tool));
     if (a.progress % 12 === 6) addFx(world, 'hammer', p.x, p.y, 0);
     if (a.progress < a.duration) return 'continue';
     const tool = a.data.tool as ToolKind;
@@ -278,11 +280,12 @@ registerHandler('craft', {
     consume(world, p.inv, 'stone', r.stone, 'crafting: ' + tool);
     mintTool(world, tool, 0, p.hhId, p.id, p.inv, p.id, 'crafted: ' + tool);
     // a plan that meant to make this learns that these hands made it, here, where it happened
+    world.hooks?.onProduction?.('output', tool, 1);
     creditMade(p, tool);
     if (tool === 'spear') noteSpearMade();
     if (tool === 'toy') noteToyMade(world, p); // rules 215 (toys.ts)
     p.stats.crafted++;
-    p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + 0.02);
+    p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + practiceGain(world, 0.02));
     notePractice(world, p, 'craft', 0.02);
     addLog(world, p, 'work', `Made ${/^[aeiou]/.test(tool) ? 'an' : 'a'} ${tool}.`);
     if (world.tick - (world.stats.lastCraftEvent ?? -9999) > 500) {

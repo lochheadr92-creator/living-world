@@ -103,6 +103,7 @@ export const CONCEPTION_CHECK_EVERY = 200;
 
 /** Couples in a settled, fed household may conceive. */
 export function conceptionTick(world: World): void {
+  if (world.settings.experiment?.runtime.reproduction === false) return;
   const adultsAlive = world.persons.filter((q) => q.alive).length;
   if (adultsAlive > rulesOf(world).conceptionCap) return;
   for (const p of world.persons) {

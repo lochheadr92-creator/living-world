@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 // DEFENCE AGAINST WOLVES (rules version 4, rich worlds only).
 //
 // One bounded behaviour. A spear is an ordinary tool - made from wood and stone at an ordinary workspace, carried in the
@@ -342,7 +343,7 @@ function resolve(world: World, p: Person, a: Animal, act: { data: Record<string,
   noteWound(hurt);
   if (hurt === 'killed') {
     sawItDie(world, p, a.id); // rules 241 (wolf_skin.ts)
-    p.skills.forage = Math.min(1.8, p.skills.forage + 0.008);
+    p.skills.forage = Math.min(1.8, p.skills.forage + practiceGain(world, 0.008));
     addFx(world, 'bite', wx, wy, 0);
     const from = forWhom && forWhom !== p.id ? `, which was after ${forName}` : '';
     addEvent(world, 'danger', `${p.name} killed a wolf${from} with a spear; its body needs butchering.`, forWhom && forWhom !== p.id ? [p.id, forWhom] : [p.id], p.x, p.y);
@@ -359,7 +360,7 @@ function resolve(world: World, p: Person, a: Animal, act: { data: Record<string,
     return 'done';
   }
   driveOff(world, a, p);
-  p.skills.forage = Math.min(1.8, p.skills.forage + 0.008);
+  p.skills.forage = Math.min(1.8, p.skills.forage + practiceGain(world, 0.008));
   addFx(world, 'bite', a.x, a.y, 0);
   const whom = forWhom && forWhom !== p.id ? ` away from ${forName}` : '';
   const bled = hurt === 'wounded' ? ', and wounded it' : '';

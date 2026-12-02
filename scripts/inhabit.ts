@@ -1,3 +1,4 @@
+import { ageYears } from '../src/sim/people';
 // Let an outside model inhabit one person (docs/INHABITANT.md), replay a recorded run without the model, or run the same window
 // with nobody driven from outside. Writes a transcript and a plain report into --out.
 //
@@ -59,7 +60,7 @@ function pickPerson(w: World, name: string): number {
     if (!p) throw new Error(`no living person called ${name}; try one of: ${w.persons.filter((q) => q.alive).map((q) => q.name).join(', ')}`);
     return p.id;
   }
-  const adults = w.persons.filter((q) => q.alive && (w.tick - q.birthTick) / DAY / 12 >= 20);
+  const adults = w.persons.filter((q) => q.alive && ageYears(w, q) >= 20);
   if (!adults.length) throw new Error('no adult to inhabit');
   return adults[0].id;
 }

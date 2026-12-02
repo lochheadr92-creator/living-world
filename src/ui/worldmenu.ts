@@ -3,9 +3,10 @@ import { autosaveInfo, hasSavedGame, loadAutosave, loadGame, saveGame, savedGame
 import { currentWorldSettings, profileFacts } from '../sim/profiles';
 import type { ProfileName } from '../sim/profiles';
 import { SCENE_LABELS } from '../sim/scenes';
-import type { SceneId } from '../sim/types';
+import type { SceneId, Settings } from '../sim/types';
 import { copyText, h, setAttr, setBool, wallAgo } from './dom';
 import { icon } from './icons';
+import { createExperimentPanel } from './experiment_panel';
 import type { Part, UICtx } from './context';
 import type { Slots } from './layout';
 
@@ -151,6 +152,23 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
     ctx.prefs.immigration = v;
     ctx.savePrefs();
   });
+  const experiment = createExperimentPanel(
+    () => currentWorldSettings(size, input.value.trim() || game.settings.seed, { harsh: harsh.input.checked, immigration: arrivals.input.checked }),
+    valid => { newBtn.disabled = !valid; },
+  );
+  experiment.restore(game.world.settings.experiment);
+  const reportButton = h('button', { id: 'lw-exp-report', type: 'button', class: 'btn', hidden: !game.world.settings.experiment }, 'Download current experiment report');
+  reportButton.addEventListener('click', () => {
+    const report = game.experimentalReport();
+    if (!report) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+    const filename = 'living-world-' + game.settings.seed.replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + report.endTick + '.json';
+    const link = h('a', { href: url, download: filename });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 
   const debugBtn = h(
     'button',
@@ -178,6 +196,7 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
         onClick: () => {
           size = s.id;
           refreshSizes();
+          experiment.refresh();
         },
       },
       h('span', { class: 'si-title' }, s.title, h('span', { class: 'si-facts' }, ` · ${sizeFacts(s.id)}`)),
@@ -221,8 +240,10 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
       { class: 'wm-sec' },
       h('div', { class: 'wm-row' }, h('span', { class: 'cap' }, 'This world’s seed'), h('span', { class: 'wm-seedwrap' }, curSeed, copyBtn)),
       h('div', { class: 'wm-row' }, h('span', { class: 'cap' }, 'This world’s size'), curSize),
+      reportButton,
       h('label', { class: 'cap wm-lab', for: 'lw-seed-input' }, 'Start a new world'),
       h('div', { class: 'wm-seedrow' }, input, dice),
+      experiment.panel,
       newBtn,
       legacyNote,
     ),
@@ -241,12 +262,28 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
 
   // ───────── behaviour ─────────
   function newWorld(): void {
+    if (newBtn.disabled) return;
     const seed = input.value.trim() || randomSeed();
     const chosen = size;
+    let settings: Settings;
+    try {
+      settings = { ...experiment.settings(), seed };
+    } catch {
+      experiment.panel.open = true;
+      experiment.refresh();
+      return;
+    }
     ctx.prefs.harsh = harsh.input.checked;
     ctx.prefs.immigration = arrivals.input.checked;
     const start = () => {
-      game.restart(currentWorldSettings(chosen, seed, { harsh: harsh.input.checked, immigration: arrivals.input.checked }));
+      try {
+        game.restart(settings);
+      } catch (e) {
+        newBtn.disabled = false;
+        newLabel.textContent = 'New world';
+        ctx.toast(e instanceof Error ? e.message : String(e), 'error');
+        return;
+      }
       input.value = '';
       newBtn.disabled = false;
       newLabel.textContent = 'New world';
@@ -269,7 +306,8 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
       b.classList.toggle('is-now', chosen);
     }
     const now = game.settings.profile ?? 'normal';
-    curSize.textContent = `${SIZES.find((s) => s.id === now)!.title} · ${sizeFacts(now)}`;
+    const facts = game.world.settings.experiment ? `${game.world.W}×${game.world.H} · ${game.world.settings.population} founders` : sizeFacts(now);
+    curSize.textContent = `${SIZES.find((s) => s.id === now)!.title} · ${facts}`;
   }
 
   async function doCopy(): Promise<void> {
@@ -391,6 +429,8 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
         arrivals.input.checked = game.settings.immigration;
         legacyNote.hidden = game.settings.dynamics === 'rich';
         size = game.settings.profile ?? 'normal';
+        reportButton.hidden = !game.world.settings.experiment;
+        experiment.restore(game.world.settings.experiment);
         refreshSizes();
       }
     },

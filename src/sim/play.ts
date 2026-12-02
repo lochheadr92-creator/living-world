@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 // Rules 211: more ways to play. Phase 2 of the childhood plan (docs/CHILDHOOD_AND_PLAY_PLAN.md), two separately switched parts after the
 // rules-162 pattern, on the owner's instruction of 11 November 2026 ("Do 1 then 2").
 //
@@ -181,7 +182,7 @@ export function soloPlayOptions(ctx: Ctx): void {
 export function finishSoloPlay(w: World, p: Person, k: SoloPlay): void {
   const def = SOLO_DEF[k];
   p.cooldowns['play:' + k] = w.tick + DAY;
-  p.skills[def.skill] = Math.min(SKILL_MAX, p.skills[def.skill] + SOLO_SEED);
+  p.skills[def.skill] = Math.min(SKILL_MAX, p.skills[def.skill] + practiceGain(w, SOLO_SEED));
   think(w, p, 'play:' + k, SOLO_LIFT, DAY / 2, `an hour ${def.word}`);
   // the place counts as somewhere they have been lately, as it does after a spare-time walk there (leisure.ts)
   noteHaunt(w, p, def.haunt);

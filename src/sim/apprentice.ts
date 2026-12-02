@@ -1,3 +1,4 @@
+import { practiceGain } from './experiment';
 import {learnAlongside} from './skill_coaching';
 // Apprenticeship (rich worlds only), on top of the trade a person settles on for themselves (trade.ts). A tradesperson who has
 // just finished a job alongside someone plainly less skilled at it may offer to take them on; the learner may accept or refuse
@@ -35,7 +36,7 @@ export function notePractice(world: World, p: Person, skill: SkillKey, gain: num
   a.practised = world.tick;
   const m = world.byId.get(a.master);
   if (!m || m.ent !== 'person' || !m.alive || hyp(m.x - p.x, m.y - p.y) > TEACH_REACH) return;
-  p.skills[skill] = Math.min(SKILL_MAX, p.skills[skill] + gain * 0.5);
+  p.skills[skill] = Math.min(SKILL_MAX, p.skills[skill] + practiceGain(world, gain * 0.5));
 }
 
 /** Twice a day per apprentice: graduate when nearly as good as the master (or the master is gone), or let it lapse. */
