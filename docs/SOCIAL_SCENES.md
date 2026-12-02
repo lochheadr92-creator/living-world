@@ -171,6 +171,15 @@ already come, and the life check (`lifecycle.ts`, after `giveBirth`, so a real l
 expected, or older than a day and a third (`staleLyingIn`). For every version, loading no longer refuses such a mark (`validateBirthHelp`), because a world at 261 to
 278 can hold one made by the game itself; a mark that is not a whole tick, is in the future or sits where birth help does not apply is still refused. Worlds at 261 to 278 run as they did.
 
+**Load-side repair, 3 December 2026 (no rules version).** `Person.birthAsked` had the same kind of leftover. An ask chosen while she carries can be spoken after the
+child has come. The conversation then makes the request and `noteBirthAsked` (`social.ts`, the `request` phase) sets the record with no child expected, and nothing clears it
+until her next birth. Seen in an ordinary Normal meadow world at rules 305: Yusuf was born at tick 72,917 and Pia's ask to Sofia was spoken at tick 72,936. From then every
+save of that world was refused on loading ("Invalid birth ask record"), so the app could not save it and the lab could not fork it. Loading no longer refuses a record with no
+child expected (`validateBirthHelp`). A record that is not a whole tick, is in the future or sits where birth help does not apply is still refused. No behaviour, hash or pin
+changes. Not repaired here: the ask is still made after the birth, and the record still stands until her next birth. Stopping that changes saved state and needs a rules
+version of its own. Tests: `tests/birth_help.test.ts`, "an ask spoken just after the birth". Found by the review of 3 December 2026
+(`C:\dev\Claude Experiment\reports\Adversarial review 2026-12-03.md`, finding F1).
+
 **Switch and arm.** `setHearthScenes(on, 'birth')`; lab arms `rich-no-hearth-scenes` (all three parts) and `rich-no-hearth-birth`. (Not `rich-no-hearth`:
 that is rules 123's indoor hearth, `hearth.ts`.) Rich worlds at 261 and later only.
 

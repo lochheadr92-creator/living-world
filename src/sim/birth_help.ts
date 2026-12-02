@@ -586,7 +586,9 @@ export function validateBirthHelp(w: World): void {
     // a mark with no child expected, or an old one, is not refused: a world at rules 261 to 278 can hold one itself (a child born while she walked to her door), so refusing it refused a world the game made
     if (p.lyingIn !== undefined && (!allowed || !int(p.lyingIn, 0, w.tick))) throw new Error('Invalid lying in');
     if (p.attended !== undefined && (!allowed || !int(p.attended, 1, ATTENDED_MAX))) throw new Error('Invalid births attended');
-    if (p.birthAsked !== undefined && (!allowed || !int(p.birthAsked, 0, w.tick) || !(p.pregnantUntil > 0))) throw new Error('Invalid birth ask record');
+    // a record with no child expected is not refused either: the game makes one itself when an ask chosen while she carried is spoken just after the birth (social.ts 'request',
+    // noteBirthAsked; an ordinary meadow world at rules 305, tick 72,936), and refusing it left that world unable to save. Only what the game cannot make is refused.
+    if (p.birthAsked !== undefined && (!allowed || !int(p.birthAsked, 0, w.tick))) throw new Error('Invalid birth ask record');
     for (const a of [p.activity, p.suspended]) {
       if (!a) continue;
       if (a.data.lyingIn !== undefined && (!allowed || a.kind !== 'rest' || !int(a.data.lyingIn, 0, w.tick))) throw new Error('Invalid lying in activity');

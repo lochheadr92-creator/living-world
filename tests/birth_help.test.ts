@@ -750,7 +750,7 @@ describe('the woman asks for herself (from a day before her time until she lies 
     expect(line(f.w).length).toBe(1);
   });
 
-  it('bad saved state is refused: a time on a housemate\'s ask, a time out of range, a record of an ask with no pregnancy, a told time that is not a tick', () => {
+  it('bad saved state is refused: a time on a housemate\'s ask, a time out of range, a record of an ask dated in the future; a record with no child expected is not', () => {
     const f = scene(261, { tag: 'self-validate', left: 2000, tick: MORNING });
     expect(ask(f, f.mira, f.ada)).toBe(true);
     const [r] = birthRequests(f.w);
@@ -762,8 +762,10 @@ describe('the woman asks for herself (from a day before her time until she lies 
     expect(() => validateBirthHelp(f.w)).toThrow(/request/i);
     r.deadline = f.mira.pregnantUntil - LYING_WINDOW;
     expect(() => validateBirthHelp(f.w)).not.toThrow();
+    // a record with no child expected was refused until 3 December 2026. The game makes one itself (an ask spoken just after the birth), so it loads now:
+    // see 'an ask spoken just after the birth' below
     f.mira.pregnantUntil = 0;
-    expect(() => validateBirthHelp(f.w)).toThrow(/ask record/i);
+    expect(() => validateBirthHelp(f.w)).not.toThrow();
     f.mira.pregnantUntil = f.w.tick + 100;
     f.mira.birthAsked = f.w.tick + 3;
     expect(() => validateBirthHelp(f.w)).toThrow(/ask record/i);
@@ -1030,6 +1032,93 @@ describe('rules 279: a child born on the way to the door leaves no lying-in mark
     f.mira.lyingIn = f.w.tick - 50;
     const back = deserializeWorld(serializeWorld(f.w));
     expect(back.persons.find((p) => p.id === f.mira.id)!.lyingIn).toBe(f.w.tick - 50);
+    expect(hashWorld(back)).toBe(hashWorld(f.w));
+  });
+});
+
+describe('an ask spoken just after the birth: the record it leaves does not stop the save loading (review of 3 December 2026)', () => {
+  /** the rules version the fault was found at. The ask is still made after the birth there; a later version may stop it, and this stays the record of 305 */
+  const SEEN_AT = 305;
+  /** as in the rules 279 tests: the next life check (tick % 60 = 17) is three ticks on */
+  const START = Math.ceil(NOON / LIFE_CHECK_EVERY) * LIFE_CHECK_EVERY + 14;
+
+  /** Mira, two ticks from her time, sets out to ask Ada for herself. The life check delivers the child while she walks, and she asks all the same. */
+  function askedAfterTheBirth(tag: string): Fx & { born: number } {
+    const f = scene(SEEN_AT, { tag, tick: START, left: 2 });
+    const o = askOf(f, f.mira, f.ada);
+    expect(o, 'the ask is offered with two ticks to go').toBeTruthy();
+    startActivity(f.w, f.mira, o!.make!()!);
+    let born = 0;
+    for (let i = 0; i < 600 && f.mira.birthAsked === undefined; i++) {
+      stepWorld(f.w);
+      if (!born && f.mira.children.length) born = f.w.tick;
+    }
+    expect(born, 'the child came while she was on her way').toBeGreaterThan(0);
+    expect(f.mira.pregnantUntil, 'no child is expected any more').toBe(0);
+    expect(f.mira.birthAsked, 'the ask was spoken after the birth, by the real conversation').toBeGreaterThan(born);
+    expect(birthRequests(f.w).length, 'and it is a real request').toBe(1);
+    return { ...f, born };
+  }
+
+  it('the game itself leaves the record with no child expected, as in the ordinary meadow world (Pia, tick 72,936)', () => {
+    const f = askedAfterTheBirth('made');
+    expect(f.mira.log.some((l) => l.tick > f.born && /when the child comes/.test(l.text)), 'her log has the ask, after the birth').toBe(true);
+    expect(() => validateBirthHelp(f.w)).not.toThrow();
+  });
+
+  it('that world saves and loads in both save formats, and the copy goes on exactly as the original does', () => {
+    const f = askedAfterTheBirth('loads');
+    for (const format of [4, 5] as const) {
+      const back = deserializeWorld(serializeWorld(f.w, format));
+      expect(back.persons.find((p) => p.id === f.mira.id)!.birthAsked, `format ${format}`).toBe(f.mira.birthAsked);
+      expect(hashWorld(back), `format ${format}`).toBe(hashWorld(f.w));
+    }
+    const back = deserializeWorld(serializeWorld(f.w));
+    run(f.w, 600);
+    run(back, 600);
+    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(conservationReport(back).ok).toBe(true);
+  });
+
+  it('loading still refuses what the game cannot make: a record that is not a whole tick, a future one, and any record where birth help does not apply', () => {
+    const f = scene(SEEN_AT, { tag: 'validate-ask' });
+    const bad: [string, () => void][] = [
+      ['a fraction', () => { f.mira.birthAsked = f.w.tick - 1.5; }],
+      ['not a number', () => { f.mira.birthAsked = Number.NaN; }],
+      ['negative', () => { f.mira.birthAsked = -1; }],
+      ['in the future', () => { f.mira.birthAsked = f.w.tick + 1; }],
+    ];
+    for (const [label, set] of bad) {
+      set();
+      expect(() => validateBirthHelp(f.w), label).toThrow(/ask record/i);
+    }
+    // what the game can hold is loaded at every version with birth help: a child expected or not, an old record or one of this tick
+    for (const version of [261, LYING_IN_REPAIR_FROM, SEEN_AT]) {
+      f.w.settings.rulesVersion = version;
+      for (const until of [f.w.tick + 100, 0]) {
+        f.mira.pregnantUntil = until;
+        f.mira.birthAsked = 0;
+        expect(() => validateBirthHelp(f.w), `an old record at ${version}, child expected: ${until > 0}`).not.toThrow();
+        f.mira.birthAsked = f.w.tick;
+        expect(() => validateBirthHelp(f.w), `a record of this tick at ${version}, child expected: ${until > 0}`).not.toThrow();
+      }
+    }
+    // and none where birth help does not apply
+    f.w.settings.rulesVersion = 260;
+    expect(() => validateBirthHelp(f.w), 'rules 260').toThrow(/ask record/i);
+    f.w.settings.rulesVersion = SEEN_AT;
+    expect(() => validateBirthHelp(f.w)).not.toThrow();
+    f.w.settings.dynamics = 'authored';
+    expect(() => validateBirthHelp(f.w), 'an authored world').toThrow(/ask record/i);
+  });
+
+  it('a world with the record and no child expected, saved as text with the record in it, loads (the file the fault left behind)', () => {
+    const f = scene(SEEN_AT, { tag: 'old-ask-file' });
+    f.mira.pregnantUntil = 0;
+    f.mira.pregnantBy = 0;
+    f.mira.birthAsked = f.w.tick - 50;
+    const back = deserializeWorld(serializeWorld(f.w, 5));
+    expect(back.persons.find((p) => p.id === f.mira.id)!.birthAsked).toBe(f.w.tick - 50);
     expect(hashWorld(back)).toBe(hashWorld(f.w));
   });
 });
