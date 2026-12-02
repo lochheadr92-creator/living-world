@@ -1,0 +1,39 @@
+{
+  "source": {
+    "head": "bda21e41e3fc46228d9efbf83efa3389008e46d0",
+    "rules": 306,
+    "content": "6e3898efa0cdaefc52d69c05a57b94ce3a8b5987cadc54ab5b03a467f172f4c2",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 306 (birth ask late: the ask to be with a woman is not made once her child has come) and continued for 120 ticks. Recorded in a clean checkout of the named commit."
+  },
+  "saved": "4dee37d3eda7075acd620b9295c17d7a40571a2da1c506e968c119db79625a6e",
+  "continued": "a942cab0d216650b63516bf3239528f0fa224491d9886577eaaff75a475e27d3",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 43,
+  "animals": {
+    "chicken": 12,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 3
+  },
+  "ownedAnimals": 13,
+  "housedAnimals": 12,
+  "farmBuildings": {
+    "chicken_cage": 1,
+    "paddock": 1
+  },
+  "farmGoods": {
+    "hay": 12,
+    "stock_feed": 3,
+    "wool": 2
+  },
+  "occupations": 31,
+  "workshopErrands": 0,
+  "beliefsWithSeenBuilders": 282,
+  "birthAsks": 3,
+  "staleRecordSamples": 0,
+  "staleRecordsAtSave": 0
+}
