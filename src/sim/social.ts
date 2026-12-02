@@ -70,6 +70,7 @@ import { leanOn, onMovedHousehold } from './lifechanges';
 import { hears, mediate } from './mediation';
 import { communicateWatchLocation, hasPracticalCare, laidUp, onDutyDeclined, settleFirePromise } from './responsibilities';
 import { answerBirthHelp, communicateMotherLocation, noteBirthAsked, onBirthHelpDeclined } from './birth_help';
+import { birthAskIsLate } from './birth_ask_late';
 import { noticeQuarrel } from './standing_up';
 import { answerFetch, onFetchDeclined, FETCH_PROMISE_TTL } from './fetch_home';
 import {
@@ -1259,6 +1260,8 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
     }
     case 'request': {
       const kind = d.reqKind ?? 'food';
+      // rules 306 (birth_ask_late.ts): her child came on the way here or since they sat down, so nothing is asked, recorded or promised; the talk goes on as a talk
+      if (kind === 'attend_birth' && birthAskIsLate(world, d.destId)) { c.data.moot = 'her child had already come'; break; }
       const req = createRequest(world, A, B, { kind, item: d.item ?? null, amount: d.amount ?? 1, siteId: d.siteId ?? 0, purpose: d.purpose, destKind: d.destKind, destId: d.destId, deadline: d.deadline, milestone: d.milestone, toolKind: d.toolKind ?? null, planId: d.planId, likely: d.likely });
       d.reqId = req.id;
       c.requestId = req.id;

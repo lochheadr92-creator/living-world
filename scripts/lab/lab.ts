@@ -80,6 +80,8 @@ import { HIDE_SEEK_PARTS, hideSeekPartOn, setHideSeek } from '../../src/sim/hide
 import { MEAL_DANGER_PARTS, mealDangerPartOn, setMealDanger } from '../../src/sim/meal_danger';
 import { SAPLING_SITE_PARTS, saplingSitePartOn, setSaplingSite } from '../../src/sim/sapling_site';
 import type { SaplingSitePart } from '../../src/sim/sapling_site';
+import { BIRTH_ASK_LATE_PARTS, birthAskLatePartOn, setBirthAskLate } from '../../src/sim/birth_ask_late';
+import type { BirthAskLatePart } from '../../src/sim/birth_ask_late';
 import type { MealDangerPart } from '../../src/sim/meal_danger';
 import type { HideSeekPart } from '../../src/sim/hide_seek';
 import type { CullingPart } from '../../src/sim/culling';
@@ -484,6 +486,11 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove remembered kindness and its return visit', install() {
       const was = kindnessOn(); setKindness(false); return () => setKindness(was);
     } };
+  }
+  // rules 306 (birth_ask_late.ts): the part removed (equal to the rules before 306), and the part alone. Nothing else is called `rich-no-birth-ask-late`.
+  if (kind === 'rich-no-birth-ask-late' || (kind.startsWith('rich-no-birth-ask-late-') && (BIRTH_ASK_LATE_PARTS as readonly string[]).includes(kind.slice('rich-no-birth-ask-late-'.length)))) {
+    const part = kind === 'rich-no-birth-ask-late' ? undefined : (kind.slice('rich-no-birth-ask-late-'.length) as BirthAskLatePart);
+    return { spec: label, summary: 'the ask to be with a woman is still made after her child has come, as before rules 306; no effect below rules 306', install() { const was = Object.fromEntries(BIRTH_ASK_LATE_PARTS.map((q) => [q, birthAskLatePartOn(q)])) as Record<BirthAskLatePart, boolean>; setBirthAskLate(false, part); return () => { for (const q of BIRTH_ASK_LATE_PARTS) setBirthAskLate(was[q], q); }; } };
   }
   // rules 305 (sapling_site.ts): both parts removed (equal to the rules before 305), and each part alone. Nothing else is called `rich-no-sapling-site`.
   if (kind === 'rich-no-sapling-site' || (kind.startsWith('rich-no-sapling-site-') && (SAPLING_SITE_PARTS as readonly string[]).includes(kind.slice('rich-no-sapling-site-'.length)))) {

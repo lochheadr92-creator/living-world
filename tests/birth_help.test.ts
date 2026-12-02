@@ -11,6 +11,7 @@ import { LIFE_CHECK_EVERY } from '../src/sim/lifecycle';
 import {
   ASKS_MAX, ASK_BASE, ASK_EARLY, ASK_BORNE, ASK_KIN, ASK_WOMAN, ATTENDED_MAX, BIRTH_LAG, BORN_ALONE, BORN_MOTHER_AFFINITY, HELP_AFTER, HELP_WAIT_MAX, LYING_IN_REPAIR_FROM, LYING_SCORE, LYING_WINDOW, validateBirthHelp,
 } from '../src/sim/birth_help';
+import { BIRTH_ASK_LATE_FROM, BIRTH_ASK_LATE_PARTS, birthAskIsLate, birthAskLatePartOn, setBirthAskLate } from '../src/sim/birth_ask_late';
 import { generateOptions } from '../src/sim/decision';
 import { dayFraction } from '../src/sim/environment';
 import { conservationReport } from '../src/sim/economy';
@@ -1120,6 +1121,164 @@ describe('an ask spoken just after the birth: the record it leaves does not stop
     const back = deserializeWorld(serializeWorld(f.w, 5));
     expect(back.persons.find((p) => p.id === f.mira.id)!.birthAsked).toBe(f.w.tick - 50);
     expect(hashWorld(back)).toBe(hashWorld(f.w));
+  });
+});
+
+describe('rules 306: nobody is asked to be with a woman whose child has already come (review of 3 December 2026, finding F1, the rule side)', () => {
+  afterEach(() => setBirthAskLate(true));
+  /** as in the rules 305 tests above: the next life check is three ticks on */
+  const START = Math.ceil(NOON / LIFE_CHECK_EVERY) * LIFE_CHECK_EVERY + 14;
+  type Played = Fx & { born: number; talked: boolean };
+
+  /** the real conversation engine runs the ask the one on the way started; the tick the child came, and whether the talk opened */
+  function playAsk(f: Fx, limit = 800): { born: number; talked: boolean } {
+    let born = 0, talked = false;
+    for (let i = 0; i < limit; i++) {
+      stepWorld(f.w);
+      if (!born && f.mira.children.length) born = f.w.tick;
+      const c = f.w.conversations.find((x) => x.purpose === 'request' && x.data.reqKind === 'attend_birth');
+      if (c) talked = true;
+      if (talked && !c) break;
+    }
+    return { born, talked };
+  }
+  /** Mira, two ticks from her time, sets out to ask Ada for herself; the life check delivers the child while she walks */
+  function herOwn(version: number, tag: string): Played {
+    const f = scene(version, { tag, tick: START, left: 2 });
+    const o = askOf(f, f.mira, f.ada);
+    expect(o, 'the ask is offered with two ticks to go').toBeTruthy();
+    startActivity(f.w, f.mira, o!.make!()!);
+    return { ...f, ...playAsk(f) };
+  }
+  /** Finn, who sees her lying in, sets out to ask Ada for her; her time is made due at the life check that comes three ticks on, while he walks */
+  function housemate(version: number, tag: string): Played {
+    const f = scene(version, { tag });
+    startLyingIn(f);
+    while (f.w.tick % LIFE_CHECK_EVERY !== 14) stepWorld(f.w);
+    for (const p of [f.finn!, f.ada]) perceive(f.w, p);
+    const o = askOf(f, f.finn!, f.ada);
+    expect(o, 'Finn may ask Ada').toBeTruthy();
+    startActivity(f.w, f.finn!, o!.make!()!);
+    f.mira.pregnantUntil = f.w.tick + 1;
+    return { ...f, ...playAsk(f) };
+  }
+
+  it('is supported, and 301 and 304 stay unused', () => {
+    expect(CURRENT_RULES_VERSION).toBeGreaterThanOrEqual(BIRTH_ASK_LATE_FROM);
+    expect(BIRTH_ASK_LATE_FROM).toBe(306);
+    expect(SUPPORTED_RULES_VERSIONS).toContain(306);
+    expect(SUPPORTED_RULES_VERSIONS).not.toContain(301);
+    expect(SUPPORTED_RULES_VERSIONS).not.toContain(304);
+    expect(BIRTH_ASK_LATE_PARTS).toEqual(['child']);
+  });
+
+  it('her own ask: the child comes on the way, and at 306 nothing is asked, recorded or promised; the talk opens and ends as nothing was needed', () => {
+    const f = herOwn(306, 'own-306');
+    expect(f.born, 'the child came while she was on her way').toBeGreaterThan(0);
+    expect(f.talked, 'she reached Ada and the talk opened').toBe(true);
+    expect(f.mira.pregnantUntil).toBe(0);
+    expect(f.mira.birthAsked, 'no record').toBeUndefined();
+    expect(birthRequests(f.w), 'no request').toHaveLength(0);
+    expect(f.ada.commitments.some((c) => c.milestone === 'attended'), 'no promise').toBe(false);
+    expect(f.mira.log.some((l) => l.tick > f.born && /when the child comes/.test(l.text)), 'the ask is not in her log').toBe(false);
+    expect(f.mira.lastInteraction?.outcome).toBe('nothing was needed');
+    expect(f.mira.lastInteraction?.detail).toBe('her child had already come');
+    expect(() => validateBirthHelp(f.w)).not.toThrow();
+  });
+
+  it('the same scene at 305 still asks after the birth: it is the version that makes the difference', () => {
+    const f = herOwn(305, 'own-305');
+    expect(f.born).toBeGreaterThan(0);
+    expect(f.mira.birthAsked, 'the record').toBeGreaterThan(f.born);
+    expect(birthRequests(f.w)).toHaveLength(1);
+    expect(f.mira.log.some((l) => l.tick > f.born && /when the child comes/.test(l.text))).toBe(true);
+  });
+
+  it('a housemate’s ask is the same: at 306 none is made for a woman who has had her child, at 305 it is', () => {
+    const a = housemate(306, 'hm-306');
+    expect(a.born, 'the child came while Finn walked').toBeGreaterThan(0);
+    expect(a.talked, 'he reached Ada and the talk opened').toBe(true);
+    expect(a.mira.birthAsked, 'no record').toBeUndefined();
+    expect(birthRequests(a.w), 'no request').toHaveLength(0);
+    expect(a.ada.commitments.some((c) => c.milestone === 'attended')).toBe(false);
+    expect(a.finn!.lastInteraction?.outcome).toBe('nothing was needed');
+    expect(() => validateBirthHelp(a.w)).not.toThrow();
+    const b = housemate(305, 'hm-305');
+    expect(b.born).toBeGreaterThan(0);
+    expect(b.mira.birthAsked, 'the record at 305').toBeGreaterThan(b.born);
+    expect(birthRequests(b.w)).toHaveLength(1);
+  });
+
+  it('the world goes on as ever: it saves and loads in both formats and a copy continues exactly as the original does', () => {
+    const f = herOwn(306, 'loads');
+    for (const format of [4, 5] as const) {
+      const back = deserializeWorld(serializeWorld(f.w, format));
+      expect(hashWorld(back), `format ${format}`).toBe(hashWorld(f.w));
+    }
+    const back = deserializeWorld(serializeWorld(f.w));
+    run(f.w, 600);
+    run(back, 600);
+    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(conservationReport(back).ok).toBe(true);
+    expect(birthRequests(f.w)).toHaveLength(0);
+    expect(f.mira.birthAsked).toBeUndefined();
+  });
+
+  it('an ask made while she still carries is as before: at 305 and 306 it is the same ask, answered the same way, with the same record', () => {
+    const seen = [305, 306].map((version) => {
+      const f = scene(version, { tag: 'early-' + version });
+      startLyingIn(f);
+      expect(ask(f, f.finn!, f.ada)).toBe(true);
+      const [r] = birthRequests(f.w);
+      expect(r, `a request at ${version}`).toBeTruthy();
+      expect(f.mira.pregnantUntil, 'she is still expecting').toBeGreaterThan(f.w.tick);
+      return { tick: f.w.tick, status: r.status, asked: f.mira.birthAsked, promised: f.ada.commitments.some((c) => c.milestone === 'attended'), log: f.finn!.log.map((l) => l.text) };
+    });
+    expect(seen[1]).toEqual(seen[0]);
+    expect(seen[1].asked, 'the record is kept for the birth').toBeDefined();
+    expect(seen[1].promised).toBe(true);
+  });
+
+  it('the check is true only for a living woman with no child expected, in a rich world at 306 or later with the part on', () => {
+    const f = scene(306, { tag: 'check' });
+    const late = (id?: number): boolean => birthAskIsLate(f.w, id);
+    expect(late(f.mira.id), 'still expecting').toBe(false);
+    f.mira.pregnantUntil = 0;
+    expect(late(f.mira.id), 'no child expected').toBe(true);
+    expect(late(undefined), 'no woman named').toBe(false);
+    expect(late(999999), 'nobody of that id').toBe(false);
+    expect(late(f.hut!.id), 'not a person').toBe(false);
+    f.mira.alive = false;
+    expect(late(f.mira.id), 'a woman who has died is not covered').toBe(false);
+    f.mira.alive = true;
+    setBirthAskLate(false);
+    expect(late(f.mira.id), 'the part off').toBe(false);
+    setBirthAskLate(true);
+    f.w.settings.rulesVersion = 305;
+    expect(late(f.mira.id), 'rules 305').toBe(false);
+    f.w.settings.rulesVersion = 306;
+    expect(late(f.mira.id)).toBe(true);
+    f.w.settings.dynamics = 'authored';
+    expect(late(f.mira.id), 'an authored world').toBe(false);
+  });
+
+  it('the lab arms: rich-no-birth-ask-late removes the part, rich-no-birth-ask-late-child is the same, and the switch comes back', () => {
+    for (const spec of ['rich-no-birth-ask-late', 'rich-no-birth-ask-late-child']) {
+      const arm = parseIntervention(spec);
+      expect(arm.summary).toMatch(/after her child has come/);
+      const undo = arm.install!();
+      expect(birthAskLatePartOn('child'), spec).toBe(false);
+      undo();
+      expect(birthAskLatePartOn('child'), spec + ' restored').toBe(true);
+    }
+  });
+
+  it('the part off at 306 is the world of 305: the late ask is made again', () => {
+    setBirthAskLate(false);
+    const f = herOwn(306, 'off');
+    expect(f.born).toBeGreaterThan(0);
+    expect(f.mira.birthAsked).toBeGreaterThan(f.born);
+    expect(birthRequests(f.w)).toHaveLength(1);
   });
 });
 

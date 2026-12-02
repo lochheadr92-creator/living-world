@@ -180,6 +180,8 @@ changes. Not repaired here: the ask is still made after the birth, and the recor
 version of its own. Tests: `tests/birth_help.test.ts`, "an ask spoken just after the birth". Found by the review of 3 December 2026
 (`C:\dev\Claude Experiment\reports\Adversarial review 2026-12-03.md`, finding F1).
 
+**Rule-side repair, rules 306 (3 December 2026).** The ask is no longer spoken once the child has come. In `social.ts` `phaseAsk`, when the woman the ask is for is alive and no child is expected, no request is made, `noteBirthAsked` is not called, nothing is said, and the talk ends as "nothing was needed" (`birth_ask_late.ts`, part `child`, lab arm `rich-no-birth-ask-late`). An ask spoken before the birth is as it was. A 306 world cannot hold the stale record, so nothing clears one; the load-side repair above stays for worlds at 305 and lower. In the meadow world of the finding the ask of tick 72,936 is a pending request and a record at 305 and neither at 306 (`docs/BIRTH_ASK_LATE.md`). Tests: `tests/birth_help.test.ts`, "rules 306".
+
 **Switch and arm.** `setHearthScenes(on, 'birth')`; lab arms `rich-no-hearth-scenes` (all three parts) and `rich-no-hearth-birth`. (Not `rich-no-hearth`:
 that is rules 123's indoor hearth, `hearth.ts`.) Rich worlds at 261 and later only.
 
