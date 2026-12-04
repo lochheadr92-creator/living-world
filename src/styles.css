@@ -4431,3 +4431,132 @@ button.worker:hover {
     animation: none;
   }
 }
+
+/* Draw the world edge-to-edge, but keep controls clear of system bars and cutouts.
+   Older Android WebViews receive Capacitor's CSS variables; modern WebViews expose env(). */
+#ui {
+  inset: var(--safe-area-inset-top, env(safe-area-inset-top, 0px))
+    var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
+    var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+    var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+
+/* A tight viewport needs its own caption lane: desktop offsets for a full
+   inspector plus a feed leave almost no width on a phone in landscape. */
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 620px) {
+  #ui {
+    --edge: 8px;
+    --compact-director-bottom: 62px;
+    --compact-top: var(--viewer-controls-bottom, var(--top-h));
+  }
+  #ui .dir-caption,
+  #ui[data-person-depth='full'] .dir-caption {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 8px;
+    bottom: var(--compact-director-bottom);
+    width: auto;
+    max-width: none;
+    padding: 8px 10px;
+  }
+  .dir-caption .dir-ico {
+    margin-top: 2px;
+  }
+  .dir-caption .dir-body {
+    max-height: clamp(42px, 18dvh, 108px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .dir-caption .dir-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .dir-reel {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(350px, calc(100vw - 64px));
+    max-height: min(48dvh, 340px);
+  }
+  .dir-ctl {
+    min-height: 42px;
+    gap: 4px;
+    padding: 3px 5px;
+  }
+  .dir-ctl .ochip {
+    width: auto;
+    min-height: 34px;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+  #ui.has-director .dock-toasts {
+    bottom: calc(var(--compact-director-bottom) + var(--dir-h, 0px) + 8px);
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  /* Keep the rail visible beside the map, but give it a separate row above the
+     inspector. Its optional flyout may still intentionally cover other panels. */
+  #ui .dock-rail {
+    top: var(--compact-top);
+    flex-direction: column;
+    gap: 4px;
+  }
+  #ui .rail {
+    flex-direction: row;
+    padding: 3px;
+  }
+  #ui .rail-btn {
+    width: 36px;
+    min-height: 34px;
+    padding: 5px;
+  }
+  #ui .fly {
+    width: min(310px, calc(100vw - 48px));
+    max-height: 45dvh;
+  }
+  #ui .dock-right,
+  #ui[data-person-depth='full'] .dock-right {
+    top: max(calc(var(--compact-top) + 50px), var(--viewer-inspector-top, 0px));
+    left: 34px;
+    right: var(--edge);
+    width: auto;
+    bottom: var(--compact-director-bottom);
+  }
+  #ui.has-director .dock-right {
+    bottom: calc(var(--compact-director-bottom) + var(--dir-h, 0px) + 8px);
+  }
+  #ui .dir-caption,
+  #ui[data-person-depth='full'] .dir-caption {
+    left: var(--edge);
+    right: var(--edge);
+  }
+  #ui:not(.hud-folded) .speeds {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 601px) and (max-width: 1000px) and (max-height: 620px),
+  (max-width: 600px) and (orientation: landscape) {
+  #ui {
+    --compact-inspector-width: min(48%, 430px);
+  }
+  #ui .dock-rail {
+    top: var(--compact-top);
+  }
+  #ui .dock-right,
+  #ui[data-person-depth='full'] .dock-right {
+    top: max(var(--compact-top), var(--viewer-inspector-top, 0px));
+    right: var(--edge);
+    width: var(--compact-inspector-width);
+    bottom: var(--compact-director-bottom);
+  }
+  #ui .dir-caption,
+  #ui[data-person-depth='full'] .dir-caption {
+    left: 76px;
+    right: calc(var(--compact-inspector-width) + 40px);
+  }
+  #ui .dir-caption .dir-body {
+    max-height: clamp(42px, 25dvh, 100px);
+  }
+}

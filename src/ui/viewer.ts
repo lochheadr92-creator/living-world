@@ -42,10 +42,13 @@ export function createViewerControls(ctx: UICtx, slots: Slots, rail: Rail): Part
     // Put the staged-scene disclosure below the actual top controls so its provenance stays readable.
     const topBottom = Math.max(0, ...[...root.querySelectorAll<HTMLElement>('.dock-top .glass')]
       .filter(el => !el.closest('[hidden]')).map(el => el.getBoundingClientRect().bottom));
-    slots.banner.style.top = `${topBottom + 8}px`;
+    const origin = root.getBoundingClientRect();
+    const controlsBottom = Math.max(0, topBottom - origin.top) + 8;
+    slots.banner.style.top = `${controlsBottom}px`;
+    root.style.setProperty('--viewer-controls-bottom', `${controlsBottom}px`);
     // A long staged-scene title or larger text must not hide the inspector's close/follow controls on a phone.
     const banner = root.querySelector<HTMLElement>('.scene-banner');
-    const bannerBottom = banner && !banner.hidden && window.innerWidth <= 680 ? banner.getBoundingClientRect().bottom + 8 : 0;
+    const bannerBottom = banner && !banner.hidden ? banner.getBoundingClientRect().bottom - origin.top + 8 : 0;
     root.style.setProperty('--viewer-inspector-top', `${bannerBottom}px`);
     game.viewOcclusions = [...root.querySelectorAll<HTMLElement>('.glass, .viewer-settings')]
       .filter(el => !el.closest('[hidden]'))
