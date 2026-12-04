@@ -134,8 +134,8 @@ export function observeExperiment(world: World, revision: string, baselineObserv
       if (opts.activityReasons && outcome !== 'success')
         reason(a.kind + '|' + outcome + '|' + detail);
     },
-    onProduction(event, subject, n = 1, why) {
-      previous?.onProduction?.(event, subject, n, why);
+    onProduction(event, subject, n = 1, why, facility) {
+      previous?.onProduction?.(event, subject, n, why, facility);
       if (!active)
         return;
       add(production[event], subject, n);

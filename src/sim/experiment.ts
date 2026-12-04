@@ -52,7 +52,7 @@ export const experimentFields = {
     supplies: select(details('Materials','Starting possessions','Choose ordinary starting supplies or remove them.','Observe recovery from a bare start.',[],['none with stockpile']), ['ordinary','none']),
     stockpileItem: select(details('Materials','Stockpile contents','Choose a material, product or mixture of wood, stone and clay.','Study uptake of inherited supplies.'), ['wood','stone','clay','berries','planks','bricks','flour','workshop']),
     stockpileUnits: numeric(details('Materials','Stockpile units','Total physical units placed at the main camp.','Compare material access.',[],['positive stockpile with no supplies']),0,0,100,1),
-    infrastructure: select(details('Materials','Starting infrastructure','Choose ordinary infrastructure, inherited buildings or unfinished construction.','Observe reuse, maintenance and completion.'), ['ordinary','village','unfinished']),
+    infrastructure: select(details('Materials','Starting infrastructure','Choose a communal storehouse alone, a storehouse with a timber yard, ordinary infrastructure or unfinished construction.','Observe reuse, maintenance and completion.'), ['ordinary','village','unfinished','storehouse-only']),
   },
   runtime: {
     hungerDecay: pressure('Hunger rate','Multiplier for ongoing hunger pressure.'),

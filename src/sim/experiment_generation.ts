@@ -16,7 +16,7 @@ function foundInfrastructure(world: World, initial: Initial): void {
   for (const kind of kinds) {
     const spot = findBuildSpot(world, null, kind, world.camp.x, world.camp.y, 3, 25, 10);
     if (!spot) throw new Error('No accessible location for founding ' + kind + '.');
-    if (initial.infrastructure === 'village') createBuilding(world, kind, spot.x, spot.y, 0, {condition: 75});
+    if (initial.infrastructure !== 'unfinished') createBuilding(world, kind, spot.x, spot.y, 0, {condition: 75});
     else {
       const site = createSite(world, kind, spot.x, spot.y, world.persons[0].hhId, 0);
       if (initial.supplies !== 'none') site.delivered.wood = 3;

@@ -456,7 +456,7 @@ export function startJob(world: World, b: Building, p: Person, r: Recipe, client
     ...(trial && techniqueLacking(world, p, r.id) ? { trial: p.id } : {}),
   };
   ops.job = job;
-  world.hooks?.onProduction?.('batchStarted', r.id);
+  world.hooks?.onProduction?.('batchStarted', r.id, 1, undefined, b);
   ops.lastBlocker = '';
   return null;
 }
@@ -680,7 +680,7 @@ export function finishJob(world: World, b: Building): boolean {
   if (r.cartOut) {
     const ownerHh = clientP ? clientP.hhId : b.hhId;
     newCart(world, b.doorX + 0.5, b.doorY + 0.5, ownerHh);
-    world.hooks?.onProduction?.('output', 'cart', 1);
+    world.hooks?.onProduction?.('output', 'cart', 1, undefined, b);
   }
   // effect on the workplace itself
   if (r.id === 'tend_granary') ops.tended = world.tick;

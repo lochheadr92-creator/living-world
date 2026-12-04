@@ -25,7 +25,7 @@ export function recordPersonalProduction(w:World,p:Person,kind:ProductionDay['ki
  if(eligible(w))recordProduction(w,personTown(w,p),kind,item,n,source);
 }
 export function recordWorkshopOutput(w:World,b:Building,item:ItemKind,n:number):void{
- w.hooks?.onProduction?.('output',item,n);
+ w.hooks?.onProduction?.('output',item,n,undefined,b);
  if(!eligible(w))return;
  recordProduction(w,townAt(w,b.x+b.w/2,b.y+b.h/2),'workshop',item,n,b.id);
 }

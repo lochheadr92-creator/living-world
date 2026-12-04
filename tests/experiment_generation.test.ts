@@ -136,11 +136,16 @@ describe('founder experience, households and inherited material', () => {
     expect(w.sources.length).toBeGreaterThan(0);
     expect(toolReport(w).ok && conservationReport(w).ok).toBe(true);
   });
-  it.each(['unfinished','village'] as const)('runs actual registered %s construction through save/load and normal stepping', infrastructure => {
+  it.each(['unfinished','village','storehouse-only'] as const)('runs actual registered %s construction through save/load and normal stepping', infrastructure => {
     const world = founded({infrastructure,stockpileItem:'workshop',stockpileUnits:35});
     if (infrastructure === 'village') {
       expect(world.buildings.filter(b => b.type==='timber_yard' || b.type==='storehouse').map(b=>[b.type,b.hhId])).toEqual([['storehouse',0],['timber_yard',0]]);
       expect(world.buildings.find(b=>b.type==='timber_yard')!.ops!.job).toBeNull();
+    } else if (infrastructure === 'storehouse-only') {
+      const village = founded({infrastructure:'village',stockpileItem:'workshop',stockpileUnits:35});
+      expect(world.buildings.filter(b=>b.type==='storehouse')).toEqual(village.buildings.filter(b=>b.type==='storehouse'));
+      expect(world.buildings.some(b=>b.type==='timber_yard')).toBe(false);
+      expect(world.ledger.initial).toEqual(village.ledger.initial);
     } else expect(world.sites[0]).toMatchObject({type:'storehouse',creatorId:0,delivered:{wood:3},work:0,used:{}});
     const restored = deserializeWorld(serializeWorld(world,5));
     for (let i = 0; i < 400; i++) { stepWorld(world); stepWorld(restored); }
