@@ -159,6 +159,8 @@ export interface Relation {
   mend?: import('./mending').MendMemory;
   /** rules 313 (make_up.ts): this person failed a mend for the other and has not yet brought a portion for it; absent after it is settled, and never written for a refusal */
   failedMend?: { at: number };
+  /** rules 314 (social_gravity.ts): a recent help between this pair, kept a few days and then dropped; absent until one is noted */
+  favorWarmth?: { until: number; strength: number };
   /** rules 295 (mending.ts): the last time this person saw the other, of another household, at craft, carpentry, smith or kiln work, and which; kept 20 days */
   craftSeen?: import('./mending').CraftSeen;
   /** rules 260 (courting.ts): how many walks out this pair has made, and when the last was; on both sides, absent until the first */

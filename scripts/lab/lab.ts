@@ -65,6 +65,7 @@ import { mendingOn, rememberedMendersOn, setMending, setRememberedMenders } from
 import { choreHandoverOn, setChoreHandover } from '../../src/sim/chore_handover';
 import { keeperAdviceOn, setKeeperAdvice } from '../../src/sim/keeper_advice';
 import { makeUpOn, setMakeUp } from '../../src/sim/make_up';
+import { setSocialGravity, socialGravityOn } from '../../src/sim/social_gravity';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -490,6 +491,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-make-up') {
     return { spec: label, summary: 'remove making up a closed kindness, a late tool or a failed mend with a spare portion (rules 313), as before rules 313; no effect below rules 313', install() {
       const was = makeUpOn(); setMakeUp(false); return () => setMakeUp(was);
+    } };
+  }
+  // rules 314 (social_gravity.ts): no co-working pull, no walk-up to a meal already started, and a help leaves no warmth note; no effect below rules 314
+  if (kind === 'rich-no-social-gravity') {
+    return { spec: label, summary: 'remove social gravity (rules 314): the pull toward known people at work, at a meal already started, and after a help; no effect below rules 314', install() {
+      const was = socialGravityOn(); setSocialGravity(false); return () => setSocialGravity(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {

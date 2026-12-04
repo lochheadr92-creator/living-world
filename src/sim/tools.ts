@@ -6,6 +6,7 @@ import {ageYears,carryCap} from './people';
 import { addEvent, addLog } from './events';
 import { bestOf, holderItems, toolsHeldBy } from './toolreg';
 import { hasHouseholdLoans, rememberLateReturn } from './loan_history';
+import { noteFavorWarmth } from './social_gravity';
 import { homeBuildingOf } from './households';
 import { newId } from './registry';
 import { hasReviewRepair } from './review_repairs';
@@ -184,6 +185,7 @@ export function lendTool(world: World, t: Tool, from: Person, to: Person, due: n
   if(t.textile)t.textile.equipped=false;
   const home = hasHouseholdLoans(world) && from.hhId !== to.hhId ? homeBuildingOf(world,to) : null;
   t.loan = { lender: from.id, borrower: to.id, due, ...(home ? { home:home.id } : {}) };
+  noteFavorWarmth(world, from, to);
   return true;
 }
 

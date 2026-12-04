@@ -5,6 +5,7 @@ import { finishMend, hasMending, mendAnswer, mendRefused, takeInToMend } from '.
 import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
 import { answerMakeUp, makeUpAskLine } from './make_up';
+import { noteCareWarmth } from './social_gravity';
 import { practiseOccupation } from './occupation';
 import { FARM_FOODS, TOOL_DEFS } from './constants';
 import { giveToy } from './toys';
@@ -275,6 +276,7 @@ export function onGift(world: World, giver: Person, receiver: Person, items: Ite
   const txt = describeItems(items);
   adjustRel(receiver, giver.id, world.tick, { aff: 2.5 + 7 * sev, trust: 2 + 4 * sev, fam: 1, debt: -0.5, note: `${giver.name} gave me ${txt}` });
   adjustRel(giver, receiver.id, world.tick, { aff: 1 + 1.5 * sev, fam: 0.5, debt: 0.5, note: `I gave ${receiver.name} ${txt}` });
+  if (isFoodGift(items) || (items.water ?? 0) > 0) noteCareWarmth(world, giver, receiver);
   if (giver.hhId !== receiver.hhId) noteDeed(world, receiver, giver, 'generous', `${giver.name} gave ${receiver.name} ${txt}`, true);
   // a gift eases a quarrel in proportion to what it meant, and may end it
   endGrievanceOnGift(world, giver, receiver, sev);

@@ -9,12 +9,14 @@
 //
 //   quiet    A person awake and at rest, eating, drinking, warming or waiting (an activity in its work phase of those kinds, or blocked, or none) with
 //            another such person within QUIET_REACH tiles in the same space has their want of company eased by QUIET_PER_TICK each tick (one point in
-//            150 ticks). Nobody talks and no relation changes; it is being together, not an interaction.
+//            150 ticks). Nobody talks. The ease itself changes no relation. From rules 314, if one of the two has had a hard day, that same
+//            moment can leave a warmth note (social_gravity.ts); the ease of company is the same number it was.
 //   earlier  The want of company draws a person from EARLIER_BANDS ([60, 26]) in place of [48, 26]: people go looking for company before they are lonely.
 //
 // The draft's doses are kept as they were ("trial dose, pending measurement"). Nothing saved; the spatial index is a cache kept beside the world, rebuilt
 // each tick. Rich worlds at rules 284 and later only.
 import { sameSpace } from './habitation';
+import { noteQuietWarmth } from './social_gravity';
 import { gridInsert, gridQuery, makeGrid } from './registry';
 import { runsRulesVersion } from './rulesversion';
 import type { Person, SpatialGrid, World } from './types';
@@ -44,11 +46,12 @@ const eligible = (p: Person): boolean => p.alive && p.pose !== 'sleep' && (!p.ac
 /** part quiet: one person's tick, against the given index */
 export function quietCompanyTick(w: World, p: Person, grid: SpatialGrid): void {
   if (!partOn(w, 'quiet') || !eligible(p)) return;
-  let together = false;
+  let partner: Person | null = null;
   gridQuery(grid, p.x, p.y, QUIET_REACH, (e) => {
-    if (!together && e.ent === 'person' && e.id !== p.id && eligible(e) && sameSpace(w, p, e) && Math.hypot(e.x - p.x, e.y - p.y) <= QUIET_REACH) together = true;
+    if (!partner && e.ent === 'person' && e.id !== p.id && eligible(e) && sameSpace(w, p, e) && Math.hypot(e.x - p.x, e.y - p.y) <= QUIET_REACH) partner = e;
   });
-  if (together) p.needs.social = Math.min(100, p.needs.social + QUIET_PER_TICK);
+  if (partner) p.needs.social = Math.min(100, p.needs.social + QUIET_PER_TICK);
+  if (partner) noteQuietWarmth(w, p, partner);
 }
 
 /** a disposable index beside the world, never saved */

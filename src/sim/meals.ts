@@ -7,6 +7,7 @@ import {takeNutrition} from './nourishment';
 import { supperWeight, supperContact, noteSupperPortion, finishSupperPractice } from './household_practices';
 import {hasMealLeftovers} from './meal_leftovers';
 import {hasMeetingKnowledge,hearInvitation,hearReply,personalMeal,endMeetingKnowledge,updateMeetingKnowledge,canForgetMeeting,atMeeting,receiveMeetingCancellation,acknowledgeMeetingCancellation} from './meeting_knowledge';
+import { MEAL_JOIN, mealJoinEase, seatAtStartingMeal, startingMeal } from './social_gravity';
 import { faceToward, newActivity, registerHandler, standSpotFor } from './activities';
 import { hallNewsPhase, standableMealSpot } from './hall_repair';
 import { isRich, think } from './mood';
@@ -134,6 +135,43 @@ export function mealOptions(ctx: Ctx): void {
       else guestOptions(ctx, mine);
     }
     return;
+  }
+  const joining = startingMeal(ctx);
+  if (joining) {
+    const sc = new Scorer().add('a meal already starting with someone I know', MEAL_JOIN);
+    const here = hyp(p.x - joining.x, p.y - joining.y) <= 4;
+    addOption(ctx, {
+      kind: 'attend_meal',
+      label: `Join the meal already starting at ${joining.placeName}`,
+      goal: 'to sit down with them',
+      need: 'social',
+      util: sc.total,
+      parts: sc.parts,
+      eta: eta(ctx, joining.x, joining.y) + 40,
+      key: `attend_meal:${joining.id}:join`,
+      targetId: joining.placeId,
+      tag: 'meal',
+      make: () => {
+        if (!seatAtStartingMeal(world, p, joining)) return null;
+        return newActivity(world, p, {
+          kind: 'attend_meal',
+          label: `Joining the meal at ${joining.placeName}`,
+          goal: 'to sit down with them',
+          need: 'social',
+          targetId: joining.placeId,
+          targetType: 'building',
+          tx: joining.x,
+          ty: joining.y,
+          spotX: here ? p.x : joining.x,
+          spotY: here ? p.y : joining.y,
+          here,
+          utility: sc.total,
+          minCommit: 240,
+          maxTicks: 1500,
+          data: { mealId: joining.id, sticky: true },
+        });
+      },
+    });
   }
   breakfastOption(ctx);
   if (ctx.drives.hunger > 24 || ctx.drives.thirst > 24 || ctx.drives.energy > 40) return;
@@ -504,7 +542,7 @@ export function inviteRespond(world: World, A: Person, B: Person, mealId: number
   // a reserved person often declines a crowded table, and that is not a slight (rich only)
   else if (isRich(world) && isReserved(B) && (hasMeetingKnowledge(world)?m.heard![A.id].accepted.length:m.accepted.length) >= 3 && hashUnit(B.id, A.id, world.tick >> 4) < 0.6) why = 'would rather eat quietly tonight';
   else {
-    const w = 0.34 + 0.4 * B.traits.sociability + 0.3 * Math.max(0, aff) / 100 + (hungry ? 0.18 : 0) + (B.hhId === A.hhId ? 0.2 : 0) - 0.4 * (Math.max(0, 40 - B.needs.energy) / 40);
+    const w = 0.34 + 0.4 * B.traits.sociability + 0.3 * Math.max(0, aff) / 100 + (hungry ? 0.18 : 0) + (B.hhId === A.hhId ? 0.2 : 0) - 0.4 * (Math.max(0, 40 - B.needs.energy) / 40) + mealJoinEase(world, A, B, m);
     if (hashUnit(B.id, A.id, world.tick >> 4) > w) why = 'preferred to stay on with their own plans';
   }
   noteContact(world, 'invitation', A.id, B.id, `${m.id}:${world.tick}`);

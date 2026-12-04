@@ -53,6 +53,7 @@ import { reputationOf } from './reputation';
 import { favourOwedBy } from './misdeeds';
 import { aloneOptions } from './temperament';
 import { companyPull } from './lifechanges';
+import { favorSeek } from './social_gravity';
 import { crewMates } from './crews';
 import { quarrelsFor } from './mediation';
 import { childrenNeedingWatch, laidUp } from './responsibilities';
@@ -190,7 +191,9 @@ function optChat(ctx: Ctx): void {
     const sc = new Scorer();
     sc.add('wants company', sd * tm.social * 0.85);
     const continuing=companyReason(ctx.world,p,c.q.id);
-    if(continuing&&!ctx.critical&&!ctx.dangers.length)sc.add('make time for continuing company',continuing);
+    let continued=false;
+    if(continuing&&!ctx.critical&&!ctx.dangers.length){sc.add('make time for continuing company',continuing);continued=true;}
+    if(!continued){const warm=favorSeek(ctx.world,p,c.q.id);if(warm>0)sc.add('a recent kindness between us',warm);}
     // a relaxed chat when nothing presses, mostly in the evening around the fire
     if (sd <= 0 && ctx.night) sc.add('evening company', 3.4 * (p.traits.sociability - 0.15));
     sc.add(c.aff >= 20 ? 'a friend' : c.fam < 4 ? 'someone new' : 'a neighbour', sd > 0 ? c.aff * 0.12 + (c.fam < 4 ? 3 * p.traits.curiosity : 0) : 0);

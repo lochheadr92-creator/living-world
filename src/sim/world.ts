@@ -1,5 +1,6 @@
 import {runsRulesVersion} from './rulesversion';
 import { quietCompanyStep } from './quiet_company';
+import { socialGravityStep } from './social_gravity';
 import { runsSeenBuilders } from './bench_access';
 import { perishableOf } from './bread_feeds';
 import {hasBrewing} from './brewing';
@@ -125,6 +126,7 @@ export function stepWorld(world: World): void {
   }
 
   quietCompanyStep(world); // rules 284 (quiet_company.ts, part quiet): being together at rest eases the want of company
+  socialGravityStep(world); // rules 314 (social_gravity.ts): a kindness remembered for a few days lapses when its time is up
   updateCarts(world);
   updateConversations(world);
   reviewChores(world); // rules 296 (chore_handover.ts): a keeper who left the household, or whose death the former keeper has learned of
@@ -432,6 +434,8 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.lateTool) push('LateTool'+p.id+':'+id+':'+r.lateTool.at+':'+r.lateTool.kind);
   // rules 313 (make_up.ts): the mender's own note of a mend that failed; absent until one fails at 313, so an older world hashes as it did
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.failedMend) push('FailedMend'+p.id+':'+id+':'+r.failedMend.at);
+  // rules 314 (social_gravity.ts): a recent kindness between two people; absent until one is noted, so an older world hashes as it did
+  for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.favorWarmth) push('FavorWarmth'+p.id+':'+id+':'+r.favorWarmth.until+':'+r.favorWarmth.strength);
   for (const t of world.tools) push(`W${t.id}:${t.kind},${t.tier},${r4(t.wear)},${t.holder},${t.ownerHh},${t.loan ? t.loan.borrower : 0}`);
   for (const c of world.carts) push(`K${c.id}:${r4(c.x)},${r4(c.y)},${c.puller},${r4(c.wear)},${JSON.stringify(c.load)}`);
   for (const b of world.buildings) {
