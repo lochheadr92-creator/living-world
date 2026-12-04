@@ -120,11 +120,13 @@ export function ledgerConsume(world: World, k: ItemKind, n: number, reason: stri
   if (n <= 0) return;
   addItem(world.ledger.consumed, k, n);
   reasonBump(world, '-' + reason, n);
+  world.hooks?.onMaterialConsumed?.(k, n, reason);
 }
-export function ledgerSpoil(world: World, k: ItemKind, n: number, reason: string): void {
+export function ledgerSpoil(world: World, k: ItemKind, n: number, reason: string, gearId?: number): void {
   if (n <= 0) return;
   addItem(world.ledger.spoiled, k, n);
   reasonBump(world, 'x' + reason, n);
+  if (gearId !== undefined && k === 'fish') world.hooks?.onNetCatchLoss?.(gearId,n,reason);
 }
 
 /** Consume (destroy) up to n from a container with a recorded reason. */

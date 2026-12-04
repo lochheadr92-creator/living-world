@@ -15,6 +15,7 @@ import {hasLivedLife} from './lived_life';
 import {SLEEP_RECOVER} from './constants';
 import {mayTakeKnownPile} from './meal_leftovers';
 import { rememberedConditionCost } from './ecology';
+import { recentlyLeftFood } from './promise_knowledge';
 import {storedWaterOptions} from './stored_water';
 import { newActivity } from './activities';
 import { hasNightWaitBoundary } from './night_wait';
@@ -354,7 +355,8 @@ function optEat(ctx: Ctx): void {
     const bins = b.kind === 'building' && b.btype === 'granary' && hasWinterReserve(world) ? granaryRation(world, p, b.id) : 0;
     if (!mine && !comm && !pile && !theirs && !bins && !rack) continue;
     const fc = b.btype === 'granary' ? bins : hasCareCapacity(world) ? foodUnits(b.items ?? {}) : foodCount(b.items ?? {});
-    if (fc < 1) {
+    const drop = fc < 1 && mine ? recentlyLeftFood(world, p, b) : undefined;
+    if (fc < 1 && !drop) {
       if (mine || comm) addBlocked(ctx, 'eat_store', 'Eat from the stores', b.id, 'remembers it being empty', 'food');
       continue;
     }
@@ -376,6 +378,7 @@ function optEat(ctx: Ctx): void {
       parts: sc.parts,
       eta: e + 30,
       key: `eat_store:${b.id}`,
+      ...(drop ? {selectionReason: `I learned that ${drop.amount} ${drop.item} were left at my home. I can check whether there is food there.`} : {}),
       targetId: b.id,
       tag: 'food',
       make: () => {

@@ -23,7 +23,8 @@ function finish(w:ReturnType<typeof scene>['w'],p:ReturnType<typeof scene>['p'])
 it('places owned gear with paid work, removes finite unreserved fish once, and collects through offered work',()=>{
  const {w,p,fish,t}=scene();const offer=generateOptions(w,p,true,true).options.find(o=>o.key===`gear:place:${t.id}:${fish.id}`);expect(offer).toBeDefined();
  startActivity(w,p,offer!.make!()!);finish(w,p);const pile=w.piles.find(b=>b.gear)!;expect(p.inv.net??0).toBe(0);expect(t.holder).toBe(pile.id);expect(pile.items.net).toBe(1);
- fish.reserved=2;w.tick=pile.gear!.readyAt;gearTick(w);expect(fish.amount).toBe(2);expect(pile.items.fish).toBe(1);gearTick(w);expect(pile.items.fish).toBe(1);fish.reserved=0;
+ const catches:number[][]=[];w.hooks={...w.hooks,onNetCatch:(id,n)=>catches.push([id,n])};
+ fish.reserved=2;w.tick=pile.gear!.readyAt;gearTick(w);expect(fish.amount).toBe(2);expect(pile.items.fish).toBe(1);gearTick(w);expect(pile.items.fish).toBe(1);expect(catches).toEqual([[t.id,1]]);fish.reserved=0;
  const saved=serializeWorld(w);expect(serializeWorld(deserializeWorld(saved))).toBe(saved);learn(w,p,pile);
  const take=generateOptions(w,p,true,true).options.find(o=>o.key===`gear:check:${pile.id}`)!;expect(take).toBeDefined();startActivity(w,p,take.make!()!);finish(w,p);
  expect(p.inv.fish).toBe(1);expect(pile.gear!.checked).toBe(true);expect(conservationReport(w).ok).toBe(true);

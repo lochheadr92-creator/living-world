@@ -2,6 +2,7 @@ import { practiceGain } from './experiment';
 import { checkGatheringPlace } from './gathering_advice';
 import { clearanceBlocker, DISMANTLE_TICKS, takeDownEmptyShelter } from './retire_lean_to';
 import { mealEatsWhatItTook, mealLeaves } from './light_pack';
+import {recordDoorMeal} from './doorway_meal';
 import { nutritionOf } from './bread_feeds';
 import { childHeavyTask, CHILD_HEAVY_REASON } from './child_tasks';
 import { childWorkBlock, noteChildWork, practiceScale } from './three_ages';
@@ -59,6 +60,7 @@ import { taskMultiplier, wearFor } from './tools';
 import type { ToolTask } from './tools';
 import { adjustRel } from './relations';
 import { contestLost, creditContribution, fulfillCommitment } from './social';
+import {hasDoorDeliveryKnowledge} from './promise_knowledge';
 import { fellTree } from './sources';
 import { isWater } from './registry';
 import { isToolItem, toolById } from './toolreg';
@@ -304,8 +306,11 @@ function eatTick(world: World, p: Person, a: Activity): WorkResult {
   }
   if (a.data.table && eaten === 0 && a.cycle === 0) return 'fail:somebody else had finished the food';
   if (eaten > 0) {
+    const storeBite = a.kind === 'eat_store' && (a.data.table || (a.data.meal?.[k] ?? 0) >= eaten);
+    const hungerBefore = p.needs.hunger;
     { const meal = a.data.meal as Record<string, number> | undefined; if (meal && (meal[k] ?? 0) > 0) meal[k] -= eaten; }
     takeNutrition(world,p,nutritionOf(world,k));
+    if (storeBite) recordDoorMeal(world, p, a, k, hungerBefore);
     p.lastAteTick = world.tick;
     a.cycle++;
     addFx(world, 'eat', p.x, p.y, 0);
@@ -757,9 +762,13 @@ registerHandler('deposit', {
         const rq = world.requests.find((x) => x.id === cm.requestId);
         if (rq) rq.delivered = (rq.delivered ?? 0) + gotHere;
         const A = personById(world, cm.to);
-        if (A) addLog(world, A, 'social', `${p.name} left ${gotHere} ${cm.item} at our door, as promised.`);
+        if (A && !hasDoorDeliveryKnowledge(world)) addLog(world, A, 'social', `${p.name} left ${gotHere} ${cm.item} at our door, as promised.`);
         addLog(world, p, 'social', `Left ${gotHere} ${cm.item} at ${A?.name ?? 'their'}’s door, as promised.`);
-        if ((cm.delivered ?? 0) >= cm.amount) fulfillCommitment(world, p, cm.id);
+        if ((cm.delivered ?? 0) >= cm.amount) {
+          const drop = hasDoorDeliveryKnowledge(world) && cm.destKind === 'building' && cm.destId === a.targetId && e.ent === 'building'
+            ? { buildingId: e.id, item: cm.item, amount: gotHere } : undefined;
+          fulfillCommitment(world, p, cm.id, drop);
+        }
       }
       // a promise left at the door is not a deposit of one's own: nothing is credited to a reserve plan or a site
       a.data.moved = {};

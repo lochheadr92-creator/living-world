@@ -75,6 +75,7 @@ import {validateRoutines} from '../sim/daily_routines';
 import {validateWorkScopes} from '../sim/action_scope';
 import {validateJourneys} from '../sim/journey_state';
 import {validateSourceExperience} from '../sim/source_learning';
+import {validateTaskExperience} from '../sim/task_experience';
 import {validateRouteExperience} from '../sim/route_learning';
 import {validateHelperLearning} from '../sim/helper_learning';
 import { validateGoalHistory } from '../sim/life';
@@ -409,6 +410,7 @@ export function deserializeWorld(json: string): World {
   validateJourneys(w);
   validateSourceExperience(w);
   validateRouteExperience(w);
+  validateTaskExperience(w);
   validateHelperLearning(w);
   validatePromiseKnowledge(w);
   validateDecisionLedger(w);

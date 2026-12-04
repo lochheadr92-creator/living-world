@@ -90,6 +90,7 @@ import { ranOutWorth } from './builder_fetches';
 import type { Belief, BeliefKind, BuildingType, Commitment, FoodKind, Items, ItemKind, Person, SourceType, ToolKind, World } from './types';
 import { hasFoodFetch } from './food_help';
 import { hasDeliveryPlace } from './delivery_place';
+import { reportedDoorMeal } from './doorway_meal';
 import './batch_plan';
 import { isFood } from './social';
 import { T } from './types';
@@ -1332,6 +1333,20 @@ function optFarm(ctx: Ctx): void {
         mk('tend', 'Tend the crops', 'to help the crop grow', sc.total, sc.parts);
       }
     } else if (b.state === 'ripe') {
+      if (world.settings.dynamics === 'rich' && runsRulesVersion(world, 309)
+          && world.tick - b.seen < DAY && b.cropSeeds === 0 && b.amount >= 1
+          && invRoom(world, p, 'grain') < 1) {
+        const evidence = b.src === 'seen' ? 'last saw only grain here' : 'was told only grain remained here';
+        addBlocked(ctx, 'harvest', 'Harvest the crop', b.id, evidence + ' and has no room for grain', 'farm');
+        const keep: Partial<Record<ItemKind, number>> = {};
+        for (const need of materialNeeds(ctx)) keep[need.item] = (keep[need.item] ?? 0) + need.n;
+        leaveHeaviestOption(ctx, {
+          item: 'grain', base: 38 * Math.max(0.8, mult) + insecure * 1.2,
+          why: 'for the grain in the field (' + evidence + ')', sources: null, mult: 1,
+          wanted: new Set(), keep,
+        });
+        continue;
+      }
       if(harvestPackFull(ctx)){addBlocked(ctx,'harvest','Harvest the crop',b.id,'no room to carry grain or seed from the crop','farm');continue;}
       const sc = new Scorer().add('ripe crop', 38 * Math.max(0.8, mult) + insecure * 1.2).add('walking', -pen(e));
       mk('harvest', 'Harvest the crop', 'to bring in food and seed', sc.total, sc.parts);
@@ -1867,6 +1882,8 @@ function optCommitments(ctx: Ctx): void {
         if (place && place.kind === 'building') {
           const e2 = eta(ctx, place.x, place.y);
           const sc2 = new Scorer().add(`promised ${to.name} ${c.item}`, 54 + 10 * Math.max(0, (p.relations[c.to]?.trust ?? 10) / 100)).add('leaving it at their door', -2).add('walking', -pen(e2));
+          const experience = reportedDoorMeal(world, p, c);
+          if (experience) sc2.add(`${to.name} reported a meal helped here (request #${experience.requestId})`, experience.bonus);
           const leave: Items = { [c.item]: Math.min(have, remaining) };
           addOption(ctx, {
             kind: 'deposit',

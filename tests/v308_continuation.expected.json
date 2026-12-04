@@ -1,0 +1,13 @@
+{
+  "source": {
+    "head": "5aef32ee5fa58e08ba90336f3256d79837f4823e",
+    "dirty": true,
+    "content": "915203ed51b7f6b67c42ff41f00f96d5f07b7dbc3516a654fc2880460051f91f",
+    "rules": 308
+  },
+  "result": {
+    "saved": "42886d7ec8034b0d3cfc6c04d30e802f9516a9463fa9e3d317f8be80e74abebd",
+    "continued": "263f0ecc269991a83e461f38a826e96659a1b486b241ed770a63d7ffbf763e58",
+    "tick": 48120
+  }
+}

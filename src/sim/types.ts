@@ -80,6 +80,8 @@ export type BeliefKind =
 
 /** What a person believes about one place/thing. Always a snapshot with a timestamp and an origin. */
 export interface Belief {
+  /** Seeds present when this ripe plot was observed, if known. */
+  cropSeeds?: number;
   sheep?: import('./livestock').SheepMemory;
   /** Usable new textile goods personally checked at this belief's seen date. */
   textileStock?:{observer:number;items:Items};
@@ -800,6 +802,7 @@ export interface Person {
   wave: number;
   log: LogEntry[];
   lastDecision: DecisionRecord | null;
+  taskExperience?: import('./task_experience').TaskExperience;
   lastResult: ResultRecord | null;
   /** rules 103 (decision_ledger.ts): recent decisions and what became of them; present only in worlds that carry the ledger */
   decisions?: import('./decision_ledger').DecisionEntry[];
@@ -1556,7 +1559,10 @@ export interface World {
     onFoodIntake?: (p: Person, nutrition: number) => void;
     onNourishment?: (p:Person,event:import('./nourishment').NourishmentEvent)=>void;
     /** Physical production events, emitted after inputs, work or output have actually been recorded. */
-    onProduction?: (event: 'batchStarted' | 'batchWork' | 'batchCompleted' | 'batchAbandoned' | 'batchFailed' | 'output' | 'handWork', subject: string, units?: number, reason?: string) => void;
+    onProduction?: (event: 'batchStarted' | 'batchWork' | 'batchCompleted' | 'batchAbandoned' | 'batchFailed' | 'output' | 'handWork', subject: string, units?: number, reason?: string, facility?: Building) => void;
+    onMaterialConsumed?: (item: ItemKind, units: number, reason: string) => void;
+    onNetCatch?: (toolId: number, fish: number) => void;
+    onNetCatchLoss?: (toolId: number, fish: number, reason: string) => void;
     onActivityStart?: (p: Person, a: Activity) => void;
     /** Observation only; called once at the ordinary ending boundary, after claims are released. Never saved. */
     onActivityEnd?: (p: Person, a: Activity, outcome: 'success' | 'failed' | 'interrupted' | 'partial', detail: string) => void;

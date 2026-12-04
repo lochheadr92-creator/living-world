@@ -21,9 +21,11 @@ export function floodEscapePath(w:World,p:Person):number[]|null {
  }
  return null;
 }
+/** The ordinary activity ends with this reason when a remembered flood route is still blocked after the wait. */
+export const FLOOD_ROUTE_GAVE_UP = 'flood route stayed blocked after waiting';
 /** A bounded pause retains this physical activity and its claims; normal urgent interruption remains. */
 export function waitForFlood(w:World,p:Person,a:Activity):'moving'|'blocked' {
  a.data.floodWaitSince??=w.tick;a.blocked='Waiting for a safe route past remembered flood ground';p.pose='stand';
- if(w.tick-a.data.floodWaitSince>=180){a.blocked='flood route stayed blocked after waiting';return 'blocked';}
+ if(w.tick-a.data.floodWaitSince>=180){a.blocked=FLOOD_ROUTE_GAVE_UP;return 'blocked';}
  return 'moving';
 }

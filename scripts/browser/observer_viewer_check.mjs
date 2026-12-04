@@ -77,6 +77,22 @@ try {
   await b.evaluate(`(() => { const btn = ${q('.insp-person[data-depth="full"] .depth-btn')}; if (btn) btn.click(); })()`);
   await b.sleep(300);
   await b.evaluate('window.__ui.update(1)');
+  const detailButton = '.insp-person button[aria-controls="lw-sec-person-details"]';
+  const openDetails = async () => {
+    await b.evaluate(`(() => { const button = ${q(detailButton)}; if (button?.getAttribute('aria-expanded') === 'false') button.click(); window.__ui.update(1); })()`);
+  };
+  const atFirstTap = await b.evaluate(`(() => ({
+    groups: [...document.querySelectorAll('.person-overview > section')].map(el => el.querySelector('h3')?.textContent ?? el.getAttribute('aria-label')),
+    detailsClosed: ${q('#lw-sec-person-details')}?.hidden,
+    visibleNeeds: document.querySelectorAll('.person-overview .need').length,
+    visibleTraits: document.querySelectorAll('.person-overview .trait').length,
+    visibleSkills: document.querySelectorAll('.person-overview .skill').length,
+  }))()`);
+  check('first tap shows characteristics, needs, mood, traits and skills before one closed More details section',
+    JSON.stringify(atFirstTap.groups) === JSON.stringify(['Characteristics', 'Needs', 'Mood and health', 'Traits', 'Skills']) &&
+    atFirstTap.detailsClosed && atFirstTap.visibleNeeds === 6 && atFirstTap.visibleTraits === 5 && atFirstTap.visibleSkills > 0, atFirstTap);
+  await b.shot(join(out, '0-character-overview.png'));
+  await openDetails();
   const cardText = await b.evaluate(`(() => {
     const root = ${q('.insp-person')};
     return {
@@ -131,6 +147,7 @@ try {
   await b.sleep(300);
   await b.evaluate('window.__ui.update(1)');
   const openSection = async (id) => {
+    await openDetails();
     await b.evaluate(`(() => { const s = ${q(`#lw-sec-${id}`)}; const head = s?.previousElementSibling; if (head && head.getAttribute('aria-expanded') !== 'true') head.click(); })()`);
     await b.sleep(150);
     await b.evaluate('window.__ui.update(1)');
@@ -141,11 +158,11 @@ try {
     width: ${q('.insp')}.getBoundingClientRect().width,
     nowOpen: ${q('#lw-sec-now')}?.hidden === false,
   }))()`);
-  check('the full character view opens with six named sections: Now, Plans and choices, What they know, People and relationships, Recent history, Household and character', full.depth === 'full' && JSON.stringify(full.titles) === JSON.stringify(['Now', 'Plans and choices', 'What they know', 'People and relationships', 'Recent history', 'Household and character']), full);
+  check('the full character view opens with six named sections: Now, Plans and choices, What they know, People and relationships, Recent history, Household and experience', full.depth === 'full' && JSON.stringify(full.titles) === JSON.stringify(['Now', 'Plans and choices', 'What they know', 'People and relationships', 'Recent history', 'Household and experience']), full);
   await openSection('now');
   await b.shot(join(out, '2-full-now.png'));
-  const now = await b.evaluate(`(() => ({ needs: document.querySelectorAll('#lw-sec-now .need').length, health: ${text('#lw-sec-now .vitals')}, doing: ${text('#lw-sec-now .q-doing .qa-a')}, trying: ${text('#lw-sec-now .q-trying .qa-a')}, carry: ${text('#lw-sec-now .carry-txt')} }))()`);
-  check('Now shows the action with progress, the six needs, mood and health, and what they carry against capacity', now.needs === 6 && now.doing && /mood/i.test(now.health) && /\d+ \/ \d+/.test(now.carry), now);
+  const now = await b.evaluate(`(() => ({ needs: document.querySelectorAll('.person-overview .need').length, health: ${text('.person-overview .vitals')}, doing: ${text('#lw-sec-now .q-doing .qa-a')}, trying: ${text('#lw-sec-now .q-trying .qa-a')}, carry: ${text('#lw-sec-now .carry-txt')} }))()`);
+  check('Overview keeps the six needs and vitals; Now shows the action and what they carry against capacity', now.needs === 6 && now.doing && /mood/i.test(now.health) && /\d+ \/ \d+/.test(now.carry), now);
 
   // plans and choices: the reason in words first, the scores only on request
   await b.evaluate(`(() => { ${q('#lw-sec-now')}.previousElementSibling.click(); })()`);
@@ -209,10 +226,10 @@ try {
   check('People and relationships lists relationships with the figure explained in a word, household first, and folds a long list', people.rels > 0 && people.words.every(w => /^(devoted|fond|warm|neutral|cool|hostile)$/.test(w)) && people.rels <= 6, people);
   await b.evaluate(`(() => { ${q('#lw-sec-people')}.previousElementSibling.click(); })()`);
   await openSection('character');
-  const character = await b.evaluate(`(() => ({ traits: document.querySelectorAll('#lw-sec-character .trait').length, skills: document.querySelectorAll('#lw-sec-character .skill').length, home: ${text('#lw-sec-character .p-home')}, ledger: !!${q('#lw-sec-plans details.decision-history')}, relhist: !!${q('#lw-sec-character details.relationship-history')} }))()`);
+  const character = await b.evaluate(`(() => ({ traits: document.querySelectorAll('.person-overview .trait').length, skills: document.querySelectorAll('.person-overview .skill').length, home: ${text('#lw-sec-character .p-home')}, ledger: !!${q('#lw-sec-plans details.decision-history')}, relhist: !!${q('#lw-sec-character details.relationship-history')} }))()`);
   await b.shot(join(out, '8-full-character.png'));
-  check('Household and character shows home, traits and skills; the recorded histories keep their disclosures', character.traits === 5 && character.skills > 0 && character.home && character.ledger && character.relhist, character);
-  await step('People, Household and character, and closing back to the card');
+  check('The overview retains traits and skills; Household and experience retains home and its disclosures', character.traits === 5 && character.skills > 0 && character.home && character.ledger && character.relhist, character);
+  await step('People, Household and experience, and closing back to the card');
 
   // back to the card, deselect, reselect someone else, then the final comparison
   await b.evaluate(`(() => { const g = window.__game; ${q('.insp-person .depth-btn')}?.click(); g.select(0); const other = window.__obs.w.persons.find(p => p.alive && p.id !== window.__obs.p.id); g.select(other.id); g.setFollow(true); g.setOverlay('knowledge', false); window.__ui.update(1); return true; })()`);
@@ -250,7 +267,7 @@ try {
   check('STAGED: a told belief and a 3,000-tick-old sight were planted on a second river world at tick 2,400 (not part of the comparisons)', staged.ok, staged);
   await b.sleep(600);
   await b.evaluate('window.__ui.update(1)');
-  await b.evaluate(`(() => { if (${q('.insp-person')}?.dataset.depth !== 'full') ${q('.insp-person .open-full')}?.click(); })()`);
+  await b.evaluate(`(() => { if (${q('.insp-person')}?.dataset.depth !== 'full') ${q('.insp-person .depth-btn')}?.click(); })()`);
   await b.sleep(200);
   await b.evaluate('window.__ui.update(1)');
   for (const id of ['now', 'plans', 'people', 'history', 'character']) await b.evaluate(`(() => { const s = ${q(`#lw-sec-${id}`)}; const head = s?.previousElementSibling; if (head && head.getAttribute('aria-expanded') === 'true') head.click(); })()`);

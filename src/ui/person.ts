@@ -1,13 +1,6 @@
-// The person view of the inspector, at two depths.
-//
-// The COMPACT CARD is the normal surface: it answers "what are they doing and why?" at a glance: name, life stage and household;
-// a one-line status; the current action with its progress; why it was chosen; where they are going or what comes next; the
-// knowledge that choice rests on, when that is hearsay or old; the needs that are pressing; the carried goods that matter to the
-// action; and how the last attempt ended. Follow, centre and "Full view" are its actions.
-//
-// The FULL CHARACTER VIEWER opens from the card and is organised into six collapsible sections: Now, Plans and choices, What they
-// know, People and relationships, Recent history, Household and character (person_sections.ts builds their blocks). A section's
-// body is only filled while it is open, and long lists collapse behind "Show all".
+// The person inspector shows character stats first at both widths. The More details disclosure is closed by default.
+// The compact width keeps the core status and action questions there; the full width keeps the separate in-depth sections.
+// Nested bodies are filled only when open, and long lists collapse behind "Show all".
 //
 // All content comes from describePerson() view-models (sim/inspect.ts, sim/inspect_observer.ts); the DOM is built once and updated
 // in place. Nothing here mutates the world.
@@ -270,7 +263,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     textileLines,
   );
   const uptoSlotNow = h('div', { class: 'upto-slot' });
-  const nowBody = h('div', { class: 'blk' }, uptoSlotNow, vitals, thoughtsEl, h('div', { class: 'cap blk-h' }, 'Needs'), needsEl, nourishmentEl, inv);
+  const nowBody = h('div', { class: 'blk' }, uptoSlotNow, thoughtsEl, nourishmentEl, inv);
 
   // ───────── the six sections ─────────
   const sectionHooks = { onSectionToggle: () => hooks.onSectionToggle(), onNavigate: (id: number) => hooks.onNavigate(id) };
@@ -286,23 +279,34 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
   const history = createHistoryBlock(ctx, sectionHooks);
   const character = createCharacterBlock(ctx, sectionHooks);
   const debug = createDebugBlock();
-  const secNow = mk('now', 'Now', 'What they are doing, how they are, and what they carry.', nowBody);
+  const secNow = mk('now', 'Now', 'What they are doing, what is on their mind, and what they carry.', nowBody);
   const secPlans = mk('plans', 'Plans and choices', 'Their plans and how each stands, the reason for the current choice, what was passed over, and earlier decisions with their endings.', plans.el);
   const secKnow = mk('know', 'What they know', 'Only what they have seen or been told, with its source and age. It is not the same as what really exists.', know.el);
   const secPeople = mk('people', 'People and relationships', 'The conversation, meal, promises, quarrels and worries they are part of, who they asked and who asked them, and how they feel about people.', people.el);
   const secHistory = mk('history', 'Recent history', 'What happened to them and what they chose, newest first, in world time.', history.el);
-  const secCharacter = mk('character', 'Household and character', 'Home, township and household record; traits, skills and the trade they settled on.', character.el);
+  const secCharacter = mk('character', 'Household and experience', 'Home, township, household record, routines and work experience.', character.el);
   const secDebug = mk('debug', 'Debug · raw numbers', undefined, debug.el);
+  const overview = h('div', { class: 'sec-body person-overview', 'aria-label': 'Character overview' },
+    character.overview.characteristics,
+    h('section', { class: 'secs person-overview-group' }, h('h3', { class: 'sub-h cap' }, 'Needs'), needsEl),
+    h('section', { class: 'secs person-overview-group', 'aria-label': 'Mood and health' }, vitals),
+    character.overview.traits,
+    character.overview.skills,
+  );
+  const details = makeSection({ id: 'person-details', title: 'More details', open: false, onToggle: () => hooks.onSectionToggle() });
   const full = h('div', { class: 'secs p-full' }, secNow.el, secPlans.el, secKnow.el, secPeople.el, secHistory.el, secCharacter.el, secDebug.el);
+  // Both depths share the same overview and disclosure; the width switch only changes what's inside the disclosure.
+  details.body.append(card, full);
 
   const uptoSlotCard = h('div', { class: 'upto-slot' });
   card.insertBefore(uptoSlotCard, urgent);
-  const body = h('div', { class: 'p-body scroll' }, card, full);
+  const body = h('div', { class: 'p-body scroll' }, h('div', { class: 'secs person-view' }, overview, details.el));
   const el = h('div', { class: 'insp-person', 'data-depth': depth }, head, body);
 
   function syncDepth(): void {
     el.dataset.depth = depth;
     (depth === 'card' ? uptoSlotCard : uptoSlotNow).appendChild(upto);
+    setHidden(card, depth !== 'card');
     setHidden(full, depth !== 'full');
     setHidden(openFull, depth !== 'card');
     setHidden(urgent, depth !== 'card' || !last || !last.needs.some((n) => n.state !== 'ok'));
@@ -371,6 +375,17 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
       toggle(taskRow, 'is-blocked', !!act.blocked);
     }
 
+    character.updateOverview(v);
+    setText(moodTxt, moodWord(v.mood));
+    moodBar.set(v.mood / 100, moodTone(v.mood));
+    setText(healthTxt, [String(Math.round(v.health)), v.illness, v.injury].filter(Boolean).join(' · '));
+    healthBar.set(v.health / 100, healthTone(v.health));
+    for (const n of needCells) {
+      const nv = v.needs.find((x) => x.key === n.key);
+      if (nv) n.cell.set(nv);
+    }
+
+    if (!details.isOpen()) return;
     if (depth === 'card') {
       const pressing = v.needs.filter((n) => n.state !== 'ok').sort((a, b) => a.value - b.value);
       urgentList.sync(pressing, (n) => n.key);
@@ -382,8 +397,6 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
 
     // ───── full view ─────
     if (secNow.isOpen()) {
-      setText(moodTxt, moodWord(v.mood));
-      moodBar.set(v.mood / 100, moodTone(v.mood));
       setHidden(thoughtsEl, v.thoughts === null);
       if (v.thoughts) {
         const sig = v.thoughts.map((t) => `${t.why}|${Math.round(t.value)}`).join(';');
@@ -395,12 +408,6 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
               : [h('div', { class: 'thought none' }, 'Nothing in particular.')]),
           );
         }
-      }
-      setText(healthTxt, [String(Math.round(v.health)), v.illness, v.injury].filter(Boolean).join(' · '));
-      healthBar.set(v.health / 100, healthTone(v.health));
-      for (const n of needCells) {
-        const nv = v.needs.find((x) => x.key === n.key);
-        if (nv) n.cell.set(nv);
       }
       setHidden(nourishmentEl, !v.nourishment);
       if (v.nourishment) {
@@ -451,11 +458,12 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
   return {
     el,
     update,
-    wantsOpportunities: () => depth === 'full' && secPlans.isOpen() && plans.wantsOpportunities(),
+    wantsOpportunities: () => depth === 'full' && details.isOpen() && secPlans.isOpen() && plans.wantsOpportunities(),
     syncFollow,
     depth: () => depth,
     reset() {
       last = null;
+      details.setOpen(false);
       debug.reset();
       thoughtsSig = '';
       body.scrollTop = 0;

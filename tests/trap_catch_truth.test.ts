@@ -55,5 +55,9 @@ it('keeps mid-check continuation exact and changes only the saved explanation re
  old.settings.rulesVersion=w.settings.rulesVersion;o.log.at(-1)!.text=p.log.at(-1)!.text;
  // rules 277 (occupation.ts): the finished check also counts as a job toward an earned title, which a rules-132 world does not record
  if(p.occupation)o.occupation=structuredClone(p.occupation);
+ // Rules 310 remembers the completed check. The rules-132 copy retains only its pre-check history.
+ expect(p.taskExperience?.successes.some(t=>t.label==='Check trap'&&t.target===pile.id)).toBe(true);
+ expect(o.taskExperience?.successes.some(t=>t.label==='Check trap')).toBe(false);
+ o.taskExperience=structuredClone(p.taskExperience);
  expect(serializeWorld(old)).toBe(serializeWorld(w));expect(conservationReport(w).ok).toBe(true);
 });

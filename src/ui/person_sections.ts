@@ -526,7 +526,10 @@ export function createHistoryBlock(ctx: UICtx, hooks: BlockHooks): Block {
 }
 
 // ───────────────────────── household and character ─────────────────────────
-export function createCharacterBlock(ctx: UICtx, hooks: BlockHooks): Block {
+export function createCharacterBlock(ctx: UICtx, hooks: BlockHooks): Block & {
+  overview: { skills: HTMLElement; characteristics: HTMLElement; traits: HTMLElement };
+  updateOverview(v: PersonView): void;
+} {
   const reserve = disclosure(ctx, 'foodReserve', 'Household food reserve', hooks);
   const homeEl = h('p', { class: 'p-home' });
   const townEl = h('p', { class: 'p-township' });
@@ -534,7 +537,7 @@ export function createCharacterBlock(ctx: UICtx, hooks: BlockHooks): Block {
   const household = disclosure(ctx, 'household', 'Household history', hooks);
   const relHist = disclosure(ctx, 'relhist', 'Relationship history', hooks, 'civic-panel relationship-history');
 
-  const traitHead = h('div', { class: 'sub-h cap' }, 'Character');
+  const traitHead = h('h3', { class: 'sub-h cap', title: 'Traits weigh this person’s choices.' }, 'Traits');
   const traitSummary = h('p', { class: 'trait-sum' });
   const traitBox = h('div', { class: 'traits' });
   const traitList = new KeyedList<{ key: string; value: number }, { el: HTMLElement; dot: HTMLElement }>(
@@ -549,7 +552,7 @@ export function createCharacterBlock(ctx: UICtx, hooks: BlockHooks): Block {
       c.el.setAttribute('aria-label', `${(TRAIT_LABEL[t.key] ?? [t.key])[0]}: ${Math.round(t.value * 100)} out of 100`);
     },
   );
-  const skillHead = h('div', { class: 'sub-h cap' }, 'Skills');
+  const skillHead = h('h3', { class: 'sub-h cap', title: 'Skills set this person’s pace.' }, 'Skills');
   const skillExplanation = h('p', { class: 'trait-sum skill-explanation' });
   const skillBox = h('div', { class: 'skills' });
   const skillList = new KeyedList<{ key: string; value: number }, { el: HTMLElement; bar: BarHandle; v: HTMLElement }>(
@@ -579,11 +582,24 @@ export function createCharacterBlock(ctx: UICtx, hooks: BlockHooks): Block {
   );
   const customerHead = h('div', { class: 'sub-h cap' }, 'Their customers');
   const customerBox = h('div', { class: 'list customers' });
-  const footnote = h('p', { class: 'muted hint' }, 'Traits weigh this person’s choices and skills set their pace. The household food reserve uses the viewer’s knowledge of the settlement.');
+  const footnote = h('p', { class: 'muted hint' }, 'The household food reserve uses the viewer’s knowledge of the settlement.');
 
-  const el = h('div', { class: 'blk' }, homeEl, townEl, reserve.el, civic.el, household.el, relHist.el, traitHead, traitSummary, traitBox, skillHead, skillExplanation, skillBox, lines, payHead, payBox, customerHead, customerBox, footnote);
+  const el = h('div', { class: 'blk' }, homeEl, townEl, reserve.el, civic.el, household.el, relHist.el, lines, payHead, payBox, customerHead, customerBox, footnote);
+  const overview = {
+    skills: h('section', { class: 'secs person-overview-group' }, skillHead, skillExplanation, skillBox),
+    characteristics: h('section', { class: 'secs person-overview-group' }, h('h3', { class: 'sub-h cap' }, 'Characteristics'), traitSummary),
+    traits: h('section', { class: 'secs person-overview-group' }, traitHead, traitBox),
+  };
   return {
     el,
+    overview,
+    updateOverview(v) {
+      const summary = [v.traitSummary, v.goal, v.lifeEvent, v.crew].filter((line): line is string => Boolean(line)).map((line) => cap(line) + '.').join(' ');
+      setText(traitSummary, summary || 'Nothing notable yet.');
+      traitList.sync(v.traits, (t) => t.key);
+      skillList.sync(v.skills, (s) => s.key);
+      setText(skillExplanation, v.skillExplanation);
+    },
     update(v) {
       if (reserve.el.open) {
         const w = ctx.game.world, p = w.byId.get(v.id);
@@ -595,15 +611,12 @@ export function createCharacterBlock(ctx: UICtx, hooks: BlockHooks): Block {
       if (civic.el.open) textLines(civic.body, v.civic.lines);
       if (household.el.open) textLines(household.body, v.householdHistory);
       if (relHist.el.open) textLines(relHist.body, v.relationshipHistory);
-      setText(traitSummary, (v.traitSummary ? cap(v.traitSummary) + '.' : '') + (v.goal ? ` ${cap(v.goal)}.` : '') + (v.lifeEvent ? ` ${cap(v.lifeEvent)}.` : '') + (v.crew ? ` ${cap(v.crew)}.` : ''));
-      traitList.sync(v.traits, (t) => t.key);
-      skillList.sync(v.skills, (s) => s.key);
-      setText(skillExplanation, v.skillExplanation);
       const extra = [
         ...v.techniques,
         v.trade ? `Their trade: ${v.trade}.` : '',
         ...v.winterPractice,
         ...v.dailyRoutines,
+        ...(v.taskExperience ?? []),
         ...v.hauling,
         ...(v.sourceExperience ?? []),
         ...(v.routeExperience ?? []),

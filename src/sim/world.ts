@@ -328,7 +328,7 @@ export function spoilGoods(world: World): void {
       if (lost > 0) {
         pile.items[k] = n - lost;
         if (pile.items[k] === 0) delete pile.items[k];
-        ledgerSpoil(world, k, lost, 'left-out food spoiled');
+        ledgerSpoil(world, k, lost, 'left-out food spoiled',pile.gear?.toolId);
       }
     }
     if (!pile.carcass && !pile.gear && Object.keys(pile.items).length === 0) {
@@ -549,6 +549,11 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const h of world.households) if (h.unfinished) push('Unfinished' + h.id + JSON.stringify(h.unfinished));
   for (const h of world.households) if (h.reserveLaid) push('ReserveLaid' + h.id + JSON.stringify(h.reserveLaid));
   for (const p of world.persons) if (p.winterPractice) push('WinterPractice' + p.id + JSON.stringify(p.winterPractice));
+  for (const p of world.persons) {
+    if (p.taskExperience) push('TaskExperience' + p.id + JSON.stringify(p.taskExperience));
+    for (const a of [p.activity,p.suspended]) if (a?.data.taskAttempt)
+      push('TaskAttempt' + a.id + JSON.stringify([a.data.taskAttempt,a.data.taskPlace]));
+  }
   for (const p of world.persons) if (p.dailyRoutines) push('DailyRoutines' + p.id + JSON.stringify(p.dailyRoutines));
   for (const p of world.persons) for (const a of [p.activity,p.suspended]) if(a?.data.dailyRoutine) push('RoutineActivity'+p.id+':'+a.id+JSON.stringify(a.data.dailyRoutine));
   if (runsRulesVersion(world, 266)) for (const p of world.persons) for (const a of [p.activity, p.suspended]) {

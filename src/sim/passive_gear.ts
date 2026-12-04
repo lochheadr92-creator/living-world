@@ -79,14 +79,14 @@ export function gearTick(w:World):void{
  if(!hasGear(w))return;
  for(const b of w.piles.slice()){
   const g=b.gear;if(!g)continue;const t=toolById(w,g.toolId);if(!t){delete b.gear;if(!Object.keys(b.items).length)unregisterPile(w,b);continue;}
-  if(w.tick-g.lastTended>=GEAR_ABANDON){const n=b.items.fish??0;if(n)ledgerSpoil(w,'fish',n,'abandoned gear catch');delete b.items.fish;breakTool(w,t,'abandoned gear lost');unregisterPile(w,b);continue;}
-  if(g.kind==='net'&&g.catchTick!==null&&w.tick-g.catchTick>=GEAR_CATCH_LIFE){const n=b.items.fish??0;if(n)ledgerSpoil(w,'fish',n,'neglected gear catch');delete b.items.fish;g.catchTick=null;}
+  if(w.tick-g.lastTended>=GEAR_ABANDON){const n=b.items.fish??0;if(n)ledgerSpoil(w,'fish',n,'abandoned gear catch',g.toolId);delete b.items.fish;breakTool(w,t,'abandoned gear lost');unregisterPile(w,b);continue;}
+  if(g.kind==='net'&&g.catchTick!==null&&w.tick-g.catchTick>=GEAR_CATCH_LIFE){const n=b.items.fish??0;if(n)ledgerSpoil(w,'fish',n,'neglected gear catch',g.toolId);delete b.items.fish;g.catchTick=null;}
   const encounterWindow=g.kind==='trap'&&runsRulesVersion(w,131);
   if(g.state!=='armed'||!encounterWindow&&w.tick<g.readyAt)continue;
   if(!encounterWindow||w.tick>=g.readyAt)g.state=t.wear>=100?'broken':'ready';
   if(g.kind==='net'){
    const s=w.byId.get(g.sourceId);
-   if(s?.ent==='source'&&s.type==='fish_spot'){const n=Math.max(0,Math.min(2,Math.floor(s.amount-s.reserved)));s.amount-=n;if(n){addItem(b.items,'fish',n);harvestPressure(w,s,n);g.catchTick=w.tick;}}
+   if(s?.ent==='source'&&s.type==='fish_spot'){const n=Math.max(0,Math.min(2,Math.floor(s.amount-s.reserved)));s.amount-=n;if(n){addItem(b.items,'fish',n);harvestPressure(w,s,n);g.catchTick=w.tick;w.hooks?.onNetCatch?.(g.toolId,n);}}
   }else if(!encounterWindow||w.tick<=g.readyAt){
    const deer=w.animals.find(a=>a.type==='deer'&&a.health>0&&Math.hypot(a.x-b.x-.5,a.y-b.y-.5)<=4);
    if(deer&&hashUnit(hashString(w.seed)^0x79ae,b.id+g.cycle,deer.id)<.55){const c=makeCarcass(w,deer,undefined,false,g.hhId);if(c){g.bodyId=c.id;if(encounterWindow){g.catchTick=w.tick;g.state=t.wear>=100?'broken':'ready';}}}

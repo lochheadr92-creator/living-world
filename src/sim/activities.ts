@@ -1,3 +1,4 @@
+import {finishTaskAttempt,prepareDirectAttempt} from './task_experience';
 import { recordOccupationalWork } from './occupation';
 import {hasLivedLife} from './lived_life';
 import {recordPromiseAttempt,correctPromiseApproach} from './promise_outcomes';
@@ -356,6 +357,7 @@ function stepTravel(world: World, p: Person, a: Activity): TravelResult {
 
 // ───────────────────────── lifecycle of an activity ─────────────────────────
 export function startActivity(world: World, p: Person, a: Activity): void {
+  prepareDirectAttempt(world,p,a);
   recordStartNeeds(world, p, a); // rules 265 (trip_kept.ts): the needs it began with, for review to hold a start gate at
   if (p.activity) endActivity(world, p, 'interrupted', 'switched to something else');
   p.activity = a;
@@ -443,6 +445,7 @@ export function endActivity(world: World, p: Person, outcome: 'success' | 'faile
   p.activity = null;
   const h = handlers[a.kind];
   if (h?.onEnd) h.onEnd(world, p, a, outcome, detail);
+  finishTaskAttempt(world,p,a,outcome,detail);
   recordPromiseAttempt(world,p,a,outcome,detail);
   recordRouteFailure(world,p,a,outcome,detail);
   // anti-thrash: an option that just failed outright (or achieved nothing) is not re-picked straight away

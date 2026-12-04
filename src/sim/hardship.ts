@@ -103,7 +103,7 @@ function floodTick(world: World): void {
     for (const k of Object.keys(pl.items) as (keyof typeof pl.items)[]) {
       const n = pl.items[k] ?? 0;
       if (n > 0) {
-        ledgerSpoil(world, k, n, 'flood');
+        ledgerSpoil(world, k, n, 'flood',pl.gear?.toolId);
         lost += n;
         // a spoiled tool count takes its records with it: nothing may keep a record whose holder pile the flood emptied
         if (isToolItem(k)) for (let i = world.tools.length - 1; i >= 0; i--) if (world.tools[i].holder === pl.id && world.tools[i].kind === k) world.tools.splice(i, 1);

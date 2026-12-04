@@ -146,6 +146,7 @@ import {promiseExpectationsOn,setPromiseExpectations} from '../../src/sim/promis
 import {promiseOutcomesOn,setPromiseOutcomes} from '../../src/sim/promise_outcomes';
 import {careWaterOn,setCareWater} from '../../src/sim/care_capacity';
 import {projectPlansOn,setProjectPlans} from '../../src/sim/project_step';
+import {taskLearningOn,setTaskLearning,taskRouteMemoryOn,setTaskRouteMemory} from '../../src/sim/task_experience';
 import {routinesOn,setRoutines} from '../../src/sim/daily_routines';
 import {actionScopeOn,setActionScope} from '../../src/sim/action_scope';
 import {journeysOn,setJourneys} from '../../src/sim/journey_supplies';
@@ -857,6 +858,8 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-kept-target') return {spec:label,summary:'allow the short candidate list to omit the running journey destination',install(){const was=keptTargetOn();setKeptTarget(false);return ()=>setKeptTarget(was);}};
   if(kind==='rich-no-water-care')return {spec:label,summary:'remove water hand-over capacity memory and household-store recovery offers',install(){const was=careWaterOn();setCareWater(false);return ()=>setCareWater(was);}};
   if(kind==='rich-no-project-plans')return {spec:label,summary:'remove bounded production prerequisite adoption and step offers; ordinary production remains',install(){const was=projectPlansOn();setProjectPlans(false);return ()=>setProjectPlans(was);}};
+  if(kind==='rich-no-task-learning')return {spec:label,summary:'remove personal cross-task outcome learning',install(){const was=taskLearningOn();setTaskLearning(false);return ()=>setTaskLearning(was);}};
+  if(kind==='rich-no-task-route-memory')return {spec:label,summary:'a remembered flood route still requires the same pack, as before rules 311; no effect below rules 311',install(){const was=taskRouteMemoryOn();setTaskRouteMemory(false);return ()=>setTaskRouteMemory(was);}};
   if(kind==='rich-no-daily-routines')return {spec:label,summary:'remove learning and ranking of personal daily preferences; existing supper, winter and payoff learning remain',install(){const was=routinesOn();setRoutines(false);return ()=>setRoutines(was);}};
   if(kind==='rich-no-action-scope')return {spec:label,summary:'remove personally estimated trip/work amount and duration narrowing; ordinary demand and capacity checks remain',install(){const was=actionScopeOn();setActionScope(false);return ()=>setActionScope(was);}};
   if(kind==='rich-no-journeys')return {spec:label,summary:'remove personal trip provisioning, retained work purpose and carried provision estimates',install(){const was=journeysOn();setJourneys(false);return ()=>setJourneys(was);}};

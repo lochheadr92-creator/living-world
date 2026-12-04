@@ -49,6 +49,7 @@ import { pruneCustomers } from './customers';
 import type { Activity, ActivityKind, Intention, NeedKey, OptionSummary, Person, World } from './types';
 
 import { hyp } from './util';
+import {prepareTaskAttempt,weighTaskExperience} from './task_experience';
 import {prepareRoutine,tiltRoutineChoices} from './daily_routines';
 import {scopeWorkOptions} from './action_scope';
 import {journeyOptions} from './journey';
@@ -156,9 +157,13 @@ export function rankOptions(ctx: Ctx): Option[] {
   if (neutral) {
     tiltWorkChoices(world, p, neutral);
     tiltRoutineChoices(ctx, neutral);
+    weighTaskExperience(world,p,neutral);
   }
   if (chooser !== 'random') tiltWorkChoices(world, p, scored);
-  if (chooser !== 'random') tiltRoutineChoices(ctx,scored);
+  if (chooser !== 'random') {
+    tiltRoutineChoices(ctx,scored);
+    weighTaskExperience(world,p,scored);
+  }
   if (neutral) {
     const baseline = new Map(neutral.map(x => [x.o.key, x.s]));
     const survival = scored.filter(x => x.o.need !== null && x.o.need !== 'social' && x.o.kind !== 'rest' && x.o.kind !== 'wander');
@@ -181,7 +186,7 @@ export function rankOptions(ctx: Ctx): Option[] {
  */
 function because(o: Option, plan: Intention | null = null, trade = ''): string {
   const forPlan = planReason(plan, o);
-  const lead = [forPlan, trade, o.workTasteReason, o.selectionReason, o.routineReason].filter(Boolean).join(' · ');
+  const lead = [forPlan, trade, o.workTasteReason, o.selectionReason, o.routineReason, o.taskExperienceReason].filter(Boolean).join(' · ');
   if (!o.parts.length) return lead ? `${lead} · ${o.goal}` : o.goal;
   const top = [...o.parts].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
   const parts = top.map(([n, v]) => `${n} ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}`).join(' · ');
@@ -222,6 +227,7 @@ function launch(world: World, p: Person, ctx: Ctx, trigger: string): boolean {
       continue;
     }
     act.data.optKey = o.key;
+    prepareTaskAttempt(world,p,act,o);
     prepareRoutine(world,p,act,o);
     const plan = intentFor(p, o);
     const why = because(o, plan, tradeReason(world, p, o));
@@ -367,6 +373,7 @@ function externalDecide(world: World, p: Person, ctx: Ctx, trigger: string, ext:
       continue;
     }
     act.data.optKey = o.key;
+    prepareTaskAttempt(world,p,act,o);
     prepareRoutine(world,p,act,o);
     const plan = intentFor(p, o);
     act.data.why = plan ? `chosen from outside, and a step toward “${plan.goal}”` : 'chosen from outside';
@@ -454,6 +461,7 @@ export function reviewActivity(world: World, p: Person): void {
     const act = inHand.make!();
     if (act) {
       act.data.optKey = inHand.key;
+      prepareTaskAttempt(world,p,act,inHand);
       prepareRoutine(world, p, act, inHand);
       act.data.why = because(inHand, null, tradeReason(world, p, inHand));
       record(world, p, ctx, ranked, inHand, 'urgent need', undefined, act);
@@ -517,6 +525,7 @@ export function reviewActivity(world: World, p: Person): void {
     // diagnostic seam (probe.ts): read-only, only while the probe is on, for any activity kind and phase
     if (probe.on && probe.onSwitch && !danger && !criticalMismatch && !committed && !external) probe.onSwitch({ world, p, a, ctx, ranked, best, key, currentPresent, cur, why });
     act.data.optKey = best.key;
+    prepareTaskAttempt(world,p,act,best);
     prepareRoutine(world,p,act,best);
     act.data.why = because(best, null, tradeReason(world, p, best));
     if (probe.on && best.kind === 'wander') probeWander((ctx.stage === 'child' ? 'child ' : 'adult ') + 'review');

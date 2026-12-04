@@ -33,7 +33,7 @@ import {hasCareHandback,proposeCareReturn,answerCareReturn} from './care_handbac
 import {hasRepairDuty,knownDutyHome,communicateRoofLocation,repairSupplies,hasSingleRoofDuty,roofDuty} from './repair_duty';
 import {hasLocationQuestions,tellWhereabouts} from './location_question';
 import {repairMaterial} from './act_build';
-import {hasBuildPromiseSettlement} from './promise_knowledge';
+import {shareDoorMeal} from './doorway_meal';
 import {hasPromiseDelays,receiveDelayProposal,answerDelayProposal} from './promise_delays';
 import {hasRequestCancellation,receiveCancellation,acknowledgeCancellation} from './request_cancellation';
 import {hasPromiseTargets,targetOutcome} from './promise_targets';
@@ -106,7 +106,7 @@ import type { Belief, Commitment, Conversation, ConvPurpose, ItemKind, Items, Pe
 import { clamp, hyp } from './util';
 import { hasLocalGiving } from './local_giving';
 import {noteHelperReceipt} from './helper_learning';
-import {hasPromiseKnowledge,recordPromiseCompletion,receiveCompletionReport,acknowledgeCompletionReport,completionContact} from './promise_knowledge';
+import {hasBuildPromiseSettlement,hasPromiseKnowledge,recordPromiseCompletion,receiveCompletionReport,acknowledgeCompletionReport,completionContact,shareDoorDelivery,type DoorDelivery} from './promise_knowledge';
 import { applyHandFeeding, planHandFeeding } from './hand_feeding';
 import { ALREADY_HAS_FOOD, GIVER_LACKS, emptyHandover, hasHandoverTruth, noteHadFood } from './handover_outcome';
 import { noteCarePackFailure } from './care_capacity';
@@ -646,7 +646,7 @@ function talkingElsewhere(world: World, p: Person, to: Person): boolean {
 }
 
 /** Called when a promised delivery arrives. */
-export function fulfillCommitment(world: World, B: Person, commitmentId: number): void {
+export function fulfillCommitment(world: World, B: Person, commitmentId: number, doorDelivery?: DoorDelivery): void {
   const c = B.commitments.find((x) => x.id === commitmentId);
   if (!c || c.status !== 'active') return;
   c.status = 'done';
@@ -663,7 +663,7 @@ export function fulfillCommitment(world: World, B: Person, commitmentId: number)
     settle(world, req, full ? 'fulfilled' : 'partial', watched ? 'kept watch for the agreed time' : workDone ? 'completed my promised work contribution' : full ? 'promise kept' : `promise kept: ${got} of the ${req.amount} asked for`);
   }
   if(hasPromiseKnowledge(world)){
-    const witnessed=req&&recordPromiseCompletion(world,A,B,req,c);
+    const witnessed=req&&recordPromiseCompletion(world,A,B,req,c,doorDelivery);
     if(witnessed&&A){if(!talkingElsewhere(world,A,B))bubble(world,A,D.saying(D.THANKS,A.id,B.id,world.tick>>4,{n:B.name}),'happy');addEvent(world,'social',`${A.name} saw ${B.name} complete a promised contribution.`,[A.id,B.id],A.x,A.y);}
     return;
   }
@@ -1975,6 +1975,8 @@ export function flushDelayedBubbles(world: World): void {
 
 // ── phase 3: news travels by word of mouth ──
 function phaseNews(world: World, S: Person, L: Person): void {
+  shareDoorDelivery(world, S, L, S.convId);
+  shareDoorMeal(world, S, L, S.convId);
   if(hasExchangeJourneys(world)){
     const goods:Items={};
     for(const k of ['wood','stone','berries','fruit','fish','grain','dried_fish','smoked_fish','dried_meat','smoked_meat','rendered_fat', ...FARM_FOODS] as ItemKind[]){const n=surplusOf(world,S,k);if(n>0)goods[k]=n;}

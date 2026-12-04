@@ -54,6 +54,7 @@ import { NEED_KEYS } from './constants';
 
 import { hyp } from './util';
 import {describeProject} from './project_graph';
+import {describeTaskExperience} from './task_experience';
 import {describeRoutines} from './daily_routines';
 import { intentView, knowledgeItems, provenanceCue, relevantItems, statusLine, suspendedView, timeline, whereaboutsItems } from './inspect_observer';
 import type { IntentView, KnowledgeItemView, StatusView, SuspendedView, TimelineView, WhereaboutsView } from './inspect_observer';
@@ -197,6 +198,7 @@ export interface PersonView {
   /** rules 53: the practice of keeping winter stores, as the person holds it */
   winterPractice: string[];
   dailyRoutines: string[];
+  taskExperience?: string[];
   /** rules 55 (transport.ts): what they have carried to building sites lately */
   hauling: string[];
   needs: NeedView[];
@@ -716,6 +718,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     customers: describeCustomers(world, p),
     winterPractice: describeWinterPractice(world, p),
     dailyRoutines: describeRoutines(world,p),
+    ...(p.taskExperience ? {taskExperience:describeTaskExperience(world,p)} : {}),
     hauling: describeHauling(world, p),
     needs,
     inventory: itemList(p.inv),

@@ -49,6 +49,7 @@ export interface Option {
   workTasteReason?: string;
   /** Personal evidence supporting a time/context preference, derived during ranking. */
   routineReason?: string;
+  taskExperienceReason?: string;
   /** Why this recipient was selected; not an additional utility modifier. */
   selectionReason?: string;
   kind: Activity['kind'];
