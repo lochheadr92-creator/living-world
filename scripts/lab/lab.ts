@@ -67,6 +67,7 @@ import { keeperAdviceOn, setKeeperAdvice } from '../../src/sim/keeper_advice';
 import { makeUpOn, setMakeUp } from '../../src/sim/make_up';
 import { setSocialGravity, socialGravityOn } from '../../src/sim/social_gravity';
 import { setVariety, varietyOn } from '../../src/sim/variety_315';
+import { closeTalkOn, setCloseTalk } from '../../src/sim/child_talk_316';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -504,6 +505,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-variety') {
     return { spec: label, summary: 'remove seasonal gatherings, the spare-time plays and the sharper starting landscapes (rules 315); no effect below rules 315', install() {
       const was = varietyOn(); setVariety(false); return () => setVariety(was);
+    } };
+  }
+  // rules 316 (child_talk_316.ts): talk opens at the old distance, nobody waits, a child may ask for supplies again; no effect below rules 316
+  if (kind === 'rich-no-close-talk') {
+    return { spec: label, summary: 'remove close face-to-face talk, the reply beat, children\'s own topics, and the adult-only supply gate (rules 316); no effect below rules 316', install() {
+      const was = closeTalkOn(); setCloseTalk(false); return () => setCloseTalk(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {

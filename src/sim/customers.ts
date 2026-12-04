@@ -35,7 +35,8 @@ import { isRich } from './mood';
 import { runsRulesVersion } from './rulesversion';
 import { addLog } from './events';
 import { demandSkill } from './local_demand';
-import { isDependent } from './people';
+import { isDependent, stageOf } from './people';
+import { hasCloseTalk } from './child_talk_316';
 
 /** The barter and request authorities this module reads, bound by social.ts at load (no import cycle through the activity registry). */
 export interface CustomerDeps {
@@ -226,6 +227,7 @@ export function supplyOptions(ctx: Ctx, mk: (c: { q: Person; d: number }, purpos
   for (const lead of liveLeads(world, p)) {
     const q = world.byId.get(lead.personId);
     if (!q || q.ent !== 'person' || !q.alive) continue;
+    if (hasCloseTalk(world) && stageOf(world, q) === 'child') continue;
     const spare = surplusOf(world, p, lead.item);
     if (spare < 1) continue;
     const n = Math.min(spare, lead.amount);

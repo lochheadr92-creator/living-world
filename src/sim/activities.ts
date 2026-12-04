@@ -48,6 +48,7 @@ import { keepCount, putCountBack } from './picked_up';
 import {recordJourney} from './journey_state';
 import {startCareJourney,endCareAcquisition} from './care_journey';
 import {recordStartNeeds} from './trip_kept';
+import { approachingSpeaker, hasCloseTalk, replyHeld } from './child_talk_316';
 import { registerActivities } from './activity_register';
 
 registerActivities();
@@ -514,10 +515,47 @@ export function stepActivity(world: World, p: Person): void {
     a.data.floodInterruptedWorkAt=world.tick;observeFlood(world,p);
     addLog(world,p,'work',`Flood-affected ground interrupted “${a.label}”; retreating with completed work retained.`);
   }
+  // Rules 316: after the reply, stay facing for a beat. A walk that the reply itself started
+  // (hide-and-seek) is put back when the beat ends. Rules 315 never enters this.
+  if (hasCloseTalk(world)) {
+    const held = replyHeld(world, p);
+    if (held && a.kind === 'converse') {
+      if (a.phase === 'travel' && a.data.replyTravel == null) {
+        a.data.replyTravel = { spotX: a.spotX, spotY: a.spotY, run: a.data.run === true, hideLeg: a.data.hideLeg === true };
+      }
+      a.phase = 'work';
+      a.path = [];
+      a.pi = 0;
+      faceToward(p, held.x, held.y, 3);
+      p.pose = 'talk';
+      return;
+    }
+    const parked = a.data.replyTravel as { spotX: number; spotY: number; run: boolean; hideLeg: boolean } | undefined;
+    if (!held && a.kind === 'converse' && parked) {
+      delete a.data.replyTravel;
+      a.phase = 'travel';
+      a.spotX = parked.spotX;
+      a.spotY = parked.spotY;
+      a.path = [];
+      a.pi = 0;
+      a.pathTries = 0;
+      a.data.run = parked.run;
+      if (parked.hideLeg) a.data.hideLeg = true;
+    }
+  }
   if (a.phase === 'travel') {
     const waiting = h.travelBlocker?.(world,p,a);
     if (waiting) { a.blocked=waiting; p.pose='stand'; return; }
     if (h.travelBlocker) a.blocked='';
+    // Rules 316: the person being walked up to waits, once the speaker is close, so they meet.
+    if (hasCloseTalk(world) && a.kind !== 'socialize' && a.kind !== 'flee' && a.kind !== 'converse') {
+      const speaker = approachingSpeaker(world, p);
+      if (speaker) {
+        faceToward(p, speaker.x, speaker.y, 3);
+        p.pose = 'stand';
+        return;
+      }
+    }
     const r = stepTravel(world, p, a);
     if (r === 'blocked') {
       endActivity(world, p, 'failed', a.blocked || 'path blocked');

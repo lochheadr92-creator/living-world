@@ -64,6 +64,7 @@ import { Scorer, addBlocked, addOption, beliefsByKind, countBeliefsOfKind, eta, 
 import type { Ctx, Option } from './optutil';
 import { fractionAvailable, hhState } from './options_work';
 import { stageOf } from './people';
+import { hasCloseTalk, kidRole, mayAskCare, type KidTopic } from './child_talk_316';
 import { hasHeardHelpers, heardHelpers } from './heard_helpers';
 import { MAKING_NOTE, MAX_ACTIVE_COMMITMENTS, activeCommitments, helpersOn, outstandingFor, surplusOf, isFood } from './social';
 import { outstandingForPlan, projectAsksOn } from './intent';
@@ -299,6 +300,8 @@ function optRequest(ctx: Ctx): void {
       if (tb > 0) sc.add('they came through before', tb);
       else if (tb < 0) sc.add('they let me down before', tb);
       sc.add('walking', -pen((c.d * 1.18) / Math.max(0.03, ctx.speed)) * 0.6);
+      // Rules 316: a child asks a parent or household carer, and only when hungry, thirsty, cold, or hurt.
+      if (hasCloseTalk(world) && stageOf(world, p) === 'child' && !mayAskCare(world, p, c.q)) continue;
       const kind = stageOf(world, p) === 'child' ? 'care' : reqKind;
       mkSocial(ctx, c, 'request', { reqKind: kind as ConvData['reqKind'], item: reqKind === 'water' ? 'water' : null, amount: 2 }, `Ask ${c.q.name} for ${label}`, `to get ${label}`, need, sc, 'request', ':' + reqKind);
     }
@@ -368,11 +371,15 @@ function optRequest(ctx: Ctx): void {
     }
   }
 
+  // Rules 316: a child does not ask for a tool, a project's materials, or a site's materials.
+  if (hasCloseTalk(world) && ctx.stage === 'child') return;
+
   // a tool that stands between me and the work I have in mind: ask to borrow one from someone seen carrying it
   const tw = ctx.toolWanted;
   if (tw && (p.cooldowns['askTool' + tw.kind] ?? 0) <= world.tick && activeCommitments(p).length < MAX_ACTIVE_COMMITMENTS) {
     for (const c of cands) {
       if (c.d > 12 || !c.s.carrying.includes(tw.kind)) continue;
+      if (hasCloseTalk(world) && stageOf(world, c.q) === 'child') continue;
       if ((p.asked[c.q.id] ?? -9999) > world.tick - 650) continue;
       const trust = p.relations[c.q.id]?.trust ?? 10;
       if (trust < 12 && c.aff < 10) continue;
@@ -479,6 +486,7 @@ function optRequest(ctx: Ctx): void {
       const stall = stalledAskWorth(world, waited);
       for (const c of cands) {
         if (c.d > 12 || !c.s.carrying.includes(item)) continue;
+        if (hasCloseTalk(world) && stageOf(world, c.q) === 'child') continue;
         if ((p.asked[c.q.id] ?? -9999) > world.tick - 650) continue;
         const raw = item === 'wood' || item === 'stone';
         const sc = new Scorer().add(`the building needs ${item}`, 24 * traitMods(p).work).add('they are carrying some', 4).add('walking', -pen(c.d * 6));
@@ -518,13 +526,15 @@ function optAskInfo(ctx: Ctx): void {
   // hungry now: any lead at all is enough to act on; merely worried about stocks: they want a couple of good ones
   if ((ctx.drives.hunger > 20 && leads1 < 1) || (ctx.drives.hunger <= 20 && hs.shortage > 0.45 && leads2 < 2)) wants.push({ kind: 'food', drive: Math.max(ctx.drives.hunger, 18 + 30 * hs.shortage) });
   if (ctx.drives.thirst > 18 && ctx.water < 1 && countBeliefsOfKind(p, 'water') === 0) wants.push({ kind: 'water', drive: Math.max(30, ctx.drives.thirst) });
-  const needsWood = beliefsByKind(p, ['site']).some((b) => b.hh === p.hhId && (b.need?.wood ?? 0) > 0) || (!ctx.home && ctx.stage !== 'child');
+  const childAsker = hasCloseTalk(world) && ctx.stage === 'child';
+  const needsWood = !childAsker && (beliefsByKind(p, ['site']).some((b) => b.hh === p.hhId && (b.need?.wood ?? 0) > 0) || (!ctx.home && ctx.stage !== 'child'));
   if (needsWood && countBeliefsOfKind(p, 'tree') < 2) wants.push({ kind: 'wood', drive: 22 });
-  const needsStone = beliefsByKind(p, ['site']).some((b) => b.hh === p.hhId && (b.need?.stone ?? 0) > 0);
+  const needsStone = !childAsker && beliefsByKind(p, ['site']).some((b) => b.hh === p.hhId && (b.need?.stone ?? 0) > 0);
   if (needsStone && countBeliefsOfKind(p, 'rock') < 1) wants.push({ kind: 'stone', drive: 22 });
   for (const w of wants) {
     for (const c of cands) {
       if (c.d > 14) continue;
+      if (hasCloseTalk(world) && (w.kind === 'wood' || w.kind === 'stone') && stageOf(world, c.q) === 'child') continue;
       if ((p.asked[c.q.id] ?? -9999) > world.tick - 500) continue;
       const sc = new Scorer().add(`does not know where to find ${w.kind}`, w.drive * 0.62).add(c.aff >= 20 ? 'a friend' : 'someone to ask', 2 + c.aff * 0.05).add('walking', -pen((c.d * 1.18) / Math.max(0.03, ctx.speed)) * 0.6);
       // rules 107 (checked_accounts.ts): what became of their earlier accounts of places, when I checked them myself
@@ -822,6 +832,7 @@ function optWelcome(ctx: Ctx): void {
 function optTrade(ctx: Ctx): void {
   const { world, p } = ctx;
   if (ctx.drives.hunger > 55 || ctx.drives.thirst > 55) return;
+  if (hasCloseTalk(world) && ctx.stage === 'child') return;
   // what do I most want that I lack?
   let want: { item: ItemKind; n: number } | null = null;
   if (ctx.food < 2 && hhState(ctx).shortage > 0.3) want = { item: 'fish', n: 1 };
@@ -850,6 +861,7 @@ function optTrade(ctx: Ctx): void {
   const swapWorth = swapReliefWorth(world, wantIsFood, ctx.drives.hunger, knownFood ? pen(knownFood.eta) : SWAP_RELIEF_CAP);
   for (const c of candidates(ctx)) {
     if (c.d > 11) continue;
+    if (hasCloseTalk(world) && stageOf(world, c.q) === 'child') continue;
     const hasWant = want.item === 'fish' ? c.s.carrying.some((k) => isFood(k)) : c.s.carrying.includes(want.item);
     if (!hasWant) continue;
     if ((p.asked[c.q.id] ?? -9999) > world.tick - 700) continue;
@@ -949,6 +961,22 @@ export function socialOptions(ctx: Ctx): void {
       const game=kind==='play_together'&&hasGames(ctx.world)?nextGame(ctx.world,ctx.p):null;
       mkSocial(ctx,c,kind,game?{game}:{},`${game?gameName(game):childTimeName(kind)} with ${c.q.name}`,`to ask for time together; they must agree`, 'social',sc,'childhood');
       const offered=ctx.options[ctx.options.length-1];if(offered?.key===`socialize:${c.q.id}:${kind}`)offered.eta+=childTimeTicks(kind);
+    }
+  }
+  // Rules 316: a child's own topics. Scored under a childhood time, so play and foraging still win.
+  if(hasCloseTalk(ctx.world)&&ctx.stage==='child'&&!ctx.critical&&!ctx.night&&!ctx.dangers.some(b=>hyp(b.x-ctx.p.x,b.y-ctx.p.y)<10)&&Math.min(ctx.p.needs.hunger,ctx.p.needs.thirst,ctx.p.needs.energy)>42){
+    const sight=ctx.seenAnimals.length?'an animal':beliefsByKind(ctx.p,['berry_bush']).length?'berries':beliefsByKind(ctx.p,['fruit_tree']).length?'ripe fruit':beliefsByKind(ctx.p,['water']).length?'the creek':beliefsByKind(ctx.p,['prey']).length?'an animal':'';
+    for(const c of candidates(ctx)){
+      const role=kidRole(ctx.world,ctx.p,c.q);
+      if(!role)continue;
+      const topics:KidTopic[]=role==='peer'?['play','race']:(stageOf(ctx.world,c.q)==='elder'?['howto','story']:['howto']);
+      if(sight&&role==='peer')topics.push('find');
+      if(sight&&role!=='peer')topics.push('report');
+      for(const topic of topics){
+        const label=topic==='play'?`Ask ${c.q.name} to play`:topic==='race'?`Race ${c.q.name}`:topic==='find'?`Tell ${c.q.name} what I spotted`:topic==='howto'?`Ask ${c.q.name} how to do that`:topic==='story'?`Ask ${c.q.name} for a story`:`Tell ${c.q.name} what I saw`;
+        const sc=new Scorer().add('something to tell them',15).add('walking',-pen(c.d*6));
+        mkSocial(ctx,c,'chat',{kidTopic:topic,kidDetail:sight},label,`to talk with ${c.q.name}`,'social',sc,'chat',':'+topic);
+      }
     }
   }
   for(const m of careReturns(ctx.world,ctx.p)){

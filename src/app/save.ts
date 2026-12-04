@@ -31,6 +31,7 @@ import { validateChoreHandover } from '../sim/chore_handover';
 import { validateKeeperAdvice } from '../sim/keeper_advice';
 import { validateMakeUp } from '../sim/make_up';
 import { validateSocialGravity } from '../sim/social_gravity';
+import { validateChildTalk } from '../sim/child_talk_316';
 import { validateCulling } from '../sim/culling';
 import { validateGatheringAdvice } from '../sim/gathering_advice';
 import { validateLodging } from '../sim/traveller_lodging';
@@ -493,6 +494,7 @@ export function deserializeWorld(json: string): World {
   validateKeeperAdvice(w);
   validateMakeUp(w);
   validateSocialGravity(w);
+  validateChildTalk(w);
   validateCulling(w);
   validateCareSupply(w);
   validateCareHandback(w);

@@ -6,6 +6,8 @@ import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
 import { answerMakeUp, makeUpAskLine } from './make_up';
 import { noteCareWarmth } from './social_gravity';
+import { childBlocksSupply, childWillNotFetch, hasCloseTalk, kidAsk, kidReply, REPLY_BEAT, SPEAK_KEEP, SPEAK_MEET } from './child_talk_316';
+import type { KidTopic } from './child_talk_316';
 import { practiseOccupation } from './occupation';
 import { FARM_FOODS, TOOL_DEFS } from './constants';
 import { giveToy } from './toys';
@@ -446,6 +448,8 @@ export function evaluateRequest(world: World, B: Person, A: Person, req: Request
   if (req.kind === 'attend_birth') return answerBirthHelp(world, B, A, req);
   // rules 264 (fetch_home.ts): to come with them to look for one of their household after dark, weighed as a watch is
   if (req.kind === 'fetch') return answerFetch(world, B, A, req);
+  // Rules 316: a child does not promise materials, tools, or a delivery. A watch or a fire is still answered below.
+  if (childBlocksSupply(world, B, req)) return { kind: 'decline', reason: 'unwilling' };
   // a shared responsibility (responsibilities.ts; rich only): weighed against their own dependants, needs, promises and liking
   if (req.kind === 'watch' || req.kind === 'fire') {
     if (laidUp(world, B) || personalDriveMax(world, B) > 50) return { kind: 'decline', reason: 'own_need' };
@@ -543,9 +547,13 @@ export function evaluateRequest(world: World, B: Person, A: Person, req: Request
   // nothing to hand over right now: could B fetch some?
   if (fetchKind) {
     // Rules 45: the promise names the kind B knows a source of, so the foraging and the delivery bring that kind and no other
-    if (w >= 0.66 && personalDriveMax(world, B) < 38 && B.commitments.filter((c) => c.status === 'active').length < 2) return { kind: 'promise', item: fetchKind, n: Math.max(1, req.amount) };
+    if (w >= 0.66 && personalDriveMax(world, B) < 38 && B.commitments.filter((c) => c.status === 'active').length < 2) {
+      if (childWillNotFetch(world, B)) return { kind: 'decline', reason: 'unwilling' };
+      return { kind: 'promise', item: fetchKind, n: Math.max(1, req.amount) };
+    }
   } else if (item && !(hasFoodFetch(world) && isFood(item)) && w >= 0.66 && personalDriveMax(world, B) < 38 && B.commitments.filter((c) => c.status === 'active').length < 2 && canObtain(world, B, item) && (item === 'wood' || item === 'stone' || item === 'water' || item === 'clay' || item === 'ore' || ((item === 'planks' || item === 'bricks' || item === 'handles') && B.commitments.length < 3) || isFood(item))) {
     // (below 45 a food promise still falls back to "berries" here, as recorded; at 45 and later only a known kind is promised)
+    if (childWillNotFetch(world, B)) return { kind: 'decline', reason: 'unwilling' };
     return { kind: 'promise', item: isFood(item) ? (B.inv[item] ? item : 'berries') : item, n: Math.max(1, req.amount) };
   }
   if (!item) return { kind: 'decline', reason: dislike ? 'disliked' : personalDriveMax(world, B) > 35 ? 'own_need' : 'unwilling' };
@@ -951,6 +959,11 @@ export interface ConvData {
   customer?: number;
   /** rules 52 (techniques.ts): the procedure a lesson is about; absent for the rules-18 charcoal lesson */
   technique?: TechniqueKind;
+  /** rules 316 (child_talk_316.ts): a child's own topic on an ordinary chat */
+  kidTopic?: KidTopic;
+  kidDetail?: string;
+  /** rules 316: both stay facing until this tick, after the reply line */
+  replyHoldUntil?: number;
 }
 
 function convOf(world: World, id: number): Conversation | undefined {
@@ -1125,7 +1138,9 @@ export function updateConversations(world: World): void {
     }
     // rules 302 (hide_seek.ts): a game of hide and seek on foot takes the two apart and lasts as long as the game may
     const hiding = c.childhood?.outcome === 'sharing' ? c.childhood.hide : undefined;
-    if (hiding ? hyp(A.x - B.x, A.y - B.y) > HIDE_FAR || world.tick > c.childhood!.until + 30 : hyp(A.x - B.x, A.y - B.y) > CONV_REACH + 2.5 || world.tick - c.start > 400) {
+    const apart = hyp(A.x - B.x, A.y - B.y);
+    const tooFar = hiding ? apart > HIDE_FAR || world.tick > c.childhood!.until + 30 : apart > (hasCloseTalk(world) ? SPEAK_KEEP : CONV_REACH + 2.5) || world.tick - c.start > 400;
+    if (tooFar) {
       finishConversation(world, c, 'interrupted');
       continue;
     }
@@ -1173,6 +1188,7 @@ function advance(world: World, c: Conversation, A: Person, B: Person): void {
     case 2: {
       phaseRespond(world, c, A, B, d);
       recordProjectResponse(world, A, B, reqOf(world, c));
+      if (hasCloseTalk(world)) c.data.replyHoldUntil = world.tick + REPLY_BEAT;
       c.phase = 3;
       c.nextAt = c.skillLesson?.outcome==='learning'?c.skillLesson.until:c.childhood?.outcome==='sharing'?c.childhood.until:world.tick + (c.lesson?.outcome==='learning'?LESSON_TICKS:22);
       break;
@@ -1257,6 +1273,10 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
     case 'teach_technique':
       offerLesson(world,A,B,lessonKind(c));bubble(world,A,`Would you like to learn ${TECHNIQUES[lessonKind(c)].name}?`,'ask',64);break;
     case 'chat': {
+      if (hasCloseTalk(world) && d.kidTopic) {
+        bubble(world, A, kidAsk(d.kidTopic, typeof d.kidDetail === 'string' ? d.kidDetail : ''), 'say', 50);
+        break;
+      }
       if (hashUnit(A.id, B.id, world.tick >> 5) < 0.4) {
         const atFire = world.buildings.some((b) => b.type === 'fire' && b.fuel > 0 && hyp(b.x + 0.5 - A.x, b.y + 0.5 - A.y) < 5);
         const hard = A.needs.hunger < 45 || B.needs.hunger < 45;
@@ -1481,6 +1501,10 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
       break;
     }
     case 'chat': {
+      if (hasCloseTalk(world) && d.kidTopic) {
+        bubble(world, B, kidReply(d.kidTopic, A.name), 'say', 46);
+        break;
+      }
       if (hashUnit(B.id, A.id, world.tick >> 5) < 0.3) bubble(world, B, D.smallTalk(world, B.id, A.id, false, B.needs.warmth < 45, false, hasSpokenOrder(world) ? A.speech?.text ?? '' : undefined), 'say', 46);
       break;
     }
@@ -2190,7 +2214,30 @@ registerHandler('socialize', {
   work(world, p, a): WorkResult {
     const t = personOf(world, a.targetId);
     if (!t) return 'fail:they are no longer around';
-    if (hyp(t.x - p.x, t.y - p.y) > CONV_REACH + 1.2) return 'fail:they walked away';
+    const d = hyp(t.x - p.x, t.y - p.y);
+    if (d > CONV_REACH + 1.2) return 'fail:they walked away';
+    // Rules 316: still too far to speak. Walk to about 1.2 tiles and try again. pathTries is cleared
+    // so the new spot is actually walked; closeTries stops a blocked spot from looping.
+    if (hasCloseTalk(world) && d > SPEAK_MEET) {
+      const tries = ((a.data.closeTries as number) ?? 0) + 1;
+      a.data.closeTries = tries;
+      if (tries > 4 && d > SPEAK_KEEP) return 'fail:could not stand close enough';
+      if (tries <= 4) {
+        const dx = p.x - t.x;
+        const dy = p.y - t.y;
+        const len = Math.hypot(dx, dy) || 1;
+        a.spotX = t.x + (dx / len) * 1.2;
+        a.spotY = t.y + (dy / len) * 1.2;
+        a.tx = t.x;
+        a.ty = t.y;
+        a.phase = 'travel';
+        a.path = [];
+        a.pi = 0;
+        a.pathTries = 0;
+        a.data.beside = false;
+        return 'continue';
+      }
+    }
     const purpose = (a.data.purpose ?? 'chat') as ConvPurpose;
     const ok = acceptsTalk(world, t, p, purpose);
     if (!ok.ok) {
