@@ -52,6 +52,16 @@ describe('save load refuses a nextId that is not a safe integer of at least 1', 
     expect(serializeWorld(world)).toBe(saved);
     expect(world.persons).toHaveLength(JSON.parse(saved).world.persons.n);
   });
+
+  it('rejects a stored entity id of 0 or -1', () => {
+    for (const bad of [0, -1]) {
+      const text = JSON.parse(saved);
+      const persons = text.world.persons;
+      if (Array.isArray(persons)) persons[0].id = bad;
+      else persons.d.id[0] = bad;
+      expect(() => deserializeWorld(JSON.stringify(text))).toThrow(ID_COUNTER);
+    }
+  });
 });
 
 describe('a save envelope and a format-3 file are refused or read without a raw crash', () => {

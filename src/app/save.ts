@@ -550,7 +550,7 @@ export function deserializeWorld(json: string): World {
   // Omitted, non-numeric, and non-finite counters (JSON `1e309` is Infinity) used to pass the comparison below:
   // `id >= undefined` and `id >= "nope"` are both false, and the next newId() then became NaN.
   if (!Number.isSafeInteger(w.nextId) || w.nextId < 1) throw new Error('invalid save: the id counter is not beyond the ids in use');
-  for (const id of w.byId.keys()) if (!Number.isSafeInteger(id) || id >= w.nextId) throw new Error('invalid save: the id counter is not beyond the ids in use');
+  for (const id of w.byId.keys()) if (!Number.isSafeInteger(id) || id < 1 || id >= w.nextId) throw new Error('invalid save: the id counter is not beyond the ids in use');
   rebuildMobileGrid(w);
   for (const p of w.persons) {
     if (p.indoors === undefined) continue;
