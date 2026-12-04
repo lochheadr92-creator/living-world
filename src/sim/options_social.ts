@@ -32,6 +32,7 @@ import { peopleToAskAfter } from './location_question';
 import {workToTell} from './continuity_knowledge';
 import {handoverOffer,handoverFollowup} from './work_handover';
 import {choreCandidate,choreToHandOver} from './chore_handover';
+import {keeperMayAsk} from './keeper_advice';
 import {pendingDelayProposals} from './promise_delays';
 import {pendingCancellations} from './request_cancellation';
 import {careReturns} from './care_handback';
@@ -958,6 +959,16 @@ export function socialOptions(ctx: Ctx): void {
     if(c){
       const sc=new Scorer().add('the daily round with the animals is getting heavy for me',34).add('walking',-pen(c.d*6));
       mkSocial(ctx,c,'handover_work',{handoverMode:'chore'},`Ask ${c.q.name} to take over keeping the animals`,'to hand the daily feed and water round on for good',null,sc,'chore-handover',':chore','a younger housemate, here by the home');
+    }
+  }
+  // rules 312 (keeper_advice.ts): the keeper, short of water and knowing no water place, asks the former keeper. The talk is the
+  // work-handover talk in mode `ask_former`. Whether the former keeper saw a place is answered at contact, not read here.
+  const former=keeperMayAsk(ctx);
+  if(former){
+    const c=candidates(ctx).find(c=>c.q.id===former.id&&c.d<=10&&!c.s.child);
+    if(c){
+      const sc=new Scorer().add('the animals are short of water and I know no place to fetch it',36).add('walking',-pen(c.d*6));
+      mkSocial(ctx,c,'handover_work',{handoverMode:'ask_former'},`Ask ${c.q.name} where the animals' water is`,'to learn a water place the former keeper saw',null,sc,'keeper-advice',':ask_former','the former keeper, here, who handed me the animals');
     }
   }
   for(const c of candidates(ctx)){

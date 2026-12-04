@@ -13,7 +13,8 @@ import {releaseClaims} from './economy';
 import {addLog} from './events';
 import type {Intention,Person,World} from './types';
 // 'chore' (rules 296, chore_handover.ts): a recurring household job handed over for good; it has no return and no report.
-export type HandoverMode='offer'|'return'|'report'|'chore';
+// 'ask_former' (rules 312, keeper_advice.ts): the keeper asks the former keeper for a water place they saw. It copies one belief or nothing.
+export type HandoverMode='offer'|'return'|'report'|'chore'|'ask_former';
 function cause(w:World,p:Person,to:number):WorkHandover['cause']|null{
  if(laidUp(w,p))return 'incapacity';
  const r=currentRelocation(householdById(w,p.hhId));
@@ -51,6 +52,7 @@ function stopPlan(w:World,p:Person,i:Intention,reason:string):void{
 }
 export function proposeHandover(w:World,a:Person,b:Person,planId:number,conversationId:number,mode:HandoverMode,id=0):string|null{
  if(mode==='chore')return proposeChore(w,a,b);
+ if(mode==='ask_former')return proposeKeeperAdvice(w,a,b);
  if(!hasWorkHandover(w)||!completionContact(w,a,b))return null;
  a.cooldowns['handover:'+b.id]=w.tick+400;
  if(mode!=='offer'){
@@ -68,6 +70,7 @@ export function proposeHandover(w:World,a:Person,b:Person,planId:number,conversa
 }
 export function answerHandover(w:World,a:Person,b:Person,id:number,mode:HandoverMode,conversationId:number):string|null{
  if(mode==='chore')return answerChore(w,a,b,conversationId);
+ if(mode==='ask_former')return answerKeeperAdvice(w,a,b);
  if(!hasWorkHandover(w)||!completionContact(w,a,b))return null;
  const [own,heard]=pair(a,b,id);if(!own||!heard)return null;
  if(mode==='report'){
@@ -130,3 +133,4 @@ export function validateWorkHandovers(w:World):void{
 }
 import {runsRulesVersion} from './rulesversion';
 import {answerChore,proposeChore} from './chore_handover';
+import {answerKeeperAdvice,proposeKeeperAdvice} from './keeper_advice';

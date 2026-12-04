@@ -63,6 +63,7 @@ import { neighbourFoodOn, setNeighbourFood } from '../../src/sim/neighbour_food'
 import { householdLoansOn, setHouseholdLoans } from '../../src/sim/loan_history';
 import { mendingOn, rememberedMendersOn, setMending, setRememberedMenders } from '../../src/sim/mending';
 import { choreHandoverOn, setChoreHandover } from '../../src/sim/chore_handover';
+import { keeperAdviceOn, setKeeperAdvice } from '../../src/sim/keeper_advice';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -476,6 +477,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-chore-handover') {
     return { spec: label, summary: 'remove handing the keeping of the household animals from an elder to a younger housemate for good (rules 296), as at rules 295; no effect below rules 296', install() {
       const was = choreHandoverOn(); setChoreHandover(false); return () => setChoreHandover(was);
+    } };
+  }
+  // rules 312 (keeper_advice.ts): the keeper does not ask the former keeper for a water place; no effect below rules 312
+  if (kind === 'rich-no-keeper-advice') {
+    return { spec: label, summary: 'remove asking the former keeper where they saw water for the animals (rules 312), as before rules 312; no effect below rules 312', install() {
+      const was = keeperAdviceOn(); setKeeperAdvice(false); return () => setKeeperAdvice(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {
