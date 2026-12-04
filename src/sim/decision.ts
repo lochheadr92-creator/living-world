@@ -88,7 +88,9 @@ function collectOptions(world: World, p: Person, collect: boolean, observer: boo
   journeyOptions(ctx);
   scopeWorkOptions(ctx);
   weighGatheringAdvice(ctx);
-  if (probe.on) {
+  // The inspector asks as an observer and must not move the work counters. Other probe increments inside option
+  // builders are unchanged.
+  if (probe.on && !observer) {
     probe.generations++;
     probe.optionsGenerated += ctx.options.length;
   }

@@ -171,20 +171,34 @@ export function replacer(key: string, value: unknown): unknown {
   return value;
 }
 
+/** One byte per tile. The huge profile is 256×256 (src/sim/profiles.ts); nothing in the sim allocates a larger explored mask. */
+const MAX_EXPLORED_MASK = 256 * 256;
+
+/** Check the length and every run before allocating, so a crafted save cannot ask for a multi-gigabyte mask. */
+function reviveExploredMask(n: unknown, runs: unknown): Uint8Array {
+  if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0 || n > MAX_EXPLORED_MASK || !Array.isArray(runs)) throw new Error('invalid explored mask');
+  const lengths: number[] = [];
+  let at = 0;
+  for (const run of runs) {
+    if (typeof run !== 'number' || !Number.isSafeInteger(run) || run < 0 || at + run > n) throw new Error('invalid explored mask');
+    lengths.push(run);
+    at += run;
+  }
+  const out = new Uint8Array(n);
+  at = 0;
+  let on = 0;
+  for (const run of lengths) {
+    if (on) out.fill(1, at, at + run);
+    at += run;
+    on ^= 1;
+  }
+  return out;
+}
+
 function reviver(_key: string, value: unknown): unknown {
   if (value && typeof value === 'object') {
     const v = value as Record<string, any>;
-    if (v.__ta === 'u8mask') {
-      const out = new Uint8Array(v.n);
-      let at = 0;
-      let on = 0;
-      for (const run of v.r as number[]) {
-        if (on) out.fill(1, at, at + run);
-        at += run;
-        on ^= 1;
-      }
-      return out;
-    }
+    if (v.__ta === 'u8mask') return reviveExploredMask(v.n, v.r);
     if (Array.isArray(v.__cols) && v.d && typeof v.n === 'number') return unpackPersons(v as unknown as PersonColumns);
     if (v.__ta) {
       const bytes = b64ToBytes(v.d);
@@ -321,11 +335,14 @@ function unpackBeliefs(rows: unknown[][], shapes: string[][]): Record<string, un
 
 function unpackPersons(c: PersonColumns): unknown[] {
   const ragged = c.orders !== undefined || c.order !== undefined;
+  const bad = () => { throw new Error('invalid person columns'); };
+  // Format 4 is uniform columns and has no per-person order. The name and length checks still apply; a short or
+  // unsafe column used to be accepted and written onto a person. Order checks stay on the format-5 path.
+  if (!Number.isSafeInteger(c.n) || c.n < 0 || !Array.isArray(c.__cols)) bad();
+  if (c.__cols.some(f => typeof f !== 'string' || ['__proto__', 'constructor', 'prototype'].includes(f)) || new Set(c.__cols).size !== c.__cols.length) bad();
+  if (!c.d || c.__cols.some(f => !Object.prototype.hasOwnProperty.call(c.d, f) || !Array.isArray(c.d[f]) || c.d[f].length !== c.n)) bad();
   if (ragged) {
-    const bad = () => { throw new Error('invalid person columns'); };
-    if (!Number.isSafeInteger(c.n) || c.n < 0 || !Array.isArray(c.orders) || !Array.isArray(c.order) || c.order.length !== c.n) bad();
-    if (c.__cols.some(f => typeof f !== 'string' || ['__proto__', 'constructor', 'prototype'].includes(f)) || new Set(c.__cols).size !== c.__cols.length) bad();
-    if (c.__cols.some(f => !Object.prototype.hasOwnProperty.call(c.d, f) || !Array.isArray(c.d[f]) || c.d[f].length !== c.n)) bad();
+    if (!Array.isArray(c.orders) || !Array.isArray(c.order) || c.order.length !== c.n) bad();
     if (c.orders!.some(row => !Array.isArray(row) || new Set(row).size !== row.length || row.some(i => !Number.isInteger(i) || i < 0 || i >= c.__cols.length))) bad();
     if (c.order!.some(i => !Number.isInteger(i) || i < 0 || i >= c.orders!.length)) bad();
   }
@@ -516,6 +533,9 @@ export function deserializeWorld(json: string): World {
   // Whatever the rules: the id counter must be beyond every id in use, and no two things may share one (adversarial review
   // AR-02). A save that fails this is refused here, before anything of the running world has been replaced.
   if (w.byId.size !== w.persons.length + w.animals.length + w.sources.length + w.buildings.length + w.sites.length + w.plots.length + w.piles.length + w.graves.length + w.carts.length) throw new Error('invalid save: two things share an id');
+  // Omitted, non-numeric, and non-finite counters (JSON `1e309` is Infinity) used to pass the comparison below:
+  // `id >= undefined` and `id >= "nope"` are both false, and the next newId() then became NaN.
+  if (!Number.isSafeInteger(w.nextId) || w.nextId < 1) throw new Error('invalid save: the id counter is not beyond the ids in use');
   for (const id of w.byId.keys()) if (!Number.isSafeInteger(id) || id >= w.nextId) throw new Error('invalid save: the id counter is not beyond the ids in use');
   rebuildMobileGrid(w);
   for (const p of w.persons) {

@@ -1,4 +1,4 @@
-# Adversarial review 2026-11-07, item 4: there was no CI. Every push and pull request is typechecked and built (a few minutes).
+# Adversarial review 2026-11-07, item 4: there was no CI. Every push and pull request is typechecked, built, and run through the quick suite.
 # The full suite is long (thousands of tests, many simulated days), so it runs when started by hand: Actions > ci > Run workflow.
 name: ci
 on:
@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx vite build
+      - run: npm run test:quick
 
   suite:
     if: github.event_name == 'workflow_dispatch' && inputs.suite

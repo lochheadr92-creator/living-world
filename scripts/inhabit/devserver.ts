@@ -5,7 +5,8 @@
 // The key is the shell's, so the endpoint answers only the page itself: a request must be JSON (a cross-site form or a no-cors fetch
 // cannot send that without a preflight) and, when it carries an Origin, come from this server's own origin. The api, model, effort and
 // answer size are checked against what the clients accept; INHABIT_MODELS (comma-separated) narrows the models further. One launch
-// makes at most INHABIT_MAX_CALLS calls upstream (default 2000), retries included. A caller that goes away aborts its call.
+// makes at most INHABIT_MAX_CALLS successful upstream calls (default 2000). A call in flight reserves a slot, so
+// concurrent requests cannot pass the cap, and a failed call releases its slot. A caller that goes away aborts its call.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { isRetryable, type ModelClient } from '../../src/agent/model';
@@ -32,7 +33,7 @@ const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
 export interface ModelEndpointOptions {
   /** builds the client for a checked request (tests pass a fake; the default loads the SDK clients) */
   clientFor?: (body: ModelRequestBody) => Promise<ModelClient>;
-  /** upstream calls this launch may make */
+  /** successful upstream calls this launch may make; one in flight reserves a slot until it finishes */
   maxCalls?: number;
   /** when set, the only model ids served */
   models?: readonly string[] | null;
@@ -124,6 +125,7 @@ export function modelEndpoint(opts: ModelEndpointOptions = {}): (req: IncomingMe
   const maxCalls = opts.maxCalls ?? DEFAULT_MAX_CALLS;
   const models = opts.models ?? null;
   let calls = 0;
+  let inFlight = 0;
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     // registered before the body is read: a caller that goes away (the page's own timeout, a closed tab) ends the upstream call too
     const ac = new AbortController();
@@ -133,17 +135,20 @@ export function modelEndpoint(opts: ModelEndpointOptions = {}): (req: IncomingMe
     if (req.method !== 'POST') throw new Refusal(405, 'POST a prompt here');
     checkCaller(req);
     const body = checkBody(await readJson(req), models);
-    if (calls >= maxCalls) throw new Refusal(429, `this dev server has made its ${maxCalls} model calls; restart it (or set INHABIT_MAX_CALLS) to allow more`);
-    calls++;
+    if (calls + inFlight >= maxCalls) throw new Refusal(429, `this dev server is at its ${maxCalls} model calls; restart it (or set INHABIT_MAX_CALLS) to allow more`);
+    inFlight++;
     try {
       const client = await clientFor(body);
       const reply = await client.complete({ system: body.system, user: body.user, maxOutputTokens: body.maxOutputTokens }, ac.signal);
+      calls++;
       send(res, 200, reply);
     } catch (e) {
       // the page's client (src/app/inhabit.ts) turns a retryable answer back into a RetryableModelError, so the gate waits it out
       const error = e instanceof Error ? e.message : String(e);
       if (isRetryable(e)) send(res, 503, { error, retryable: true, ...(e.retryAfterMs !== undefined ? { retryAfterMs: e.retryAfterMs } : {}) });
       else send(res, 502, { error });
+    } finally {
+      inFlight--;
     }
   };
   return (req, res) => {

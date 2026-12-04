@@ -39,6 +39,16 @@ export interface InhabitConfig {
   manual: boolean;
 }
 
+/** A day count from the query string. Missing and non-finite values (Infinity, `1e309`) use the default. */
+function dayCount(raw: string | null, whenMissing: number): number;
+function dayCount(raw: string | null, whenMissing: null): number | null;
+function dayCount(raw: string | null, whenMissing: number | null): number | null {
+  if (raw == null) return whenMissing;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return whenMissing;
+  return Math.max(0, n);
+}
+
 /** the page's query string, or null when it does not ask for an inhabitant */
 export function inhabitConfigFromUrl(search: string, prefs: Pick<Prefs, 'seed'>): InhabitConfig | null {
   const q = new URLSearchParams(search);
@@ -53,8 +63,8 @@ export function inhabitConfigFromUrl(search: string, prefs: Pick<Prefs, 'seed'>)
     effort: q.get('effort') ?? '',
     memory: on('memory'),
     showScores: on('scores'),
-    fromDay: Math.max(0, Number(q.get('from') ?? '1') || 0),
-    days: q.has('days') ? Math.max(0, Number(q.get('days')) || 0) : null,
+    fromDay: dayCount(q.get('from'), 1),
+    days: dayCount(q.get('days'), null),
     seed: q.get('seed') ?? prefs.seed,
     harsh: on('harsh'),
     // Explicit rich=0 remains a diagnostic/reproduction option; ordinary links use the current simulation.

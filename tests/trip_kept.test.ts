@@ -215,7 +215,7 @@ describe('rules 265, part 1: a trip is kept through a gate that closes on the wa
       probe.on = true;
       probeReset();
       reviewActivity(f.w, f.p);
-      expect(probe.generations, `${kind}: the first look and the second`).toBe(2);
+      expect(probe.generations, `${kind}: the deciding look; the held-needs look is an observer and is not counted`).toBe(1);
       expect(probe.keptNeedsReviews, kind).toBe(0);
       probe.on = false;
       expect(f.p.activity?.id, kind).not.toBe(act.id);
@@ -225,20 +225,20 @@ describe('rules 265, part 1: a trip is kept through a gate that closes on the wa
   });
 
   it('is not asked when nothing could change: the key present, no need worse, or an outside controller', () => {
-    const looks = (setup: (f: Trip) => void): number => {
+    const looks = (setup: (f: Trip) => void): [number, number] => {
       const f = trip(265, 'haul');
       walkFor(f.w, f.p, f.key);
       setup(f);
       probe.on = true;
       probeReset();
       reviewActivity(f.w, f.p);
-      const n = probe.generations;
+      const counted: [number, number] = [probe.generations, probe.keptNeedsReviews];
       probe.on = false;
-      return n;
+      return counted;
     };
-    expect(looks(() => {}), 'key present: one look').toBe(1);
-    expect(looks((f) => { delBelief(f.p, f.target.id); f.p.needs.hunger = 100; f.p.needs.thirst = 100; f.p.needs.energy = 100; }), 'key gone, but no need is worse than at the start').toBe(1);
-    expect(looks((f) => crossGate(f)), 'gate closed, a need worse, something beats 3').toBe(2);
+    expect(looks(() => {}), 'key present: one deciding look and no held-needs review').toEqual([1, 0]);
+    expect(looks((f) => { delBelief(f.p, f.target.id); f.p.needs.hunger = 100; f.p.needs.thirst = 100; f.p.needs.energy = 100; }), 'key gone, but no need is worse than at the start').toEqual([1, 0]);
+    expect(looks((f) => crossGate(f)), 'the held-needs look runs and is not a generation').toEqual([1, 1]);
     const f = trip(265, 'haul');
     walkFor(f.w, f.p, f.key);
     crossGate(f);
@@ -425,14 +425,14 @@ describe('rules 265: what is written, what is saved, and that the second look ch
     expect(JSON.stringify(f.p.needs)).toBe(needsBefore);
   });
 
-  it('counts a kept review once, and the second look costs one more planner pass', () => {
+  it('counts a kept review once; the held-needs look is not another generation', () => {
     const f = trip(265, 'gather');
     walkFor(f.w, f.p, f.key);
     crossGate(f);
     probe.on = true;
     probeReset();
     reviewActivity(f.w, f.p);
-    expect([probe.reviews, probe.generations, probe.keptNeedsReviews]).toEqual([1, 2, 1]);
+    expect([probe.reviews, probe.generations, probe.keptNeedsReviews]).toEqual([1, 1, 1]);
     probe.on = false;
     probeReset();
     const g = trip(265, 'gather');
