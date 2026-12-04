@@ -34,6 +34,9 @@ import { runsRulesVersion } from './rulesversion';
 import { T } from './types';
 import type { BeliefKind, Person, SkillKey, World } from './types';
 import { hyp } from './util';
+import { isEveningFor } from './evening_fire';
+import { stageOf } from './people';
+import { hasVariety } from './variety_315';
 
 const on = { games: true, solo: true };
 export type PlayPart = keyof typeof on;
@@ -176,6 +179,98 @@ export function soloPlayOptions(ctx: Ctx): void {
       },
     });
   }
+}
+
+// ───────────────────────── rules 315: a few more ways to spend a spare hour ─────────────────────────
+export const VARIETY_PLAY = ['tag', 'skip', 'story'] as const;
+export type VarietyPlay = typeof VARIETY_PLAY[number];
+export const isVarietyPlay = (k: unknown): k is VarietyPlay => typeof k === 'string' && (VARIETY_PLAY as readonly string[]).includes(k);
+export const VARIETY_TICKS = 80;
+
+const PLAY_LINE: Record<VarietyPlay, string> = {
+  tag: 'a game of tag',
+  skip: 'stones skipped at the shore',
+  story: 'a story by the fire',
+};
+
+function openGround(w: World, x: number, y: number): boolean {
+  const tx = Math.floor(x), ty = Math.floor(y);
+  if (tx <= 1 || ty <= 1 || tx >= w.W - 1 || ty >= w.H - 1) return false;
+  const i = ty * w.W + tx;
+  return w.solid[i] === 0 && w.terrain[i] !== T.DEEP && w.terrain[i] !== T.SHALLOW;
+}
+
+function litFireNear(w: World, x: number, y: number, r: number): { x: number; y: number } | null {
+  let best: { x: number; y: number } | null = null;
+  let bd = r;
+  for (const b of w.buildings) {
+    if (b.type !== 'fire' || b.fuel <= 0) continue;
+    const fx = b.x + b.w / 2, fy = b.y + b.h / 2, d = hyp(fx - x, fy - y);
+    if (d < bd) { bd = d; best = { x: fx, y: fy }; }
+  }
+  return best;
+}
+
+function offerPlay(ctx: Ctx, k: VarietyPlay, label: string, doing: string, spot: { x: number; y: number }, base: number, withId?: number): void {
+  const { world: w, p } = ctx;
+  if ((p.cooldowns['play:' + k] ?? 0) > w.tick) return;
+  if (!openGround(w, spot.x, spot.y) && hyp(spot.x - p.x, spot.y - p.y) > 0.2) return;
+  const walk = eta(ctx, spot.x, spot.y);
+  const sc = new Scorer().add('something to do', base).add('walking', -pen(walk) * 0.5);
+  if (sc.total < 6 || sc.total >= 50) return;
+  addOption(ctx, {
+    kind: 'wander', label, goal: 'to spend a spare hour', need: null, util: sc.total, parts: sc.parts, eta: walk + VARIETY_TICKS, key: `play:${k}`, targetId: withId ?? 0, tag: 'play',
+    make: () => {
+      const a = newActivity(w, p, { kind: 'wander', label: doing, goal: 'to spend a spare hour', spotX: spot.x, spotY: spot.y, tx: spot.x, ty: spot.y, utility: sc.total, minCommit: 30, maxTicks: 400 });
+      if (a) { a.data.play = k; if (withId !== undefined) a.data.with = withId; }
+      return a;
+    },
+  });
+}
+
+/**
+ * Rules 315. Three spare-time plays, offered only when hunger, thirst and energy are comfortable.
+ * Returns before any option below 315, so an older world's list is unchanged.
+ */
+export function varietyPlayOptions(ctx: Ctx): void {
+  const { world: w, p } = ctx;
+  if (!hasVariety(w) || ctx.critical || ctx.dangers.length) return;
+  if (Math.min(p.needs.hunger, p.needs.thirst, p.needs.energy) <= 50) return;
+  if (ctx.stage === 'child' && !ctx.night) {
+    const mate = w.persons.find((q) => q.alive && q.id !== p.id && stageOf(w, q) === 'child' && hyp(q.x - p.x, q.y - p.y) <= 6);
+    if (mate) offerPlay(ctx, 'tag', 'Play tag', 'Playing tag', openGround(w, mate.x, mate.y) ? { x: mate.x, y: mate.y } : { x: p.x, y: p.y }, 11, mate.id);
+  }
+  if (ctx.stage !== 'child' && !ctx.night) {
+    let best: { x: number; y: number; d: number } | null = null;
+    const x0 = Math.floor(p.x), y0 = Math.floor(p.y);
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+      const x = x0 + dx, y = y0 + dy;
+      if (!openGround(w, x + 0.5, y + 0.5)) continue;
+      const i = y * w.W + x;
+      const t = w.terrain[i];
+      const wd = w.waterDist[i];
+      if ((t !== T.SAND && t !== T.GRASS) || wd < 1 || wd > 2) continue;
+      const d = dx * dx + dy * dy;
+      if (!best || d < best.d) best = { x: x + 0.5, y: y + 0.5, d };
+    }
+    if (best) offerPlay(ctx, 'skip', 'Skip stones at the shore', 'Skipping stones', best, 10);
+  }
+  if (ctx.stage === 'elder' && isEveningFor(w, p)) {
+    const fire = litFireNear(w, p.x, p.y, 8);
+    const hearer = w.persons.find((q) => q.alive && q.id !== p.id && hyp(q.x - p.x, q.y - p.y) <= 5);
+    if (fire && hearer) offerPlay(ctx, 'story', 'Tell a story by the fire', 'Telling a story', openGround(w, fire.x, fire.y) ? fire : { x: p.x, y: p.y }, 12, hearer.id);
+  }
+}
+
+/** A spare-time play finished. Mood only: nothing is picked up or put down. */
+export function finishVarietyPlay(w: World, p: Person, k: VarietyPlay, withId?: number): void {
+  if (!hasVariety(w)) return;
+  p.cooldowns['play:' + k] = w.tick + DAY;
+  const line = PLAY_LINE[k];
+  think(w, p, 'play:' + k, 4, DAY / 2, line);
+  if (typeof withId !== 'number') return;
+  const q = w.byId.get(withId);
+  if (q && q.ent === 'person' && q.alive && hyp(q.x - p.x, q.y - p.y) <= 8) think(w, q, 'play:' + k, 3, DAY / 2, line);
 }
 
 /** A child finished playing alone: that play is had for today, their mood lifts a little, and the skill it resembles gains a seed. */

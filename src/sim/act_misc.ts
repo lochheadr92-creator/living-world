@@ -24,7 +24,8 @@ import type { WorkResult } from './activities';
 import { addLog } from './events';
 import { countBeliefs } from './knowledge';
 import { noteHaunt } from './leisure';
-import { SOLO_TICKS, finishSoloPlay, isSoloPlay } from './play';
+import { SOLO_TICKS, VARIETY_TICKS, finishSoloPlay, finishVarietyPlay, isSoloPlay, isVarietyPlay } from './play';
+import { hasVariety } from './variety_315';
 import { nearLitFire } from './perception';
 
 import { hyp } from './util';
@@ -142,6 +143,8 @@ registerHandler('wander', {
     a.duration = 18 + Math.floor(((p.id * 31 + world.tick) % 40));
     // rules 211 (play.ts): a child playing alone stays at it for a set while
     if (isSoloPlay(a.data.play)) a.duration = SOLO_TICKS;
+    // rules 315: tag, stone-skipping and a fireside story last a set while
+    if (hasVariety(world) && isVarietyPlay(a.data.play)) a.duration = VARIETY_TICKS;
     // rules 215 (toys.ts): a child playing with a toy stays at it for a set while
     if (isToyPlay(a.data.play)) a.duration = TOY_TICKS;
     // rules 216 (evening_fire.ts): an evening by the fire lasts a set while
@@ -168,6 +171,7 @@ registerHandler('wander', {
   },
   onEnd(world, p, a, outcome) {
     if (outcome === 'success' && isSoloPlay(a.data.play)) finishSoloPlay(world, p, a.data.play);
+    if (outcome === 'success' && hasVariety(world) && isVarietyPlay(a.data.play)) finishVarietyPlay(world, p, a.data.play, a.data.with);
     if (outcome === 'success' && isEveningSit(a)) finishEveningSit(world, p, a);
     if (outcome === 'success' && isHallEvening(a)) finishHallEvening(world, p, a);
     if (outcome === 'success' && isToyPlay(a.data.play)) finishToyPlay(world, p);

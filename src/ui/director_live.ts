@@ -66,7 +66,7 @@ export const QUIET_KEY = 'quiet';
 export const QUIET_SENTENCE = 'Everyone is asleep.';
 
 /** a gathering under way: its card's own sentence */
-const OCCASION_SCORE: Record<Occasion['kind'], number> = { wedding: 70, funeral: 70, feast: 60, harvest: 60, market: 45 };
+const OCCASION_SCORE: Record<Occasion['kind'], number> = { wedding: 70, funeral: 70, feast: 60, harvest: 60, market: 45, supper: 42, frost: 40, craft: 44 };
 
 /**
  * What a conversation is worth watching: the rarer and more telling purposes above plain talk. Mediation is the most telling, then

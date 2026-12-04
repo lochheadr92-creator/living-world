@@ -5,6 +5,7 @@ import {seedSheep} from './livestock';
 import { depositRichness } from './geology';
 import { depositPlenty } from './deposit_plenty';
 import { runsRulesVersion } from './rulesversion';
+import { presetBias } from './variety_315';
 import { foundMembership } from './townships';
 import { DEPOSIT_TYPES, MAP_H, MAP_W, SOURCE_MAX } from './constants';
 import { createBuilding } from './buildings';
@@ -345,8 +346,12 @@ export function generateNatural(settings: Settings): World {
   // Expand the same seeded basins before deriving shore distances and reachable resource sites.
   if (landscape === 'lake-country') for (const basin of waters) basin.R *= basin.R > 6 ? 1.35 : 1.8;
 
-  const forestThreshold = landscape === 'open-plains' ? 0.79 : landscape === 'woodlands' ? 0.39 : 0.56;
-  const rockThreshold = landscape === 'rocky-ridges' ? 0.57 : 0.665;
+  const bias = presetBias(world);
+  // Rules 315 adds a bias only for a new non-default landscape. Zero leaves the thresholds and every later draw as they were.
+  let forestThreshold = landscape === 'open-plains' ? 0.79 : landscape === 'woodlands' ? 0.39 : 0.56;
+  let rockThreshold = landscape === 'rocky-ridges' ? 0.57 : 0.665;
+  if (bias.forestDelta !== 0) forestThreshold += bias.forestDelta;
+  if (bias.rockDelta !== 0) rockThreshold += bias.rockDelta;
   const ridgeAngle = (S % 180) * Math.PI / 180;
   const ridgeCos = Math.cos(ridgeAngle), ridgeSin = Math.sin(ridgeAngle);
 
@@ -502,7 +507,7 @@ export function generateNatural(settings: Settings): World {
   gen.shuffle(fishCand);
   const fishSpots: { x: number; y: number }[] = [];
   for (const hub of hubs) {
-    const wantFish = Math.round(11 * scale * hub.scale);
+    const wantFish = bias.fishMul === 1 ? Math.round(11 * scale * hub.scale) : Math.round(11 * scale * hub.scale * bias.fishMul);
     let got = 0;
     const placed: Source[] = [];
     fishCand.sort((a, b) => {
@@ -609,6 +614,7 @@ function changesFounderPlacement(world: World): boolean {
  * clay lies along the shores, ore under stony ground a long walk out, and large cuttable outcrops between.
  */
 function placeDeposits(world: World, dg: RNG, hubs: FoundingHub[], reach: Uint8Array): void {
+  const biasHere = presetBias(world);
   const { W, H } = world;
   // each camp gets its own share, laid out by the same recipe around it (the ordinary world has the one)
   let campX = hubs[0].x;
@@ -668,7 +674,23 @@ function placeDeposits(world: World, dg: RNG, hubs: FoundingHub[], reach: Uint8A
     }
     pickFrom(clay, Math.round(3 * hub.scale), 9, 'clay_pit', 24, SOURCE_MAX.clay_pit);
     pickFrom(outcrop, Math.round(2 * hub.scale), 10, 'outcrop', 40, SOURCE_MAX.outcrop);
-    pickFrom(ore, Math.round(2 * hub.scale), 12, 'ore_vein', 14, SOURCE_MAX.ore_vein);
+    const oreN = Math.round(2 * hub.scale);
+    pickFrom(ore, biasHere.oreMul === 1 ? oreN : oreN * biasHere.oreMul, 12, 'ore_vein', 14, SOURCE_MAX.ore_vein);
+    // rules 315, lake-country only: a few wild-grain stands on the wet shore, from no extra draw when the count is 0
+    if (biasHere.reeds > 0) {
+      let n = 0;
+      for (let y = 4; y < H - 4 && n < biasHere.reeds; y++) {
+        for (let x = 4; x < W - 4 && n < biasHere.reeds; x++) {
+          const i = y * W + x;
+          const t = world.terrain[i];
+          const wd = world.waterDist[i];
+          if ((t !== T.SAND && t !== T.GRASS) || wd < 2 || wd > 4 || !free(x, y) || !apart(x, y, 6)) continue;
+          makeSource(world, 'wild_grain', x, y, 4);
+          placed.push({ x, y });
+          n++;
+        }
+      }
+    }
   }
 }
 

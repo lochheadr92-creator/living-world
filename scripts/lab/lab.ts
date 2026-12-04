@@ -66,6 +66,7 @@ import { choreHandoverOn, setChoreHandover } from '../../src/sim/chore_handover'
 import { keeperAdviceOn, setKeeperAdvice } from '../../src/sim/keeper_advice';
 import { makeUpOn, setMakeUp } from '../../src/sim/make_up';
 import { setSocialGravity, socialGravityOn } from '../../src/sim/social_gravity';
+import { setVariety, varietyOn } from '../../src/sim/variety_315';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -497,6 +498,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-social-gravity') {
     return { spec: label, summary: 'remove social gravity (rules 314): the pull toward known people at work, at a meal already started, and after a help; no effect below rules 314', install() {
       const was = socialGravityOn(); setSocialGravity(false); return () => setSocialGravity(was);
+    } };
+  }
+  // rules 315 (variety_315.ts): no harvest supper, first frost or craft recognition, no tag, stone-skipping or fireside story, and a new map keeps the old landscape recipe
+  if (kind === 'rich-no-variety') {
+    return { spec: label, summary: 'remove seasonal gatherings, the spare-time plays and the sharper starting landscapes (rules 315); no effect below rules 315', install() {
+      const was = varietyOn(); setVariety(false); return () => setVariety(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {

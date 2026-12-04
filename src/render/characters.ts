@@ -778,6 +778,14 @@ export class CharacterRenderer {
           out[R.FRL] += idle.foot;
         }
       }
+      // Rules 315 plays. These activities do not exist below 315, so an older world draws as before.
+      const play = p.activity?.data?.play;
+      if (play === 'tag' || play === 'skip' || play === 'story') {
+        const k = 0.5 + 0.5 * Math.sin(simT * 1.4 + p.id);
+        if (play === 'tag') { out[R.BOB] += 1.6 * k; out[R.FLL] += k; out[R.FRL] += k; }
+        else if (play === 'skip') { out[R.LEAN] += 0.12 * k; out[R.HRZ] += 4 * k; }
+        else { out[R.MOUTH] = 0.4 + 0.3 * k; out[R.HEAD_Z] += 0.3 * k; }
+      }
     }
     return { rig: out, s, pose, anim, cond, bt, burden };
   }

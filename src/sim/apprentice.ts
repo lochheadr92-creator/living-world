@@ -17,6 +17,7 @@ import { hashUnit } from './rng';
 import { tradeWord, tradesOn } from './trade';
 import type { Person, SkillKey, World } from './types';
 import { hyp } from './util';
+import { noteCraftRecognition } from './occasions';
 
 /** a master must be this good, and this much better than the learner */
 const MASTER_AT = 1.2;
@@ -55,6 +56,7 @@ export function apprenticeTick(world: World, p: Person): void {
       adjustRel(master, p.id, world.tick, { aff: 3, note: `taught ${p.name} my trade` });
       think(world, p, 'trade', 8, DAY * 2, 'a trade of my own');
     }
+    noteCraftRecognition(world, p, master);
     return;
   }
   if (world.tick - a.practised > LAPSE_AFTER) {

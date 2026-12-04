@@ -85,7 +85,7 @@ import { foragePlans } from './options_survival';
 import { affinityOf } from './relations';
 import { hashUnit } from './rng';
 import { hauntsFor, leisureOn, pickHaunt } from './leisure';
-import { soloPlayOptions } from './play';
+import { soloPlayOptions, varietyPlayOptions } from './play';
 import { leaveHeaviestOption } from './leave_heaviest';
 import { ranOutWorth } from './builder_fetches';
 import type { Belief, BeliefKind, BuildingType, Commitment, FoodKind, Items, ItemKind, Person, SourceType, ToolKind, World } from './types';
@@ -2129,6 +2129,8 @@ function optIdle(ctx: Ctx): void {
     // rules 211 (play.ts): what a child with nothing pressing may do alone, offered after the spare-time walk so that the walk
     // stays the first of its kind
     soloPlayOptions(ctx);
+    // rules 315 (play.ts): tag, stone-skipping and a fireside story, after the older plays
+    varietyPlayOptions(ctx);
     // rules 215 (toys.ts): a toy carved for a child, handed over, played with
     toyOptions(ctx);
     // rules 216 (evening_fire.ts): an evening by the fire, in company

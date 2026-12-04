@@ -31,6 +31,7 @@ import { adjustRel } from './relations';
 import { hashUnit } from './rng';
 import type { Building, FoodKind, ItemKind, Occasion, OccasionKind, Person, World } from './types';
 import { hyp } from './util';
+import { hasVariety } from './variety_315';
 import { dueTraditions, noteOccasionOver, noteWinterOver, occasionOf } from './traditions';
 import { praiseAtOccasion } from './praise';
 import { speakAtOccasion } from './speak_for';
@@ -49,7 +50,7 @@ export const HARVEST_FEAST_AT = 25;
 /** the most others one person's arrival is counted as meeting (the first that many to have come) */
 const MEET_AT_MOST = 8;
 
-const KIND_LABEL: Record<OccasionKind, string> = { funeral: 'funeral', wedding: 'wedding feast', feast: 'feast', harvest: 'harvest feast', market: 'market' };
+const KIND_LABEL: Record<OccasionKind, string> = { funeral: 'funeral', wedding: 'wedding feast', feast: 'feast', harvest: 'harvest feast', market: 'market', supper: 'harvest supper', frost: 'first-frost gathering', craft: 'apprenticeship recognition' };
 
 /** the words for an occasion in the feed: a feast a birth called, with the naming part on, is a naming feast (naming.ts) */
 const labelOf = (o: Occasion): string => (isComingOfAgeFeast(o) ? (isNamingFeast(o) ? 'naming and coming-of-age feast' : 'coming-of-age feast') : isNamingFeast(o) ? 'naming feast' : KIND_LABEL[o.kind]); // rules 263 (coming_of_age.ts): a feast may be for both
@@ -160,6 +161,36 @@ export function noteHarvest(world: World, units: number): void {
   }
 }
 
+/** Grain already in a building store or a living pack. Read only: a supper does not spend it. */
+function grainStored(world: World): boolean {
+  for (const b of world.buildings) if ((b.store?.items.grain ?? 0) > 0) return true;
+  for (const p of world.persons) if (p.alive && (p.inv.grain ?? 0) > 0) return true;
+  return false;
+}
+
+/**
+ * Rules 315. Once a year, on the morning check: a harvest supper on the first autumn day when grain is already stored,
+ * and a first-frost gathering on the first winter day. Returns before any id or event when the part is off.
+ */
+function noteVarietyDay(world: World, st: NonNullable<World['occasionState']>, day: number): void {
+  if (!hasVariety(world)) return;
+  const doy = day % DAYS_PER_YEAR;
+  if (doy === 6 && st.lastSupperDay !== day && grainStored(world)) {
+    st.lastSupperDay = day;
+    callOccasion(world, 'supper', [], 0.62);
+  }
+  if (doy === 8 && st.lastFrostDay !== day) {
+    st.lastFrostDay = day;
+    callOccasion(world, 'frost', [], 0.45);
+  }
+}
+
+/** An apprenticeship has just been completed. A short gathering is called for the pupil. No effect below 315. */
+export function noteCraftRecognition(world: World, pupil: Person, master: Person | null): void {
+  if (!hasVariety(world)) return;
+  callOccasion(world, 'craft', master ? [pupil.id, master.id] : [pupil.id], 0.5);
+}
+
 /** Once a tick, cheaply: open what is due, close what is over, and call the market when its day comes. */
 export function occasionsTick(world: World): void {
   if (!isRich(world)) return;
@@ -176,6 +207,8 @@ export function occasionsTick(world: World): void {
       const o = callOccasion(world, occasionOf(t), t.about ? [t.about] : [], 0.55);
       if (o) t.lastHeld = day;
     }
+    // rules 315: a harvest supper and a first-frost hearth, once each year, after the traditions already due today
+    noteVarietyDay(world, st, day);
   }
   const list = world.occasions;
   if (!list || !list.length) return;
@@ -233,13 +266,18 @@ export function attendOptions(ctx: Ctx): void {
     if (!place || place.ent !== 'building') continue;
     // an occasion is a reason to be somewhere: it draws people off ordinary work (which scores 20 to 45) as a called meal does, and
     // never beats a need that has become pressing (those are 50 and more); the walk counts for less than it does for a chore
+    const light = o.kind === 'supper' || o.kind === 'frost' || o.kind === 'craft';
+    // rules 315: these beats lose to a meal, a drink or a rest. They are never offered once hunger, thirst or energy has dropped.
+    if (light && (p.needs.hunger < 55 || p.needs.thirst < 55 || p.needs.energy < 40)) continue;
     const sc = new Scorer();
-    if (o.kind === 'funeral') sc.add(close > 0 ? 'to mourn someone of mine' : 'to pay respects', 30 + 20 * close);
+    if (light) sc.add(o.kind === 'craft' ? 'to see a craft recognised' : o.kind === 'supper' ? 'a harvest supper' : 'the first frost at the fire', 16 + 8 * close);
+    else if (o.kind === 'funeral') sc.add(close > 0 ? 'to mourn someone of mine' : 'to pay respects', 30 + 20 * close);
     else if (o.kind === 'market') sc.add(foodCarried(p) > 8 ? 'food to spare and a market to take it to' : p.needs.hunger < 55 ? 'a market, and little in the pack' : 'market day', foodCarried(p) > 8 || p.needs.hunger < 55 ? 34 : 26);
     else sc.add(close > 0 ? `a ${labelOf(o)} for someone of mine` : `a ${labelOf(o)}`, 30 + 14 * close);
     sc.add('company', 10 * p.traits.sociability);
-    // the hall is out of the weather: on a cold day a gathering there is also somewhere warm to be
-    if (place.type === 'hall') {
+    // the hall is out of the weather: on a cold day a gathering there is also somewhere warm to be.
+    // A light beat does not take that bonus, so a storm cannot lift it over a pressing need.
+    if (!light && place.type === 'hall') {
       const wet = (34 * world.weather.storm + 16 * world.weather.rain) * 0.5 + Math.max(0, 60 - p.needs.warmth) * 0.5;
       if (wet > 0) sc.add('out of the weather at the hall', wet);
     }

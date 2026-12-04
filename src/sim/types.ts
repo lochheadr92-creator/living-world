@@ -566,7 +566,7 @@ export interface Crew {
 /** a tradition (traditions.ts; rich worlds only): a gathering the community holds each year on a day, since a holding that many came to */
 export interface Tradition {
   id: number;
-  kind: 'harvest' | 'remembrance' | 'midwinter';
+  kind: 'harvest' | 'remembrance' | 'midwinter' | 'supper' | 'frost';
   name: string;
   since: number;
   dayOfYear: number;
@@ -630,7 +630,7 @@ export interface Rumour {
 }
 
 /** a gathering at a place and a time (occasions.ts; rich worlds only) */
-export type OccasionKind = 'funeral' | 'wedding' | 'feast' | 'harvest' | 'market';
+export type OccasionKind = 'funeral' | 'wedding' | 'feast' | 'harvest' | 'market' | 'supper' | 'frost' | 'craft';
 export interface Occasion {
   id: number;
   kind: OccasionKind;
@@ -1524,7 +1524,7 @@ export interface World {
   camp: { x: number; y: number };
   /** gatherings called in a rich world (occasions.ts); never created in an authored one, so its saves and fingerprints are untouched */
   occasions?: Occasion[];
-  occasionState?: { harvestUnits: number; lastHarvestFeastDay: number; lastMarketDay: number };
+  occasionState?: { harvestUnits: number; lastHarvestFeastDay: number; lastMarketDay: number; lastSupperDay?: number; lastFrostDay?: number };
   /** the community's traditions (traditions.ts; rich only, never created in an authored world) */
   traditions?: Tradition[];
   /** informal crews (crews.ts; rich only, never created in an authored world) */

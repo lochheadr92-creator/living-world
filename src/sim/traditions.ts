@@ -33,7 +33,7 @@ export function noteOccasionOver(world: World, o: Occasion): void {
   if (!isRich(world)) return;
   const list = traditionsOf(world);
   const day = Math.floor(world.tick / DAY);
-  const held = list.find((t) => t.status === 'kept' && t.lastHeld === day && t.kind === (o.kind === 'funeral' ? 'remembrance' : o.kind === 'harvest' ? 'harvest' : o.kind === 'feast' ? 'midwinter' : ''));
+  const held = list.find((t) => t.status === 'kept' && t.lastHeld === day && t.kind === traditionKindOf(o));
   if (held) {
     if (o.attended.length < LAPSE_BELOW) {
       held.skipped++;
@@ -50,6 +50,8 @@ export function noteOccasionOver(world: World, o: Occasion): void {
   if (o.attended.length < FOUNDING_ATTENDANCE) return;
   const doy = day % DAYS_PER_YEAR;
   if (o.kind === 'harvest' && !list.some((t) => t.kind === 'harvest' && t.status === 'kept')) add(world, 'harvest', 'the harvest feast', doy, 0);
+  else if (o.kind === 'supper' && !list.some((t) => t.kind === 'supper' && t.status === 'kept')) add(world, 'supper', 'the harvest supper', doy, 0);
+  else if (o.kind === 'frost' && !list.some((t) => t.kind === 'frost' && t.status === 'kept')) add(world, 'frost', 'the first-frost gathering', doy, 0);
   else if (o.kind === 'funeral' && o.about.length && !list.some((t) => t.kind === 'remembrance' && t.about === o.about[0])) {
     const d = deceasedById(world,o.about[0]);
     if (d) add(world, 'remembrance', `the remembrance of ${d.name}`, doy, d.id);
@@ -72,7 +74,17 @@ export function dueTraditions(world: World): Tradition[] {
   return world.traditions.filter((t) => t.status === 'kept' && t.lastHeld !== day && day % DAYS_PER_YEAR === t.dayOfYear);
 }
 /** which gathering a tradition calls */
-export const occasionOf = (t: Tradition): OccasionKind => (t.kind === 'remembrance' ? 'funeral' : t.kind === 'harvest' ? 'harvest' : 'feast');
+export const occasionOf = (t: Tradition): OccasionKind => (t.kind === 'remembrance' ? 'funeral' : t.kind === 'harvest' ? 'harvest' : t.kind === 'supper' ? 'supper' : t.kind === 'frost' ? 'frost' : 'feast');
+
+/** The tradition kind an ended occasion counts as. A craft recognition founds none. Old kinds keep their old names. */
+function traditionKindOf(o: Occasion): Tradition['kind'] | '' {
+  if (o.kind === 'funeral') return 'remembrance';
+  if (o.kind === 'harvest') return 'harvest';
+  if (o.kind === 'feast') return 'midwinter';
+  if (o.kind === 'supper') return 'supper';
+  if (o.kind === 'frost') return 'frost';
+  return '';
+}
 
 /** a chronicle entry worth retelling as a story: older than three days, about somebody, not the listener's own doing */
 export function pickStory(world: World, speaker: number, listener: number): { about: number; text: string; tick: number } | null {

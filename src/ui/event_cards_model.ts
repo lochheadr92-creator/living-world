@@ -46,7 +46,7 @@ const says = (title: string, lines: string[]): string => [title.replace(/!$/, ''
 function traditionOf(world: World, o: Occasion): { kind: string; name: string } | undefined {
   if (o.about.length > 1) return undefined;
   const day = Math.floor(o.called / DAY);
-  const kindOf = (k: string): Occasion['kind'] => (k === 'remembrance' ? 'funeral' : k === 'harvest' ? 'harvest' : 'feast');
+  const kindOf = (k: string): Occasion['kind'] => (k === 'remembrance' ? 'funeral' : k === 'harvest' ? 'harvest' : k === 'supper' ? 'supper' : k === 'frost' ? 'frost' : 'feast');
   return (world.traditions ?? []).find((t) => t.lastHeld === day && kindOf(t.kind) === o.kind && (t.about || 0) === (o.about[0] ?? 0));
 }
 
@@ -95,6 +95,21 @@ export function occasionNotice(world: World, o: Occasion): CardNotice {
         title = 'A funeral has begun';
         lines = [names[0] ? `For ${names[0]}` : '', at(o)];
       }
+      break;
+    case 'supper':
+      look = 'harvest';
+      title = t ? `${cap(t.name)} has begun!` : 'A harvest supper has begun!';
+      lines = [t ? 'Held every year' : 'Grain is already stored', at(o)];
+      break;
+    case 'frost':
+      look = 'feast';
+      title = t ? `${cap(t.name)} has begun!` : 'The first frost is here';
+      lines = ['A gathering at the hearth', at(o)];
+      break;
+    case 'craft':
+      look = 'civic';
+      title = 'An apprenticeship is complete';
+      lines = [names.filter(Boolean).join(' & '), at(o)];
       break;
   }
   lines = lines.filter(Boolean);
