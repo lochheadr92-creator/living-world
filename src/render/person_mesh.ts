@@ -72,6 +72,21 @@ function mix(a: Vec, b: Vec, t: number): Vec {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
+/**
+ * Shawl (amount below 1) or cloak (1), hung from the nape. Sizes are before the mesh scale.
+ * The cloth used to be a vertical slab centred on the shoulder, so half of it stood up like a fin.
+ */
+export function cloakDrape(amount: number): { half: number; back: number; width: number; depth: number; downBias: number } {
+  const shawl = amount < 1;
+  return {
+    half: shawl ? 2.05 : 3.55,
+    back: shawl ? 0.85 : 1.05,
+    width: shawl ? 1.02 : 1.12,
+    depth: shawl ? 0.36 : 0.46,
+    downBias: 0.32,
+  };
+}
+
 function geometry(profile: Profile, sides: number): { vertices: Float32Array<ArrayBuffer>; indices: Uint16Array<ArrayBuffer> } {
   const vertices: number[] = [];
   const indices: number[] = [];
@@ -339,7 +354,7 @@ export class PersonMeshAtlas {
         piece(BAND, add(f, Z_UP, 1.66 * s), 1.43, .58, 1.48, leather);
       }
     }
-    const hem = add(hip, add(hip, shoulder, -1), m.little ? .28 : m.child ? .18 : .1);
+    const hem = add(hip, add(hip, shoulder, -1), m.little ? .16 : m.child ? .1 : .06);
     segment(shoulder, hem, torsoWidth, torsoDepth, shirt, TUNIC);
     if (!m.lying) {
       const waist = mix(hip, shoulder, .16);
@@ -350,8 +365,11 @@ export class PersonMeshAtlas {
         if ((m.belt ?? 0) > 0) piece(OVAL, add(add(waist, right, torsoWidth * .32 * s), forward, beltDepth * s), .55, .55, .4, metal);
       }
       if ((m.cloak ?? 0) > 0) {
-        const cape = add(shoulder, forward, -torsoDepth * 1.2 * s);
-        piece(TUNIC, cape, torsoWidth * 1.2, 3.4, .62, accent);
+        const drape = cloakDrape(m.cloak ?? 0);
+        const down = unit([-forward[0] * drape.downBias, -1, -forward[2] * drape.downBias]);
+        const nape = add(add(shoulder, forward, -drape.back * s), Z_UP, -0.12 * s);
+        const cape = add(nape, down, drape.half * s);
+        piece(TUNIC, cape, torsoWidth * drape.width, drape.half, drape.depth, accent, down, forward);
       }
       if ((m.apron ?? 0) > 0) {
         const cloth = add(mix(hip, hem, .5), forward, torsoDepth * .95 * s);

@@ -63,3 +63,263 @@ export interface PoseCtx {
   /** an elder (walking (G): the walks of anim_rig.ts take a shorter, more careful step) */
   elder?: boolean;
 }
+
+/**
+ * Tiles of fore-aft offset, in the same pixels the mesh recovers from the isometric joints.
+ * One tile of `u` becomes 32√2 px of ground, while hip height stays in raw px, so a 0.3-tile
+ * stride is longer than the leg. The knee used to be the screen midpoint of that over-reach.
+ */
+const TILE_TO_PX = 32 * Math.SQRT2;
+
+export interface LegRequest {
+  /** hip and foot in rig space: u/v in tiles, z in px, before the figure scale in projectPose */
+  hipU: number;
+  hipV: number;
+  hipZ: number;
+  footU: number;
+  footV: number;
+  footZ: number;
+  /** straight-leg hip height in px (10.2 × body leg). Crouch and bob stay in hipZ. */
+  standHip: number;
+  /** 0 standing, 1 this knee on the ground */
+  kneel?: number;
+  /** 0 standing, 1 seated */
+  sit?: number;
+  /** seated knees drawn up (px) */
+  knz?: number;
+  /**
+   * Uniform scale. The renderer leaves this at 1 and lets the projection scale the finished
+   * joints; tests pass the Stage 1 height range to prove the angles do not change.
+   */
+  scale?: number;
+}
+
+export interface LegPose {
+  footU: number;
+  footV: number;
+  footZ: number;
+  kneeU: number;
+  kneeV: number;
+  kneeZ: number;
+  /** hip, knee, foot in the mesh's px frame at `scale` */
+  hip: readonly [number, number, number];
+  knee: readonly [number, number, number];
+  foot: readonly [number, number, number];
+  /** angle inside the joint, degrees. 180 is straight. */
+  interior: number;
+  thigh: number;
+  shin: number;
+  bone: number;
+}
+
+function deg(rad: number): number {
+  return rad * 180 / Math.PI;
+}
+
+function boneReach(bone: number, interiorDeg: number): number {
+  const c = Math.cos(interiorDeg * Math.PI / 180);
+  return bone * Math.sqrt(2 * (1 - c));
+}
+
+function reachFoot(
+  hx: number, hy: number, hz: number,
+  fx: number, fy: number, fz: number,
+  maxD: number, minD: number,
+): { fx: number; fy: number; fz: number } {
+  let dx = fx - hx;
+  let dy = fy - hy;
+  let dz = fz - hz;
+  let dist = Math.hypot(dx, dy, dz);
+  if (dist > maxD && dist > 0) {
+    const s = maxD / dist;
+    fx = hx + dx * s;
+    fy = hy + dy * s;
+    fz = hz + dz * s;
+    dx = fx - hx;
+    dy = fy - hy;
+    dz = fz - hz;
+    dist = maxD;
+  }
+  // A foot too close to the hip folds the knee into a kink. Drop a high lift first, then
+  // ease the foot outward, and never push it through the ground.
+  if (minD > 0 && dist < minD) {
+    const dropped = Math.max(0, hz - minD);
+    if (fz > dropped) fz = dropped;
+    dx = fx - hx;
+    dy = fy - hy;
+    dz = fz - hz;
+    dist = Math.hypot(dx, dy, dz);
+    if (dist < minD) {
+      const need = Math.sqrt(Math.max(0, minD * minD - dz * dz));
+      const horiz = Math.hypot(dx, dy);
+      if (horiz < 1e-4) dx = need;
+      else {
+        const s = need / horiz;
+        dx *= s;
+        dy *= s;
+      }
+      fx = hx + dx;
+      fy = hy + dy;
+    }
+  }
+  return { fx, fy, fz: Math.max(0, fz) };
+}
+
+/**
+ * Knee on the ground when the hip is low enough to reach it. The shin lies back along the
+ * ground, or swings out to the side when a straight-back shin would fold the joint past 70°.
+ */
+function foldLeg(hx: number, hy: number, hz: number, bone: number, ground: number): {
+  fx: number; fy: number; fz: number; kx: number; ky: number; kz: number;
+} {
+  let drop = hz - ground;
+  let kz = ground;
+  if (drop > bone * 0.98) {
+    drop = bone * 0.98;
+    kz = hz - drop;
+  } else if (drop < 0.25) {
+    drop = Math.min(bone * 0.5, 0.25);
+    kz = Math.max(0, hz - drop);
+  }
+  const fwd = Math.sqrt(Math.max(0.01, bone * bone - Math.min(drop * drop, bone * bone)));
+  const kx = hx + fwd;
+  const fz = Math.min(kz, ground * 0.55);
+  const sz = fz - kz;
+  const room = Math.sqrt(Math.max(0, bone * bone - sz * sz));
+  const backFor70 = Math.cos(70 * Math.PI / 180) * bone * bone / Math.max(fwd, 0.15);
+  const back = Math.min(room, Math.max(0.2, backFor70));
+  const lateral = Math.sqrt(Math.max(0, room * room - back * back));
+  const side = hy >= 0 ? 1 : -1;
+  return { fx: kx - back, fy: hy + side * lateral, fz, kx, ky: hy, kz };
+}
+
+function solveKnee(
+  hx: number, hy: number, hz: number,
+  fx: number, fy: number, fz: number,
+  bone: number,
+  pole: { x: number; y: number; z: number },
+): { kx: number; ky: number; kz: number; fx: number; fy: number; fz: number } {
+  let dx = fx - hx;
+  let dy = fy - hy;
+  let dz = fz - hz;
+  let dist = Math.hypot(dx, dy, dz);
+  const maxD = bone * 2 * 0.998;
+  const minD = bone * 0.12;
+  if (dist < 1e-4) {
+    dx = minD;
+    dy = 0;
+    dz = 0;
+    dist = minD;
+  } else if (dist > maxD) {
+    const s = maxD / dist;
+    dx *= s;
+    dy *= s;
+    dz *= s;
+    dist = maxD;
+  } else if (dist < minD) {
+    const s = minD / dist;
+    dx *= s;
+    dy *= s;
+    dz *= s;
+    dist = minD;
+  }
+  fx = hx + dx;
+  fy = hy + dy;
+  fz = Math.max(0, hz + dz);
+  const ax = dx / dist;
+  const ay = dy / dist;
+  const az = dz / dist;
+  const along = dist * 0.5;
+  const bend = Math.sqrt(Math.max(0, bone * bone - along * along));
+  let px = pole.x - (pole.x * ax + pole.y * ay + pole.z * az) * ax;
+  let py = pole.y - (pole.x * ax + pole.y * ay + pole.z * az) * ay;
+  let pz = pole.z - (pole.x * ax + pole.y * ay + pole.z * az) * az;
+  let pl = Math.hypot(px, py, pz);
+  if (pl < 1e-4) {
+    px = 1;
+    py = 0;
+    pz = 0;
+    pl = 1;
+  }
+  return {
+    kx: hx + ax * along + (px / pl) * bend,
+    ky: hy + ay * along + (py / pl) * bend,
+    kz: hz + az * along + (pz / pl) * bend,
+    fx, fy, fz,
+  };
+}
+
+function interiorOf(
+  hx: number, hy: number, hz: number,
+  kx: number, ky: number, kz: number,
+  fx: number, fy: number, fz: number,
+): number {
+  const ax = hx - kx;
+  const ay = hy - ky;
+  const az = hz - kz;
+  const bx = fx - kx;
+  const by = fy - ky;
+  const bz = fz - kz;
+  const la = Math.hypot(ax, ay, az) || 1;
+  const lb = Math.hypot(bx, by, bz) || 1;
+  const cos = Math.min(1, Math.max(-1, (ax * bx + ay * by + az * bz) / (la * lb)));
+  return deg(Math.acos(cos));
+}
+
+/**
+ * Two-bone leg. Walking feet are pulled inside a 110°–175° knee so a long stride cannot
+ * lock or kink. A kneel puts that knee and its foot on the ground, shin back along it.
+ * The bend is forward and up, never behind the calf.
+ */
+export function placeLeg(req: LegRequest): LegPose {
+  const sc = req.scale !== undefined && req.scale > 0 ? req.scale : 1;
+  const to = TILE_TO_PX * sc;
+  const bone = Math.max(3.2 * sc, Math.max(req.standHip, req.hipZ) * 0.51 * sc);
+  const hx = req.hipU * to;
+  const hy = req.hipV * to;
+  const hz = req.hipZ * sc;
+  const kneel = Math.min(1, Math.max(0, req.kneel ?? 0));
+  const sit = Math.min(1, Math.max(0, req.sit ?? 0));
+  const knz = Math.max(0, req.knz ?? 0) * sc;
+  const upright = kneel < 0.02 && sit < 0.4 && req.standHip - req.hipZ < 2.5;
+  const maxD = boneReach(bone, 175);
+  const minD = kneel > 0 ? 0 : boneReach(bone, upright ? 110 : 70);
+  let foot = reachFoot(hx, hy, hz, req.footU * to, req.footV * to, Math.max(0, req.footZ) * sc, maxD, minD);
+  const stridePole = { x: 0.42 * sc, y: 0, z: sc + knz + sit * 2 * sc };
+  let pole = stridePole;
+  if (kneel > 0) {
+    const fold = foldLeg(hx, hy, hz, bone, 0.8 * sc);
+    const w = kneel;
+    foot = {
+      fx: foot.fx * (1 - w) + fold.fx * w,
+      fy: foot.fy * (1 - w) + fold.fy * w,
+      fz: foot.fz * (1 - w) + fold.fz * w,
+    };
+    const mx = (hx + foot.fx) / 2;
+    const my = (hy + foot.fy) / 2;
+    const mz = (hz + foot.fz) / 2;
+    pole = {
+      x: stridePole.x * (1 - w) + (fold.kx - mx) * w,
+      y: stridePole.y * (1 - w) + (fold.ky - my) * w,
+      z: stridePole.z * (1 - w) + (fold.kz - mz) * w,
+    };
+  }
+  const knee = solveKnee(hx, hy, hz, foot.fx, foot.fy, foot.fz, bone, pole);
+  const thigh = Math.hypot(knee.kx - hx, knee.ky - hy, knee.kz - hz);
+  const shin = Math.hypot(knee.fx - knee.kx, knee.fy - knee.ky, knee.fz - knee.kz);
+  return {
+    footU: knee.fx / to,
+    footV: knee.fy / to,
+    footZ: knee.fz / sc,
+    kneeU: knee.kx / to,
+    kneeV: knee.ky / to,
+    kneeZ: knee.kz / sc,
+    hip: [hx, hy, hz],
+    knee: [knee.kx, knee.ky, knee.kz],
+    foot: [knee.fx, knee.fy, knee.fz],
+    interior: interiorOf(hx, hy, hz, knee.kx, knee.ky, knee.kz, knee.fx, knee.fy, knee.fz),
+    thigh,
+    shin,
+    bone,
+  };
+}

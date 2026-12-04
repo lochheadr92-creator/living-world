@@ -17,7 +17,7 @@ import { orientedBox } from './iso3d';
 import { HAIR, HOUSEHOLD_COLORS, PANTS, SHIRT, SKIN } from './palette';
 import { attireOf, coldBreath, idleDelta, silhouetteOf } from './variety';
 import { shade } from './sprites';
-import { R, cycleOf, ease, newRig, setBase } from './rig';
+import { R, cycleOf, ease, newRig, placeLeg, setBase } from './rig';
 import type { PoseCtx, Rig } from './rig';
 import { NO_CONDITION, animationOf, conditionOf, isPose, isQuiet } from './animation';
 import type { AnimId, Condition } from './animation';
@@ -807,7 +807,7 @@ export class CharacterRenderer {
         shirt: pose.shirt, pants: pose.pants, skin: pose.skin, hair: pose.hairC, accent: pose.accent,
         cut: p.look.shirt + p.look.pants, hairStyle: p.look.hairStyle, hat: pose.bs.band ? 0 : p.look.hat,
         eyes: pose.rig[R.EYES], mouth: pose.rig[R.MOUTH], belly: pose.cond.belly,
-        ornament: pose.ornament, cloak: pose.attire.cloak || pose.attire.shawl ? 1 : 0, apron: pose.attire.apron ? 1 : 0,
+        ornament: pose.ornament, cloak: pose.attire.cloak ? 1 : pose.attire.shawl ? 0.72 : 0, apron: pose.attire.apron ? 1 : 0,
         hood: pose.attire.hood ? 1 : 0, belt: pose.attire.belt ? 1 : 0,
       });
       if (tile !== undefined) this.meshTiles.set(p.id, tile);
@@ -887,29 +887,21 @@ export class CharacterRenderer {
       if (fx + fy > 0) shoulderGrip = shoulderBeamBehindHead(shoulderGrip, dirx, diry);
       handR = [shoulderGrip.grip[0], shoulderGrip.grip[1], shR[2]];
     }
-    const footL: V3 = lie > 0.5 ? S(-0.4, 0.04, 2) : S(rig[R.FLU], rig[R.FLV], rig[R.FLL]);
-    const footR: V3 = lie > 0.5 ? S(-0.4, -0.04, 2) : S(rig[R.FRU], rig[R.FRV], rig[R.FRL]);
-    // knees: halfway, nudged forward when crouched / seated
-    const kneeBend = (rig[R.CROUCH] > 1 ? 0.07 : 0.015) + sit * 0.05;
-    const knee = (h: V3, f: V3): V3 => {
-      const mx = (h[0] + f[0]) / 2;
-      const my = (h[1] + f[1]) / 2;
-      const bx = (fx - fy) * 32 * kneeBend * sc;
-      const by = (fx + fy) * 16 * kneeBend * sc;
-      return [mx + bx, my + by - rig[R.KNZ] * sc, (h[2] + f[2]) / 2 + by / 16];
-    };
-    let kneeL = lie > 0.5 ? footL : knee(hipL, footL);
-    let kneeR = lie > 0.5 ? footR : knee(hipR, footR);
-    // kneeling: a knee on the ground in front of the hip, the shin lying back from it (the right knee first, then both)
+    // The old knee was the screen midpoint of hip and foot, plus a small forward nudge, and a kneel
+    // then dropped that midpoint to the ground while the foot stayed where the stride had put it.
+    // A 0.2–0.3 tile step is longer than the leg, so the joint locked, kinked, or left a horizontal shin.
+    const standHip = 10.2 * bs.leg;
     const kn = lie > 0.5 ? 0 : rig[R.KNEEL];
-    if (kn > 0.01) {
-      const toGround = (k0: V3, v: number, w: number): V3 => {
-        const g = S(0.14, v, 1.2);
-        return [k0[0] + (g[0] - k0[0]) * w, k0[1] + (g[1] - k0[1]) * w, k0[2] + (g[2] - k0[2]) * w];
-      };
-      kneeR = toGround(kneeR, -0.06, clamp(kn * 2, 0, 1));
-      if (kn > 0.5) kneeL = toGround(kneeL, 0.06, clamp(kn * 2 - 1, 0, 1));
-    }
+    const grounded = (hipV: number, fu: number, fv: number, fz: number, kneel: number) => placeLeg({
+      hipU: 0, hipV, hipZ, standHip, footU: fu, footV: fv, footZ: fz,
+      kneel, sit, knz: rig[R.KNZ],
+    });
+    const leftLeg = lie > 0.5 ? null : grounded(0.055 * build, rig[R.FLU], rig[R.FLV], rig[R.FLL], kn > 0.5 ? clamp(kn * 2 - 1, 0, 1) : 0);
+    const rightLeg = lie > 0.5 ? null : grounded(-0.055 * build, rig[R.FRU], rig[R.FRV], rig[R.FRL], clamp(kn * 2, 0, 1));
+    const footL: V3 = leftLeg ? S(leftLeg.footU, leftLeg.footV, leftLeg.footZ) : S(-0.4, 0.04, 2);
+    const footR: V3 = rightLeg ? S(rightLeg.footU, rightLeg.footV, rightLeg.footZ) : S(-0.4, -0.04, 2);
+    const kneeL: V3 = leftLeg ? S(leftLeg.kneeU, leftLeg.kneeV, leftLeg.kneeZ) : footL;
+    const kneeR: V3 = rightLeg ? S(rightLeg.kneeU, rightLeg.kneeV, rightLeg.kneeZ) : footR;
     // elbows: halfway, dropped a little, pushed out sideways for hands on the hips or up at the face
     const elbOut = rig[R.ELB] * sc;
     const elbow = (s0: V3, h: V3, down: number, side: number): V3 => {
@@ -1005,9 +997,10 @@ export class CharacterRenderer {
 
       // a little one's smock and a child's tunic: a hem below the hips, in the shirt's colour, drawn behind the torso
       if (bs.band && lie < 0.5) {
-        const hemU = little ? 0.62 : 0.4; // how far down the leg the hem reaches (0 the hips, 1 the knees)
-        const kneeMid: V3 = [(kneeL[0] + kneeR[0]) / 2, (kneeL[1] + kneeR[1]) / 2, (kneeL[2] + kneeR[2]) / 2];
-        const hem: V3 = [hip[0] + (kneeMid[0] - hip[0]) * hemU, hip[1] + (kneeMid[1] - hip[1]) * hemU, hip[2] + (kneeMid[2] - hip[2]) * hemU];
+        // The higher knee only. Averaging in a knee on the ground pulled the smock over the standing thigh.
+        const upper = kneeL[1] <= kneeR[1] ? kneeL : kneeR;
+        const hemU = little ? 0.5 : 0.38;
+        const hem: V3 = [hip[0] + (upper[0] - hip[0]) * hemU, hip[1] + (upper[1] - hip[1]) * hemU, hip[2] + (upper[2] - hip[2]) * hemU];
         const side = (v: number): [number, number] => [(lx - ly) * 32 * v * sc, (lx + ly) * 16 * v * sc];
         const [ox, oy] = side(little ? 0.16 : 0.12);
         const [tx, ty] = side(0.09 * look.build);
