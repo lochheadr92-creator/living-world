@@ -37,7 +37,8 @@ import { indoorHome } from './habitation';
 import { dullness, toolOf, wearTool } from './tools';
 import type { Animal, Person, Tool, World } from './types';
 import { hyp } from './util';
-import { isThreat, setFacingCheck, setWaryCheck } from './wildlife';
+import { isThreat } from './wildlife';
+import { setFacingCheck, setWaryCheck } from './wildlife_checks';
 import { woundWolf } from './wolf_fight';
 import { thankRescuer } from './praise';
 import { sawItDie } from './wolf_skin';
@@ -300,7 +301,7 @@ export const waryOf = (world: World, a: Animal, p: Person): boolean => a.wary !=
 
 /**
  * Is this person squared up to THIS wolf right now - spear in hand, attempt under way, within reach? A wolf hesitates
- * rather than taking its free bite while that is true (wildlife.ts `setFacingCheck`), for at most the length of one
+ * rather than taking its free bite while that is true (wildlife_checks.ts `setFacingCheck`), for at most the length of one
  * attempt. It is deliberately narrow: the activity must be a defence, it must be AGAINST this animal, it must have
  * reached the working phase rather than still be walking, and there must still be a usable spear in hand.
  */
@@ -311,8 +312,8 @@ export function facingWolf(world: World, a: Animal, p: Person): boolean {
   return spearOf(world, p) !== null;
 }
 
-// wildlife.ts asks these when a wolf chooses somebody and when it would bite; they are registered rather than
-// imported, because that module is loaded far earlier than this one (see `setWaryCheck` there)
+// wildlife.ts asks these when a wolf chooses somebody and when it would bite. The slots live in wildlife_checks.ts,
+// which has no runtime imports, so this registration is safe even while wildlife.ts itself is still loading.
 setWaryCheck(waryOf);
 setFacingCheck(facingWolf);
 

@@ -13,14 +13,22 @@ import { createWorld } from '../src/sim/factory';
 import { probe, probeReset } from '../src/sim/probe';
 import { currentWorldSettings } from '../src/sim/profiles';
 import { natural } from './helpers/util';
+import { legacySaveText } from './helpers/golden';
 
 const ID_COUNTER = /id counter is not beyond the ids in use/;
 const MASK = /invalid explored mask/;
+const BINARY = /invalid save: binary field/;
+const BELIEFS = /invalid save: beliefs/;
+const PEOPLE = /invalid save: people are not a list/;
+const WORLD = /invalid save: missing world/;
 
 let saved = '';
+let format3 = '';
 
 beforeAll(() => {
-  saved = serializeWorld(createWorld(currentWorldSettings('normal', 'adversarial-20261204')));
+  const world = createWorld(currentWorldSettings('normal', 'adversarial-20261204'));
+  saved = serializeWorld(world);
+  format3 = legacySaveText(world);
 });
 
 describe('save load refuses a nextId that is not a safe integer of at least 1', () => {
@@ -43,6 +51,65 @@ describe('save load refuses a nextId that is not a safe integer of at least 1', 
     const world = deserializeWorld(saved);
     expect(serializeWorld(world)).toBe(saved);
     expect(world.persons).toHaveLength(JSON.parse(saved).world.persons.n);
+  });
+});
+
+describe('a save envelope and a format-3 file are refused or read without a raw crash', () => {
+  it('reads a format-3 file, including its base64 masks and beliefs', () => {
+    expect(format3.startsWith('{"version":3,')).toBe(true);
+    const old = deserializeWorld(format3);
+    const current = deserializeWorld(saved);
+    expect(old.persons).toHaveLength(current.persons.length);
+    expect(old.persons[0].explored).toBeInstanceOf(Uint8Array);
+    expect(JSON.stringify(old.persons[0].beliefs)).toBe(JSON.stringify(current.persons[0].beliefs));
+  });
+
+  it('rejects a null file, a missing world, and a person list that is not a list', () => {
+    expect(() => deserializeWorld('null')).toThrow(/invalid save/);
+    expect(() => deserializeWorld('{"version":3}')).toThrow(WORLD);
+    expect(() => deserializeWorld('{"version":3,"world":null}')).toThrow(WORLD);
+    expect(() => deserializeWorld('{"version":5,"world":null}')).toThrow(WORLD);
+
+    for (const text of [format3, saved]) {
+      const missing = JSON.parse(text);
+      delete missing.world.persons;
+      expect(() => deserializeWorld(JSON.stringify(missing))).toThrow(PEOPLE);
+      const empty = JSON.parse(text);
+      empty.world.persons = null;
+      expect(() => deserializeWorld(JSON.stringify(empty))).toThrow(PEOPLE);
+      const object = JSON.parse(text);
+      object.world.persons = {};
+      expect(() => deserializeWorld(JSON.stringify(object))).toThrow(PEOPLE);
+    }
+  });
+
+  it('rejects a binary field whose payload is not base64 text', () => {
+    for (const payload of [123, null, { a: 1 }, '!!!!']) {
+      const raw = JSON.parse(format3);
+      raw.world.persons[0].explored = { __ta: 'u8', d: payload };
+      expect(() => deserializeWorld(JSON.stringify(raw))).toThrow(BINARY);
+    }
+  });
+
+  it('rejects a belief row whose shape index is out of range', () => {
+    const belief = () => {
+      const raw = JSON.parse(saved);
+      return { raw, row: raw.world.persons.d.beliefs.find((item: { __bel?: unknown[][] }) => item && item.__bel).__bel[0] as unknown[] };
+    };
+    for (const index of [99999, -1, 1.5]) {
+      const { raw, row } = belief();
+      row[0] = index;
+      expect(() => deserializeWorld(JSON.stringify(raw))).toThrow(BELIEFS);
+    }
+    const empty = belief();
+    empty.row.splice(0, empty.row.length);
+    expect(() => deserializeWorld(JSON.stringify(empty.raw))).toThrow(BELIEFS);
+    const object = belief();
+    object.raw.world.persons.d.beliefs.find((item: { __bel?: unknown[] }) => item && item.__bel).__bel[0] = { 0: 0 };
+    expect(() => deserializeWorld(JSON.stringify(object.raw))).toThrow(BELIEFS);
+    const shapes = JSON.parse(saved);
+    delete shapes.world.persons.shapes;
+    expect(() => deserializeWorld(JSON.stringify(shapes))).toThrow(BELIEFS);
   });
 });
 

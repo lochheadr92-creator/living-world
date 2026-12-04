@@ -55,6 +55,9 @@ import {scopeWorkOptions} from './action_scope';
 import {journeyOptions} from './journey';
 import {EAT_IN_HAND_REASON,eatInHand} from './eat_in_hand';
 import {FOUND_EMPTY_REASON,foundEmpty} from './found_empty';
+import { registerActivities } from './activity_register';
+
+registerActivities();
 /** which shortage kills fastest: water, then food, then cold, then danger, then exhaustion */
 const CRITICAL_ORDER: NeedKey[] = ['thirst', 'hunger', 'warmth', 'safety', 'energy'];
 

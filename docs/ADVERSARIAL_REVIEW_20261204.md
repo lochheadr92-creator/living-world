@@ -8,14 +8,20 @@ The sections below are the assessment at `fd923d49`. Line numbers there are that
 
 | Item | Status after the repair |
 |---|---|
-| AR-06 | Fixed for the confirmed accepts. `nextId` must be a safe integer of at least 1. Format-4 columns use the format-5 name and length checks (`__proto__`, `constructor`, `prototype`, duplicates, and column length). An explored mask is checked against the huge-map cap, 256×256, before it is allocated, and a run must stay inside that length. A negative person id and a non-string base64 payload remain as the assessment described. |
+| AR-06 | Fixed for the confirmed accepts. `nextId` must be a safe integer of at least 1. Format-4 columns use the format-5 name and length checks (`__proto__`, `constructor`, `prototype`, duplicates, and column length). An explored mask is checked against the huge-map cap, 256×256, before it is allocated, and a run must stay inside that length. The follow-up below covers the format-3 and envelope checks. A stored id below 1 was not added. |
 | AR-07 | Unchanged. A save below the floor still loads. The refusal remains the later step already recorded. |
 | AR-08 | The automatic push and pull-request job runs `npm run test:quick` after typecheck and build. The full suite stays on the manual job. |
 | AR-09 | Still not a hashed determinism defect. Observer passes no longer increment `probe.generations` or `probe.optionsGenerated`. |
 | AR-10 | A non-finite `from` or `days` falls back to the default. `maxCalls` counts a successful upstream call. A call in flight reserves a slot until it finishes, so concurrent requests cannot pass the cap, and a failed call releases its slot. A headerless local POST is still accepted. `window.__game` and the README dependency sentence were not changed. |
-| AR-11 | Unchanged. No handler wiring was edited. |
+| AR-11 | The eight bare side-effect activity imports now go through `registerActivities()`. File size, the validator list, and `vite.config.ts` were not changed. |
 
 The repair is covered by `tests/adversarial_20261204.test.ts`. The held-needs observer look is recorded in `keptNeedsReviews` and left out of `generations` (`tests/trip_kept.test.ts`, `docs/KEPT_TARGET.md`).
+
+## Follow-up — 4 December 2026
+
+AR-11's eight bare side-effect activity imports are gone. `registerActivities()` in `src/sim/activity_register.ts` imports the same eight modules and is called from `world.ts`, `decision.ts`, and `activities.ts`. Importing `activities.ts` or `decision.ts` on its own registers the handlers that import used to miss. `rulesversion.ts`, the hand-written validator list, and `vite.config.ts` were not changed.
+
+The format-3 and envelope checks still open after the first repair are now refused: a null file, a missing world, a person list that is not a list, a binary field that is not base64 text, and a belief row whose shape index is out of range. A legitimate format-3 file still loads. A stored id of at least 1 was not required. A save below the support floor still loads.
 
 ## Provenance
 

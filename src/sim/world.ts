@@ -20,8 +20,6 @@ import { retainOperationalMemory } from './memory_retention';
 import { hasLayoutClaims, layoutFingerprint } from './layout_claims';
 import { updateRelocationPressure } from './relocation';
 import { reviewParticipation } from './townships';
-// Side-effect imports register every activity handler.
-import './act_resource';
 import { hasHabitation } from './habitation';
 import { spoilPile, spoilStore, updateHardship } from './hardship';
 import { occasionsTick } from './occasions';
@@ -32,13 +30,6 @@ import { lifeTickRich } from './life';
 import { crowdTick } from './temperament';
 import { leisureFingerprint } from './leisure';
 import { crewsTick } from './crews';
-import './act_build';
-import './act_farm';
-import './act_production';
-import './meals';
-import './welfare';
-import './act_misc';
-import './social';
 
 import { stepActivity, abortActivity, cancelCareAcquisition } from './activities';
 import { settleIntentions } from './intent';
@@ -76,6 +67,9 @@ import { updateWolfFight } from './wolf_fight';
 import { updateWolfSkin } from './wolf_skin';
 import type { ItemKind, Person, World } from './types';
 import { SPOIL_PACK, SPOIL_PILE, SPOIL_STORE, keyAt, keyMix, keyUnit, keyedOn, spoilPrefix } from './keyed_draws';
+import { registerActivities } from './activity_register';
+
+registerActivities();
 
 /** One simulation tick. The only thing that ever mutates the world. */
 export function stepWorld(world: World): void {

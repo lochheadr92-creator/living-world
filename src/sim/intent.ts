@@ -1,3 +1,4 @@
+import { readBatchHooks, readToolWant } from './intent_hooks';
 import {recordNightShelter} from './night_experience';
 import { toolRecipe } from './wooden_spear';
 import {stockPreservationOption,hasPreservation} from './preservation';
@@ -124,13 +125,10 @@ export function hasKnownResource(world: World, p: Person, item: ItemKind): boole
  */
 /**
  * Which tool this person would want is decided by the option layer (options_work.ts wantedTool), which knows about recipes, skills
- * and what they have been doing. It registers itself here rather than being imported, because the option layer already depends on
- * this one and the other direction would close a loop.
+ * and what they have been doing. It registers itself in intent_hooks.ts rather than being imported, because the option layer already
+ * depends on this one and the other direction would close a loop.
  */
-let wantedTool: ((ctx: Ctx) => ToolKind | null) | null = null;
-export function setToolWant(fn: (ctx: Ctx) => ToolKind | null): void {
-  wantedTool = fn;
-}
+export { setToolWant } from './intent_hooks';
 
 import {plannedFor} from './reserved_goods';
 export {plannedFor} from './reserved_goods';
@@ -298,7 +296,7 @@ type Step = { kind: Intention['stepKind']; target: number; item: ItemKind | null
  * belief dropped on finding it gone) simply stops being the target and the step moves on.
  */
 // Rules 50 (batch_plan.ts): a batch plan's want, step and outcome live beside the planner that offers its options; they are
-// installed from there, so that this module does not import the planner (which imports this one).
+// installed from there into intent_hooks.ts, so that this module does not import the planner (which imports this one).
 export interface BatchHooks {
   prepare?: (ctx: Ctx, i: Intention) => void;
   review?: (ctx: Ctx, i: Intention) => void;
@@ -307,14 +305,14 @@ export interface BatchHooks {
   step: (ctx: Ctx, i: Intention) => Step;
   outcome: (world: World, p: Person, i: Intention) => { status: 'done' | 'dropped'; reason: string } | null;
 }
-let batchHooks: BatchHooks | null = null;
-export function setBatchHooks(h: BatchHooks): void {
-  batchHooks = h;
-}
+export { setBatchHooks } from './intent_hooks';
 
 function stepFor(ctx: Ctx, i: Intention): Step {
   if(i.kind==='journey')return journeyStep(ctx,i);
-  if (i.kind === 'batch') return batchHooks ? batchHooks.step(ctx, i) : { kind: 'none', target: 0, item: null, step: '', key: null, blocked: 'no batch planning' };
+  if (i.kind === 'batch') {
+    const hooks = readBatchHooks();
+    return hooks ? hooks.step(ctx, i) : { kind: 'none', target: 0, item: null, step: '', key: null, blocked: 'no batch planning' };
+  }
   if (i.kind === 'tool') return toolStep(ctx, i);
   if (i.kind === 'repair') return repairStep(ctx, i);
   if (i.kind === 'stock') return stockStep(ctx, i);
@@ -362,7 +360,10 @@ function projectOutcome(world: World, p: Person, i: Intention): { status: 'done'
   }
   if (i.kind === 'stock') return stockOutcome(world, p, i);
   if (i.kind === 'shelter') return shelterOutcome(world, p, i);
-  if (i.kind === 'batch') return batchHooks ? batchHooks.outcome(world, p, i) : { status: 'dropped', reason: 'no batch planning' };
+  if (i.kind === 'batch') {
+    const hooks = readBatchHooks();
+    return hooks ? hooks.outcome(world, p, i) : { status: 'dropped', reason: 'no batch planning' };
+  }
   if (i.kind === 'repair') {
     const b = ownHomeBelief(p);
     if (!b) return { status: 'dropped', reason: 'there is no home of theirs left to mend' };
@@ -626,7 +627,8 @@ let toolPlanCapacity=true;
 export const toolPlanCapacityOn=()=>toolPlanCapacity;
 export function setToolPlanCapacity(on:boolean):void{toolPlanCapacity=on;}
 function toolWanted(ctx: Ctx): { tool: ToolKind; wants: Partial<Items> } | null {
-  const t = wantedTool ? wantedTool(ctx) : null;
+  const ask = readToolWant();
+  const t = ask ? ask(ctx) : null;
   if (!t || alreadyPreparingHandTool(ctx.world,ctx.p,t)) return null;
   const r = toolRecipe(ctx.world, t);
   if(toolPlanCapacity&&ctx.world.settings.dynamics==='rich'&&runsRulesVersion(ctx.world,118)&&weightOf({wood:r.wood,stone:r.stone})>carryCap(ctx.world,ctx.p))return null;
@@ -888,7 +890,7 @@ export function reviewIntentions(ctx: Ctx): Intention | null {
         continue;
       }
     }
-    if (i.kind === 'batch') batchHooks?.review?.(ctx,i);
+    if (i.kind === 'batch') readBatchHooks()?.review?.(ctx,i);
     if (i.kind === 'journey') reviewJourneyRecovery(ctx,i);
     const n = stepFor(ctx, i);
     if (i.blocked && !n.blocked) i.reason = 'taken up again';
@@ -910,7 +912,8 @@ export function reviewIntentions(ctx: Ctx): Intention | null {
     // rules 34+: a material-fetch plan with no known source and no promise owed is relinquished, rather than retried forever.
     if (reconsider && runsRulesVersion(world, 34) && n.kind === 'get' && n.item && i.kind!=='journey') {
       const owed = outstandingForPlan(world, p.id, n.item, i.id);
-      const known = i.kind === 'batch' && batchHooks?.canAcquire ? batchHooks.canAcquire(ctx,i,n.item) : hasKnownResource(world,p,n.item);
+      const acquire = readBatchHooks()?.canAcquire;
+      const known = i.kind === 'batch' && acquire ? acquire(ctx,i,n.item) : hasKnownResource(world,p,n.item);
       if (owed <= 0 && !known) {
         i.status = 'dropped';
         i.ended = world.tick;
@@ -1021,7 +1024,7 @@ function succeedPlan(ctx: Ctx, u: import('./succession').Unfinished, onCooldown:
     made = { ...base, kind: 'stock', goal: `put ${want.target} units of food by for the household`, until: want.until, reason: want.why, aboutId: want.aboutId, wants: {}, makes: '', reserve: want.target, cue: want.cue };
     notePrepAdopted(want.cue);
   } else if (u.kind === 'batch') {
-    const want = batchHooks?.want(ctx);
+    const want = readBatchHooks()?.want(ctx);
     if (!want || want.forSite !== u.forSite) return null;
     if(want.project&&want.item!==u.makes)return null;
     made = { ...base, kind: 'batch', goal: `see ${want.qty} ${want.item} through at the ${(p.beliefs[want.facilityId]?.btype ?? 'workshop').replace('_', ' ')} for the site`, until: world.tick + BATCH_PATIENCE_TICKS, reason: want.why, aboutId: want.facilityId, wants: want.wants, makes: String(want.item), recipe: want.recipe, forSite: want.forSite };
@@ -1036,7 +1039,7 @@ function succeedPlan(ctx: Ctx, u: import('./succession').Unfinished, onCooldown:
   made.stepKey = st.key;
   made.blocked = st.blocked;
   p.intentions.push(made);
-  if(made.kind==='batch')batchHooks?.prepare?.(ctx,made);
+  if(made.kind==='batch')readBatchHooks()?.prepare?.(ctx,made);
   return made;
 }
 
@@ -1055,7 +1058,7 @@ export function acceptCommunicatedPlan(ctx:Ctx,k:import('./continuity_knowledge'
  const blocked=successionBlocker(ctx,u);if(blocked)return {reason:blocked};
  if(k.kind==='stock'){const reserve=preparationWanted(ctx);if(reserve&&reserve.aboutId!==k.aboutId)return {reason:'my eligible reserve plan names a different home store'};}
  const made=succeedPlan(ctx,u,()=>false);if(!made)return {reason:'there is no eligible remaining undertaking in my knowledge'};
- if(made.stepKind==='get'&&made.stepItem&&!hasKnownResource(world,p,made.stepItem)&&!(made.kind==='batch'&&batchHooks?.canAcquire?.(ctx,made,made.stepItem))){
+ if(made.stepKind==='get'&&made.stepItem&&!hasKnownResource(world,p,made.stepItem)&&!(made.kind==='batch'&&readBatchHooks()?.canAcquire?.(ctx,made,made.stepItem))){
   made.status='dropped';made.ended=world.tick;made.reason=`no known source of ${made.stepItem} with anything left`;made.wants={};made.step='';made.stepKind='none';made.stepKey=null;return {reason:made.reason};
  }
  return {plan:made,reason:'eligible personal continuation'};
@@ -1109,7 +1112,7 @@ function makeBatchIntention(ctx: Ctx, batch: BatchWantLike): Intention {
   made.stepKey = st.key;
   made.blocked = st.blocked;
   p.intentions.push(made);
-  if(made.kind==='batch')batchHooks?.prepare?.(ctx,made);
+  if(made.kind==='batch')readBatchHooks()?.prepare?.(ctx,made);
   addLog(world, p, 'work', `Means to ${made.goal}: ${made.reason}.`);
   return made;
 }
@@ -1261,7 +1264,8 @@ function adoptProject(ctx: Ctx): Intention | null {
   // A BATCH AT A KNOWN WORKSHOP (rules version 50, batch_plan.ts; the hook returns null below 50 and with the lab switch off):
   // after the roof and the tool, which unlock more, and on the same one-a-day cooldown as every other kind.
   if (!roof && !tool) {
-    const batch = batchHooks && !batchBeside && !onCooldown('batch') ? batchHooks.want(ctx) : null;
+    const hooks = readBatchHooks();
+    const batch = hooks && !batchBeside && !onCooldown('batch') ? hooks.want(ctx) : null;
     if (!batch) return null;
     return makeBatchIntention(ctx, batch);
   }

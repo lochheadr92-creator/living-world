@@ -16,7 +16,9 @@ const inhabit = inhabitConfigFromUrl(location.search, prefs);
 // ?people=10 (with optional &seed=name, &immigration=1, &harsh=1) starts a small test world of that many founders: the ordinary village
 // with fewer hands. Nobody arrives unless asked, and it is not autosaved, so it never replaces the viewer's own saved world.
 const smallQuery = new URLSearchParams(location.search);
-const smallPeople = Math.round(Number(smallQuery.get('people')));
+const peopleRaw = smallQuery.get('people');
+const peopleNum = peopleRaw == null ? Number.NaN : Number(peopleRaw);
+const smallPeople = Number.isFinite(peopleNum) ? Math.round(peopleNum) : Number.NaN;
 const small = !inhabit && smallPeople >= 2 && smallPeople <= 60;
 const game = new Game(
   inhabit

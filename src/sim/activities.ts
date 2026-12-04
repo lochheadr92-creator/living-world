@@ -1,3 +1,17 @@
+import { handlerOf as lookupHandler, registerHandler as addHandler } from './handler_table';
+import type { ActivityKind } from './types';
+import type { Handler } from './handler_table';
+
+export type { Handler, WorkResult } from './handler_table';
+
+export function registerHandler(kind: ActivityKind, h: Handler): void {
+  addHandler(kind, h);
+}
+
+export function handlerOf(kind: ActivityKind): Handler | undefined {
+  return lookupHandler(kind);
+}
+
 import {finishTaskAttempt,prepareDirectAttempt} from './task_experience';
 import { recordOccupationalWork } from './occupation';
 import {hasLivedLife} from './lived_life';
@@ -27,40 +41,16 @@ import { findPath, terrainSpeed, tileCost } from './pathfinding';
 import { hashUnit } from './rng';
 import { distToFootprint, entityPos, isWalkable } from './registry';
 import { ROUTE_REPLANS, hasReviewRepair } from './review_repairs';
-import type { Activity, ActivityKind, Entity, NeedKey, Person, PoseKind, World } from './types';
+import type { Activity, Entity, NeedKey, Person, World } from './types';
 import { clamp, hyp, turnToward } from './util';
 import {recordRoutine} from './daily_routines';
 import { keepCount, putCountBack } from './picked_up';
 import {recordJourney} from './journey_state';
 import {startCareJourney,endCareAcquisition} from './care_journey';
 import {recordStartNeeds} from './trip_kept';
+import { registerActivities } from './activity_register';
 
-// ───────────────────────── handler registry ─────────────────────────
-export type WorkResult = 'continue' | 'done' | `fail:${string}` | `partial:${string}`;
-
-export interface Handler {
-  /** Optional physical coordination pause before a travel step. No movement is fabricated. */
-  travelBlocker?(world: World, p: Person, a: Activity): string | undefined;
-  /** run once on arrival at the work spot; return a string to fail with that reason */
-  begin?(world: World, p: Person, a: Activity): string | void;
-  /** one tick of work */
-  work(world: World, p: Person, a: Activity): WorkResult;
-  pose(a: Activity): PoseKind;
-  /** called whenever the activity ends for any reason (after claims are released) */
-  onEnd?(world: World, p: Person, a: Activity, outcome: string, detail: string): void;
-  /** 0..1: how willing the person is to stop for a chat while doing this */
-  availability: number;
-}
-
-const handlers: Partial<Record<ActivityKind, Handler>> = {};
-
-export function registerHandler(kind: ActivityKind, h: Handler): void {
-  handlers[kind] = h;
-}
-
-export function handlerOf(kind: ActivityKind): Handler | undefined {
-  return handlers[kind];
-}
+registerActivities();
 
 // ───────────────────────── construction ─────────────────────────
 export interface NewActivityOpts {
@@ -417,7 +407,7 @@ function beginWork(world: World, p: Person, a: Activity): void {
   a.progress = 0;
   a.pprogress = 0;
   a.blocked = '';
-  const h = handlers[a.kind];
+  const h = handlerOf(a.kind);
   if (h?.begin) {
     const err = h.begin(world, p, a);
     if (typeof err === 'string') {
@@ -443,7 +433,7 @@ export function endActivity(world: World, p: Person, outcome: 'success' | 'faile
   endCareAcquisition(world,p,a,outcome,detail);
   releaseClaims(world, a.claims);
   p.activity = null;
-  const h = handlers[a.kind];
+  const h = handlerOf(a.kind);
   if (h?.onEnd) h.onEnd(world, p, a, outcome, detail);
   finishTaskAttempt(world,p,a,outcome,detail);
   recordPromiseAttempt(world,p,a,outcome,detail);
@@ -512,7 +502,7 @@ export function stepActivity(world: World, p: Person): void {
       }
     }
   }
-  const h = handlers[a.kind];
+  const h = handlerOf(a.kind);
   if (!h) {
     endActivity(world, p, 'failed', 'unknown activity');
     return;
@@ -646,7 +636,7 @@ export function canInterruptForTalk(p: Person): number {
   const a = p.activity;
   if (!a) return 1;
   if (a.kind === 'converse' || a.kind === 'flee' || a.kind === 'argue') return 0;
-  const h = handlers[a.kind];
+  const h = handlerOf(a.kind);
   const base = h ? h.availability : 0.4;
   if (a.phase === 'travel') return Math.max(base, 0.55);
   return base;

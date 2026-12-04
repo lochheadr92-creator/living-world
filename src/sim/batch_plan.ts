@@ -31,7 +31,8 @@ import { demandsOf, facilitiesOf, toolAvailable, preferredRecipeForTools } from 
 import { techniqueBlocker } from './techniques';
 import { isRawMaterial } from './options_work';
 import { rankWaterSpots } from './optutil';
-import { hasKnownResource, setBatchHooks } from './intent';
+import { hasKnownResource } from './intent';
+import { setBatchHooks } from './intent_hooks';
 import { orderBatchWants } from './cart_priority';
 import type { Intention } from './types';
 import {compileProject} from './project_compile';

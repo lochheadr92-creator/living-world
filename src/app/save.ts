@@ -131,7 +131,13 @@ function bytesToB64(bytes: Uint8Array): string {
 }
 
 function b64ToBytes(b64: string): Uint8Array {
-  const s = atob(b64);
+  if (typeof b64 !== 'string') throw new Error('invalid save: binary field');
+  let s: string;
+  try {
+    s = atob(b64);
+  } catch {
+    throw new Error('invalid save: binary field');
+  }
   const out = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
   return out;
@@ -322,10 +328,15 @@ function packBeliefs(b: Record<string, Record<string, unknown>>, shapes: string[
   return { __bel: rows };
 }
 
-function unpackBeliefs(rows: unknown[][], shapes: string[][]): Record<string, unknown> {
+function unpackBeliefs(rows: unknown, shapes: unknown): Record<string, unknown> {
+  if (!Array.isArray(rows) || !Array.isArray(shapes)) throw new Error('invalid save: beliefs');
   const out: Record<string, unknown> = {};
   for (const row of rows) {
-    const names = shapes[row[0] as number];
+    if (!Array.isArray(row)) throw new Error('invalid save: beliefs');
+    const index = row[0];
+    if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= shapes.length) throw new Error('invalid save: beliefs');
+    const names = shapes[index];
+    if (!Array.isArray(names)) throw new Error('invalid save: beliefs');
     const v: Record<string, unknown> = {};
     for (let i = 0; i < names.length; i++) v[names[i]] = row[i + 1];
     out[String(v.id)] = v;
@@ -373,7 +384,9 @@ export function serializeWorld(world: World, format: 4 | 5 = 4): string {
 
 export function deserializeWorld(json: string): World {
   const parsed = JSON.parse(json, reviver) as { version: number; rulesLineage?: string; rulesGeneration?: string; world: Omit<World, 'byId' | 'grid' | 'pgrid'> };
+  if (parsed == null || typeof parsed !== 'object') throw new Error('invalid save');
   if (!READABLE.includes(parsed.version)) throw new Error('unsupported save version');
+  if (parsed.world == null || typeof parsed.world !== 'object' || Array.isArray(parsed.world)) throw new Error('invalid save: missing world');
   // The RULES version is a separate question from the save format above: these bytes may be perfectly readable and still
   // describe a world whose behaviour this build cannot run. Refuse it here, where nothing has been replaced yet, so that a
   // refused load leaves the running world exactly as it was. An absent version is the legacy case and is kept absent.
@@ -381,6 +394,7 @@ export function deserializeWorld(json: string): World {
   if (!verdict.ok) throw new Error(`cannot load this world: ${verdict.reason}`);
   validateSaveLineage(parsed.world.settings?.rulesVersion, parsed.rulesLineage, parsed.rulesGeneration);
   const w = parsed.world as World;
+  if (!Array.isArray(w.persons)) throw new Error('invalid save: people are not a list');
   const recorded = w.settings;
   w.settings = prepareExperimentSettings(recorded);
   if (w.settings.experiment && w.settings.population !== recorded.population)
