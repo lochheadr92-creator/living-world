@@ -4,7 +4,7 @@ import { senseRadius } from '../sim/perception';
 import type { Animal, Building, Cart, Entity, Grave, Person, Pile, Plot, Site, Source, World } from '../sim/types';
 import { clampCamera, updateCamera } from './camera';
 import { CartRenderer } from './carts';
-import { CharacterRenderer } from './characters';
+import { CharacterRenderer, isDrawnPerson } from './characters';
 import { Critters, Effects, ambientColor, drawGlows, drawWeather } from './effects';
 import { CanvasInput } from './input';
 import { project } from './iso';
@@ -39,6 +39,9 @@ export class Renderer {
   private critters = new Critters();
   private worldRef: World | null = null;
   private lastSim = 0;
+  private camX = Number.NaN;
+  private camY = Number.NaN;
+  private camZoom = Number.NaN;
   private drawables: Drawable[] = [];
   private heads = new Map<number, { x: number; y: number }>();
   /** exposed for the debug readout */
@@ -105,6 +108,17 @@ export class Renderer {
     const done = updateCamera(g.camera, dt, follow, g.fly && shift ? { ...g.fly, x: g.fly.x + shift } : g.fly);
     if (done) g.fly = null;
     clampCamera(g.camera, g.world, { w: this.w, h: this.h });
+    const camNow = g.camera;
+    // A cut (reduced-motion fly, a new follow far away) finishes crowd offsets at once.
+    // Ordinary follow eases by well under this in one frame.
+    const camJump = Number.isFinite(this.camX) && (
+      Math.hypot(camNow.x - this.camX, camNow.y - this.camY) > 240
+      || Math.abs(camNow.zoom - this.camZoom) > 0.8
+    );
+    this.camX = camNow.x;
+    this.camY = camNow.y;
+    this.camZoom = camNow.zoom;
+    this.chars.beginFrame(dt, camJump);
     this.draw();
     this.lastFrameMs = performance.now() - t0;
   }
@@ -193,8 +207,6 @@ export class Renderer {
     const hidden = new Set<number>();
     const residents = new Map<number, Person[]>();
     for (const p of world.persons) {
-      const x = p.px + (p.x - p.px) * alphaT;
-      const y = p.py + (p.y - p.py) * alphaT;
       const home = indoorHome(world, p);
       if (home) {
         hidden.add(p.id);
@@ -203,15 +215,13 @@ export class Renderer {
         residents.set(home.id, group);
         continue;
       }
-      if (!hasHabitation(world) && p.pose === 'sleep') {
-        // asleep indoors: not drawn, the roof shows it instead
-        const hut = huts.find((b) => Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2)) < 2.4);
-        if (hut) {
-          hidden.add(p.id);
-          continue;
-        }
+      if (!isDrawnPerson(world, p, alphaT)) {
+        // asleep under a roof before habitation: not drawn, the roof shows it instead
+        hidden.add(p.id);
+        continue;
       }
-      if (this.visible(cam, x, y, 60, 60)) push(x + y, 7, p, p.id);
+      const at = this.chars.visualOrigin(world, p, alphaT);
+      if (this.visible(cam, at.x, at.y, 60, 60)) push(at.x + at.y, 7, p, p.id);
     }
     for (const a of world.animals) {
       const x = a.px + (a.x - a.px) * alphaT;

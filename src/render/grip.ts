@@ -224,6 +224,46 @@ export function shoulderBeam(
   return { butt, tip, grip, ux, uy, length, slopeDeg: lineSlopeDeg(butt, tip) };
 }
 
+/**
+ * The same shoulder beam, shifted back along the facing so it rests behind the head
+ * when the chest points at the viewer. Slope, length and which end is the grip stay.
+ */
+export function shoulderBeamBehindHead(beam: ShoulderBeam, forwardX: number, forwardY: number): ShoulderBeam {
+  const back = 7;
+  const ox = -forwardX * back;
+  const oy = -forwardY * back;
+  const shift = (p: [number, number]): [number, number] => [p[0] + ox, p[1] + oy];
+  return { ...beam, butt: shift(beam.butt), tip: shift(beam.tip), grip: shift(beam.grip) };
+}
+
+/**
+ * A log on the ground beside the body, along the way they face and a step to one side.
+ * It stays on the ground plane, so a seat or a sleep cannot draw it across the neck.
+ * `side` is +1 or -1. `fx, fy` and `lx, ly` are the same facing basis the figure uses.
+ */
+export function groundWoodBeam(
+  feet: ScreenPt, fx: number, fy: number, lx: number, ly: number, side: number,
+): ShoulderBeam {
+  const dir = side >= 0 ? 1 : -1;
+  const along = 0.42;
+  const lateral = dir * 0.48;
+  const z = 0.35;
+  const at = (u: number, v: number): [number, number] => {
+    const wx = fx * u + lx * v;
+    const wy = fy * u + ly * v;
+    return [feet[0] + (wx - wy) * 32, feet[1] + (wx + wy) * 16 - z];
+  };
+  const butt = at(-along, lateral);
+  const tip = at(along, lateral);
+  const dx = tip[0] - butt[0];
+  const dy = tip[1] - butt[1];
+  const length = Math.hypot(dx, dy) || 1;
+  return {
+    butt, tip, grip: [(butt[0] + tip[0]) / 2, (butt[1] + tip[1]) / 2],
+    ux: dx / length, uy: dy / length, length, slopeDeg: lineSlopeDeg(butt, tip),
+  };
+}
+
 /** Berries and other small things, centered in the fist. Nothing sits past the fingertips. */
 export function palmCluster(
   hand: ScreenPt, count: number, sc: number, child: boolean,

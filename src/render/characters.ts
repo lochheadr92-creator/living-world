@@ -1,4 +1,5 @@
 import { drawFarmAnimal } from './farm';
+import { hasHabitation, indoorHome } from '../sim/habitation';
 import {hasRods} from '../sim/fishing_rods';
 import {toolFor} from '../sim/tools';
 // People and wolves are drawn procedurally from a tiny rig (hips, shoulders, head, hands, feet) that is
@@ -24,8 +25,11 @@ import { drawAnimProps } from './anim_props';
 import { WORK_TOOL_OF } from './anim_work'; // work (H)
 import { FOOD_DOT, drawWorkProps } from './anim_work_props'; // work (H)
 import { PersonMeshAtlas } from './person_mesh';
+import { applySocialMotion } from './social_motion';
 import { companyFace, postureOf } from './tells';
-import { CRADLE, SHOULDER_HAND, backSlingDepth, backSlingPoint, blendHold, cradleBox, grippedShaft, headQuad, hungVessel, layerDepth, palmCluster, screenForward, shoulderBeam, staturePx, tracePoly, twoHandShaft } from './grip';
+import { crowdPlaces, isRestingFigure } from './crowd';
+import type { CrowdBody, FirePit, FireSlots } from './crowd';
+import { CRADLE, SHOULDER_HAND, backSlingDepth, backSlingPoint, blendHold, cradleBox, grippedShaft, groundWoodBeam, headQuad, hungVessel, layerDepth, palmCluster, screenForward, shoulderBeam, shoulderBeamBehindHead, staturePx, tracePoly, twoHandShaft } from './grip';
 import type { ShoulderBeam } from './grip';
 
 type V3 = readonly [number, number, number];
@@ -52,6 +56,19 @@ const TOOL_OF: Partial<Record<AnimId, number>> = { chop: 1, mine: 1, till: 1, fi
 
 function toolOccupiesHand(anim: AnimId): boolean {
   return anim === 'walk_work' || (TOOL_OF[anim] ?? 0) > 0 || (WORK_TOOL_OF[anim] ?? 0) > 0;
+}
+
+/** People drawn outdoors. Indoor residents, and sleepers under a roof before habitation, stay out of the crowd. */
+export function isDrawnPerson(world: World, p: Person, alphaT: number): boolean {
+  if (indoorHome(world, p)) return false;
+  if (!hasHabitation(world) && p.pose === 'sleep') {
+    const x = p.px + (p.x - p.px) * alphaT;
+    const y = p.py + (p.y - p.py) * alphaT;
+    for (const b of world.buildings ?? []) {
+      if ((b.type === 'hut' || b.type === 'house') && Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2)) < 2.4) return false;
+    }
+  }
+  return true;
 }
 
 function lerpRig(a: Rig, b: Rig, t: number, out: Rig): void {
@@ -501,6 +518,19 @@ export class CharacterRenderer {
   private convs = new Map<number, Conversation>();
   private pc: PoseCtx | null = null;
   private basePose = (pose: PoseKind): void => poseRig(pose, this.pc!, this.target);
+  /** Drawn places for one frame. Rebuilt when the world, the tick, the interpolation, or the frame changes. */
+  private crowdWorld: World | null = null;
+  private crowdTick = Number.NaN;
+  private crowdAlpha = Number.NaN;
+  private crowdSerial = -1;
+  private frameSerial = 0;
+  private frameDt = 0;
+  private frameSnap = false;
+  private crowdMap = new Map<number, { x: number; y: number }>();
+  /** Seat each resting person keeps at a fire until they leave it. */
+  private fireSlots: FireSlots = new Map();
+  /** Drawn offset from the interpolated simulation point, eased toward the crowd target. */
+  private offsets = new Map<number, { ox: number; oy: number }>();
 
   /** A different world is shown (a load, a new world): forget every person's animation history, which is keyed by id and timed in that
    *  world's clock, so a loaded earlier world does not show the old pose (review of 28 November 2026, finding 6). The mesh atlas is kept. */
@@ -509,6 +539,81 @@ export class CharacterRenderer {
     this.drawPoses.clear();
     this.meshTiles.clear();
     this.convs.clear();
+    this.crowdWorld = null;
+    this.crowdTick = Number.NaN;
+    this.crowdAlpha = Number.NaN;
+    this.crowdSerial = -1;
+    this.crowdMap.clear();
+    this.fireSlots.clear();
+    this.offsets.clear();
+  }
+
+  /**
+   * One displayed frame. `snap` is a camera cut or a world change: offsets jump to the
+   * target instead of easing. The default frame has no snap and no elapsed time.
+   */
+  beginFrame(dt: number, snap: boolean): void {
+    this.frameDt = dt > 0 ? dt : 0;
+    this.frameSnap = snap;
+    this.frameSerial++;
+  }
+
+  /**
+   * Where this person is drawn. The simulation coordinate is unchanged.
+   * Outdoor people are spaced together, once per frame, so a scroll cannot reshuffle them.
+   * Omit `dt` to use the frame clock. A missing or zero `dt`, a snap, or a person seen
+   * for the first time places them on the target immediately.
+   */
+  visualOrigin(world: World, p: Person, alphaT: number, dt?: number, snap?: boolean): { x: number; y: number } {
+    this.ensureCrowd(world, alphaT, dt ?? this.frameDt, snap ?? this.frameSnap);
+    const at = this.crowdMap.get(p.id);
+    if (at) return at;
+    return { x: p.px + (p.x - p.px) * alphaT, y: p.py + (p.y - p.py) * alphaT };
+  }
+
+  private ensureCrowd(world: World, alphaT: number, dt: number, snap: boolean): void {
+    if (this.crowdSerial === this.frameSerial && this.crowdWorld === world && this.crowdTick === world.tick && this.crowdAlpha === alphaT) return;
+    this.crowdSerial = this.frameSerial;
+    this.crowdWorld = world;
+    this.crowdTick = world.tick;
+    this.crowdAlpha = alphaT;
+    const bodies: CrowdBody[] = [];
+    for (const q of world.persons) {
+      if (!isDrawnPerson(world, q, alphaT)) continue;
+      const moved = this.states.get(q.id)?.moved ?? 0;
+      const conv = q.convId ? this.convs.get(q.convId) : undefined;
+      const anim = animationOf(world, q, q.pose, conv);
+      bodies.push({
+        id: q.id,
+        x: q.px + (q.x - q.px) * alphaT,
+        y: q.py + (q.y - q.py) * alphaT,
+        low: moved <= 0.004 && isRestingFigure(q.pose, anim),
+      });
+    }
+    const fires: FirePit[] = [];
+    for (const b of world.buildings ?? []) {
+      if (b.type !== 'fire') continue;
+      fires.push({ id: b.id, x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    }
+    const targets = crowdPlaces(bodies, fires, this.fireSlots);
+    const seen = new Set<number>();
+    const tau = 0.25;
+    const k = snap || dt <= 0 ? 1 : 1 - Math.exp(-dt / tau);
+    const drawn = new Map<number, { x: number; y: number }>();
+    for (const b of bodies) {
+      seen.add(b.id);
+      const target = targets.get(b.id) ?? { x: b.x, y: b.y };
+      const tox = target.x - b.x;
+      const toy = target.y - b.y;
+      const prev = this.offsets.get(b.id);
+      const off = !prev || snap || dt <= 0
+        ? { ox: tox, oy: toy }
+        : { ox: prev.ox + (tox - prev.ox) * k, oy: prev.oy + (toy - prev.oy) * k };
+      this.offsets.set(b.id, off);
+      drawn.set(b.id, { x: b.x + off.ox, y: b.y + off.oy });
+    }
+    for (const id of this.offsets.keys()) if (!seen.has(id)) this.offsets.delete(id);
+    this.crowdMap = drawn;
   }
 
   /** Advance per-person animation state (walk phase, pose blending) using simulation time only. */
@@ -556,9 +661,10 @@ export class CharacterRenderer {
       else if (st === 'ore_vein' || st === 'outcrop') pose = 'mine';
     }
     const speaking = !!(p.speech && p.speech.until > world.tick);
+    const conv = p.convId ? this.convs.get(p.convId) : undefined;
     const pc: PoseCtx = { t: simT, alphaT, walk: s.phase, p, speaking, stage: band ?? '', moved: s.moved, elder: stageOf(world, p) === 'elder' };
     // the simulation's pose says little; what they are really doing is on their own record (animation.ts)
-    const anim = animationOf(world, p, pose, p.convId ? this.convs.get(p.convId) : undefined);
+    const anim = animationOf(world, p, pose, conv);
     if (anim !== s.pose) {
       s.from.set(s.cur);
       s.pose = anim;
@@ -638,10 +744,10 @@ export class CharacterRenderer {
       const shoulderLoad = (inv.wood ?? 0) > 0 || (inv.planks ?? 0) > 0 || (inv.handles ?? 0) > 0;
       if (!handsOnTool && s.jar < 0.4) {
         if ((inv.basket ?? 0) > 0 && s.carry < 0.35) blendHold(out, CRADLE, 1);
-        else if (shoulderLoad && !frontLoad) blendHold(out, SHOULDER_HAND, 1, true);
+        else if (shoulderLoad && !frontLoad && out[R.SIT] < 0.5 && !isRestingFigure(pose, anim)) blendHold(out, SHOULDER_HAND, 1, true);
       }
       if (pose !== 'pull' && pose !== 'run' && Math.abs(out[R.SPIN]) < 0.25) {
-        const face = companyFace(world, p, p.convId ? this.convs.get(p.convId) : undefined);
+        const face = companyFace(world, p, conv);
         if (face && (!face.quiet || s.moved < 0.04)) {
           const dx = face.x - p.x;
           const dy = face.y - p.y;
@@ -651,6 +757,8 @@ export class CharacterRenderer {
           }
         }
       }
+      // Fire seats, shared bites and talk tones. Hands that already hold a load or a tool stay on that load.
+      if (s.jar < 0.4 && s.carry < 0.35 && !toolOccupiesHand(anim)) applySocialMotion(out, world, p, anim, simT, conv);
     }
     return { rig: out, s, pose, anim, cond, bt, burden };
   }
@@ -687,8 +795,9 @@ export class CharacterRenderer {
   }
 
   private projectPose(world: World, p: Person, alphaT: number, simT: number) {
-    const x = p.px + (p.x - p.px) * alphaT;
-    const y = p.py + (p.y - p.py) * alphaT;
+    const at = this.visualOrigin(world, p, alphaT);
+    const x = at.x;
+    const y = at.y;
     const { rig, s, anim, cond, bt, burden } = this.rigFor(world, p, simT, alphaT);
     const heading = p.pheading + angleDiff(p.pheading, p.heading) * alphaT + rig[R.SPIN];
     const bs = bodyScale(world, p);
@@ -735,11 +844,15 @@ export class CharacterRenderer {
     const stature = staturePx(sc, bs.head);
     const child = stage === 'child' || bs.band === 'little';
     let shoulderGrip: ShoulderBeam | null = null;
+    let groundGrip: ShoulderBeam | null = null;
     const shoulderGoods = (p.inv.wood ?? 0) > 0 || (p.inv.planks ?? 0) > 0 || (p.inv.handles ?? 0) > 0;
     const handsFull = (p.inv.basket ?? 0) > 0 || s.carry >= 0.35 || s.jar >= 0.4 || toolOccupiesHand(anim);
-    if (lie < 0.5 && shoulderGoods && !handsFull) {
+    const resting = lie >= 0.5 || sit >= 0.5 || isRestingFigure(p.pose, anim);
+    if (!resting && shoulderGoods && !handsFull) {
       const { dirx, diry } = screenForward(fx, fy);
       shoulderGrip = shoulderBeam(shR, shR[0] - shL[0], shR[1] - shL[1], dirx, diry, stature);
+      // Facing the viewer, the beam sits back on the shoulder so it does not cross the mouth.
+      if (fx + fy > 0) shoulderGrip = shoulderBeamBehindHead(shoulderGrip, dirx, diry);
       handR = [shoulderGrip.grip[0], shoulderGrip.grip[1], shR[2]];
     }
     const footL: V3 = lie > 0.5 ? S(-0.4, 0.04, 2) : S(rig[R.FLU], rig[R.FLV], rig[R.FLL]);
@@ -777,16 +890,17 @@ export class CharacterRenderer {
     const elbowR = elbow(shR, handR, 1.6, -1);
 
     const base = S(0, 0, 0);
+    if (resting && shoulderGoods && !handsFull) groundGrip = groundWoodBeam(base, fx, fy, lx, ly, (p.id & 1) === 0 ? 1 : -1);
     return { rig, s, anim, cond, bt, burden, heading, bs, sc, look, stage, accent, skin,
       hairC, shirt, little, pants, fx, fy, lx, ly, lie, S, hipZ, shZ0, hip, lean,
       shoulderC, headC, shL, shR, hipL, hipR, handL, handR, footL, footR,
-      kneeL, kneeR, elbowL, elbowR, base, shoulderGrip, stature, child };
+      kneeL, kneeR, elbowL, elbowR, base, shoulderGrip, groundGrip, stature, child };
   }
 
   draw(ctx: CanvasRenderingContext2D, world: World, p: Person, alphaT: number, simT: number, opts: { selected: boolean; hovered: boolean; night: number }): { headX: number; headY: number } {
     const { rig, s, anim, cond, bt, burden, bs, sc, look, stage, accent, skin, hairC, shirt, little, pants,
       fx, fy, lx, ly, lie, S, hipZ, shZ0, hip, lean, shoulderC, headC, shL, shR, hipL, hipR,
-      handL, handR, footL, footR, kneeL, kneeR, elbowL, elbowR, base, shoulderGrip, stature, child } =
+      handL, handR, footL, footR, kneeL, kneeR, elbowL, elbowR, base, shoulderGrip, groundGrip, stature, child } =
       this.drawPoses.get(p.id) ?? this.projectPose(world, p, alphaT, simT);
     const tile = this.meshTiles.get(p.id);
     // ground shadow
@@ -973,7 +1087,7 @@ export class CharacterRenderer {
     const frontHold = lie < 0.5 && (s.carry > 0.2 || (p.inv.basket ?? 0) > 0 || toolKind === 4);
 
     // carried goods on the back / hips, and anything cradled between the hands
-    drawCarried(ctx, p, parts, sc, lie, rig, toolKind, s.carry, s.jar, headC, burden, simT, handL, handR, bodyD, shL, shR, shoulderC, fx, fy, stature, child, shoulderGrip);
+    drawCarried(ctx, p, parts, sc, lie, rig, toolKind, s.carry, s.jar, headC, burden, simT, handL, handR, bodyD, shL, shR, shoulderC, fx, fy, stature, child, shoulderGrip, groundGrip, base[2]);
 
     // arms (a mourning band or a binding goes on the arm nearer the viewer, so it can be seen)
     const nearSide = shL[2] >= shR[2] ? 1 : -1;
@@ -1860,8 +1974,10 @@ function drawCarried(
   stature: number,
   child: boolean,
   shoulderGrip: ShoulderBeam | null,
+  groundGrip: ShoulderBeam | null,
+  groundD: number,
 ): void {
-  if (lie > 0.5) return;
+  const resting = lie > 0.5 || rig[R.SIT] >= 0.5 || groundGrip !== null;
   const inv = p.inv;
   const wood = inv.wood ?? 0;
   const planks = inv.planks ?? 0;
@@ -1875,6 +1991,9 @@ function drawCarried(
   const facingViewer = fx + fy > 0;
   const sling = backSlingPoint(shoulderC, shR, dirx, diry);
   const slingD = backSlingDepth(bodyD, shoulderC[2], facingViewer);
+  // In front of the shoulder when we see the back. Behind the head when the face is toward us,
+  // so a front-facing speaker's beam is covered by the head instead of cutting the chin.
+  const shoulderD = facingViewer ? Math.min(headC[2], shR[2]) - 0.2 : shR[2] + 0.01;
 
   const paintBeam = (beam: ShoulderBeam, n: number, width: number, color: string, edge: string, depth: number) => {
     parts.push({
@@ -1909,23 +2028,33 @@ function drawCarried(
     paintBeam(shoulderBeam(sling, shR[0] - shL[0], shR[1] - shL[1], dirx, diry, stature, 0.36), n, width, color, edge, slingD);
   };
 
-  // Logs, planks and handles rest across the shoulder. A front carry or a tool in the hand tucks them on the upper back.
+  // Logs, planks and handles rest across the shoulder while standing. A seat or a sleep lays them beside the feet.
+  // A front carry or a tool in the hand tucks them on the upper back.
   if (wood > 0 || planks > 0 || handles > 0) {
-    if (shoulderGrip) {
+    if (resting) {
+      if (groundGrip) {
+        const n = wood > 0 ? Math.min(3, Math.ceil(wood / 2)) : planks > 0 ? Math.min(3, Math.ceil(planks / 2)) : Math.min(4, 2 + Math.ceil(handles / 3));
+        const width = (wood > 0 ? 1.7 : planks > 0 ? 1.15 : 1.05) * sc;
+        const color = wood > 0 ? '#b0804c' : planks > 0 ? '#e3c58f' : '#d8ae78';
+        const edge = wood > 0 ? 'rgba(25,15,8,0.45)' : planks > 0 ? 'rgba(60,38,14,0.4)' : 'rgba(40,25,10,0.4)';
+        paintBeam(groundGrip, n, width, color, edge, groundD + 0.02);
+      }
+    } else if (shoulderGrip) {
       if (wood > 0) {
-        paintBeam(shoulderGrip, Math.min(3, Math.ceil(wood / 2)), 1.7 * sc, '#b0804c', 'rgba(25,15,8,0.45)', shR[2] + 0.01);
+        paintBeam(shoulderGrip, Math.min(3, Math.ceil(wood / 2)), 1.7 * sc, '#b0804c', 'rgba(25,15,8,0.45)', shoulderD);
         if (planks > 0) tuck(Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)');
         else if (handles > 0) tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
       } else if (planks > 0) {
-        paintBeam(shoulderGrip, Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)', shR[2] + 0.01);
+        paintBeam(shoulderGrip, Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)', shoulderD);
         if (handles > 0) tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
       } else {
-        paintBeam(shoulderGrip, Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)', shR[2] + 0.01);
+        paintBeam(shoulderGrip, Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)', shoulderD);
       }
     } else if (wood > 0) tuck(Math.min(3, Math.ceil(wood / 2)), 1.7 * sc, '#b0804c', 'rgba(25,15,8,0.45)');
     else if (planks > 0) tuck(Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)');
     else tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
   }
+  if (lie > 0.5) return;
 
   // ── on the back: the heaviest of the sacked goods ──
   let sackKind: ItemKind | null = null;
