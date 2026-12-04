@@ -21,6 +21,12 @@ export interface Prefs {
   director: boolean;
   /** the procedural soundscape. Off until the listener turns it on. */
   soundOn: boolean;
+  /** display name for the settlement. Empty shows the ordinary title. Never written into the world. */
+  settlementName: string;
+  /** villagers the viewer is following, at most three together with the households below */
+  starredPeople: number[];
+  /** households the viewer is following, sharing that same cap of three */
+  starredHouseholds: number[];
 }
 
 const KEY = 'living-world:prefs:v1';
@@ -39,7 +45,97 @@ export const DEFAULT_PREFS: Prefs = {
   hudFolded: false,
   director: false,
   soundOn: false,
+  settlementName: '',
+  starredPeople: [],
+  starredHouseholds: [],
 };
+
+/** how many villagers and households can be starred at once */
+export const STAR_CAP = 3;
+
+export interface WatchMarks {
+  people: ReadonlySet<number>;
+  households: ReadonlySet<number>;
+  name: string;
+}
+
+let marks: WatchMarks = { people: new Set(), households: new Set(), name: '' };
+
+/** the picture reads this each frame. loadPrefs and savePrefs refresh it, so the renderer does not touch storage. */
+export function watchMarks(): WatchMarks {
+  return marks;
+}
+
+export function publishWatch(p: Pick<Prefs, 'starredPeople' | 'starredHouseholds' | 'settlementName'>): void {
+  marks = {
+    people: new Set(p.starredPeople),
+    households: new Set(p.starredHouseholds),
+    name: p.settlementName,
+  };
+}
+
+function freshPrefs(): Prefs {
+  return {
+    ...DEFAULT_PREFS,
+    overlays: { ...DEFAULT_PREFS.overlays },
+    viewer: viewerPreferences(),
+    starredPeople: [],
+    starredHouseholds: [],
+  };
+}
+
+function cleanName(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return v.trim().slice(0, 40);
+}
+
+function cleanIds(v: unknown): number[] {
+  if (!Array.isArray(v)) return [];
+  const out: number[] = [];
+  for (const n of v) {
+    if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 1 || out.includes(n)) continue;
+    out.push(n);
+  }
+  return out;
+}
+
+/** people fill the cap first, then households, so a damaged store cannot keep more than three */
+function capStars(people: number[], households: number[]): { people: number[]; households: number[] } {
+  const p: number[] = [];
+  const h: number[] = [];
+  for (const id of people) {
+    if (p.length + h.length >= STAR_CAP) break;
+    p.push(id);
+  }
+  for (const id of households) {
+    if (p.length + h.length >= STAR_CAP) break;
+    h.push(id);
+  }
+  return { people: p, households: h };
+}
+
+export interface StarToggle {
+  starred: boolean;
+  changed: boolean;
+  /** true when a new star was refused because three were already kept */
+  full: boolean;
+}
+
+/** star or unstar one villager or household on the prefs object the page already holds */
+export function starToggle(p: Prefs, kind: 'person' | 'household', id: number): StarToggle {
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return { starred: false, changed: false, full: false };
+  const list = kind === 'person' ? p.starredPeople : p.starredHouseholds;
+  const at = list.indexOf(id);
+  if (at >= 0) {
+    list.splice(at, 1);
+    publishWatch(p);
+    return { starred: false, changed: true, full: false };
+  }
+  if (p.starredPeople.length + p.starredHouseholds.length >= STAR_CAP) return { starred: false, changed: false, full: true };
+  list.push(id);
+  publishWatch(p);
+  return { starred: true, changed: true, full: false };
+}
 
 /** the speeds the transport offers (game.ts SPEEDS; not imported, so this module stays free of the simulation) */
 const SPEEDS: readonly number[] = [0.5, 1, 2, 4, 8, 16];
@@ -49,7 +145,11 @@ const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean'
 export function loadPrefs(): Prefs {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...DEFAULT_PREFS, overlays: { ...DEFAULT_PREFS.overlays }, viewer: viewerPreferences() };
+    if (!raw) {
+      const blank = freshPrefs();
+      publishWatch(blank);
+      return blank;
+    }
     // Only known fields are copied, so the retired mode preference (`rich`) cannot keep an existing installation on the old simulation.
     // Every field is checked: a stored value of the wrong kind (an old, edited or damaged copy) is the default, never the page's start-up
     // input as it stands (a null seed left the page blank).
@@ -57,7 +157,8 @@ export function loadPrefs(): Prefs {
     const p = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
     const overlays = (p.overlays && typeof p.overlays === 'object' ? p.overlays : {}) as Record<string, unknown>;
     const d = DEFAULT_PREFS;
-    return {
+    const stars = capStars(cleanIds(p.starredPeople), cleanIds(p.starredHouseholds));
+    const loaded: Prefs = {
       seed: typeof p.seed === 'string' && p.seed.trim() !== '' && p.seed.length <= 200 ? p.seed : d.seed,
       harsh: bool(p.harsh, d.harsh),
       immigration: bool(p.immigration, d.immigration),
@@ -78,13 +179,21 @@ export function loadPrefs(): Prefs {
       hudFolded: bool(p.hudFolded, d.hudFolded),
       director: bool(p.director, d.director),
       soundOn: bool(p.soundOn, d.soundOn),
+      settlementName: cleanName(p.settlementName),
+      starredPeople: stars.people,
+      starredHouseholds: stars.households,
     };
+    publishWatch(loaded);
+    return loaded;
   } catch {
-    return { ...DEFAULT_PREFS, overlays: { ...DEFAULT_PREFS.overlays }, viewer: viewerPreferences() };
+    const blank = freshPrefs();
+    publishWatch(blank);
+    return blank;
   }
 }
 
 export function savePrefs(p: Prefs): void {
+  publishWatch(p);
   try {
     localStorage.setItem(KEY, JSON.stringify(p));
   } catch {

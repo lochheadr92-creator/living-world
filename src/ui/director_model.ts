@@ -166,6 +166,30 @@ export function matchEvent(ev: Pick<WorldEvent, 'kind' | 'text'>): Match {
 /** How worth watching an event is: 0 is never, TOP_FROM and up is TOP, MIDDLE_FROM to TOP_FROM is MIDDLE, below FILLER_BELOW is FILLER. */
 export const storyWeight = (ev: Pick<WorldEvent, 'kind' | 'text'>): number => matchEvent(ev).weight;
 
+/** added when an event names somebody the viewer starred. Zero stars leave storyWeight unchanged, and a weight of 0 stays 0. */
+export const STAR_STORY_BOOST = 24;
+
+export function starredStoryWeight(ev: Pick<WorldEvent, 'kind' | 'text' | 'ids'>, starred: ReadonlySet<number> | readonly number[] = []): number {
+  const base = storyWeight(ev);
+  const set = starred instanceof Set ? starred : new Set(starred);
+  if (base <= 0 || set.size === 0) return base;
+  return ev.ids.some((id) => set.has(id)) ? base + STAR_STORY_BOOST : base;
+}
+
+/** starred villagers, plus everyone in a starred household, for the weight and the reel */
+export function starredSubjectIds(world: World, people: readonly number[], households: readonly number[]): number[] {
+  const out = new Set<number>();
+  for (const id of people) if (Number.isSafeInteger(id) && id >= 1) out.add(id);
+  if (households.length) {
+    const wanted = new Set(households);
+    for (const hh of world.households) {
+      if (!wanted.has(hh.id)) continue;
+      for (const id of hh.members) out.add(id);
+    }
+  }
+  return [...out];
+}
+
 /** the first of the event's people who is alive now, or 0 (a shot of the place) */
 export function subjectOf(world: World, ev: Pick<WorldEvent, 'ids'>): number {
   for (const id of ev.ids) {
@@ -229,7 +253,7 @@ export const REEL_MAX = 8;
  * happened. Read from the chronicle when the world keeps one (older worlds have none) and from the feed's events as well; an event
  * in both is listed once. Heavier first when choosing, newer first among equals.
  */
-export function highlights(world: World, sinceTick: number, max: number): WorldEvent[] {
+export function highlights(world: World, sinceTick: number, max: number, starred: readonly number[] = []): WorldEvent[] {
   if (max <= 0) return [];
   const seen = new Set<number>();
   const pool: { ev: WorldEvent; weight: number }[] = [];
@@ -241,7 +265,7 @@ export function highlights(world: World, sinceTick: number, max: number): WorldE
       if (ev.tick < sinceTick) break;
       if (seen.has(ev.id)) continue;
       seen.add(ev.id);
-      const weight = storyWeight(ev);
+      const weight = starredStoryWeight(ev, starred);
       if (weight >= MIDDLE_FROM) pool.push({ ev, weight });
     }
   };
@@ -254,8 +278,20 @@ export function highlights(world: World, sinceTick: number, max: number): WorldE
     .sort((a, b) => a.tick - b.tick || a.id - b.id);
 }
 
-/** what the "What happened" reel lists now */
-export const reelOf = (world: World): WorldEvent[] => highlights(world, world.tick - REEL_DAYS * DAY, REEL_MAX);
+/**
+ * What the "What happened" reel lists now. With nobody starred this is the highlights in the order they happened.
+ * Starred people float to the front, and a starred event that the boost lifts into MIDDLE is included.
+ */
+export function reelOf(world: World, starred: readonly number[] = []): WorldEvent[] {
+  const list = highlights(world, world.tick - REEL_DAYS * DAY, REEL_MAX, starred);
+  if (!starred.length) return list;
+  const set = new Set(starred);
+  return list.slice().sort((a, b) => {
+    const as = a.ids.some((id) => set.has(id)) ? 0 : 1;
+    const bs = b.ids.some((id) => set.has(id)) ? 0 : 1;
+    return as - bs || a.tick - b.tick || a.id - b.id;
+  });
+}
 
 // ───────────────────────────── the queue and the shot ─────────────────────────────
 
@@ -355,9 +391,16 @@ export class Director {
    * event or filler shots were re-pointed because their person had gone to bed (one shot may be re-pointed more than once)
    */
   readonly counts = { shown: 0, stale: 0, overflow: 0, merged: 0, filler: 0, live: 0, repointed: 0 };
+  /** villagers (and members of starred households) whose events weigh more. Empty leaves every weight as it was. */
+  private starIds = new Set<number>();
 
   /** `scan` reads what is live from the world (director_live.ts); the checks may give it another */
   constructor(private scan: (world: World) => LiveCandidate[] = scanLive) {}
+
+  /** replace the starred set. An empty list is the ordinary weighting. */
+  setStars(ids: readonly number[]): void {
+    this.starIds = new Set(ids);
+  }
 
   /** Forget everything: the next step primes on whatever world it is given. */
   reset(): void {
@@ -459,8 +502,9 @@ export class Director {
     for (let i = from; i < events.length; i++) {
       const ev = events[i];
       const m = matchEvent(ev);
-      if (m.weight <= 0) continue;
-      this.admit(world, { ev, rule: m.id, weight: m.weight, subjectId: subjectOf(world, ev) });
+      const weight = starredStoryWeight(ev, this.starIds);
+      if (weight <= 0) continue;
+      this.admit(world, { ev, rule: m.id, weight, subjectId: subjectOf(world, ev) });
     }
     if (events.length) this.lastId = Math.max(this.lastId, events[events.length - 1].id);
   }

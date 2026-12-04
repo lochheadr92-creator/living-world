@@ -12,7 +12,24 @@ import { worldToScreen } from '../render/camera';
 import { h } from './dom';
 import type { Part, UICtx } from './context';
 import { BUNTING, burstFor, iconFor, shapeSvg } from './event_cards_art';
-import { EventCards, cardWidth, placeCards, placeMarker, type CardEntry, type Rect } from './event_cards_model';
+import { EventCards, cardWidth, placeCards, placeMarker, type CardEntry, type CardNotice, type Rect } from './event_cards_model';
+import type { World } from '../sim/types';
+
+/** an occasion card names a starred villager, or someone in a starred household */
+export function starredOccasion(world: World, notice: Pick<CardNotice, 'occasionId'>, people: readonly number[], households: readonly number[]): boolean {
+  if (notice.occasionId == null || (!people.length && !households.length)) return false;
+  const o = (world.occasions ?? []).find((x) => x.id === notice.occasionId);
+  if (!o) return false;
+  const ps = new Set(people);
+  const hs = new Set(households);
+  for (const id of o.about) {
+    if (ps.has(id)) return true;
+    const e = world.byId.get(id);
+    if (e && e.ent === 'person' && hs.has(e.hhId)) return true;
+    if (world.households.some((hh) => hs.has(hh.id) && hh.members.includes(id))) return true;
+  }
+  return false;
+}
 
 interface Drawn {
   card?: HTMLElement;
@@ -141,18 +158,24 @@ export function createEventCards(ctx: UICtx): Part {
       blockedAge = 0;
     }
     const venue = (e: CardEntry) => worldToScreen(game.camera, view.w, view.h, e.notice.x, e.notice.y);
-    const open = model.open().filter((e) => drawn.get(e.notice.key)?.card);
+    const people = ctx.prefs.starredPeople;
+    const houses = ctx.prefs.starredHouseholds;
+    const open = model.open().filter((e) => drawn.get(e.notice.key)?.card).slice()
+      .sort((a, b) => Number(starredOccasion(game.world, b.notice, people, houses)) - Number(starredOccasion(game.world, a.notice, people, houses)));
     const w = cardWidth(view.w);
     // about two and a half tiles around the venue are left for the people gathering there, at whatever zoom
     const keep = (e: CardEntry) => { const a = venue(e), b = worldToScreen(game.camera, view.w, view.h, e.notice.x + 2.5, e.notice.y); return Math.hypot(b.x - a.x, b.y - a.y); };
     const spots = placeCards(open.map((e) => ({ venue: venue(e), w, h: drawn.get(e.notice.key)!.card!.offsetHeight || 96, keep: keep(e) })), view, blocked);
     open.forEach((e, i) => {
       const d = drawn.get(e.notice.key)!;
+      const c = d.card!;
+      const starred = starredOccasion(game.world, e.notice, people, houses);
+      c.classList.toggle('is-starred', starred);
+      c.style.boxShadow = starred ? '0 0 0 2px rgba(255, 214, 120, 0.9)' : '';
       const s = spots[i];
       const at = `${s.x},${s.y},${s.tail},${s.tailX},${w}`;
       if (at === d.at) return;
       d.at = at;
-      const c = d.card!;
       c.style.width = `${w}px`;
       c.style.transform = `translate3d(${s.x}px, ${s.y}px, 0)`;
       c.dataset.tail = s.tail ?? 'none';

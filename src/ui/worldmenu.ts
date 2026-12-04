@@ -1,4 +1,4 @@
-// The world menu: seed, new world, random seed, difficulty toggles, test scenes, save and load.
+// The world menu: seed, the next settlement's name, new world, random seed, difficulty toggles, test scenes, save and load.
 import { autosaveInfo, hasSavedGame, loadAutosave, loadGame, saveGame, savedGameInfo } from '../app/save';
 import { currentWorldSettings, profileFacts } from '../sim/profiles';
 import type { ProfileName } from '../sim/profiles';
@@ -113,6 +113,17 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
       e.preventDefault();
       newWorld();
     }
+  });
+  const nameInput = h('input', {
+    id: 'lw-name-input',
+    class: 'input',
+    type: 'text',
+    maxlength: '40',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    placeholder: 'a name for the next settlement',
+    'aria-label': 'Name for the next settlement',
+    value: ctx.prefs.settlementName,
   });
   const dice = h(
     'button',
@@ -243,6 +254,8 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
       reportButton,
       h('label', { class: 'cap wm-lab', for: 'lw-seed-input' }, 'Start a new world'),
       h('div', { class: 'wm-seedrow' }, input, dice),
+      h('label', { class: 'cap wm-lab', for: 'lw-name-input' }, 'Settlement name · next new world'),
+      nameInput,
       experiment.panel,
       newBtn,
       legacyNote,
@@ -254,6 +267,7 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
       h('div', { class: 'wm-scenes', role: 'radiogroup', 'aria-labelledby': 'lw-size-label' }, sizeBtns),
       harsh.el,
       arrivals.el,
+      h('p', { class: 'si-blurb' }, 'The name, size, harshness and arrivals apply when you start the next world. The world already running is left as it is.'),
     ),
     h('section', { class: 'wm-sec' }, h('div', { class: 'cap wm-lab' }, 'Scenes'), h('div', { class: 'wm-scenes' }, sceneBtns)),
     h('section', { class: 'wm-sec wm-io' }, saveWrap, loadWrap, autoWrap, debugBtn),
@@ -273,8 +287,10 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
       experiment.refresh();
       return;
     }
+    ctx.prefs.settlementName = nameInput.value.trim().slice(0, 40);
     ctx.prefs.harsh = harsh.input.checked;
     ctx.prefs.immigration = arrivals.input.checked;
+    ctx.savePrefs();
     const start = () => {
       try {
         game.restart(settings);
@@ -429,6 +445,7 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
         arrivals.input.checked = game.settings.immigration;
         legacyNote.hidden = game.settings.dynamics === 'rich';
         size = game.settings.profile ?? 'normal';
+        nameInput.value = ctx.prefs.settlementName;
         reportButton.hidden = !game.world.settings.experiment;
         experiment.restore(game.world.settings.experiment);
         refreshSizes();

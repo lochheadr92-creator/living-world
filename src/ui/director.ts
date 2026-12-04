@@ -17,7 +17,8 @@ import { Every, h, KeyedList, setBool, setHidden, setText, setVar, toggle } from
 import { icon } from './icons';
 import type { Part, UICtx } from './context';
 import type { Slots } from './layout';
-import { Director, MIDDLE_FROM, REEL_DAYS, hasPlace, reelOf, type Shot } from './director_model';
+import { OPENING_ZOOM, batonFor, whoToWatch } from './director_live';
+import { Director, MIDDLE_FROM, REEL_DAYS, hasPlace, reelOf, starredSubjectIds, type Shot } from './director_model';
 
 /** what the director is holding the camera with now: a follow of one person, or a fly to a place and then the camera left where it landed */
 type Driven =
@@ -74,8 +75,84 @@ export function createDirector(ctx: UICtx, slots: Slots): Part & { toggle(): voi
     reelList,
     reelEmpty,
   );
-  const group = h('div', { class: 'pill ochips glass dir-ctl', role: 'group', 'aria-label': 'Story director' }, toggleBtn, reelBtn, reelPop);
+  const watchLabel = h('span', { class: 'ochip-label' }, 'Who to watch');
+  const watchRow = h('div', { class: 'pill ochips glass', role: 'group', 'aria-label': 'Who to watch', hidden: true }, watchLabel);
+  const batonBtn = h('button', { type: 'button', class: 'ochip', hidden: true });
+  const group = h('div', { class: 'pill ochips glass dir-ctl', role: 'group', 'aria-label': 'Story director' }, toggleBtn, reelBtn, batonBtn, reelPop);
+  slots.bottom.appendChild(watchRow);
   slots.bottom.appendChild(group);
+  let chipKey = '';
+  let batonKey = '';
+  const watchEvery = new Every(0.5);
+
+  const starsNow = (): number[] => starredSubjectIds(game.world, ctx.prefs.starredPeople, ctx.prefs.starredHouseholds);
+
+  function paintChips(): void {
+    if (game.world.tick > 1) {
+      chipKey = '';
+      setHidden(watchRow, true);
+      return;
+    }
+    const chips = whoToWatch(game.world, 3);
+    const key = chips.map((c) => `${c.id}:${c.why}`).join('|');
+    if (key !== chipKey) {
+      chipKey = key;
+      watchRow.replaceChildren(watchLabel);
+      for (const c of chips) {
+        watchRow.appendChild(h('button', {
+          type: 'button',
+          class: 'ochip',
+          'aria-label': `Watch ${c.name}, ${c.why}`,
+          onClick: () => {
+            game.focusEntity(c.id);
+            const e = game.world.byId.get(c.id);
+            if (e && e.ent === 'person') game.flyTo(e.x, e.y, OPENING_ZOOM);
+          },
+        }, c.name));
+      }
+    }
+    setHidden(watchRow, chips.length === 0);
+  }
+
+  function paintBaton(): void {
+    let dead = 0;
+    let heir: ReturnType<typeof batonFor> = null;
+    for (const id of ctx.prefs.starredPeople) {
+      const p = game.world.persons.find((q) => q.id === id);
+      if (p?.alive) continue;
+      heir = batonFor(game.world, id);
+      if (heir) {
+        dead = id;
+        break;
+      }
+    }
+    if (!heir) {
+      batonKey = '';
+      setHidden(batonBtn, true);
+      return;
+    }
+    const key = `${dead}:${heir.id}:${heir.how}`;
+    if (key !== batonKey) {
+      batonKey = key;
+      const passed = heir;
+      const from = dead;
+      setText(batonBtn, passed.how === 'child' ? `Watch ${passed.name}, their child` : `Watch ${passed.name}, their apprentice`);
+      batonBtn.onclick = () => {
+        const people = ctx.prefs.starredPeople;
+        const at = people.indexOf(from);
+        if (at >= 0) people.splice(at, 1);
+        if (!people.includes(passed.id) && people.length + ctx.prefs.starredHouseholds.length < 3) people.push(passed.id);
+        ctx.savePrefs();
+        game.focusEntity(passed.id);
+        const e = game.world.byId.get(passed.id);
+        if (e && e.ent === 'person') game.flyTo(e.x, e.y, OPENING_ZOOM);
+        batonKey = '';
+        paintBaton();
+      };
+    }
+    setHidden(batonBtn, false);
+    batonBtn.setAttribute('aria-label', batonBtn.textContent ?? 'Watch the next of the line');
+  }
 
   /** jump to an event the way a row of the feed does; this is the viewer taking the camera, so the director stands down first */
   const jump = (ev: WorldEvent): void => {
@@ -105,7 +182,7 @@ export function createDirector(ctx: UICtx, slots: Slots): Part & { toggle(): voi
     },
   );
   function refreshReel(): void {
-    const events = reelOf(game.world);
+    const events = reelOf(game.world, starsNow());
     rows.sync(events, (ev) => String(ev.id));
     setHidden(reelEmpty, events.length > 0);
     setHidden(reelList, events.length === 0);
@@ -278,8 +355,13 @@ export function createDirector(ctx: UICtx, slots: Slots): Part & { toggle(): voi
     },
     update(dt) {
       changing = false;
+      if (watchEvery.step(dt)) {
+        paintChips();
+        paintBaton();
+      } else if (game.world.tick > 1 && !watchRow.hidden) setHidden(watchRow, true);
       if (reelOpen && slow.step(dt)) refreshReel();
       if (!on) return;
+      model.setStars(starsNow());
       model.step(game.world, dt);
       const shot = model.shot;
       if (shot && shot.rev !== lastRev) {
@@ -298,6 +380,8 @@ export function createDirector(ctx: UICtx, slots: Slots): Part & { toggle(): voi
       }
       if (e === 'restart') {
         resetShots();
+        watchEvery.force();
+        chipKey = '';
         return;
       }
       if (e === 'scene') {
@@ -315,6 +399,7 @@ export function createDirector(ctx: UICtx, slots: Slots): Part & { toggle(): voi
       document.removeEventListener('pointerdown', onOutside, true);
       window.removeEventListener('keydown', onEscape, true);
       group.remove();
+      watchRow.remove();
       layer.remove();
       toggle(root, 'has-director', false);
       setVar(root, '--dir-h', '0px');

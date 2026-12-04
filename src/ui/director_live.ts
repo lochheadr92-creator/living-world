@@ -312,3 +312,92 @@ export function scanLive(world: World): LiveCandidate[] {
   // best first; among the ambient ones of one score the lower id, so the order never depends on how the people are listed
   return out.sort((a, b) => b.score - a.score || (a.kind === 'ambient' && b.kind === 'ambient' ? a.subjectId - b.subjectId : 0));
 }
+
+/** a new world opens this close, on a person or a place, instead of the wide map */
+export const OPENING_ZOOM = 2.2;
+
+/** an ambient candidate at the work itself: AMBIENT_BASE plus AMBIENT_WORK */
+export const OPENING_WORK_SCORE = AMBIENT_BASE + AMBIENT_WORK;
+
+const OPENING_SOCIAL = new Set<LiveKind>(['talk', 'occasion', 'dance', 'walk']);
+
+/**
+ * Where a world that has barely started should open. Null once the clock has moved past the first tick, so a loaded
+ * save stays on the wide view. A conversation, gathering, dance or walk comes before work, then any other live thing,
+ * then the quiet place.
+ */
+export function openingFrame(world: World): { x: number; y: number; zoom: number; subjectId: number } | null {
+  if (world.tick > 1) return null;
+  const live = scanLive(world);
+  const pick = live.find((c) => OPENING_SOCIAL.has(c.kind))
+    ?? live.find((c) => c.kind === 'ambient' && c.score >= OPENING_WORK_SCORE)
+    ?? live.find((c) => c.kind !== 'quiet');
+  if (pick) return { x: pick.x, y: pick.y, zoom: OPENING_ZOOM, subjectId: pick.subjectId };
+  const quiet = quietPlace(world);
+  if (!quiet) return null;
+  return { x: quiet.x, y: quiet.y, zoom: OPENING_ZOOM, subjectId: 0 };
+}
+
+export interface WatchChip {
+  id: number;
+  name: string;
+  why: string;
+}
+
+const CHIP_KINDS = new Set<LiveKind>(['talk', 'occasion', 'dance', 'walk', 'ambient', 'search']);
+
+const chipWhy = (kind: LiveKind): string => {
+  switch (kind) {
+    case 'talk': return 'in conversation';
+    case 'occasion': return 'at a gathering';
+    case 'dance': return 'dancing';
+    case 'walk': return 'walking out';
+    case 'search': return 'out searching';
+    default: return 'at work';
+  }
+};
+
+const nearestAlive = (world: World, x: number, y: number, seen: Set<number>): Person | undefined => {
+  let best: Person | undefined;
+  let bd = Infinity;
+  for (const p of world.persons) {
+    if (!p.alive || seen.has(p.id)) continue;
+    const d = hyp(p.x - x, p.y - y);
+    if (d < bd) {
+      bd = d;
+      best = p;
+    }
+  }
+  return best;
+};
+
+/** two or three people worth a first look: the subjects of what is happening, distinct and alive */
+export function whoToWatch(world: World, limit = 3): WatchChip[] {
+  const out: WatchChip[] = [];
+  const seen = new Set<number>();
+  for (const c of scanLive(world)) {
+    if (!CHIP_KINDS.has(c.kind)) continue;
+    let who = c.subjectId > 0 ? personById(world, c.subjectId) : undefined;
+    if (who && (!who.alive || seen.has(who.id))) who = undefined;
+    if (!who && c.kind === 'occasion') who = nearestAlive(world, c.x, c.y, seen);
+    if (!who || seen.has(who.id)) continue;
+    seen.add(who.id);
+    out.push({ id: who.id, name: who.name, why: chipWhy(c.kind) });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/** a living child of this person, else a living apprentice of theirs */
+export function batonFor(world: World, personId: number): { id: number; how: 'child' | 'apprentice'; name: string } | null {
+  let child: Person | undefined;
+  let apprentice: Person | undefined;
+  for (const p of world.persons) {
+    if (!p.alive || p.id === personId) continue;
+    if (!child && p.parents.includes(personId)) child = p;
+    if (!apprentice && p.apprentice?.master === personId) apprentice = p;
+  }
+  const pick = child ?? apprentice;
+  if (!pick) return null;
+  return { id: pick.id, how: child ? 'child' : 'apprentice', name: pick.name };
+}

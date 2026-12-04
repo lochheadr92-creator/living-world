@@ -104,7 +104,7 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     'div',
     { class: 'pill brand glass' },
     h('span', { class: 'logo', 'aria-hidden': 'true' }, icon('logo', 24)),
-    h('h1', { class: 'title' }, 'Living World'),
+    h('h1', { class: 'title' }, ctx.prefs.settlementName.trim() || 'Living World'),
     seedChip,
     copyBtn,
     helpBtn,
@@ -177,7 +177,11 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     setAttr(homes.el, 'data-tip', `${s.households} households living in ${s.homes} homes.\nFood in stores and packs: ${s.foodHeld} portions.`);
 
     setText(seedVal, game.settings.seed);
-    setAttr(seedChip, 'aria-label', `World menu. Current seed: ${game.settings.seed}`);
+    const named = ctx.prefs.settlementName.trim();
+    const title = brand.querySelector('h1');
+    if (title) setText(title, named || 'Living World');
+    setAttr(seedChip, 'aria-label', named ? `World menu. ${named}. Current seed: ${game.settings.seed}` : `World menu. Current seed: ${game.settings.seed}`);
+    setAttr(seedChip, 'data-tip', named ? `${named}\nSeed ${game.settings.seed}\nOpen the world menu.` : 'The world’s seed\nOpen the world menu: new world, test scenes, save and load.');
 
     const label = world.sceneLabel;
     const showBanner = label !== '';

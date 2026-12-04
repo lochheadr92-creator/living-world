@@ -15,6 +15,7 @@
 //   shortcuts  keyboard                                      dom / icons / widgets / context   shared helpers
 import type { Game, GameEvent } from '../app/game';
 import { loadPrefs } from '../app/prefs';
+import { openingFrame } from './director_live';
 import { loadUIState, makePersistence, type Part, type ToastKind, type UICtx } from './context';
 import { buildLayout } from './layout';
 import { createDebug } from './debug';
@@ -130,6 +131,13 @@ export function mountUI(game: Game, root: HTMLElement, extras: { inhabit?: Inhab
   if (extras.inhabit) named.push(['inhabit', createInhabitPanel(ctx, slots, extras.inhabit)]);
   for (const [name, part] of named) parts.push(guarded(name, part));
 
+  /** a world that has just started opens on a person at work or in company; a later load stays wide, on the camp */
+  function frameOpening(): void {
+    const frame = game.world.tick <= 1 ? openingFrame(game.world) : null;
+    if (frame) game.flyTo(frame.x, frame.y, frame.zoom);
+    else game.flyTo(game.world.camp.x, game.world.camp.y, 1);
+  }
+
   /** shared preferences follow the game; scenes and loads change the world, so the camera goes home too */
   const onGame = (e: GameEvent): void => {
     switch (e) {
@@ -155,11 +163,13 @@ export function mountUI(game: Game, root: HTMLElement, extras: { inhabit?: Inhab
         prefs.immigration = game.settings.immigration;
         if (game.settings.scene === 'natural') prefs.size = game.settings.profile ?? 'normal';
         persist.savePrefs();
-        game.flyTo(game.world.camp.x, game.world.camp.y, 1);
+        frameOpening();
         break;
     }
     for (const p of parts) p.onGame?.(e);
   };
+  // before the subscription, so this first move is not read as the viewer taking the camera
+  frameOpening();
   const unsubscribe = game.subscribe(onGame);
   // a change made a split second before leaving the page should still be remembered
   window.addEventListener('pagehide', persist.flush);

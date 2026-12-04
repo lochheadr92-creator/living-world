@@ -5,6 +5,45 @@ import { isWaterBeliefId } from '../sim/knowledge';
 import { OVERLAY_FONT, type BubbleLayout, type BubblePlacement } from './speech_layout';
 
 // ───────────────────────── world-space overlays (drawn in the iso plane) ─────────────────────────
+/** a small ring under a starred villager, in the same iso plane as the footprints */
+export function drawPersonStar(ctx: CanvasRenderingContext2D, x: number, y: number, simT: number): void {
+  const sx = (x - y) * 32;
+  const sy = (x + y) * 16 + 4;
+  ctx.beginPath();
+  ctx.ellipse(sx, sy, 13, 6.5, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(255, 214, 120, ${0.45 + 0.2 * Math.sin(simT * 3)})`;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+}
+
+export interface StarMark {
+  kind: 'person' | 'home';
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** where the star marks sit: the person, and the household's home when it has one */
+export function starMarkPositions(world: World, people: ReadonlySet<number>, households: ReadonlySet<number>): StarMark[] {
+  const out: StarMark[] = [];
+  for (const p of world.persons) {
+    if (p.alive && people.has(p.id)) out.push({ kind: 'person', id: p.id, x: p.x, y: p.y, w: 1, h: 1 });
+  }
+  for (const hh of world.households) {
+    if (!households.has(hh.id)) continue;
+    let home: Entity | undefined;
+    if (hh.homeId) {
+      const e = world.byId.get(hh.homeId);
+      if (e && (e.ent === 'building' || e.ent === 'site')) home = e;
+    }
+    if (!home) home = world.buildings.find((b) => b.hhId === hh.id && (b.type === 'hut' || b.type === 'house' || b.type === 'lean_to'));
+    if (home && (home.ent === 'building' || home.ent === 'site')) out.push({ kind: 'home', id: hh.id, x: home.x, y: home.y, w: home.w, h: home.h });
+  }
+  return out;
+}
+
 export function drawFootprintHighlight(ctx: CanvasRenderingContext2D, e: Entity, simT: number, color = '255,214,120', strong = true): void {
   let x: number, y: number, w: number, h: number;
   if (e.ent === 'building' || e.ent === 'site') {

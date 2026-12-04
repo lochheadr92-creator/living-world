@@ -14,6 +14,7 @@ import { icon, itemIconName, needIconName, type IconName } from './icons';
 import { iconButton, itemChip, makeBar, makeSection, type BarHandle, type ItemChipHandle, type SectionHandle } from './widgets';
 import { createCharacterBlock, createDebugBlock, createHistoryBlock, createKnowledgeBlock, createPeopleBlock, createPlansBlock } from './person_sections';
 import { createPersonSocial } from './person_social';
+import { starToggle } from '../app/prefs';
 import type { UICtx } from './context';
 
 export type PersonDepth = 'card' | 'full';
@@ -145,6 +146,55 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
   const locateBtn = iconButton('pin', 'Centre on them', 'Centre the map on them', () => {
     if (last) game.flyTo(last.position.x, last.position.y);
   });
+  const starBtn = h('button', {
+    type: 'button',
+    class: 'btn sm',
+    'aria-pressed': 'false',
+    'aria-label': 'Star this person',
+    'data-tip': 'Star them. Up to three people and households. Their moments come first.',
+    onClick: () => {
+      if (!last) return;
+      const r = starToggle(ctx.prefs, 'person', last.id);
+      if (r.changed) ctx.savePrefs();
+      else if (r.full) ctx.toast('Three stars already. Unstar someone first.', 'info');
+      paintStars(last.id);
+    },
+  }, '☆');
+  const hhStarBtn = h('button', {
+    type: 'button',
+    class: 'btn sm',
+    hidden: true,
+    'aria-pressed': 'false',
+    'aria-label': 'Star this household',
+    'data-tip': 'Star the household. Up to three people and households.',
+    onClick: () => {
+      if (!last) return;
+      const hh = householdId(last.id);
+      if (!hh) return;
+      const r = starToggle(ctx.prefs, 'household', hh);
+      if (r.changed) ctx.savePrefs();
+      else if (r.full) ctx.toast('Three stars already. Unstar someone first.', 'info');
+      paintStars(last.id);
+    },
+  }, '☆ household');
+  function householdId(id: number): number {
+    const e = game.world.byId.get(id);
+    return e && e.ent === 'person' ? e.hhId : 0;
+  }
+  function paintStars(id: number): void {
+    const on = ctx.prefs.starredPeople.includes(id);
+    setBool(starBtn, 'aria-pressed', on);
+    setText(starBtn, on ? '★' : '☆');
+    starBtn.setAttribute('aria-label', on ? 'Unstar this person' : 'Star this person');
+    const hh = householdId(id);
+    setHidden(hhStarBtn, hh <= 0);
+    if (hh > 0) {
+      const house = ctx.prefs.starredHouseholds.includes(hh);
+      setBool(hhStarBtn, 'aria-pressed', house);
+      setText(hhStarBtn, house ? '★ household' : '☆ household');
+      hhStarBtn.setAttribute('aria-label', house ? 'Unstar this household' : 'Star this household');
+    }
+  }
   const depthBtn = iconButton('users', 'Open the full character view', 'Full view: plans, knowledge, people, history', () => setDepth(depth === 'card' ? 'full' : 'card'), { cls: 'depth-btn' });
   const closeBtn = iconButton('close', 'Close inspector', 'Deselect (Esc)', () => hooks.onClose());
   const head = h(
@@ -152,8 +202,8 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     { class: 'p-head' },
     avatar,
     h('div', { class: 'p-nameline' }, nameEl, expecting),
-    h('div', { class: 'p-actions' }, followBtn, locateBtn, depthBtn, closeBtn),
-    h('div', { class: 'p-meta' }, stageEl, hhChip),
+    h('div', { class: 'p-actions' }, followBtn, locateBtn, starBtn, depthBtn, closeBtn),
+    h('div', { class: 'p-meta' }, stageEl, hhChip, hhStarBtn),
   );
 
   // ───────── the status line ─────────
@@ -341,6 +391,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     setText(stageEl, `${cap(v.stage)}, ${v.age}`);
     stageEl.title = `Age in years. A year of life takes ${DAYS_PER_YEAR} days here.`;
     setText(hhName, v.household === 'none' ? 'no household' : `${v.household} household`);
+    paintStars(v.id);
     syncFollow();
 
     // status

@@ -8,7 +8,8 @@ import { CharacterRenderer, isDrawnPerson } from './characters';
 import { Critters, Effects, ambientColor, drawGlows, drawWeather } from './effects';
 import { CanvasInput } from './input';
 import { project } from './iso';
-import { drawBubble, drawFootprintHighlight, drawGlyphBadge, drawKnowledge, drawLabel, measureLabel, drawPath, drawPerceptionRadius, glyphFor } from './overlays';
+import { watchMarks } from '../app/prefs';
+import { drawBubble, drawFootprintHighlight, drawGlyphBadge, drawKnowledge, drawLabel, drawPersonStar, measureLabel, drawPath, drawPerceptionRadius, glyphFor, starMarkPositions } from './overlays';
 import { leanToSortKey } from './building_models';
 import { PADDOCK_NEAR_PIECES, Scenery } from './scenery';
 import { TerrainPainter } from './terrain';
@@ -395,6 +396,19 @@ export class Renderer {
       if (he && he.ent !== 'person' && he.ent !== 'animal' && he.ent !== 'cart') drawFootprintHighlight(ctx, he as Entity, simT, '255,255,255', false);
     }
     if (sel && sel.ent !== 'person' && sel.ent !== 'animal' && sel.ent !== 'cart') drawFootprintHighlight(ctx, sel, simT);
+    const marks = watchMarks();
+    if (marks.people.size || marks.households.size) {
+      for (const m of starMarkPositions(world, marks.people, marks.households)) {
+        if (m.kind === 'person') {
+          const p = world.persons.find((q) => q.id === m.id);
+          if (!p) continue;
+          const q = pos(p);
+          drawPersonStar(ctx, q.x, q.y, simT);
+        } else {
+          drawFootprintHighlight(ctx, { ent: 'building', x: m.x, y: m.y, w: m.w, h: m.h } as Entity, simT, '186,214,140', false);
+        }
+      }
+    }
     if (sel && sel.ent === 'person') {
       const q = pos(sel);
       if (ov.knowledge) {
