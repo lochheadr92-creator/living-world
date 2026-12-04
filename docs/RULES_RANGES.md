@@ -55,3 +55,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Task outcome learning | 310 | 310 | 2026-12-04 | open | Inhabitants reuse personally observed alternatives and preparations across ordinary tasks. |
 | Route memory for a failed flood drink | 311 | 311 | 2026-12-04 | open | A personal flood-route failure can guide a later drink without the same pack. Rules 310 remains the pack match. |
 | Ask the former keeper | 312 | 312 | 2026-12-04 | open | Next-work item 11. The keeper of a handed-over round, short of water and knowing no water place, asks the former keeper; one place they saw is told, and the ordinary fetch can go there (`docs/KEEPER_ADVICE.md`). Item 10 stays Ryan's review. |
+| Make up a debt | 313 | 313 | 2026-12-04 | open | Next-work item 12. One spare portion can close a kindness whose week has passed, a tool remembered as late, or a failed mend (`docs/MAKE_UP.md`). Item 10 stays Ryan's review. |

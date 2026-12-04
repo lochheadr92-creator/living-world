@@ -33,6 +33,7 @@ import {workToTell} from './continuity_knowledge';
 import {handoverOffer,handoverFollowup} from './work_handover';
 import {choreCandidate,choreToHandOver} from './chore_handover';
 import {keeperMayAsk} from './keeper_advice';
+import { makeUpDue } from './make_up';
 import {pendingDelayProposals} from './promise_delays';
 import {pendingCancellations} from './request_cancellation';
 import {careReturns} from './care_handback';
@@ -1032,6 +1033,17 @@ export function socialOptions(ctx: Ctx): void {
       mkSocial(ctx, helper, 'offer', { items: { [food]: 1 }, kindnessAt: kindness.at },
         'Bring ' + food + ' to thank ' + helper.q.name, 'to return a kindness after the ' + kindness.reason,
         null, sc, 'kindness', ':kindness');
+    }
+  }
+  const owed = makeUpDue(ctx.world, ctx.p);
+  if (owed && ctx.criticals.length === 0 && ctx.dangers.length === 0 && ctx.stage !== 'child' && (ctx.p.cooldowns['makeUp' + owed.otherId] ?? 0) <= ctx.world.tick) {
+    const other = candidates(ctx).find(c => c.q.id === owed.otherId && !leftToWork(ctx.world, c.s) && c.d <= 10);
+    const food = (Object.keys(ctx.p.inv) as ItemKind[]).find(k => isFood(k) && surplusOf(ctx.world, ctx.p, k) >= 1);
+    if (other && food) {
+      const sc = new Scorer().add(owed.because, 42).add('walking', -pen(other.d * 6));
+      mkSocial(ctx, other, 'offer', { items: { [food]: 1 }, makeUp: owed.kind, makeUpAt: owed.at },
+        'Bring ' + food + ' to make it up to ' + other.q.name, 'to make up for ' + owed.because,
+        null, sc, 'make-up', ':make-up', owed.because);
     }
   }
   optMend(ctx);

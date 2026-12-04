@@ -34,6 +34,7 @@ import { consume, transfer } from './economy';
 import { addEvent, addFx, addLog } from './events';
 import { deceasedById } from './historical_index';
 import { rememberKindness } from './kindness';
+import { MAKE_UP_FROM, noteFailedMend } from './make_up';
 import { poorBorrower } from './loan_history';
 import { hasOccupations } from './occupation';
 import { addOption, pen, Scorer, whereIs } from './optutil';
@@ -67,6 +68,8 @@ export interface MendMemory {
   at: number;
   outcome: 'held' | 'failed' | 'undone' | 'refused';
   why?: MendRefusal;
+  /** rules 313 (make_up.ts): the tick a failed mend was made up with a spare portion; the owner no longer stays away */
+  madeUp?: number;
 }
 
 // Rules 295, remembered menders (`docs/MENDING.md`, "Rules 295"). In the rules 294 pin world nobody took a tool to a mender. One
@@ -141,7 +144,7 @@ export function wornToolToTake(w: World, p: Person): Tool | null {
 
 /** how long this memory keeps the owner away from that mender (0: it does not) */
 function avoidFor(m: MendMemory): number {
-  if (m.outcome === 'held') return 0;
+  if (m.outcome === 'held' || m.madeUp !== undefined) return 0;
   if (m.outcome !== 'refused') return MEND_AVOID;
   return m.why === 'unpaid_debt' || m.why === 'not_able' ? MEND_AVOID : m.why === 'no_material' ? DAY : DAY / 4;
 }
@@ -374,6 +377,7 @@ export function finishMend(w: World, t: Tool, job: NonNullable<Tool['mending']>,
   } else if (outcome === 'failed') {
     line = `${mender.name} brought back ${owner.name}'s ${label}: the mend did not hold, and the ${matWord(job.mat)} was spent.`;
     adjustRel(owner, mender.id, w.tick, { aff: -0.5, trust: -2, note: `${mender.name}'s mend on my ${t.kind} did not hold` });
+    noteFailedMend(w, mender, owner);
   } else {
     // never worked on: a unit the owner brought goes back with the tool, if the mender still has it
     const back = job.from === 'owner' ? transfer(w, mender.inv, owner.inv, carryCap(w, owner), job.mat, 1, 'person:' + mender.id, 'person:' + owner.id, 'unused mending material handed back') : 0;
@@ -413,7 +417,8 @@ export function validateMending(w: World): void {
     const m = r.mend;
     if (m === undefined) continue;
     if (!eligible || !m || !tick(m.at) || !['held', 'failed', 'undone', 'refused'].includes(m.outcome) ||
-        (m.outcome === 'refused' ? !m.why || !REFUSALS.includes(m.why) : m.why !== undefined)) throw Error('Invalid mend memory');
+        (m.outcome === 'refused' ? !m.why || !REFUSALS.includes(m.why) : m.why !== undefined) ||
+        (m.madeUp !== undefined && (m.outcome !== 'failed' || !runsRulesVersion(w, MAKE_UP_FROM) || !tick(m.madeUp)))) throw Error('Invalid mend memory');
   }
   // rules 295: the remembered sight of somebody at craft work, on a relation to a real person of this world, living or dead (the note outlives the
   // person seen: a world where somebody remembered at craft work had died could not be loaded, found in the meadow saves of 29 November 2026)

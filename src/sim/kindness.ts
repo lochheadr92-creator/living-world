@@ -32,6 +32,13 @@ export function dueKindness(w: World, p: Person): Kindness | undefined {
   return age >= 2 * DAY && age < lasts ? note : undefined;
 }
 
+/** The week for a thank-you has passed and the portion was never brought. The note stays until something else closes it. */
+export function closedKindness(w: World, p: Person): Kindness | undefined {
+  const note = p.kindness;
+  if (!note || !active(w) || note.household !== p.hhId) return;
+  return w.tick - note.at >= lasts ? note : undefined;
+}
+
 export function finishKindness(w: World, giver: Person, helper: Person, at: number, food: string, loan = false): void {
   const note = dueKindness(w, giver);
   if (!note || note.at !== at || note.helper !== helper.id) return;

@@ -64,6 +64,7 @@ import { householdLoansOn, setHouseholdLoans } from '../../src/sim/loan_history'
 import { mendingOn, rememberedMendersOn, setMending, setRememberedMenders } from '../../src/sim/mending';
 import { choreHandoverOn, setChoreHandover } from '../../src/sim/chore_handover';
 import { keeperAdviceOn, setKeeperAdvice } from '../../src/sim/keeper_advice';
+import { makeUpOn, setMakeUp } from '../../src/sim/make_up';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -483,6 +484,12 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-keeper-advice') {
     return { spec: label, summary: 'remove asking the former keeper where they saw water for the animals (rules 312), as before rules 312; no effect below rules 312', install() {
       const was = keeperAdviceOn(); setKeeperAdvice(false); return () => setKeeperAdvice(was);
+    } };
+  }
+  // rules 313 (make_up.ts): nobody brings a portion for a closed kindness, a late tool or a failed mend, and a failed mend writes no note on the mender; no effect below rules 313
+  if (kind === 'rich-no-make-up') {
+    return { spec: label, summary: 'remove making up a closed kindness, a late tool or a failed mend with a spare portion (rules 313), as before rules 313; no effect below rules 313', install() {
+      const was = makeUpOn(); setMakeUp(false); return () => setMakeUp(was);
     } };
   }
   if (kind === 'rich-no-breakfast') {

@@ -29,6 +29,7 @@ import { validateLoanHistory } from '../sim/loan_history';
 import { validateMending } from '../sim/mending';
 import { validateChoreHandover } from '../sim/chore_handover';
 import { validateKeeperAdvice } from '../sim/keeper_advice';
+import { validateMakeUp } from '../sim/make_up';
 import { validateCulling } from '../sim/culling';
 import { validateGatheringAdvice } from '../sim/gathering_advice';
 import { validateLodging } from '../sim/traveller_lodging';
@@ -458,6 +459,7 @@ export function deserializeWorld(json: string): World {
   validateMending(w);
   validateChoreHandover(w);
   validateKeeperAdvice(w);
+  validateMakeUp(w);
   validateCulling(w);
   validateCareSupply(w);
   validateCareHandback(w);

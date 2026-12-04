@@ -436,6 +436,8 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) if (p.culled) push('Culled'+p.id+':'+p.culled.n+':'+p.culled.at);
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.choreAsk) push('ChoreAsk'+p.id+':'+id+':'+r.choreAsk.at+':'+r.choreAsk.why);
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.lateTool) push('LateTool'+p.id+':'+id+':'+r.lateTool.at+':'+r.lateTool.kind);
+  // rules 313 (make_up.ts): the mender's own note of a mend that failed; absent until one fails at 313, so an older world hashes as it did
+  for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.failedMend) push('FailedMend'+p.id+':'+id+':'+r.failedMend.at);
   for (const t of world.tools) push(`W${t.id}:${t.kind},${t.tier},${r4(t.wear)},${t.holder},${t.ownerHh},${t.loan ? t.loan.borrower : 0}`);
   for (const c of world.carts) push(`K${c.id}:${r4(c.x)},${r4(c.y)},${c.puller},${r4(c.wear)},${JSON.stringify(c.load)}`);
   for (const b of world.buildings) {

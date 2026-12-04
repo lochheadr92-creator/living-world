@@ -4,6 +4,7 @@ import { foodRepaymentDue, pantryAnswer } from './neighbour_food';
 import { finishMend, hasMending, mendAnswer, mendRefused, takeInToMend } from './mending';
 import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
+import { answerMakeUp, makeUpAskLine } from './make_up';
 import { practiseOccupation } from './occupation';
 import { FARM_FOODS, TOOL_DEFS } from './constants';
 import { giveToy } from './toys';
@@ -902,6 +903,9 @@ export const MAKING_MEMORY = DAY / 2;
 export interface ConvData {
   kindnessAt?: number;
   foodLoanAt?: number;
+  /** rules 313 (make_up.ts): the closed kindness, late tool, or failed mend this portion is brought for */
+  makeUp?: import('./make_up').MakeUpKind;
+  makeUpAt?: number;
   /** rules 294 (mending.ts): the exact tool brought to be mended */
   toolId?: number;
   /** rules 211 (play.ts): the game a child proposes when asking another to play */
@@ -1314,6 +1318,10 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       break;
     }
     case 'offer': {
+      if (d.makeUp) {
+        bubble(world, A, makeUpAskLine(world, A, B, d.makeUp), 'say', 60);
+        break;
+      }
       const items = d.items ?? {};
       const what = Object.keys(items)[0] ?? 'something';
       bubble(world, A, D.saying(stageOf(world, B) === 'child' ? D.CARE_LINES : D.OFFER_LINES, A.id, B.id, world.tick >> 5, { n: B.name, what }), 'say', 60);
@@ -1759,6 +1767,12 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
       break;
     }
     case 'offer': {
+      if (d.makeUp) {
+        const [item] = Object.keys(d.items ?? {}) as ItemKind[];
+        const spoken = answerMakeUp(world, A, B, d.makeUp, d.makeUpAt ?? -1, item);
+        if (spoken) bubble(world, B, spoken, spoken === 'I will take it.' ? 'happy' : 'say', 56);
+        break;
+      }
       const kindness = d.kindnessAt === undefined ? undefined : dueKindness(world, A);
       const items = d.items ?? {};
       if (d.foodLoanAt !== undefined) {
