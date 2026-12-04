@@ -19,6 +19,8 @@ export interface Prefs {
   hudFolded: boolean;
   /** the story director (src/ui/director.ts) is on: the camera follows noteworthy happenings until the viewer takes it. Off unless asked for */
   director: boolean;
+  /** the procedural soundscape. Off until the listener turns it on. */
+  soundOn: boolean;
 }
 
 const KEY = 'living-world:prefs:v1';
@@ -36,6 +38,7 @@ export const DEFAULT_PREFS: Prefs = {
   feedOpen: true,
   hudFolded: false,
   director: false,
+  soundOn: false,
 };
 
 /** the speeds the transport offers (game.ts SPEEDS; not imported, so this module stays free of the simulation) */
@@ -74,6 +77,7 @@ export function loadPrefs(): Prefs {
       feedOpen: bool(p.feedOpen, d.feedOpen),
       hudFolded: bool(p.hudFolded, d.hudFolded),
       director: bool(p.director, d.director),
+      soundOn: bool(p.soundOn, d.soundOn),
     };
   } catch {
     return { ...DEFAULT_PREFS, overlays: { ...DEFAULT_PREFS.overlays }, viewer: viewerPreferences() };

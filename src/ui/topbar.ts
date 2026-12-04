@@ -8,6 +8,7 @@ import { iconButton } from './widgets';
 import type { Part, UICtx } from './context';
 import type { Slots } from './layout';
 import type { WorldMenu } from './worldmenu';
+import { sampleSound, soundscape } from '../audio/soundscape';
 
 function weatherIcon(s: WorldSummary): IconName {
   if (s.weather === 'Storm') return 'storm';
@@ -58,6 +59,23 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     void copyText(game.settings.seed).then((ok) => ctx.toast(ok ? 'Seed copied to the clipboard' : 'Could not copy the seed', ok ? 'good' : 'warn'));
   });
   const helpBtn = iconButton('help', 'Help and controls', 'Help and controls (?)', () => ctx.toggleHelp());
+  const paintSound = () => {
+    const on = ctx.prefs.soundOn;
+    setIcon(soundBtn, on ? 'sound' : 'mute', 15);
+    setBool(soundBtn, 'aria-pressed', on);
+    setAttr(soundBtn, 'aria-label', on ? 'Mute the village' : 'Play the village sounds');
+    setAttr(soundBtn, 'data-tip', on ? 'Mute wind, water, birds and work' : 'Play wind, water, birds and work');
+  };
+  const soundBtn = iconButton(ctx.prefs.soundOn ? 'sound' : 'mute', 'Village sounds', 'Village sounds are off until you turn them on', () => {
+    ctx.prefs.soundOn = !ctx.prefs.soundOn;
+    ctx.savePrefs();
+    soundscape.setMuted(!ctx.prefs.soundOn);
+    soundscape.gesture();
+    paintSound();
+  }, { size: 15 });
+  soundscape.setMuted(!ctx.prefs.soundOn);
+  soundscape.bindGestureTarget(typeof document !== 'undefined' ? document : null);
+  paintSound();
   // Folded, the three top pills become one thin strip: the seed, play/pause and step with the speed as a label, the clock and the
   // head-count. On a small window the bar starts folded by itself (the saved preference is left alone, as the feed does); the
   // button unfolds it, and from then on the choice is the person's and is kept.
@@ -90,6 +108,7 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     seedChip,
     copyBtn,
     helpBtn,
+    soundBtn,
     foldBtn,
   );
   slots.topLeft.prepend(brand);
@@ -132,6 +151,7 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
   const slow = new Every(0.25);
 
   const refresh = () => {
+    soundscape.sync(sampleSound(game.world, game.camera.zoom));
     const world = game.world;
     const s = summarizeWorld(world);
     setText(clock, s.clock);

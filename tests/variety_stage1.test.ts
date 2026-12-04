@@ -1,0 +1,339 @@
+// Display variety and the soundscape. These read ids, stock and the calendar.
+// They must not write a person, a speech line, or any hashed simulation state.
+import { describe, expect, it } from 'vitest';
+import { Soundscape, layerGains, sampleSound, zoomAttenuation, type SoundscapeClock } from '../src/audio/soundscape';
+import { TICKS_PER_YEAR, DAY } from '../src/sim/constants';
+import { hashUnit } from '../src/sim/rng';
+import type { Items, Person, Stage, Traits, World } from '../src/sim/types';
+import {
+  attireOf,
+  birdLift,
+  coldBreath,
+  extraRipple,
+  foliageWash,
+  homeTint,
+  idleDelta,
+  phraseSpeech,
+  seasonAt,
+  silhouetteOf,
+  swayGain,
+  terrainShift,
+  voicedLine,
+  voiceOf,
+  yardOffset,
+  yardProps,
+} from '../src/render/variety';
+
+const day = (n: number) => n * DAY;
+
+function beat(id: number, stage: Stage, energy: number, handsFree: boolean) {
+  for (let t = 0; t <= 11; t += 0.02) {
+    const delta = idleDelta(id, stage, t, energy, handsFree);
+    if (delta) return delta;
+  }
+  return null;
+}
+
+function outside(id: number): number | null {
+  for (let t = 0; t <= 11; t += 0.05) {
+    if (idleDelta(id, 'adult', t, 80, true) == null) return t;
+  }
+  return null;
+}
+
+function bluntId(): number {
+  for (let id = 1; id < 400; id++) {
+    if (voiceOf(id, 'adult', { sociability: 0.45, caution: 0.5 } as Traits) === 'blunt') return id;
+  }
+  throw new Error('no blunt voice in the scanned ids');
+}
+
+interface GainLike {
+  gain: { value: number };
+  connect(dest: unknown): void;
+}
+
+function fakeAudio() {
+  const calls = { created: 0, resume: 0 };
+  const factory = () => {
+    calls.created++;
+    const ctx = {
+      state: 'suspended',
+      currentTime: 0,
+      sampleRate: 4000,
+      destination: {},
+      resume() {
+        calls.resume++;
+        ctx.state = 'running';
+        return Promise.resolve();
+      },
+      createGain(): GainLike {
+        return { gain: { value: 0 }, connect() {} };
+      },
+      createBuffer(_channels: number, length: number) {
+        const data = new Float32Array(length);
+        return { getChannelData: () => data };
+      },
+      createBufferSource() {
+        return { buffer: null as unknown, loop: false, connect() {}, start() {} };
+      },
+      createBiquadFilter() {
+        return { type: 'lowpass', frequency: { value: 0 }, Q: { value: 0 }, connect() {} };
+      },
+      createOscillator() {
+        return { type: 'sine', frequency: { value: 0 }, connect() {}, start() {} };
+      },
+    };
+    return ctx;
+  };
+  return { calls, factory };
+}
+
+const loud: SoundscapeClock = {
+  light: 0.9, rain: 0, wind: 0.4, temp: 8, zoom: 2.2, hearths: 1, taps: 1, water: 0.75,
+};
+
+describe('silhouettes and attire', () => {
+  it('keeps height and build in a narrow band and repeats an id', () => {
+    const hairs = new Set<string>();
+    let differed = false;
+    const first = silhouetteOf(1, 'adult', 'f');
+    for (let id = 1; id <= 40; id++) {
+      const a = silhouetteOf(id, 'adult', id % 2 === 0 ? 'm' : 'f');
+      const again = silhouetteOf(id, 'adult', id % 2 === 0 ? 'm' : 'f');
+      expect(a).toEqual(again);
+      expect(a.height).toBeGreaterThanOrEqual(0.972);
+      expect(a.height).toBeLessThanOrEqual(1.028);
+      expect(a.build).toBeGreaterThanOrEqual(0.94);
+      expect(a.build).toBeLessThanOrEqual(1.06);
+      hairs.add(a.hair);
+      if (a.height !== first.height || a.build !== first.build || a.hair !== first.hair) differed = true;
+    }
+    expect(differed).toBe(true);
+    expect(hairs.size).toBeGreaterThan(1);
+  });
+
+  it('gives children no beard and can give a man one', () => {
+    let beard = false;
+    for (let id = 1; id <= 80; id++) {
+      expect(silhouetteOf(id, 'child', 'm').hair).not.toBe('beard');
+      if (silhouetteOf(id, 'adult', 'm').hair === 'beard') beard = true;
+    }
+    expect(beard).toBe(true);
+  });
+
+  it('dresses a practiced maker and a cold adult, and leaves a child without an apron', () => {
+    const child = attireOf({ id: 4, stage: 'child', skills: { craft: 1.7 }, trade: true, temp: 16, winter: 0 });
+    expect(child.apron).toBe(false);
+    expect(child.belt).toBe(false);
+    const maker = attireOf({ id: 4, stage: 'adult', skills: { craft: 1.45 }, trade: false, temp: 16, winter: 0 });
+    expect(maker.apron).toBe(true);
+    expect(maker.belt).toBe(true);
+    expect(maker.cloak).toBe(false);
+    const cold = attireOf({ id: 4, stage: 'adult', skills: { craft: 0.8 }, trade: false, temp: 2, winter: 0 });
+    expect(cold.apron).toBe(false);
+    expect(cold.cloak).toBe(true);
+    expect(cold.hood).toBe(true);
+    const mild = attireOf({ id: 9, stage: 'adult', trade: true, temp: 7, winter: 0 });
+    expect(mild.cloak).toBe(true);
+    expect(mild.hood).toBe(false);
+  });
+});
+
+describe('idle beats', () => {
+  it('is still for most of the period and moves only inside the beat', () => {
+    const quiet = outside(3);
+    expect(quiet).not.toBeNull();
+    expect(idleDelta(3, 'adult', quiet!, 80, true)).toBeNull();
+    const moving = beat(3, 'adult', 80, true);
+    expect(moving).not.toBeNull();
+    expect(moving!.k).toBeGreaterThan(0);
+    expect(moving!.k).toBeLessThanOrEqual(1);
+  });
+
+  it('lets a child hop, keeps a tired adult off that hop, and stills the hands when they are full', () => {
+    let hopped = false;
+    for (let id = 1; id <= 60 && !hopped; id++) {
+      const delta = beat(id, 'child', 80, true);
+      if (delta?.kind === 'hop') {
+        hopped = true;
+        expect(delta.foot).toBeGreaterThan(0);
+      }
+    }
+    expect(hopped).toBe(true);
+    for (let id = 1; id <= 30; id++) {
+      const tired = beat(id, 'adult', 20, true);
+      expect(tired).not.toBeNull();
+      expect(tired!.kind).not.toBe('hop');
+    }
+    const full = beat(5, 'adult', 80, false);
+    expect(full).not.toBeNull();
+    expect(full!.hand).toBe(0);
+    expect(full!.handL).toBe(0);
+  });
+});
+
+describe('homes and seasons', () => {
+  it('tints a building from its id and keeps the same tint', () => {
+    expect(homeTint(12)).toEqual(homeTint(12));
+    let differed = false;
+    const base = homeTint(1);
+    for (let id = 2; id <= 24; id++) {
+      const tint = homeTint(id);
+      if (tint.thatch !== base.thatch || tint.timber !== base.timber || tint.post !== base.post) differed = true;
+    }
+    expect(differed).toBe(true);
+  });
+
+  it('puts yard props only beside a home, and only from stock or a child', () => {
+    const full: Items = { wood: 4, water: 1, berries: 2, hide: 1, toy: 1 } as Items;
+    expect(yardProps('granary', full, ['child'])).toEqual([]);
+    expect(yardProps('hut', {} as Items, [])).toEqual([]);
+    expect(yardProps('hut', { wood: 2 } as Items, [])).toEqual(['firewood']);
+    expect(yardProps('house', { jar: 1 } as Items, [])).toEqual(['jugs']);
+    expect(yardProps('hut', { berries: 1, grain: 1 } as Items, [])).toEqual(['herbs']);
+    expect(yardProps('lean_to', { leather: 1 } as Items, [])).toEqual(['hides']);
+    expect(yardProps('hut', {} as Items, ['child'])).toEqual(['toy']);
+    expect(yardProps('hut', full, ['child'])).toEqual(['firewood', 'jugs', 'herbs']);
+    expect(yardOffset(0)).toEqual({ ox: 0.95, oy: -0.4 });
+    expect(yardOffset(9)).toEqual(yardOffset(0));
+  });
+
+  it('shifts the year from spring flowers toward winter frost', () => {
+    const spring = seasonAt(day(0));
+    expect(spring.name).toBe('spring');
+    expect(spring.blend).toBe(0);
+    const late = seasonAt(day(2.85));
+    expect(late.name).toBe('spring');
+    expect(late.blend).toBeGreaterThan(0.5);
+    expect(late.blend).toBeLessThan(1);
+    const winter = terrainShift(day(8));
+    expect(winter.name).toBe('winter');
+    expect(winter.frost).toBeGreaterThan(0.2);
+    expect(winter.leaves).toBe(false);
+    expect(winter.butterflies).toBe(false);
+    const early = terrainShift(day(0.2));
+    expect(early.flower).toBe('#e07aa0');
+    expect(early.butterflies).toBe(false);
+    expect(terrainShift(day(2.85)).butterflies).toBe(true);
+    expect(terrainShift(day(6.2)).leaves).toBe(true);
+    expect(foliageWash(day(8)).alpha).toBeGreaterThan(foliageWash(day(4)).alpha);
+    expect(swayGain(day(4))).toBeGreaterThan(swayGain(day(9)));
+  });
+
+  it('lifts birds the same way each time and ripples a pond without a random draw', () => {
+    expect(birdLift(2)).toEqual(birdLift(2));
+    expect(birdLift(0).vx).toBeLessThan(0);
+    expect(birdLift(1).vx).toBeGreaterThan(0);
+    const ripple = extraRipple(3.2, 0.4);
+    expect(ripple.ry).toBeCloseTo(ripple.rx * 0.42);
+    expect(ripple.alpha).toBeGreaterThanOrEqual(0);
+    expect(ripple.alpha).toBeLessThanOrEqual(0.35);
+  });
+});
+
+describe('voiced speech', () => {
+  it('keeps the simulation line and varies the display by voice', () => {
+    const traits: Traits = { sociability: 0.8, caution: 0.2 } as Traits;
+    const warm = phraseSpeech('hello', 3, 'adult', traits, 20);
+    expect(warm.toLowerCase()).toContain('hello there');
+    const child = phraseSpeech('hello', 3, 'child', traits, 0);
+    expect(child.toLowerCase()).toContain('hi');
+    const elder = phraseSpeech('hello', 3, 'elder', traits, 0);
+    expect(elder.toLowerCase()).toContain('good day');
+    const blunt = phraseSpeech('please come', bluntId(), 'adult', { sociability: 0.45, caution: 0.5 } as Traits, 0);
+    expect(blunt.toLowerCase()).not.toContain('please');
+    expect(phraseSpeech('Look out!', 8, 'adult', { sociability: 0.2, caution: 0.8 } as Traits, 0)).toBe('Look out.');
+    expect(phraseSpeech('WATCH the gate', 2, 'child', undefined, 0)).toBe('WATCH the gate');
+    const again = phraseSpeech('hello', 3, 'adult', traits, 20);
+    expect(again).toBe(warm);
+    expect(voiceOf(1, 'child')).toBe('child');
+    expect(voiceOf(1, 'elder')).toBe('elder');
+  });
+
+  it('does not write the phrased line back onto the person', () => {
+    const speech = { text: 'hello', tick: 1 };
+    const person = {
+      id: 7,
+      birthTick: 0,
+      speech,
+      traits: { sociability: 0.8, caution: 0.2 },
+      relations: {},
+    } as unknown as Person;
+    const world = {
+      tick: 30 * TICKS_PER_YEAR,
+      conversations: [],
+      persons: [person],
+    } as unknown as World;
+    const line = voicedLine(world, person);
+    expect(speech.text).toBe('hello');
+    expect(line.toLowerCase()).toContain('hello');
+    expect(line).not.toBe('');
+    expect(hashUnit(7, 88, 1)).toBe(hashUnit(7, 88, 1));
+  });
+});
+
+describe('soundscape', () => {
+  it('starts muted and suspended, and a gesture while muted builds nothing', () => {
+    const audio = fakeAudio();
+    const bed = new Soundscape(audio.factory);
+    expect(bed.muted).toBe(true);
+    expect(bed.suspended).toBe(true);
+    bed.gesture();
+    expect(audio.calls.created).toBe(0);
+    expect(audio.calls.resume).toBe(0);
+  });
+
+  it('stays suspended until sound is wanted and a gesture has arrived', () => {
+    const early = fakeAudio();
+    const waiting = new Soundscape(early.factory);
+    waiting.setMuted(false);
+    expect(waiting.muted).toBe(false);
+    expect(waiting.suspended).toBe(true);
+    expect(early.calls.created).toBe(0);
+    const audio = fakeAudio();
+    const bed = new Soundscape(audio.factory);
+    bed.setMuted(false);
+    bed.gesture();
+    expect(audio.calls.created).toBe(1);
+    expect(audio.calls.resume).toBe(1);
+    expect(bed.suspended).toBe(false);
+  });
+
+  it('zeros the mix while muted, and keeps birds to the day and crickets to the night', () => {
+    const bed = new Soundscape(() => null);
+    bed.sync(loud);
+    expect(bed.gains).toEqual({ wind: 0, water: 0, birds: 0, crickets: 0, hearth: 0, taps: 0 });
+    const dayMix = layerGains(loud, false);
+    expect(dayMix.birds).toBeGreaterThan(0);
+    expect(dayMix.crickets).toBe(0);
+    const night = layerGains({ ...loud, light: 0.2 }, false);
+    expect(night.birds).toBe(0);
+    expect(night.crickets).toBeGreaterThan(0);
+    expect(zoomAttenuation(2.2, 0)).toBeCloseTo(1);
+    expect(zoomAttenuation(2.2, 28)).toBe(0);
+    expect(zoomAttenuation(0.1, 0)).toBeCloseTo(0.35 / 2.2);
+  });
+
+  it('reads hearths, water and recent taps off the world', () => {
+    const world = {
+      light: 0.8,
+      weather: { rain: 0.1, wind: 0.3, temp: 11 },
+      buildings: [
+        { type: 'fire', fuel: 2 },
+        { type: 'fire', fuel: 0 },
+        { type: 'hut', fuel: 3 },
+      ],
+      sources: [{ type: 'fish_spot' }],
+      fx: [{ type: 'walk' }, { type: 'chop' }],
+    } as unknown as World;
+    const heard = sampleSound(world, 1.5);
+    expect(heard.hearths).toBe(0.5);
+    expect(heard.water).toBe(0.75);
+    expect(heard.taps).toBe(0.85);
+    expect(heard.light).toBe(0.8);
+    const dry = sampleSound({ ...world, sources: [], fx: [] } as unknown as World, 1);
+    expect(dry.water).toBe(0.2);
+    expect(dry.taps).toBe(0);
+  });
+});

@@ -7,6 +7,7 @@ import {toolFor} from '../sim/tools';
 // through the current task), so they freeze when the world is paused and never affect the simulation.
 import { angleDiff, clamp, smoothstep } from '../sim/util';
 import { weightOf } from '../sim/economy';
+import { winterDepth } from '../sim/hardship';
 import { ageYears, carryCap, stageOf } from '../sim/people';
 import { LITTLE_AGE } from '../sim/child_pace';
 import { hashUnit } from '../sim/rng';
@@ -14,6 +15,7 @@ import type { Animal, Conversation, ItemKind, Person, PoseKind, World } from '..
 import { HAND_U, HAND_V, HAND_Z } from './carts';
 import { orientedBox } from './iso3d';
 import { HAIR, HOUSEHOLD_COLORS, PANTS, SHIRT, SKIN } from './palette';
+import { attireOf, coldBreath, idleDelta, silhouetteOf } from './variety';
 import { shade } from './sprites';
 import { R, cycleOf, ease, newRig, setBase } from './rig';
 import type { PoseCtx, Rig } from './rig';
@@ -473,17 +475,19 @@ function youngBand(world: World, p: Person): YoungBand {
 function bodyScale(world: World, p: Person): { s: number; head: number; stoop: number; leg: number; band: YoungBand } {
   const age = ageYears(world, p);
   const band = youngBand(world, p);
+  const stage = stageOf(world, p);
+  const sil = silhouetteOf(p.id, stage, p.sex);
+  const kid = 0.99 + (sil.height - 1) * 0.35;
   if (band === 'little') {
     const k = clamp(age / LITTLE_AGE, 0, 1);
-    return { s: 0.44 + 0.16 * k, head: 1.46 - 0.12 * k, stoop: 0, leg: 0.76 + 0.06 * k, band };
+    return { s: (0.44 + 0.16 * k) * kid, head: 1.46 - 0.12 * k, stoop: 0, leg: 0.76 + 0.06 * k, band };
   }
   if (band === 'child') {
     const k = clamp((age - LITTLE_AGE) / (12 - LITTLE_AGE), 0, 1);
-    return { s: 0.64 + 0.14 * k, head: 1.24 - 0.08 * k, stoop: 0, leg: 0.9 + 0.05 * k, band };
+    return { s: (0.64 + 0.14 * k) * kid, head: 1.24 - 0.08 * k, stoop: 0, leg: 0.9 + 0.05 * k, band };
   }
-  const stage = stageOf(world, p);
-  if (stage === 'youth') return { s: 0.86 * p.look.height, head: 1.1, stoop: 0, leg: 1, band };
-  return { s: p.look.height, head: 1, stoop: stage === 'elder' ? 0.045 : 0, leg: 1, band };
+  if (stage === 'youth') return { s: 0.86 * p.look.height * sil.height, head: 1.1, stoop: 0, leg: 1, band };
+  return { s: p.look.height * sil.height, head: 1, stoop: stage === 'elder' ? 0.045 : 0, leg: 1, band };
 }
 
 /** a smaller body takes more steps over the same ground; grown people's steps are as they always were */
@@ -759,6 +763,21 @@ export class CharacterRenderer {
       }
       // Fire seats, shared bites and talk tones. Hands that already hold a load or a tool stay on that load.
       if (s.jar < 0.4 && s.carry < 0.35 && !toolOccupiesHand(anim)) applySocialMotion(out, world, p, anim, simT, conv);
+      if ((anim === 'idle' || anim === 'stand') && !speaking && !conv && s.moved < 0.01 && s.jar < 0.2 && s.carry < 0.2) {
+        const handsFree = !toolOccupiesHand(anim) && (inv.basket ?? 0) === 0 && (inv.wood ?? 0) === 0 && (inv.planks ?? 0) === 0;
+        const idle = idleDelta(p.id, stageOf(world, p), simT, p.needs?.energy ?? 80, handsFree);
+        if (idle && idle.k > 0) {
+          out[R.HEAD_Z] += idle.head;
+          out[R.LEAN] += idle.lean;
+          out[R.BOB] += idle.bob;
+          out[R.SPIN] += idle.spin;
+          out[R.HRZ] += idle.hand;
+          out[R.HLZ] += idle.handL;
+          out[R.ELB] += idle.elb;
+          out[R.FLL] += idle.foot;
+          out[R.FRL] += idle.foot;
+        }
+      }
     }
     return { rig: out, s, pose, anim, cond, bt, burden };
   }
@@ -783,11 +802,13 @@ export class CharacterRenderer {
         base: pose.base, hip: pose.hip, shoulder: pose.shoulderC, head: pose.headC,
         arms: [[pose.shL, pose.elbowL, pose.handL], [pose.shR, pose.elbowR, pose.handR]],
         legs: [[pose.hipL, pose.kneeL, pose.footL], [pose.hipR, pose.kneeR, pose.footR]],
-        heading: pose.heading, scale: pose.sc, build: p.look.build, headScale: pose.bs.head,
+        heading: pose.heading, scale: pose.sc, build: pose.build, headScale: pose.bs.head,
         lying: pose.lie > 0.5, child: !!pose.bs.band, little: pose.little,
         shirt: pose.shirt, pants: pose.pants, skin: pose.skin, hair: pose.hairC, accent: pose.accent,
         cut: p.look.shirt + p.look.pants, hairStyle: p.look.hairStyle, hat: pose.bs.band ? 0 : p.look.hat,
         eyes: pose.rig[R.EYES], mouth: pose.rig[R.MOUTH], belly: pose.cond.belly,
+        ornament: pose.ornament, cloak: pose.attire.cloak || pose.attire.shawl ? 1 : 0, apron: pose.attire.apron ? 1 : 0,
+        hood: pose.attire.hood ? 1 : 0, belt: pose.attire.belt ? 1 : 0,
       });
       if (tile !== undefined) this.meshTiles.set(p.id, tile);
     }
@@ -804,6 +825,17 @@ export class CharacterRenderer {
     const sc = bs.s;
     const look = p.look;
     const stage = stageOf(world, p);
+    const sil = silhouetteOf(p.id, stage, p.sex);
+    const attire = attireOf({
+      id: p.id,
+      stage,
+      skills: p.skills,
+      trade: !!p.trade,
+      temp: world.weather?.temp ?? 16,
+      winter: winterDepth(world),
+    });
+    const ornament = sil.hair === 'braid' ? 1 : sil.hair === 'beard' ? 2 : sil.hair === 'scarf' ? 3 : 0;
+    const build = look.build * sil.build;
     const hh = world.households.find((h) => h.id === p.hhId);
     const accent = HOUSEHOLD_COLORS[(hh ? hh.color : 0) % HOUSEHOLD_COLORS.length];
     const skin = SKIN[look.skin % SKIN.length];
@@ -835,10 +867,10 @@ export class CharacterRenderer {
     const lean = rig[R.LEAN] + bs.stoop;
     const shoulderC: V3 = lie > 0.5 ? S(0.2, 0, 4.6) : S(lean, 0, shZ0);
     const headC: V3 = lie > 0.5 ? S(0.45, 0, 5.5) : S(lean + rig[R.HEAD_U] + 0.01, 0, shZ0 + 5.3 * bs.head + rig[R.HEAD_Z]);
-    const shL: V3 = lie > 0.5 ? S(0.2, 0.09, 4.2) : S(lean, 0.1 * look.build, shZ0 - 0.6);
-    const shR: V3 = lie > 0.5 ? S(0.2, -0.09, 4.2) : S(lean, -0.1 * look.build, shZ0 - 0.6);
-    const hipL: V3 = lie > 0.5 ? S(-0.16, 0.05, 3.2) : S(0, 0.055 * look.build, hipZ);
-    const hipR: V3 = lie > 0.5 ? S(-0.16, -0.05, 3.2) : S(0, -0.055 * look.build, hipZ);
+    const shL: V3 = lie > 0.5 ? S(0.2, 0.09, 4.2) : S(lean, 0.1 * build, shZ0 - 0.6);
+    const shR: V3 = lie > 0.5 ? S(0.2, -0.09, 4.2) : S(lean, -0.1 * build, shZ0 - 0.6);
+    const hipL: V3 = lie > 0.5 ? S(-0.16, 0.05, 3.2) : S(0, 0.055 * build, hipZ);
+    const hipR: V3 = lie > 0.5 ? S(-0.16, -0.05, 3.2) : S(0, -0.055 * build, hipZ);
     const handL: V3 = lie > 0.5 ? S(0.25, 0.12, 3) : S(rig[R.HLU], rig[R.HLV], rig[R.HLZ] - rig[R.CROUCH] * 0.4 - legDrop);
     let handR: V3 = lie > 0.5 ? S(0.25, -0.12, 3) : S(rig[R.HRU], rig[R.HRV], rig[R.HRZ] - rig[R.CROUCH] * 0.4 - legDrop);
     const stature = staturePx(sc, bs.head);
@@ -891,7 +923,7 @@ export class CharacterRenderer {
 
     const base = S(0, 0, 0);
     if (resting && shoulderGoods && !handsFull) groundGrip = groundWoodBeam(base, fx, fy, lx, ly, (p.id & 1) === 0 ? 1 : -1);
-    return { rig, s, anim, cond, bt, burden, heading, bs, sc, look, stage, accent, skin,
+    return { rig, s, anim, cond, bt, burden, heading, bs, sc, look, stage, accent, skin, attire, ornament, build,
       hairC, shirt, little, pants, fx, fy, lx, ly, lie, S, hipZ, shZ0, hip, lean,
       shoulderC, headC, shL, shR, hipL, hipR, handL, handR, footL, footR,
       kneeL, kneeR, elbowL, elbowR, base, shoulderGrip, groundGrip, stature, child };
@@ -1184,6 +1216,15 @@ export class CharacterRenderer {
       draw: () => {
         const hr = 5.1 * sc * bs.head;
         if (tile === undefined) drawHead(ctx, headC[0], headC[1], hr, { skin, hair: hairC, style: look.hairStyle, hat: bs.band ? 0 : look.hat, shirt, eyeDir, toward: faceToward, eyes: rig[R.EYES], mouth: rig[R.MOUTH], child: stage === 'child' });
+        if (coldBreath(world.weather?.temp ?? 16, winterDepth(world), p.pose === 'sleep' || lie > 0.5)) {
+          const puff = 0.35 + 0.65 * Math.max(0, Math.sin(simT * 1.7 + p.id));
+          if (puff > 0.55) {
+            ctx.fillStyle = `rgba(230,240,248,${(puff - 0.55) * 0.7})`;
+            ctx.beginPath();
+            ctx.ellipse(headC[0] + eyeDir * hr * 0.25, headC[1] + hr * 0.2, 2.2 * puff, 1.3 * puff, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         if (cond.fever > 0 && faceToward >= -0.15) {
           // a fever: flushed cheeks and a bead of sweat
           ctx.fillStyle = `rgba(222,48,34,${0.8 * cond.fever})`;

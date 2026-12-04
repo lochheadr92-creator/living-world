@@ -8,6 +8,7 @@ import { lerp } from '../sim/util';
 import { STRUCT } from './structures';
 import type { BuildKind } from './structures';
 import { hallOccupied, homeOccupied, workState } from './workstate';
+import { birdLift, terrainShift } from './variety';
 
 interface Particle {
   x: number;
@@ -113,6 +114,10 @@ export class Effects {
         break;
       case 'fell':
         burst(18, () => ({ z: 40 + rnd() * 30, vx: (rnd() - 0.5) * 1.8, vy: (rnd() - 0.5) * 1.8, vz: 8 + rnd() * 20, g: 22, max: 1.9, size: 2.8, color: ['#79b85a', '#a6dc7a', '#5f9a4e'][Math.floor(rnd() * 3)], kind: 'leaf', rot: rnd() * 6, vr: (rnd() - 0.5) * 8 }));
+        for (let i = 0; i < 4; i++) {
+          const bird = birdLift(i);
+          this.add({ x: x + bird.ox, y: y + bird.oy, z: 34, vx: bird.vx, vy: bird.vy, vz: bird.vz, g: 10, max: 1.35, size: 2.1, color: bird.color, kind: 'dot' });
+        }
         break;
       case 'bite':
         burst(8, () => ({ z: 12, vx: (rnd() - 0.5) * 1.5, vy: (rnd() - 0.5) * 1.5, vz: 20 + rnd() * 20, g: 90, max: 0.6, size: 1.6, color: '#d63a3a', kind: 'dot' }));
@@ -225,6 +230,24 @@ export class Effects {
         default:
           break;
       }
+    }
+    const season = terrainShift(world.tick);
+    if (season.leaves && this.due(901, simT, 0.4, 0.25) && this.onScreen(cam, view, world.camp.x, world.camp.y, 20)) {
+      this.add({
+        x: world.camp.x + (rnd() - 0.5) * 16,
+        y: world.camp.y + (rnd() - 0.5) * 16,
+        z: 30,
+        vx: 0.12 + wind * 0.45,
+        vy: 0.04,
+        vz: -3,
+        g: 7,
+        max: 3.4,
+        size: 2.2,
+        color: season.foliage,
+        kind: 'leaf',
+        rot: rnd() * 6,
+        vr: 2,
+      });
     }
   }
 
@@ -402,6 +425,7 @@ export class Critters {
       return sx > -40 && sx < view.w + 40 && sy > -80 && sy < view.h + 40;
     };
     if (day) {
+      const summer = terrainShift(world.tick).butterflies;
       const cols = ['#f4a5c0', '#ffd96a', '#ffffff', '#9ec9ff', '#ffb067'];
       this.anchors.forEach((a, i) => {
         const t = simT * (0.35 + hashUnit(i, 1, 2) * 0.25) + i * 7.1;
@@ -409,16 +433,20 @@ export class Critters {
         const wy = a.y + Math.cos(t * 0.8) * 1.5;
         if (!vis(wx, wy)) return;
         const hz = 14 + Math.sin(t * 3.1) * 6;
-        const sx = (wx - wy) * 32;
-        const sy = (wx + wy) * 16 - hz;
-        const flap = Math.abs(Math.sin(simT * 13 + i)) * 3.2 + 0.6;
-        ctx.fillStyle = cols[i % cols.length];
-        ctx.beginPath();
-        ctx.ellipse(sx - 1.4, sy, flap, 2, -0.4, 0, Math.PI * 2);
-        ctx.ellipse(sx + 1.4, sy, flap, 2, 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#3a2c22';
-        ctx.fillRect(sx - 0.4, sy - 1.5, 0.9, 3);
+        const paint = (ox: number, oy: number) => {
+          const sx = (wx - wy) * 32 + ox;
+          const sy = (wx + wy) * 16 - hz + oy;
+          const flap = Math.abs(Math.sin(simT * 13 + i)) * 3.2 + 0.6;
+          ctx.fillStyle = cols[(i + (ox ? 1 : 0)) % cols.length];
+          ctx.beginPath();
+          ctx.ellipse(sx - 1.4, sy, flap, 2, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(sx + 1.4, sy, flap, 2, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#3a2c22';
+          ctx.fillRect(sx - 0.4, sy - 1.5, 0.9, 3);
+        };
+        paint(0, 0);
+        if (summer && i % 2 === 0) paint(7, -4);
       });
     }
     if (night) {
@@ -551,6 +579,15 @@ export function drawGlows(ctx: CanvasRenderingContext2D, world: World, simT: num
 /** Screen-space rain, flashes of lightning and a soft vignette. */
 export function drawWeather(ctx: CanvasRenderingContext2D, world: World, simT: number, w: number, h: number): void {
   const wt = world.weather;
+  const frost = terrainShift(world.tick).frost;
+  if (frost > 0.05) {
+    ctx.fillStyle = `rgba(236,244,248,${0.08 + frost * 0.12})`;
+    for (let i = 0; i < 48; i++) {
+      const x = hashUnit(i, 21, 4) * w;
+      const y = hashUnit(i, 22, 5) * h;
+      ctx.fillRect(x, y, 1.4, 1.4);
+    }
+  }
   if (wt.rain > 0.05) {
     const n = Math.floor(260 * wt.rain);
     ctx.strokeStyle = `rgba(190,215,240,${0.18 + 0.32 * wt.rain})`;

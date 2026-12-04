@@ -3,7 +3,9 @@
 // Everything here is a pure function of the presented world; nothing is stored between frames.
 import { hashUnit } from '../sim/rng';
 import { weightOf } from '../sim/economy';
-import type { Building, ItemKind } from '../sim/types';
+import { stageOf } from '../sim/people';
+import type { Building, ItemKind, World } from '../sim/types';
+import { homeTint, yardOffset, yardProps, type YardKind } from './variety';
 import { GRANARY } from './bld_food';
 import { stackSprite } from './goods';
 import type { StackKind } from './goods';
@@ -58,7 +60,7 @@ const STOCK: Partial<Record<BuildKind, Slot[]>> = {
 export class BuildingPainter {
   constructor(private cache: SpriteCache) {}
 
-  draw(ctx: CanvasRenderingContext2D, b: Building): void {
+  draw(ctx: CanvasRenderingContext2D, b: Building, world?: World): void {
     const kind = b.type as BuildKind;
     const [x, y] = iso(b.x + b.w / 2, b.y + b.h / 2);
     const layers = buildingLayers(this.cache, kind, b.variant);
@@ -106,6 +108,80 @@ export class BuildingPainter {
       const [cx, cy] = iso(b.doorX + 0.25, b.doorY + 0.15);
       sack(ctx, cx, cy, '#cdb683');
     }
+    if (kind === 'hut' || kind === 'house' || kind === 'lean_to') this.homeVariety(ctx, b, world);
+  }
+
+  /** A roof and post tint, plus a few yard pieces that the household's own stock explains. */
+  private homeVariety(ctx: CanvasRenderingContext2D, b: Building, world?: World): void {
+    const tint = homeTint(b.id);
+    const [cx, cy] = iso(b.x + b.w / 2, b.y + b.h / 2);
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    ctx.strokeStyle = tint.thatch;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy - 16);
+    ctx.lineTo(cx + 6, cy - 30);
+    ctx.stroke();
+    ctx.strokeStyle = tint.timber;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy - 12);
+    ctx.lineTo(cx + 10, cy - 22);
+    ctx.stroke();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = tint.post;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, cy - 4);
+    ctx.lineTo(cx - 18, cy - 18);
+    ctx.stroke();
+    ctx.restore();
+    if (!world) return;
+    const hh = world.households.find((h) => h.homeId === b.id);
+    const stages = hh ? world.persons.filter((p) => p.alive && hh.members.includes(p.id)).map((p) => stageOf(world, p)) : [];
+    const props = yardProps(b.type, b.store.items, stages);
+    props.forEach((prop, i) => this.yard(ctx, b, prop, i));
+  }
+
+  private yard(ctx: CanvasRenderingContext2D, b: Building, prop: YardKind, index: number): void {
+    const spot = yardOffset(index);
+    const [x, y] = iso(b.doorX + spot.ox, b.doorY + spot.oy);
+    ctx.save();
+    if (prop === 'firewood') {
+      ctx.strokeStyle = '#7a5233';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x - 5, y - 2 - i * 2);
+        ctx.lineTo(x + 5, y - 4 - i * 2);
+        ctx.stroke();
+      }
+    } else if (prop === 'jugs') {
+      ctx.fillStyle = '#8fb8c4';
+      ctx.beginPath();
+      ctx.ellipse(x - 2, y - 3, 2.2, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 2.4, y - 2, 2, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (prop === 'herbs') {
+      ctx.strokeStyle = '#6a8f4e';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x - 4 + i * 3, y - 8);
+        ctx.lineTo(x - 4 + i * 3, y - 2);
+        ctx.stroke();
+      }
+    } else if (prop === 'hides') {
+      ctx.fillStyle = '#a4784c';
+      ctx.fillRect(x - 4, y - 8, 7, 6);
+    } else {
+      ctx.fillStyle = '#e07a4a';
+      ctx.beginPath();
+      ctx.arc(x, y - 3, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   /** Stacks of what the store actually holds. `layer` -1 paints all slots. */

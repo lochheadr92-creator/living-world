@@ -109,6 +109,8 @@ const ICONS = {
   hall: `<path d="M.9 8.2 8 3l7.1 5.2"/><path d="M2.4 7.2v6.4h11.2V7.2" fill="currentColor" fill-opacity=".18"/><path d="M6.8 13.6V10a1.2 1.2 0 0 1 2.4 0v3.6"/><path d="M8 3V1.4"/>`,
   cart: `<path d="M1.8 4.2h9.4l-.9 5.4H3Z" fill="currentColor" fill-opacity=".25"/><circle cx="5.6" cy="12" r="2.1"/><path d="M11.2 5.4 14.6 3.8"/>`,
   cog: `<circle cx="8" cy="8" r="2.4"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/>`,
+  sound: `<path d="M3 6.2h2.2L8.2 3.4v9.2L5.2 9.8H3Z" fill="currentColor" fill-opacity=".25"/><path d="M10.2 6.1a3 3 0 0 1 0 3.8M11.8 4.6a5.2 5.2 0 0 1 0 6.8"/>`,
+  mute: `<path d="M3 6.2h2.2L8.2 3.4v9.2L5.2 9.8H3Z" fill="currentColor" fill-opacity=".25"/><path d="m10.2 6.2 3.6 3.6M13.8 6.2l-3.6 3.6"/>`,
 } as const satisfies Record<string, string>;
 
 export type IconName = keyof typeof ICONS;

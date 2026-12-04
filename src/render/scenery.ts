@@ -11,8 +11,19 @@ import { brickStack, breadBasket, handleBundle, ironBars, lumpHeap, plankStack, 
 import { campfireMesh, natureMesh } from './nature_models';
 import { HOUSEHOLD_COLORS } from './palette';
 import { BERRY_SPOTS, FRUIT_SPOTS, SpriteCache, blit, bushSprite, ellipse, fruitTreeSprite, graveSprite, groundShadow, poly, rockSprite, shade, stumpSprite, treeSprite } from './sprites';
+import { extraRipple, foliageWash, swayGain } from './variety';
 
 const iso = (wx: number, wy: number): [number, number] => [(wx - wy) * 32, (wx + wy) * 16];
+
+function washFoliage(ctx: CanvasRenderingContext2D, tick: number, x: number, y: number, w: number, h: number): void {
+  const wash = foliageWash(tick);
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = wash.alpha;
+  ctx.fillStyle = wash.color;
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.restore();
+}
 
 export class Scenery {
   readonly cache = new SpriteCache();
@@ -39,6 +50,7 @@ export class Scenery {
         ctx.translate(x, y + 1);
         ctx.transform(1, 0, skew, 1, 0, 0);
         ctx.drawImage(spr.canvas, -spr.ax * scale, -spr.ay * scale, spr.w * scale, spr.h * scale);
+        if (world) washFoliage(ctx, world.tick, -spr.ax * scale, -spr.ay * scale, spr.w * scale, spr.h * scale);
         ctx.restore();
         break;
       }
@@ -50,6 +62,7 @@ export class Scenery {
         ctx.translate(x, y + 1);
         ctx.transform(1, 0, skew, 1, 0, 0);
         ctx.drawImage(spr.canvas, -spr.ax, -spr.ay, spr.w, spr.h);
+        if (world) washFoliage(ctx, world.tick, -spr.ax, -spr.ay, spr.w, spr.h);
         const col = ['#e5503a', '#f2a238', '#d9d04a'][s.variant % 3];
         const n = s.amount;
         for (let i = 0; i < Math.min(n, FRUIT_SPOTS.length); i++) {
@@ -77,6 +90,7 @@ export class Scenery {
         ctx.translate(x, y + 1);
         ctx.transform(1, 0, skew, 1, 0, 0);
         ctx.drawImage(spr.canvas, -spr.ax, -spr.ay, spr.w, spr.h);
+        if (world) washFoliage(ctx, world.tick, -spr.ax, -spr.ay, spr.w, spr.h);
         for (let i = 0; i < Math.min(s.amount, BERRY_SPOTS.length); i++) {
           const [bx, by] = BERRY_SPOTS[i];
           ctx.fillStyle = '#b3274f';
@@ -116,7 +130,7 @@ export class Scenery {
           const ox = (hashUnit(s.x, s.y, 200 + i) - 0.5) * 36;
           const oy = (hashUnit(s.x, s.y, 220 + i) - 0.5) * 14 + 2;
           const h = s.amount <= 0 ? 6 : 15 + hashUnit(s.x, s.y, 240 + i) * 7;
-          const sway = Math.sin(simT * 1.6 + i + s.x) * (1 + wind * 3.5);
+          const sway = Math.sin(simT * 1.6 + i + s.x) * (1 + wind * 3.5) * (world ? swayGain(world.tick) : 1);
           ctx.strokeStyle = s.amount <= 0 ? '#9ab36a' : s.type==='hay_meadow'?'#84a25b':'#c9b25a';
           ctx.lineWidth = 1.1;
           ctx.beginPath();
@@ -145,6 +159,11 @@ export class Scenery {
           ctx.ellipse(x, y + 16, 5 + t * 14, (5 + t * 14) * 0.5, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
+        const ripple = extraRipple(simT, hashUnit(s.x, s.y, 41));
+        ctx.strokeStyle = `rgba(220,240,250,${ripple.alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(x + 3, y + 15, ripple.rx, ripple.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
         if (s.amount > 0) {
           const leap = (simT * 0.23 + hashUnit(s.x, s.y, 6) * 3) % 1;
           if (leap < 0.12) {
@@ -178,12 +197,12 @@ export class Scenery {
   }
 
   // ───────── buildings ─────────
-  drawBuilding(ctx: CanvasRenderingContext2D, b: Building, simT: number): void {
+  drawBuilding(ctx: CanvasRenderingContext2D, b: Building, simT: number, world?: World): void {
     if (b.type === 'fire') {
       this.drawFire(ctx, b, simT);
       return;
     }
-    this.buildings.draw(ctx, b);
+    this.buildings.draw(ctx, b, world);
   }
 
   /** the near sides of a paddock's fence, drawn after the animals inside it */
@@ -347,7 +366,7 @@ export class Scenery {
         for (let k = 0; k < 4; k++) {
           const u = 0.17 + k * 0.22 + (r % 2) * 0.05;
           const [px, py] = P(u, t);
-          const sway = Math.sin(simT * 1.8 + r * 1.3 + k + pl.x) * (0.6 + wind * 2.8) * g;
+          const sway = Math.sin(simT * 1.8 + r * 1.3 + k + pl.x) * (0.6 + wind * 2.8) * g * swayGain(world.tick);
           if (g < 0.12) {
             ctx.fillStyle = '#b4e08a';
             ctx.fillRect(px - 0.8, py - 2, 1.6, 2);

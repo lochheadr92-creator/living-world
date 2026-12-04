@@ -7,6 +7,7 @@ import { T } from '../sim/types';
 import type { World } from '../sim/types';
 import { fbm } from '../sim/worldgen';
 import { SpriteCache, blit, mix } from './sprites';
+import { swayGain, terrainShift } from './variety';
 import { paintWornPaths } from './worn_paths';
 
 const STEPS = 8;
@@ -172,6 +173,8 @@ export class TerrainPainter {
   draw(ctx: CanvasRenderingContext2D, cam: CameraState, view: View, t: number, wind: number): void {
     const world = this.world;
     const { W } = world;
+    const shift = terrainShift(world.tick);
+    const gain = swayGain(world.tick);
     const b = this.bounds(cam, view.w, view.h);
     const z = cam.zoom;
     const margin = 70;
@@ -195,7 +198,12 @@ export class TerrainPainter {
         }
         const waterBody=waterBodyAt(world,x,y),supply=waterBody?waterSign(waterBody):undefined;
         const flood=floodAt(world,x,y);
-        ctx.fillStyle = flood==='flooded' ? mix(PAL[type][k],'#4d96b7',0.78) : flood==='recovering' ? mix(PAL[type][k],'#705a45',0.65) : supply==='dry' ? '#a69b7a' : supply==='low' ? mix(PAL[type][k],'#b6ad87',0.5) : PAL[type][k];
+        let fill = flood==='flooded' ? mix(PAL[type][k],'#4d96b7',0.78) : flood==='recovering' ? mix(PAL[type][k],'#705a45',0.65) : supply==='dry' ? '#a69b7a' : supply==='low' ? mix(PAL[type][k],'#b6ad87',0.5) : PAL[type][k];
+        if ((type === T.GRASS || type === T.FOREST) && flood !== 'flooded' && supply !== 'dry' && supply !== 'low') {
+          fill = mix(fill, type === T.FOREST ? shift.foliage : shift.grass, shift.amount);
+          if (shift.frost > 0) fill = mix(fill, '#e7eef2', shift.frost);
+        }
+        ctx.fillStyle = fill;
         ctx.beginPath();
         ctx.moveTo(sx, sy - 0.6);
         ctx.lineTo(sx + 32.9, sy + 16);
@@ -203,6 +211,10 @@ export class TerrainPainter {
         ctx.lineTo(sx - 32.9, sy + 16);
         ctx.closePath();
         ctx.fill();
+        if (shift.name === 'spring' && type === T.GRASS && flood !== 'flooded' && hashUnit(x, y, 315) < 0.07) {
+          ctx.fillStyle = shift.flower;
+          ctx.fillRect(sx + (hashUnit(x, y, 316) - 0.5) * 8, sy + 10, 1.7, 1.7);
+        }
         if (z >= 1.15 && type !== T.DEEP && type !== T.SHALLOW && flood !== 'flooded') {
           this.drawGroundTexture(ctx, sx, sy, (x + y * 3) % 7);
         }
@@ -292,7 +304,7 @@ export class TerrainPainter {
             if (hashUnit(x, y, 50 + k) > (type === T.GRASS ? 0.62 : 0.3)) continue;
             const gx = (x + fx - (y + fy)) * 32;
             const gy = (x + fx + (y + fy)) * 16;
-            const sway = Math.sin(t * 1.7 + x * 1.3 + y) * wind * 1.4;
+            const sway = Math.sin(t * 1.7 + x * 1.3 + y) * wind * 1.4 * gain;
             const path = k % 2 ? tuftD : tuftL;
             const h = 4.3 + hashUnit(x,y,63+k)*2.8;
             for (const side of [-1,0,1]) {
@@ -352,7 +364,7 @@ export class TerrainPainter {
         ctx.fill();
       }
       for (const rd of reeds) {
-        const sway = Math.sin(t * 1.3 + rd.s) * wind * 2.4;
+        const sway = Math.sin(t * 1.3 + rd.s) * wind * 2.4 * gain;
         ctx.strokeStyle = '#6e8a45';
         ctx.lineWidth = 1.2;
         ctx.beginPath();

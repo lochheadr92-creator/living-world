@@ -14,6 +14,7 @@ import { TerrainPainter } from './terrain';
 import { SocialCues, drawStoryLens } from './tells';
 import { speechVisible, type ViewRect } from '../app/viewer';
 import { intersects, overlayPolicy, placeBubble, speechDetail, SpeechLayoutCache, type SpeechDetail } from './speech_layout';
+import { voicedLine } from './variety';
 
 interface Drawable {
   d: number;
@@ -247,7 +248,7 @@ export class Renderer {
           this.scenery.drawSource(ctx, it.o as Source, simT, wind, world);
           break;
         case 1:
-          this.scenery.drawBuilding(ctx, it.o as Building, simT);
+          this.scenery.drawBuilding(ctx, it.o as Building, simT, world);
           break;
         case 10:
           { const near = it.o as { b: Building; side: 0 | 1; piece: number }; this.scenery.drawPaddockNear(ctx, near.b, near.side, near.piece); }
@@ -447,17 +448,18 @@ export class Renderer {
       active.add(p.id);
       if (count >= policy.bubbles) continue;
       const anchor = {x:s.x,y:s.y - (labelled.has(p.id) ? (large ? 23 : 19) + 10 : 5)};
+      const said = voicedLine(world, p);
       const previous = this.speechSlots.get(p.id);
       const obstacles = [...occupied,{x:s.x - 6 * z,y:s.y,w:12 * z,h:24 * z}];
-      let layout = this.speechCache.get(ctx,p.speech.text,z,level,large,bounds.w);
-      let box = placeBubble(layout,anchor,bounds,obstacles,previous?.text === p.speech.text ? previous.slot : undefined);
+      let layout = this.speechCache.get(ctx,said,z,level,large,bounds.w);
+      let box = placeBubble(layout,anchor,bounds,obstacles,previous?.text === said ? previous.slot : undefined);
       if (!box && level !== 'marker') {
-        layout = this.speechCache.get(ctx,p.speech.text,z,'marker',large,bounds.w);
+        layout = this.speechCache.get(ctx,said,z,'marker',large,bounds.w);
         box = placeBubble(layout,anchor,bounds,obstacles);
       }
       if (!box) continue;
       count++;
-      this.speechSlots.set(p.id,{text:p.speech.text,slot:box.slot});
+      this.speechSlots.set(p.id,{text:said,slot:box.slot});
       drawBubble(ctx,layout,box,s,p.speech.kind,Math.min(1,(p.speech.until-world.tick)/12),game.viewer.contrast === 'high');
       occupied.push(box);
       this.lastOverlayLayout.push({...box,id:p.id,type:'speech',detail:layout.detail,truncated:layout.truncated,fontSize:layout.fontSize});

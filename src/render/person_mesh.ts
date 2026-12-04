@@ -31,6 +31,12 @@ export interface PersonModel {
   eyes: number;
   mouth: number;
   belly: number;
+  /** 0 plain, 1 braid, 2 beard, 3 headscarf. Display only. */
+  ornament?: number;
+  cloak?: number;
+  apron?: number;
+  hood?: number;
+  belt?: number;
 }
 
 const TILE = 128;
@@ -341,6 +347,15 @@ export class PersonMeshAtlas {
         const beltDepth = torsoDepth * .89;
         piece(BAND, waist, torsoWidth * .93, .51, beltDepth, leather);
         piece(BAND, add(waist, forward, beltDepth * s), .75, .51, .28, metal);
+        if ((m.belt ?? 0) > 0) piece(OVAL, add(add(waist, right, torsoWidth * .32 * s), forward, beltDepth * s), .55, .55, .4, metal);
+      }
+      if ((m.cloak ?? 0) > 0) {
+        const cape = add(shoulder, forward, -torsoDepth * 1.2 * s);
+        piece(TUNIC, cape, torsoWidth * 1.2, 3.4, .62, accent);
+      }
+      if ((m.apron ?? 0) > 0) {
+        const cloth = add(mix(hip, hem, .5), forward, torsoDepth * .95 * s);
+        piece(TUNIC, cloth, 2.3, 1.7, .38, ['#cbb892', CLOTH]);
       }
       // Accent cloth reads across the map, while the weave and clasp appear closer in.
       const chest = mix(hip, shoulder, .73);
@@ -399,6 +414,13 @@ export class PersonMeshAtlas {
       for (const side of [-1, 1]) feature(OVAL, side * hw * .86, -.9 * h, -1.12 * h, .73 * h, 2.43 * h, 1.2 * h, hair);
     } else if (m.hairStyle % 4 === 3) {
       feature(OVAL, .23 * h, 2.79 * h, -2.72 * h, 1.58 * h, 1.42 * h, 1.44 * h, hair);
+    }
+    const ornament = m.ornament ?? 0;
+    if (ornament === 1) feature(OVAL, .15 * h, -.35 * h, -hd * .82, .72 * h, 2.5 * h, .7 * h, hair);
+    if (ornament === 2 && !m.child && !m.little) feature(OVAL, 0, -1.55 * h, hd * .7, hw * .52, 1.15 * h, .55 * h, hair);
+    if (ornament === 3 || (m.hood ?? 0) > 0) {
+      feature(BAND, 0, 1.15 * h, -.1 * h, hw * 1.2, .7 * h, hd * 1.22, leather);
+      if ((m.hood ?? 0) > 0) feature(HAIR_CAP, 0, 2.05 * h, -.15 * h, hw * 1.02, 1.05 * h, hd * 1.02, accent);
     }
     if (m.hat) {
       feature(BAND, 0, 2.32 * h, 0, hw * 1.31, .29 * h, hd * 1.36, m.hat === 1 ? leather : accent);
