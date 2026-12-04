@@ -24,6 +24,9 @@ import { drawAnimProps } from './anim_props';
 import { WORK_TOOL_OF } from './anim_work'; // work (H)
 import { FOOD_DOT, drawWorkProps } from './anim_work_props'; // work (H)
 import { PersonMeshAtlas } from './person_mesh';
+import { companyFace, postureOf } from './tells';
+import { CRADLE, SHOULDER_HAND, backSlingDepth, backSlingPoint, blendHold, cradleBox, grippedShaft, headQuad, hungVessel, layerDepth, palmCluster, screenForward, shoulderBeam, staturePx, tracePoly, twoHandShaft } from './grip';
+import type { ShoulderBeam } from './grip';
 
 type V3 = readonly [number, number, number];
 
@@ -46,6 +49,10 @@ interface RigState {
 
 /** the tool kind drawn in the right hand for a pose: 1 axe / pick / hoe, 2 rod, 3 hammer, 4 saw, 5 spade, 6 sledge, 7 bread peel */
 const TOOL_OF: Partial<Record<AnimId, number>> = { chop: 1, mine: 1, till: 1, fish: 2, build: 3, craft: 3, hammer: 3, saw: 4, dig: 5, forge: 6, bake: 7, mend: 3, mend_cart: 3 };
+
+function toolOccupiesHand(anim: AnimId): boolean {
+  return anim === 'walk_work' || (TOOL_OF[anim] ?? 0) > 0 || (WORK_TOOL_OF[anim] ?? 0) > 0;
+}
 
 function lerpRig(a: Rig, b: Rig, t: number, out: Rig): void {
   for (let i = 0; i < R.N; i++) out[i] = a[i] + (b[i] - a[i]) * t;
@@ -519,8 +526,9 @@ export class CharacterRenderer {
         this.states.set(p.id, s);
       }
       const moved = Math.hypot(x - s.x, y - s.y);
-      // stride follows ground covered; clamped so very fast playback does not strobe
-      if (moved > 0 && moved < 3) s.phase = (s.phase + Math.min((moved * 1.55) / stepScale(world, p), 0.45)) % 1;
+      // stride follows ground covered; clamped so very fast playback does not strobe.
+      // cadence only slows or quickens that same step, so the feet still match the ground
+      if (moved > 0 && moved < 3) s.phase = (s.phase + Math.min((moved * 1.55 * postureOf(p, world.tick).cadence) / stepScale(world, p), 0.45)) % 1;
       s.moved = moved;
       s.x = x;
       s.y = y;
@@ -612,6 +620,38 @@ export class CharacterRenderer {
       const left = (p.wave - world.tick) / 26;
       applyWave(out, simT, clamp(Math.min(1, left * 3, (1 - left) * 8 + 0.2), 0, 1));
     }
+    // a small lean and a turn toward whoever they are with, after the walk and the condition overlay
+    if (out[R.LIE] < 0.5 && pose !== 'sleep') {
+      const post = postureOf(p, world.tick);
+      out[R.HEAD_Z] += post.head * (out[R.SIT] < 0.5 ? 1 : 0.45);
+      if (out[R.SIT] < 0.5) {
+        out[R.LEAN] += post.lean;
+        out[R.CROUCH] += post.shoulder;
+      }
+      if (onFoot) {
+        out[R.BOB] *= post.bob;
+        out[R.FLU] *= post.stride;
+        out[R.FRU] *= post.stride;
+      }
+      const handsOnTool = toolOccupiesHand(anim);
+      const frontLoad = (inv.basket ?? 0) > 0 || s.carry >= 0.35;
+      const shoulderLoad = (inv.wood ?? 0) > 0 || (inv.planks ?? 0) > 0 || (inv.handles ?? 0) > 0;
+      if (!handsOnTool && s.jar < 0.4) {
+        if ((inv.basket ?? 0) > 0 && s.carry < 0.35) blendHold(out, CRADLE, 1);
+        else if (shoulderLoad && !frontLoad) blendHold(out, SHOULDER_HAND, 1, true);
+      }
+      if (pose !== 'pull' && pose !== 'run' && Math.abs(out[R.SPIN]) < 0.25) {
+        const face = companyFace(world, p, p.convId ? this.convs.get(p.convId) : undefined);
+        if (face && (!face.quiet || s.moved < 0.04)) {
+          const dx = face.x - p.x;
+          const dy = face.y - p.y;
+          if (dx * dx + dy * dy > 0.04) {
+            const turn = clamp(angleDiff(p.heading, Math.atan2(dy, dx)), -0.42, 0.42);
+            out[R.SPIN] += turn * (face.quiet ? 0.4 : 0.75);
+          }
+        }
+      }
+    }
     return { rig: out, s, pose, anim, cond, bt, burden };
   }
 
@@ -691,7 +731,17 @@ export class CharacterRenderer {
     const hipL: V3 = lie > 0.5 ? S(-0.16, 0.05, 3.2) : S(0, 0.055 * look.build, hipZ);
     const hipR: V3 = lie > 0.5 ? S(-0.16, -0.05, 3.2) : S(0, -0.055 * look.build, hipZ);
     const handL: V3 = lie > 0.5 ? S(0.25, 0.12, 3) : S(rig[R.HLU], rig[R.HLV], rig[R.HLZ] - rig[R.CROUCH] * 0.4 - legDrop);
-    const handR: V3 = lie > 0.5 ? S(0.25, -0.12, 3) : S(rig[R.HRU], rig[R.HRV], rig[R.HRZ] - rig[R.CROUCH] * 0.4 - legDrop);
+    let handR: V3 = lie > 0.5 ? S(0.25, -0.12, 3) : S(rig[R.HRU], rig[R.HRV], rig[R.HRZ] - rig[R.CROUCH] * 0.4 - legDrop);
+    const stature = staturePx(sc, bs.head);
+    const child = stage === 'child' || bs.band === 'little';
+    let shoulderGrip: ShoulderBeam | null = null;
+    const shoulderGoods = (p.inv.wood ?? 0) > 0 || (p.inv.planks ?? 0) > 0 || (p.inv.handles ?? 0) > 0;
+    const handsFull = (p.inv.basket ?? 0) > 0 || s.carry >= 0.35 || s.jar >= 0.4 || toolOccupiesHand(anim);
+    if (lie < 0.5 && shoulderGoods && !handsFull) {
+      const { dirx, diry } = screenForward(fx, fy);
+      shoulderGrip = shoulderBeam(shR, shR[0] - shL[0], shR[1] - shL[1], dirx, diry, stature);
+      handR = [shoulderGrip.grip[0], shoulderGrip.grip[1], shR[2]];
+    }
     const footL: V3 = lie > 0.5 ? S(-0.4, 0.04, 2) : S(rig[R.FLU], rig[R.FLV], rig[R.FLL]);
     const footR: V3 = lie > 0.5 ? S(-0.4, -0.04, 2) : S(rig[R.FRU], rig[R.FRV], rig[R.FRL]);
     // knees: halfway, nudged forward when crouched / seated
@@ -730,13 +780,13 @@ export class CharacterRenderer {
     return { rig, s, anim, cond, bt, burden, heading, bs, sc, look, stage, accent, skin,
       hairC, shirt, little, pants, fx, fy, lx, ly, lie, S, hipZ, shZ0, hip, lean,
       shoulderC, headC, shL, shR, hipL, hipR, handL, handR, footL, footR,
-      kneeL, kneeR, elbowL, elbowR, base };
+      kneeL, kneeR, elbowL, elbowR, base, shoulderGrip, stature, child };
   }
 
   draw(ctx: CanvasRenderingContext2D, world: World, p: Person, alphaT: number, simT: number, opts: { selected: boolean; hovered: boolean; night: number }): { headX: number; headY: number } {
     const { rig, s, anim, cond, bt, burden, bs, sc, look, stage, accent, skin, hairC, shirt, little, pants,
       fx, fy, lx, ly, lie, S, hipZ, shZ0, hip, lean, shoulderC, headC, shL, shR, hipL, hipR,
-      handL, handR, footL, footR, kneeL, kneeR, elbowL, elbowR, base } =
+      handL, handR, footL, footR, kneeL, kneeR, elbowL, elbowR, base, shoulderGrip, stature, child } =
       this.drawPoses.get(p.id) ?? this.projectPose(world, p, alphaT, simT);
     const tile = this.meshTiles.get(p.id);
     // ground shadow
@@ -919,22 +969,24 @@ export class CharacterRenderer {
     // walking (G): the tool carried to work is the one the record holds for that work (animation.ts walkToolOf)
     const toolKind = anim === 'walk_work' ? walkToolOf(world, p) : (anim==='fish'||anim==='fish_cast')&&hasRods(world)&&!toolFor(world,p,'fish')?0:TOOL_OF[anim]??WORK_TOOL_OF[anim]??0; // work (H): fish_cast, fell, raise keep what chop, fish and build had
 
-    // carried goods on the back / hips
-    drawCarried(ctx, p, parts, S, fx, fy, sc, lie, rig, toolKind, s.carry, s.jar, headC, burden, simT);
+    const bodyD = (hip[2] + shoulderC[2]) / 2 + 0.005;
+    const frontHold = lie < 0.5 && (s.carry > 0.2 || (p.inv.basket ?? 0) > 0 || toolKind === 4);
+
+    // carried goods on the back / hips, and anything cradled between the hands
+    drawCarried(ctx, p, parts, sc, lie, rig, toolKind, s.carry, s.jar, headC, burden, simT, handL, handR, bodyD, shL, shR, shoulderC, fx, fy, stature, child, shoulderGrip);
 
     // arms (a mourning band or a binding goes on the arm nearer the viewer, so it can be seen)
     const nearSide = shL[2] >= shR[2] ? 1 : -1;
     for (const [s0, e, h, side] of [[shL, elbowL, handL, 1], [shR, elbowR, handR, -1]] as [V3, V3, V3, number][]) {
+      const near = side === nearSide;
+      const armD = layerDepth(bodyD, near ? 'nearArm' : 'farArm');
+      const handD = layerDepth(bodyD, frontHold ? 'frontHand' : near ? 'nearProp' : 'farProp') + (near ? 0.004 : 0.002);
       parts.push({
-        d: (s0[2] + h[2]) / 2 + (side > 0 ? 0.004 : 0.006),
+        d: armD,
         draw: () => {
           if (tile === undefined) {
             limb(s0, e, aw, shirt)();
             limb(e, h, aw * 0.9, skin)();
-            ctx.fillStyle = skin;
-            ctx.beginPath();
-            ctx.arc(h[0], h[1], 1.55 * sc, 0, Math.PI * 2);
-            ctx.fill();
           }
           if (side === nearSide && lie < 0.5) {
             if (cond.mourning) {
@@ -975,11 +1027,22 @@ export class CharacterRenderer {
           }
         },
       });
+      parts.push({
+        d: handD,
+        draw: () => {
+          if (tile !== undefined && !frontHold && toolKind === 0) return;
+          ctx.fillStyle = skin;
+          ctx.beginPath();
+          ctx.arc(h[0], h[1], 1.55 * sc, 0, Math.PI * 2);
+          ctx.fill();
+        },
+      });
     }
 
     // tool in the right hand, and the things set up in front of the worker (trestle, anvil, board, hole)
     if (toolKind > 0 && lie < 0.5) {
-      drawTool(ctx, parts, p, toolKind, rig, handR, fx, fy, sc, simT);
+      const propD = layerDepth(bodyD, toolKind === 4 ? 'frontCarry' : nearSide < 0 ? 'nearProp' : 'farProp');
+      drawTool(ctx, parts, p, toolKind, rig, handR, elbowR, handL, fx, fy, sc, simT, propD);
       drawProps(ctx, parts, p, isPose(anim) ? anim : 'stand', handL, S, fx, fy, sc, bt);
     } else if (p.pose === 'eat' && p.activity) {
       parts.push({
@@ -987,15 +1050,16 @@ export class CharacterRenderer {
         draw: () => {
           ctx.fillStyle = FOOD_DOT[p.activity!.data.food as string] ?? ((p.inv.fish ?? 0) > 0 ? '#9ac1d4' : (p.inv.fruit ?? 0) > 0 ? '#e0723a' : (p.inv.grain ?? 0) > 0 ? '#d9b44a' : '#a8294f');
           ctx.beginPath();
-          ctx.arc(handR[0], handR[1] - 1.6, 1.9 * sc, 0, Math.PI * 2);
+          const bite = palmCluster(handR, 1, sc, child)[0];
+          ctx.arc(bite.x, bite.y, bite.r, 0, Math.PI * 2);
           ctx.fill();
         },
       });
     }
 
     // what the richer animations hold: a spear, a jar, a skin (each only if the person's record holds it)
-    if (!isPose(anim) && lie < 0.5) drawAnimProps(ctx, parts, p, anim, rig, handL, handR, fx, fy, sc, bt);
-    if (!isPose(anim) && lie < 0.5) drawWorkProps(ctx, parts, world, p, anim, rig, handL, handR, fx, fy, sc, bt); // work (H)
+    if (!isPose(anim) && lie < 0.5) drawAnimProps(ctx, parts, p, anim, rig, handL, handR, elbowL, elbowR, fx, fy, sc, bt, layerDepth(bodyD, nearSide < 0 ? 'nearProp' : 'farProp'));
+    if (!isPose(anim) && lie < 0.5) drawWorkProps(ctx, parts, world, p, anim, rig, handL, handR, elbowL, elbowR, fx, fy, sc, bt, layerDepth(bodyD, 'frontCarry')); // work (H)
 
     // head
     const faceDirScreenX = (fx - fy) / Math.SQRT2; // + = facing screen-right
@@ -1345,64 +1409,60 @@ function drawHead(
 type Part = { d: number; draw: () => void };
 type SFn = (u: number, v: number, z: number) => V3;
 
-function drawTool(ctx: CanvasRenderingContext2D, parts: Part[], p: Person, kind: number, rig: Rig, hand: V3, fx: number, fy: number, sc: number, simT: number): void {
+function drawTool(ctx: CanvasRenderingContext2D, parts: Part[], p: Person, kind: number, rig: Rig, hand: V3, elbow: V3, handL: V3, fx: number, fy: number, sc: number, simT: number, depth: number): void {
   const ang = rig[R.TOOL];
-  // direction on screen of "forward"
-  const fxS = (fx - fy) * 32;
-  const fyS = (fx + fy) * 16;
-  const flen = Math.hypot(fxS, fyS) || 1;
-  const dirx = fxS / flen;
-  const diry = fyS / flen;
+  const { dirx, diry } = screenForward(fx, fy);
   // a tool carried over the shoulder (the angle is past the vertical) is drawn a little longer for a hammer and shorter for a rod: walking (G)
   const carried = rig[R.TOOL] > 1.5;
   const L = (kind === 2 ? (carried ? 24 : 30) : kind === 3 ? (carried ? 11 : 7) : kind === 6 ? 16 : 15) * sc;
-  const tipX = hand[0] + dirx * Math.cos(ang) * L * 0.9;
-  const tipY = hand[1] + diry * Math.cos(ang) * L * 0.9 - Math.sin(ang) * L;
+  const back = (carried ? 0.34 : 0.22) * L;
+  const forward = (carried ? 0.7 : 0.78) * L;
+  const shaft = grippedShaft(hand, elbow, dirx, diry, ang, back, forward);
+  const tipX = shaft.tip[0];
+  const tipY = shaft.tip[1];
   const a = p.activity;
 
   if (kind === 4) {
-    // a long saw: handle in both hands, blade pointing into the log
+    // a long saw: the handle runs through both hands, the blade on from the middle into the log
+    const bar = twoHandShaft(handL, hand, dirx, diry, 20 * sc);
     parts.push({
-      d: hand[2] + 0.02,
+      d: depth,
       draw: () => {
-        const len = 23 * sc;
-        const bx = hand[0] + dirx * 3 * sc;
-        const by = hand[1] + diry * 3 * sc;
-        const ex = hand[0] + dirx * len;
-        const ey = hand[1] + diry * len + 2.4;
+        const bx = bar.mx;
+        const by = bar.my;
+        const ex = bar.tip[0];
+        const ey = bar.tip[1];
+        const px = -diry;
+        const py = dirx;
         ctx.lineCap = 'round';
         ctx.strokeStyle = '#6b4a2c';
         ctx.lineWidth = 3.2 * sc;
         ctx.beginPath();
-        ctx.moveTo(hand[0] - dirx * 3.5, hand[1] - diry * 3.5 - 1);
-        ctx.lineTo(hand[0] + dirx * 1.5, hand[1] + diry * 1.5);
+        ctx.moveTo(bar.h0[0], bar.h0[1]);
+        ctx.lineTo(bar.h1[0], bar.h1[1]);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(bx, by - 2.4 * sc);
-        ctx.lineTo(ex, ey - 1.2 * sc);
-        ctx.lineTo(ex, ey + 1.6 * sc);
-        ctx.lineTo(bx, by + 2.6 * sc);
+        ctx.moveTo(bx + px * 2.2 * sc, by + py * 2.2 * sc);
+        ctx.lineTo(ex + px * 1.2 * sc, ey + py * 1.2 * sc);
+        ctx.lineTo(ex - px * 1.4 * sc, ey - py * 1.4 * sc);
+        ctx.lineTo(bx - px * 2.4 * sc, by - py * 2.4 * sc);
         ctx.closePath();
         ctx.fillStyle = '#c9ced5';
         ctx.fill();
         ctx.strokeStyle = 'rgba(20,22,28,0.7)';
         ctx.lineWidth = 0.7;
         ctx.stroke();
-        // teeth
         ctx.strokeStyle = '#6f757d';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
         for (let i = 0; i < 10; i++) {
           const t = i / 9;
-          const x = bx + (ex - bx) * t;
-          const y = by + (ey - by) * t + (2.6 + (1.6 - 2.6) * t) * sc;
+          const x = bx + (ex - bx) * t - px * 2.2 * sc;
+          const y = by + (ey - by) * t - py * 2.2 * sc;
           ctx.moveTo(x, y);
-          ctx.lineTo(x + 0.4, y + 1.5);
+          ctx.lineTo(x - px * 1.4, y - py * 1.4);
         }
         ctx.stroke();
-        // the other grip
-        ctx.fillStyle = '#6b4a2c';
-        ctx.fillRect(ex - 1, ey - 5 * sc, 2, 4 * sc);
       },
     });
     return;
@@ -1412,24 +1472,25 @@ function drawTool(ctx: CanvasRenderingContext2D, parts: Part[], p: Person, kind:
     // a spade driven into the ground; a clod on it as it comes up
     const lift = rig[R.PH];
     parts.push({
-      d: hand[2] + 0.02,
+      d: depth,
       draw: () => {
-        const len = 22 * sc;
-        const sx = hand[0] + dirx * Math.cos(ang) * len * 0.8;
-        const sy = hand[1] + diry * Math.cos(ang) * len * 0.8 - Math.sin(ang) * len * 0.95;
+        const sx = tipX;
+        const sy = tipY;
         ctx.lineCap = 'round';
         ctx.strokeStyle = '#7a5434';
         ctx.lineWidth = 1.9;
         ctx.beginPath();
-        ctx.moveTo(hand[0] - dirx, hand[1] - diry - 1);
+        ctx.moveTo(shaft.butt[0], shaft.butt[1]);
         ctx.lineTo(sx, sy);
         ctx.stroke();
-        // T grip
+        // T grip, across the shaft at the hand
+        const px = -shaft.uy;
+        const py = shaft.ux;
         ctx.strokeStyle = '#5a3d26';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(hand[0] - 2.4, hand[1] - 1.4);
-        ctx.lineTo(hand[0] + 2.4, hand[1] - 1.4);
+        ctx.moveTo(hand[0] - px * 2.6, hand[1] - py * 2.6);
+        ctx.lineTo(hand[0] + px * 2.6, hand[1] + py * 2.6);
         ctx.stroke();
         const bang = Math.atan2(sy - hand[1], sx - hand[0]);
         ctx.save();
@@ -1467,22 +1528,22 @@ function drawTool(ctx: CanvasRenderingContext2D, parts: Part[], p: Person, kind:
     // a long baker's peel, with a loaf on it going in and coming out
     const ext = rig[R.TOOL];
     const k = rig[R.PH];
+    const peel = grippedShaft(hand, elbow, dirx, diry, 0.35 + ext * 0.15, 3 * sc, (17 + 8 * ext) * sc);
     parts.push({
-      d: hand[2] + 0.02,
+      d: depth,
       draw: () => {
-        const len = (17 + 8 * ext) * sc;
-        const ex = hand[0] + dirx * len;
-        const ey = hand[1] + diry * len + 1.4;
+        const ex = peel.tip[0];
+        const ey = peel.tip[1];
         ctx.lineCap = 'round';
         ctx.strokeStyle = '#a67c4a';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(hand[0] - dirx * 3, hand[1] - diry * 3);
+        ctx.moveTo(peel.butt[0], peel.butt[1]);
         ctx.lineTo(ex, ey);
         ctx.stroke();
         ctx.save();
         ctx.translate(ex, ey);
-        ctx.rotate(Math.atan2(diry, dirx));
+        ctx.rotate(Math.atan2(peel.uy, peel.ux));
         ctx.fillStyle = '#d3ad78';
         ctx.strokeStyle = 'rgba(70,45,20,0.7)';
         ctx.lineWidth = 0.7;
@@ -1516,39 +1577,39 @@ function drawTool(ctx: CanvasRenderingContext2D, parts: Part[], p: Person, kind:
   }
 
   parts.push({
-    d: hand[2] + 0.02,
+    d: depth,
     draw: () => {
       ctx.lineCap = 'round';
       ctx.strokeStyle = '#7a5434';
       ctx.lineWidth = kind === 2 ? 1.3 : kind === 6 ? 2.4 : 1.9;
       ctx.beginPath();
-      ctx.moveTo(hand[0] - dirx * 2, hand[1] - diry * 2 + 1);
+      ctx.moveTo(shaft.butt[0], shaft.butt[1]);
       ctx.lineTo(tipX, tipY);
       ctx.stroke();
       if (kind === 1) {
-        // axe / pick / hoe head at the end
+        // axe / pick / hoe head across the end of the shaft, not a screen-aligned blob
         const act = a?.kind;
         ctx.fillStyle = act === 'gather' ? '#c8c8c0' : act === 'till' ? '#9a9890' : '#b9b9b1';
-        ctx.beginPath();
-        ctx.ellipse(tipX, tipY, 4.4 * sc, 2.4 * sc, Math.atan2(tipY - hand[1], tipX - hand[0]) + 1.2, 0, Math.PI * 2);
-        ctx.fill();
         ctx.strokeStyle = 'rgba(30,30,30,0.5)';
         ctx.lineWidth = 0.7;
+        tracePoly(ctx, headQuad(shaft.tip, shaft.ux, shaft.uy, 1.6 * sc, 4.4 * sc));
+        ctx.fill();
         ctx.stroke();
       } else if (kind === 3) {
         ctx.fillStyle = '#8f8f88';
-        ctx.fillRect(tipX - 3 * sc, tipY - 2 * sc, 6 * sc, 4 * sc);
+        ctx.strokeStyle = 'rgba(20,20,24,0.55)';
+        ctx.lineWidth = 0.7;
+        tracePoly(ctx, headQuad(shaft.tip, shaft.ux, shaft.uy, 2 * sc, 3.2 * sc));
+        ctx.fill();
+        ctx.stroke();
       } else if (kind === 6) {
-        // the smith's heavy hammer
+        // the smith's heavy hammer, across the shaft
         ctx.fillStyle = '#6f747d';
         ctx.strokeStyle = 'rgba(15,15,20,0.7)';
         ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.rect(tipX - 4.4 * sc, tipY - 3 * sc, 8.8 * sc, 6 * sc);
+        tracePoly(ctx, headQuad(shaft.tip, shaft.ux, shaft.uy, 2.6 * sc, 4.6 * sc));
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.25)';
-        ctx.fillRect(tipX - 3.6 * sc, tipY - 2.4 * sc, 7 * sc, 1.2);
       } else if (kind === 2) {
         // fishing line to the water with a bobber (none while the rod is carried over the shoulder: walking (G))
         if (a && rig[R.TOOL] < 1.5) {
@@ -1779,9 +1840,6 @@ function drawCarried(
   ctx: CanvasRenderingContext2D,
   p: Person,
   parts: Part[],
-  S: SFn,
-  fx: number,
-  fy: number,
   sc: number,
   lie: number,
   rig: Rig,
@@ -1791,6 +1849,17 @@ function drawCarried(
   headC: V3,
   burden: number,
   simT: number,
+  handL: V3,
+  handR: V3,
+  bodyD: number,
+  shL: V3,
+  shR: V3,
+  shoulderC: V3,
+  fx: number,
+  fy: number,
+  stature: number,
+  child: boolean,
+  shoulderGrip: ShoulderBeam | null,
 ): void {
   if (lie > 0.5) return;
   const inv = p.inv;
@@ -1801,83 +1870,61 @@ function drawCarried(
   const bread = inv.bread ?? 0;
   const water = inv.water ?? 0;
   const hasBasket = (inv.basket ?? 0) > 0;
-  const lean = rig[R.LEAN];
-  const lift = lean * 8;
+  const frontLoad = hasBasket || carry > 0.2;
+  const { dirx, diry } = screenForward(fx, fy);
+  const facingViewer = fx + fy > 0;
+  const sling = backSlingPoint(shoulderC, shR, dirx, diry);
+  const slingD = backSlingDepth(bodyD, shoulderC[2], facingViewer);
 
-  // ── on the right shoulder: logs, or planks, or handles (planks go on the left if logs are already there) ──
-  if (wood > 0) {
-    const n = Math.min(4, Math.ceil(wood / 2));
-    for (let i = 0; i < n; i++) {
-      const a = S(-0.06, -0.12 + i * 0.045, 21 + i * 1.2 + lift);
-      const b = S(-0.42 - i * 0.03, -0.1 + i * 0.045, 14 + i * 1.2 + lift);
-      parts.push({
-        d: (a[2] + b[2]) / 2 - 0.06,
-        draw: () => {
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = 'rgba(25,15,8,0.5)';
-          ctx.lineWidth = 3.7 * sc;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-          ctx.strokeStyle = i % 2 ? '#9a6b3f' : '#b0804c';
-          ctx.lineWidth = 2.9 * sc;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-          ctx.fillStyle = '#d9b27a';
-          ctx.beginPath();
-          ctx.arc(b[0], b[1], 1.3 * sc, 0, Math.PI * 2);
-          ctx.fill();
-        },
-      });
-    }
-  }
-  if (planks > 0) {
-    // a bundle of boards laid along the shoulder, a hand steadying it
-    const layers = Math.min(4, Math.ceil(planks / 2));
-    const side = wood > 0 ? 1 : -1;
-    const c = S(-0.18, side * 0.1, 21 + lift);
+  const paintBeam = (beam: ShoulderBeam, n: number, width: number, color: string, edge: string, depth: number) => {
     parts.push({
-      d: c[2] - 0.05,
+      d: depth,
       draw: () => {
-        orientedBox(ctx, S, fx, fy, -0.52, 0.2, side * 0.1 - 0.075, side * 0.1 + 0.075, 19.5 + lift, 19.5 + lift + layers * 2.1, { top: '#ecd2a0', lit: '#d8b680', dark: '#b08a58', stroke: 'rgba(60,38,14,0.55)' });
-        ctx.strokeStyle = 'rgba(90,58,24,0.6)';
-        ctx.lineWidth = 0.6;
-        for (let i = 1; i < layers; i++) {
-          const q = S(0.2, side * 0.1, 19.5 + lift + i * 2.1);
+        ctx.lineCap = 'round';
+        const px = -beam.uy;
+        const py = beam.ux;
+        for (let i = 0; i < n; i++) {
+          const off = (i - (n - 1) / 2) * (width + 0.35);
+          const ax = beam.butt[0] + px * off;
+          const ay = beam.butt[1] + py * off;
+          const bx = beam.tip[0] + px * off;
+          const by = beam.tip[1] + py * off;
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = width + 0.65;
           ctx.beginPath();
-          ctx.moveTo(q[0] - 3, q[1] + 1.2);
-          ctx.lineTo(q[0] + 3, q[1] - 1.2);
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
           ctx.stroke();
         }
       },
     });
-  } else if (handles > 0) {
-    const n = Math.min(6, 2 + Math.ceil(handles / 3));
-    for (let i = 0; i < n; i++) {
-      const a = S(-0.5, 0.06 + (i % 3) * 0.035, 20.5 + Math.floor(i / 3) * 1.8 + lift);
-      const b = S(0.12, 0.06 + (i % 3) * 0.035, 22 + Math.floor(i / 3) * 1.8 + lift);
-      parts.push({
-        d: (a[2] + b[2]) / 2 - 0.04,
-        draw: () => {
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = 'rgba(40,25,10,0.45)';
-          ctx.lineWidth = 2.3;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-          ctx.strokeStyle = i % 2 ? '#c89a62' : '#d8ae78';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-        },
-      });
-    }
+  };
+  const tuck = (n: number, width: number, color: string, edge: string) => {
+    paintBeam(shoulderBeam(sling, shR[0] - shL[0], shR[1] - shL[1], dirx, diry, stature, 0.36), n, width, color, edge, slingD);
+  };
+
+  // Logs, planks and handles rest across the shoulder. A front carry or a tool in the hand tucks them on the upper back.
+  if (wood > 0 || planks > 0 || handles > 0) {
+    if (shoulderGrip) {
+      if (wood > 0) {
+        paintBeam(shoulderGrip, Math.min(3, Math.ceil(wood / 2)), 1.7 * sc, '#b0804c', 'rgba(25,15,8,0.45)', shR[2] + 0.01);
+        if (planks > 0) tuck(Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)');
+        else if (handles > 0) tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
+      } else if (planks > 0) {
+        paintBeam(shoulderGrip, Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)', shR[2] + 0.01);
+        if (handles > 0) tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
+      } else {
+        paintBeam(shoulderGrip, Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)', shR[2] + 0.01);
+      }
+    } else if (wood > 0) tuck(Math.min(3, Math.ceil(wood / 2)), 1.7 * sc, '#b0804c', 'rgba(25,15,8,0.45)');
+    else if (planks > 0) tuck(Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)');
+    else tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
   }
 
   // ── on the back: the heaviest of the sacked goods ──
@@ -1893,89 +1940,75 @@ function drawCarried(
   if (sackKind && !(sackKind === 'clay' && carry > 0.4)) {
     const kind = sackKind;
     const n = inv[kind] ?? 0;
-    // on the upper back: it follows the lean and the crouch of whoever carries it
-    const c = S(-0.2 + lean * 0.45, 0, 16 - rig[R.CROUCH] * 0.6);
     const tones = SACK_TONES[kind] ?? SACK_TONES.stone!;
+    const sx = sling[0];
+    const sy = sling[1] + stature * 0.06;
     parts.push({
-      d: c[2] - 0.06,
+      d: slingD,
       draw: () => {
-        const r = (3.8 + Math.min(n, 5) * 0.85) * sc;
+        const r = (2.5 + Math.min(n, 4) * 0.4) * sc;
         ctx.fillStyle = 'rgba(25,20,15,0.4)';
         ctx.beginPath();
-        ctx.ellipse(c[0], c[1], r + 0.8, r * 0.95 + 0.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(sx, sy, r + 0.6, r * 0.92 + 0.6, 0, 0, Math.PI * 2);
         ctx.fill();
-        const g = ctx.createRadialGradient(c[0] - r * 0.3, c[1] - r * 0.4, 0.5, c[0], c[1], r);
+        const g = ctx.createRadialGradient(sx - r * 0.3, sy - r * 0.4, 0.5, sx, sy, r);
         g.addColorStop(0, tones[0]);
         g.addColorStop(0.65, tones[1]);
         g.addColorStop(1, tones[2]);
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.ellipse(c[0], c[1], r, r * 0.92, 0, 0, Math.PI * 2);
+        ctx.ellipse(sx, sy, r, r * 0.9, 0, 0, Math.PI * 2);
         ctx.fill();
         if (kind !== 'stone') {
-          // tied neck of the sack
           ctx.fillStyle = tones[2];
-          ctx.fillRect(c[0] - 2.4, c[1] - r * 0.92 - 1.4, 4.8, 2.4);
+          ctx.fillRect(sx - 1.6, sy - r * 0.9 - 1.1, 3.2, 1.8);
         }
         if (kind === 'ore') {
           ctx.fillStyle = '#e0a04a';
-          ctx.fillRect(c[0] - 2, c[1] - 1, 1.5, 1.3);
-          ctx.fillRect(c[0] + 1, c[1] + 1.6, 1.3, 1.2);
+          ctx.fillRect(sx - 1.4, sy - 0.6, 1.1, 1);
+          ctx.fillRect(sx + 0.6, sy + 1, 1, 0.9);
         }
       },
     });
   }
 
-  // ── iron bars tucked under the left arm ──
-  if ((inv.iron ?? 0) > 0) {
-    const n = Math.min(4, inv.iron ?? 0);
-    for (let i = 0; i < n; i++) {
-      const a = S(-0.3, 0.115 + i * 0.012, 12.5 + i * 1.4 + lift * 0.4);
-      const b = S(0.2, 0.115 + i * 0.012, 11 + i * 1.4 + lift * 0.4);
-      parts.push({
-        d: (a[2] + b[2]) / 2 + 0.03,
-        draw: () => {
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = 'rgba(10,10,16,0.6)';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-          ctx.strokeStyle = i % 2 ? '#8a90a0' : '#a3a9b8';
-          ctx.lineWidth = 1.7;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-        },
-      });
-    }
+  // a log, plank or handle bundle already occupies the shoulder or the sling
+  const backTaken = wood > 0 || planks > 0 || handles > 0;
+  // iron bars on the upper back, and only when that spot is not already a log or a front carry
+  if ((inv.iron ?? 0) > 0 && !frontLoad && !backTaken) {
+    const n = Math.min(3, inv.iron ?? 0);
+    const beam = shoulderBeam(sling, shR[0] - shL[0], shR[1] - shL[1], dirx, diry, stature, 0.28);
+    paintBeam(beam, n, 1.15 * sc, '#a3a9b8', 'rgba(10,10,16,0.55)', slingD + 0.001);
   }
 
   // ── armfuls: bricks, clay, loaves without a basket ──
   if (carry > 0.2) {
     const bricks = inv.bricks ?? 0;
     const clay = inv.clay ?? 0;
-    const c = S(0.19, 0, 10);
+    const box = cradleBox(handL, handR);
     if (bricks > 0) {
       const layers = Math.min(3, Math.ceil(bricks / 3));
       parts.push({
-        d: c[2] + 0.04,
+        d: layerDepth(bodyD, 'frontCarry'),
         draw: () => {
           ctx.globalAlpha = Math.min(1, carry * 1.4);
-          orientedBox(ctx, S, fx, fy, 0.1, 0.3, -0.075, 0.075, 8.4, 8.4 + layers * 3.2, { top: '#cf6a4a', lit: '#b4573f', dark: '#8c4130', stroke: 'rgba(50,20,12,0.55)' });
+          ctx.fillStyle = '#b4573f';
+          ctx.strokeStyle = 'rgba(50,20,12,0.55)';
+          ctx.lineWidth = 0.8;
+          tracePoly(ctx, headQuad([box.cx, box.cy], box.ux, box.uy, 3.2 * sc * layers, Math.max(4.2 * sc, box.halfW)));
+          ctx.fill();
+          ctx.stroke();
           ctx.globalAlpha = 1;
         },
       });
     } else if (clay > 0) {
       const lumps = Math.min(3, Math.ceil(clay / 2));
       parts.push({
-        d: c[2] + 0.04,
+        d: layerDepth(bodyD, 'frontCarry'),
         draw: () => {
           ctx.globalAlpha = Math.min(1, carry * 1.4);
           for (let i = 0; i < lumps; i++) {
-            const q = S(0.17 + i * 0.05, (i - (lumps - 1) / 2) * 0.07, 10.4 + (i % 2) * 2.2);
+            const q = [box.cx + box.ux * (i - (lumps - 1) / 2) * 3.2, box.cy + box.uy * (i - (lumps - 1) / 2) * 3.2 - (i % 2) * 1.4];
             ctx.fillStyle = 'rgba(60,34,20,0.4)';
             ctx.beginPath();
             ctx.ellipse(q[0] + 0.5, q[1] + 1.2, 3.8 * sc, 2.6 * sc, 0, 0, Math.PI * 2);
@@ -1995,16 +2028,16 @@ function drawCarried(
     } else if (bread > 0) {
       const loaves = Math.min(5, bread);
       parts.push({
-        d: c[2] + 0.04,
+        d: layerDepth(bodyD, 'frontCarry'),
         draw: () => {
           ctx.globalAlpha = Math.min(1, carry * 1.4);
-          // a cloth with loaves in it
-          const q = S(0.18, 0, 9.4);
+          // a cloth with loaves in it, between the hands
+          const q = [box.cx, box.cy];
           ctx.fillStyle = '#e9e1cf';
           ctx.strokeStyle = 'rgba(80,70,50,0.5)';
           ctx.lineWidth = 0.7;
           ctx.beginPath();
-          ctx.ellipse(q[0], q[1], 7 * sc, 3 * sc, 0, 0, Math.PI * 2);
+          ctx.ellipse(q[0], q[1], 7 * sc, 3 * sc, Math.atan2(box.uy, box.ux), 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           for (let i = 0; i < loaves; i++) {
@@ -2028,51 +2061,55 @@ function drawCarried(
   const foodCols = [(inv.berries ?? 0) > 0 ? '#a8294f' : '', (inv.fruit ?? 0) > 0 ? '#e0723a' : '', (inv.grain ?? 0) > 0 ? '#d9b44a' : '', (inv.fish ?? 0) > 0 ? '#9ac1d4' : '', bread > 0 ? '#c4863c' : ''].filter(Boolean);
   const foodN = food + bread;
   if (hasBasket) {
-    const c = S(-0.2, 0, 15 + lean * 7);
+    const box = cradleBox(handL, handR);
+    const across = -box.uy;
+    const up = box.ux;
     parts.push({
-      d: c[2] - 0.05,
+      d: layerDepth(bodyD, 'frontCarry'),
       draw: () => {
+        const hw = Math.max(4.2 * sc, box.halfW);
+        const c0 = box.cx;
+        const c1 = box.cy;
         ctx.fillStyle = '#b98a4f';
         ctx.strokeStyle = 'rgba(70,45,20,0.6)';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.moveTo(c[0] - 4.5 * sc, c[1] - 3 * sc);
-        ctx.lineTo(c[0] + 4.5 * sc, c[1] - 3 * sc);
-        ctx.lineTo(c[0] + 3.4 * sc, c[1] + 4 * sc);
-        ctx.lineTo(c[0] - 3.4 * sc, c[1] + 4 * sc);
+        ctx.moveTo(c0 - box.ux * hw - across * 2.2 * sc, c1 - box.uy * hw - up * 2.2 * sc);
+        ctx.lineTo(c0 + box.ux * hw - across * 2.2 * sc, c1 + box.uy * hw - up * 2.2 * sc);
+        ctx.lineTo(c0 + box.ux * hw * 0.82 + across * 3.4 * sc, c1 + box.uy * hw * 0.82 + up * 3.4 * sc);
+        ctx.lineTo(c0 - box.ux * hw * 0.82 + across * 3.4 * sc, c1 - box.uy * hw * 0.82 + up * 3.4 * sc);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         ctx.strokeStyle = 'rgba(70,45,20,0.45)';
         ctx.beginPath();
-        ctx.moveTo(c[0] - 4 * sc, c[1] + 0.5);
-        ctx.lineTo(c[0] + 4 * sc, c[1] + 0.5);
+        ctx.moveTo(c0 - box.ux * hw * 0.8, c1 - box.uy * hw * 0.8);
+        ctx.lineTo(c0 + box.ux * hw * 0.8, c1 + box.uy * hw * 0.8);
         ctx.stroke();
         if (foodN > 0) {
           for (let i = 0; i < Math.min(5, foodN); i++) {
             ctx.fillStyle = foodCols[i % foodCols.length];
+            const fx0 = c0 + box.ux * ((i - 2) * 1.6);
+            const fy0 = c1 + box.uy * ((i - 2) * 1.6) - 2.2 * sc;
             ctx.beginPath();
-            if (foodCols[i % foodCols.length] === '#c4863c') ctx.ellipse(c[0] - 3 + i * 1.6, c[1] - 3.6 * sc - (i % 2) * 0.8, 2.1 * sc, 1.5 * sc, 0, 0, Math.PI * 2);
-            else ctx.arc(c[0] - 3 + i * 1.6, c[1] - 3.6 * sc - (i % 2) * 0.8, 1.7 * sc, 0, Math.PI * 2);
+            if (foodCols[i % foodCols.length] === '#c4863c') ctx.ellipse(fx0, fy0, 2.1 * sc, 1.5 * sc, 0, 0, Math.PI * 2);
+            else ctx.arc(fx0, fy0, 1.7 * sc, 0, Math.PI * 2);
             ctx.fill();
           }
         }
       },
     });
-  } else if (foodN > 0 && rig[R.HRZ] < 14 && carry < 0.2) {
-    // food held in the crook of the arm / apron: a small cluster at the hip
-    const c = S(0.12, 0.1, 10);
+  } else if (foodN > 0 && !frontLoad) {
+    const palm = shoulderGrip ? handL : handR;
+    const dots = palmCluster(palm, Math.min(4, foodN), sc, child);
     parts.push({
-      d: c[2] + 0.03,
+      d: layerDepth(bodyD, 'frontHand'),
       draw: () => {
-        for (let i = 0; i < Math.min(4, foodN); i++) {
-          ctx.fillStyle = foodCols[i % foodCols.length];
-          ctx.strokeStyle = 'rgba(30,20,10,0.4)';
-          ctx.lineWidth = 0.6;
+        for (let i = 0; i < dots.length; i++) {
+          ctx.fillStyle = foodCols[i % foodCols.length] || '#a8294f';
           ctx.beginPath();
-          ctx.arc(c[0] + (i % 2) * 2.4 - 1.2, c[1] - Math.floor(i / 2) * 2.2, 1.6 * sc, 0, Math.PI * 2);
+          ctx.arc(dots[i].x, dots[i].y, dots[i].r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
         }
       },
     });
@@ -2117,108 +2154,88 @@ function drawCarried(
         ctx.globalAlpha = 1;
       },
     });
-  } else if (hasJar) {
-    const c = S(0.02, -0.19, 9);
+  } else if (hasJar && !frontLoad) {
+    const palm = shoulderGrip ? handL : handR;
+    const v = hungVessel(palm, sc, child);
     parts.push({
-      d: c[2] + 0.03,
+      d: layerDepth(bodyD, 'frontHand'),
       draw: () => {
         ctx.fillStyle = '#b6703f';
         ctx.strokeStyle = 'rgba(70,35,18,0.6)';
-        ctx.lineWidth = 0.7;
+        ctx.lineWidth = 0.6;
         ctx.beginPath();
-        ctx.ellipse(c[0], c[1], 2.8 * sc, 3.5 * sc, 0, 0, Math.PI * 2);
+        ctx.ellipse(v.x, v.y, v.rx, v.ry, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#6d3f22';
-        ctx.fillRect(c[0] - 1, c[1] - 4.8 * sc, 2, 1.6);
+        ctx.beginPath();
+        ctx.ellipse(palm[0], palm[1], v.rx * 0.45, 0.5 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
       },
     });
   }
-  if (water > 0 && !hasJar) {
-    const c = S(0.04, 0.2, 9);
+  if (water > 0 && !hasJar && !frontLoad) {
+    const palm = shoulderGrip ? handL : handR;
+    const v = hungVessel(palm, sc, child);
     parts.push({
-      d: c[2] + 0.03,
+      d: layerDepth(bodyD, 'frontHand'),
       draw: () => {
         ctx.fillStyle = '#6b8fb3';
         ctx.strokeStyle = 'rgba(30,40,60,0.55)';
-        ctx.lineWidth = 0.7;
+        ctx.lineWidth = 0.6;
         ctx.beginPath();
-        ctx.ellipse(c[0], c[1], 2.6 * sc, 3.4 * sc, 0, 0, Math.PI * 2);
+        ctx.ellipse(v.x, v.y, v.rx, v.ry, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#4b6784';
-        ctx.fillRect(c[0] - 0.9, c[1] - 4.8 * sc, 1.8, 1.8);
+        ctx.beginPath();
+        ctx.ellipse(palm[0], palm[1], v.rx * 0.42, 0.5 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
       },
     });
   }
 
-  // ── tools when not in use: strapped on the back, or hung at the belt ──
-  if (toolKind === 0) {
-    const tools: string[] = [];
-    if ((inv.axe ?? 0) > 0) tools.push('axe');
-    if ((inv.pick ?? 0) > 0) tools.push('pick');
-    if ((inv.hoe ?? 0) > 0) tools.push('hoe');
-    tools.forEach((_t, i) => {
-      const a = S(-0.14, 0.05 + i * 0.05, 8);
-      const b = S(-0.18, 0.05 + i * 0.05, 26);
+  // stowed tools hang down the upper back. A load already on that spot is not drawn a second time.
+  // A sack takes the right shoulder blade, so a tool sits on the other one.
+  if (toolKind === 0 && !backTaken) {
+    const gear: { color: string; head: string; len: number }[] = [];
+    if ((inv.axe ?? 0) > 0) gear.push({ color: '#7a5434', head: '#bcbcb4', len: stature * 0.22 });
+    if ((inv.pick ?? 0) > 0) gear.push({ color: '#7a5434', head: '#bcbcb4', len: stature * 0.22 });
+    if ((inv.hoe ?? 0) > 0) gear.push({ color: '#7a5434', head: '#9a9890', len: stature * 0.22 });
+    if ((inv.saw ?? 0) > 0) gear.push({ color: '#c4c9d0', head: '', len: stature * 0.24 });
+    if ((inv.hammer ?? 0) > 0) gear.push({ color: '#7a5434', head: '#8f8f88', len: stature * 0.16 });
+    if (gear.length > 0) {
+      const blade = sackKind ? shL : shR;
+      const anchor = sackKind ? backSlingPoint(shoulderC, shL, dirx, diry) : sling;
+      const sx0 = blade[0] - shoulderC[0];
+      const sy0 = blade[1] - shoulderC[1];
+      const span = Math.hypot(sx0, sy0) || 1;
       parts.push({
-        d: (a[2] + b[2]) / 2 - 0.07,
+        d: slingD,
         draw: () => {
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = '#7a5434';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-          ctx.fillStyle = '#bcbcb4';
-          ctx.fillRect(b[0] - 2.4, b[1] - 1.4, 4.8, 2.6);
-        },
-      });
-    });
-    if ((inv.saw ?? 0) > 0) {
-      // a long blade slung across the back
-      const a = S(-0.2, -0.04, 7);
-      const b = S(-0.2, 0.08, 27);
-      parts.push({
-        d: (a[2] + b[2]) / 2 - 0.08,
-        draw: () => {
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = '#c4c9d0';
-          ctx.lineWidth = 2.3;
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]);
-          ctx.lineTo(b[0], b[1]);
-          ctx.stroke();
-          ctx.strokeStyle = '#6f757d';
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.moveTo(a[0] + 1.3, a[1]);
-          ctx.lineTo(b[0] + 1.3, b[1]);
-          ctx.stroke();
-          ctx.strokeStyle = '#6b4a2c';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(b[0], b[1]);
-          ctx.lineTo(b[0] + 0.4, b[1] - 3.4);
-          ctx.stroke();
-        },
-      });
-    }
-    if ((inv.hammer ?? 0) > 0) {
-      const c = S(-0.02, -0.15, 10);
-      parts.push({
-        d: c[2] + 0.02,
-        draw: () => {
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = '#7a5434';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(c[0], c[1] - 1);
-          ctx.lineTo(c[0] - 1, c[1] + 5);
-          ctx.stroke();
-          ctx.fillStyle = '#8f8f88';
-          ctx.fillRect(c[0] - 2.6, c[1] - 3, 5.2, 3);
+          for (let i = 0; i < gear.length; i++) {
+            const g = gear[i];
+            const ox = (sx0 / span) * (i - (gear.length - 1) / 2) * 1.5;
+            const oy = (sy0 / span) * (i - (gear.length - 1) / 2) * 1.5;
+            const x = anchor[0] + ox;
+            const y = anchor[1] + oy;
+            const butt: [number, number] = [x, y + g.len];
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = g.color;
+            ctx.lineWidth = 1.15 * sc;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(butt[0], butt[1]);
+            ctx.stroke();
+            if (g.head) {
+              ctx.fillStyle = g.head;
+              ctx.strokeStyle = 'rgba(30,30,30,0.45)';
+              ctx.lineWidth = 0.5;
+              tracePoly(ctx, headQuad([x, y], 0, 1, 1.05 * sc, 2 * sc));
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
         },
       });
     }

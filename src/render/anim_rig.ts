@@ -206,10 +206,10 @@ export function animRig(anim: AnimId, pose: PoseKind, c: PoseCtx, r: Rig, base: 
       r[R.BOB] = Math.abs(s) * 1.1;
       r[R.HLU] = -s * 0.2;
       r[R.ELB] = 0.025;
-      r[R.HRU] = 0.02;
-      r[R.HRV] = -0.12;
-      r[R.HRZ] = 18.6;
-      r[R.TOOL] = 2.45; // up and back over the shoulder
+      r[R.HRU] = -0.05;
+      r[R.HRV] = -0.11;
+      r[R.HRZ] = 19.2;
+      r[R.TOOL] = 2.45; // up and back over the shoulder, the hand on the shaft
       break;
     }
     case 'walk_social': {

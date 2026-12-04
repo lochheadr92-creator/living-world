@@ -3,6 +3,7 @@
 // bundle only for the unit the activity is about to take. Presentation only.
 import type { Person, Site, World } from '../sim/types';
 import type { AnimId } from './animation';
+import { cradleBox, grippedShaft, headQuad, palmCluster, screenForward, tracePoly } from './grip';
 import { R } from './rig';
 import type { Rig } from './rig';
 
@@ -39,18 +40,16 @@ export function drawWorkProps(
   rig: Rig,
   handL: V3,
   handR: V3,
+  elbowL: V3,
+  elbowR: V3,
   fx: number,
   fy: number,
   sc: number,
   bt: number,
+  depth: number,
 ): void {
-  // direction on screen of "forward"
-  const fxS = (fx - fy) * 32;
-  const fyS = (fx + fy) * 16;
-  const flen = Math.hypot(fxS, fyS) || 1;
-  const dirx = fxS / flen;
-  const diry = fyS / flen;
-  const front = Math.max(handL[2], handR[2]) + 0.02;
+  const { dirx, diry } = screenForward(fx, fy);
+  const front = depth;
   const mx = (handL[0] + handR[0]) / 2;
   const my = (handL[1] + handR[1]) / 2;
   const ph = rig[R.PH];
@@ -66,8 +65,9 @@ export function drawWorkProps(
           ctx.fillStyle = '#e0723a';
           ctx.strokeStyle = 'rgba(60,24,8,0.6)';
           ctx.lineWidth = 0.7;
+          const fruit = palmCluster(handR, 1, sc, sc < 0.8)[0];
           ctx.beginPath();
-          ctx.arc(handR[0], handR[1] - 1.2, 2.2 * sc, 0, Math.PI * 2);
+          ctx.arc(fruit.x, fruit.y, fruit.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.globalAlpha = 1;
@@ -85,9 +85,9 @@ export function drawWorkProps(
           ctx.fillStyle = '#a8294f';
           ctx.strokeStyle = 'rgba(50,10,24,0.6)';
           ctx.lineWidth = 0.6;
-          for (const [ox, oy] of [[-1.1, 0.4], [1, -0.6], [0, -1.8]]) {
+          for (const dot of palmCluster(handR, 3, sc, sc < 0.8)) {
             ctx.beginPath();
-            ctx.arc(handR[0] + ox * sc, handR[1] + oy * sc - 1.2, 1.5 * sc, 0, Math.PI * 2);
+            ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
           }
@@ -104,23 +104,24 @@ export function drawWorkProps(
         draw: () => {
           ctx.globalAlpha = bt * Math.min(1, ph * 1.5);
           ctx.lineCap = 'round';
-          const bx = mx - dirx * 0.5;
-          const by = my + 3.4 * sc;
+          const box = cradleBox(handL, handR);
+          const bx = box.cx;
+          const by = box.cy;
           for (const [w, col] of [[2.6, 'rgba(60,40,10,0.5)'], [1.5, '#d6b552']] as [number, string][]) {
             ctx.strokeStyle = col;
             ctx.lineWidth = w;
             for (const o of [-3.2, -1.1, 1.1, 3.2]) {
               ctx.beginPath();
-              ctx.moveTo(bx + o * 0.35 * sc, by);
-              ctx.lineTo(bx + o * sc, by - 11 * sc);
+              ctx.moveTo(bx + box.ux * o * 0.35 * sc, by + box.uy * o * 0.35 * sc + 3.2 * sc);
+              ctx.lineTo(bx + box.ux * o * sc, by + box.uy * o * sc - 8 * sc);
               ctx.stroke();
             }
           }
           ctx.strokeStyle = '#7a5a28';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.moveTo(bx - 2.2 * sc, by - 3.6 * sc);
-          ctx.lineTo(bx + 2.2 * sc, by - 3.8 * sc);
+          ctx.moveTo(bx - box.ux * 2.2 * sc, by - box.uy * 2.2 * sc);
+          ctx.lineTo(bx + box.ux * 2.2 * sc, by + box.uy * 2.2 * sc);
           ctx.stroke();
           ctx.globalAlpha = 1;
         },
@@ -132,25 +133,30 @@ export function drawWorkProps(
       // the catch, as it comes up (the unit this activity takes is a fish)
       if (ph < 0.3) return;
       const x = anim === 'fish_hand' ? mx : handL[0];
-      const y = anim === 'fish_hand' ? my - 2 * sc : handL[1] + 1;
+      const y = anim === 'fish_hand' ? my : handL[1];
+      const rot = Math.atan2(diry, dirx);
       parts.push({
         d: front,
         draw: () => {
           ctx.globalAlpha = bt;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
           ctx.fillStyle = '#a9c8d8';
           ctx.strokeStyle = 'rgba(30,50,70,0.7)';
           ctx.lineWidth = 0.7;
           ctx.beginPath();
-          ctx.ellipse(x, y, 4.2 * sc, 1.9 * sc, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, 4.2 * sc, 1.9 * sc, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.beginPath();
-          ctx.moveTo(x - 3.6 * sc, y + 1.4 * sc);
-          ctx.lineTo(x - 6.4 * sc, y + 3.2 * sc);
-          ctx.lineTo(x - 6 * sc, y - 0.4 * sc);
+          ctx.moveTo(-3.6 * sc, 0);
+          ctx.lineTo(-6.4 * sc, 1.8 * sc);
+          ctx.lineTo(-6 * sc, -1.4 * sc);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
+          ctx.restore();
           ctx.globalAlpha = 1;
         },
       });
@@ -170,7 +176,7 @@ export function drawWorkProps(
           const w = 3.6 * sc;
           const h = 4.8 * sc;
           const cx = mx;
-          const cy = my - 2 * sc;
+          const cy = my;
           // the mouth, after the tilt
           const mxp = cx + Math.sin(th) * h * 0.95;
           const myp = cy - Math.cos(th) * h * 0.95;
@@ -218,15 +224,19 @@ export function drawWorkProps(
           ctx.lineCap = 'round';
           ctx.strokeStyle = '#7a5434';
           ctx.lineWidth = 1.3;
+          const sprig = grippedShaft(handR, elbowR, dirx, diry, -0.7, 2 * sc, 12 * sc);
           ctx.beginPath();
-          ctx.moveTo(handR[0], handR[1] + 3 * sc);
-          ctx.lineTo(handR[0] + 0.5, handR[1] - 12 * sc);
+          ctx.moveTo(sprig.butt[0], sprig.butt[1]);
+          ctx.lineTo(sprig.tip[0], sprig.tip[1]);
           ctx.stroke();
           ctx.fillStyle = '#5f9a47';
           ctx.beginPath();
-          ctx.ellipse(handR[0] - 1.6, handR[1] - 11 * sc, 2.8 * sc, 1.5 * sc, -0.5, 0, Math.PI * 2);
-          ctx.ellipse(handR[0] + 2.2, handR[1] - 13 * sc, 2.8 * sc, 1.5 * sc, 0.5, 0, Math.PI * 2);
-          ctx.ellipse(handR[0] + 0.3, handR[1] - 15.5 * sc, 2.3 * sc, 1.3 * sc, 0, 0, Math.PI * 2);
+          const leaf = (along: number, side: number, rx: number, ry: number) => {
+            ctx.ellipse(sprig.tip[0] - sprig.ux * along + -sprig.uy * side, sprig.tip[1] - sprig.uy * along + sprig.ux * side, rx, ry, Math.atan2(sprig.uy, sprig.ux), 0, Math.PI * 2);
+          };
+          leaf(1.2 * sc, -1.6 * sc, 2.8 * sc, 1.5 * sc);
+          leaf(3 * sc, 2 * sc, 2.8 * sc, 1.5 * sc);
+          leaf(5.2 * sc, 0.2 * sc, 2.3 * sc, 1.3 * sc);
           ctx.fill();
           ctx.globalAlpha = 1;
         },
@@ -241,9 +251,7 @@ export function drawWorkProps(
       if (!a || !site || site.ent !== 'site') return;
       const kind = pieceOf(site, Math.floor(a.progress / 42));
       if (!kind) return;
-      // across the body, between the hands
-      const px = -diry;
-      const py = dirx;
+      const box = cradleBox(handL, handR);
       parts.push({
         d: front,
         draw: () => {
@@ -256,23 +264,22 @@ export function drawWorkProps(
             ctx.strokeStyle = 'rgba(40,25,10,0.55)';
             ctx.lineWidth = wd + 1.2;
             ctx.beginPath();
-            ctx.moveTo(mx - px * half, my - py * half * 0.5);
-            ctx.lineTo(mx + px * half, my + py * half * 0.5);
+            ctx.moveTo(box.cx - box.ux * half, box.cy - box.uy * half);
+            ctx.lineTo(box.cx + box.ux * half, box.cy + box.uy * half);
             ctx.stroke();
             ctx.strokeStyle = col;
             ctx.lineWidth = wd;
             ctx.beginPath();
-            ctx.moveTo(mx - px * half, my - py * half * 0.5);
-            ctx.lineTo(mx + px * half, my + py * half * 0.5);
+            ctx.moveTo(box.cx - box.ux * half, box.cy - box.uy * half);
+            ctx.lineTo(box.cx + box.ux * half, box.cy + box.uy * half);
             ctx.stroke();
           } else {
             ctx.fillStyle = kind === 'bricks' ? '#b4573a' : '#aeaca4';
             ctx.strokeStyle = 'rgba(30,26,22,0.7)';
             ctx.lineWidth = 0.8;
-            const bw = (kind === 'bricks' ? 6 : 7) * sc;
-            const bh = (kind === 'bricks' ? 3.6 : 6) * sc;
-            ctx.beginPath();
-            ctx.rect(mx - bw, my - bh * 0.5 - 1.5, bw * 2, bh);
+            const bw = (kind === 'bricks' ? 3.2 : 3.6) * sc;
+            const bh = (kind === 'bricks' ? 6 : 7) * sc;
+            tracePoly(ctx, headQuad([box.cx, box.cy], box.ux, box.uy, bw, Math.max(bh, box.halfW)));
             ctx.fill();
             ctx.stroke();
           }

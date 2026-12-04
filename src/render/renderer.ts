@@ -11,6 +11,7 @@ import { project } from './iso';
 import { drawBubble, drawFootprintHighlight, drawGlyphBadge, drawKnowledge, drawLabel, measureLabel, drawPath, drawPerceptionRadius, glyphFor } from './overlays';
 import { PADDOCK_NEAR_PIECES, Scenery } from './scenery';
 import { TerrainPainter } from './terrain';
+import { SocialCues, drawStoryLens } from './tells';
 import { speechVisible, type ViewRect } from '../app/viewer';
 import { intersects, overlayPolicy, placeBubble, speechDetail, SpeechLayoutCache, type SpeechDetail } from './speech_layout';
 
@@ -32,6 +33,7 @@ export class Renderer {
   private terrain: TerrainPainter | null = null;
   private scenery = new Scenery();
   private chars = new CharacterRenderer();
+  private cues = new SocialCues();
   private carts = new CartRenderer();
   private fx = new Effects();
   private critters = new Critters();
@@ -123,6 +125,7 @@ export class Renderer {
       this.terrain = new TerrainPainter(world);
       this.fx.reset();
       this.chars.resetWorld();
+      this.cues.reset();
       this.heads.clear();
       this.speechCache.clear();
       this.speechSlots.clear();
@@ -155,6 +158,10 @@ export class Renderer {
 
     // ── things standing in the world, back to front ──
     this.chars.updateAll(world, alphaT, simT);
+    this.cues.update(world, simT);
+    this.cues.draw(ctx, world, alphaT, simT);
+    const followed = game.selectedId ? world.byId.get(game.selectedId) : undefined;
+    if (followed && followed.ent === 'person' && followed.alive) drawStoryLens(ctx, world, followed, alphaT, simT);
     this.carts.updateAll(world, alphaT);
     const list = this.drawables;
     list.length = 0;

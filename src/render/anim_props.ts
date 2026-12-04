@@ -2,6 +2,7 @@
 // a spear only if a spear is in their pack, a jar only if they carry one, a wolf skin only if they hold one. Presentation only.
 import type { Person } from '../sim/types';
 import type { AnimId } from './animation';
+import { grippedShaft, screenForward } from './grip';
 import { R } from './rig';
 import type { Rig } from './rig';
 
@@ -16,19 +17,17 @@ export function drawAnimProps(
   rig: Rig,
   handL: V3,
   handR: V3,
+  elbowL: V3,
+  elbowR: V3,
   fx: number,
   fy: number,
   sc: number,
   bt: number,
+  depth: number,
 ): void {
-  // direction on screen of "forward"
-  const fxS = (fx - fy) * 32;
-  const fyS = (fx + fy) * 16;
-  const flen = Math.hypot(fxS, fyS) || 1;
-  const dirx = fxS / flen;
-  const diry = fyS / flen;
+  const { dirx, diry } = screenForward(fx, fy);
   const inv = p.inv;
-  const front = Math.max(handL[2], handR[2]) + 0.02;
+  const front = depth;
 
   switch (anim) {
     case 'guard':
@@ -38,14 +37,13 @@ export function drawAnimProps(
       if ((inv.spear ?? 0) <= 0) return;
       // a spear, along the facing from the right hand
       const ang = rig[R.TOOL];
-      const ux = dirx * Math.cos(ang);
-      const uy = diry * Math.cos(ang) - Math.sin(ang);
-      const back = 11 * sc;
-      const fwd = (anim === 'guard' ? 27 : 21) * sc;
-      const x0 = handR[0] - ux * back;
-      const y0 = handR[1] - uy * back;
-      const x1 = handR[0] + ux * fwd;
-      const y1 = handR[1] + uy * fwd;
+      const spear = grippedShaft(handR, elbowR, dirx, diry, ang, 11 * sc, (anim === 'guard' ? 27 : 21) * sc);
+      const ux = spear.ux;
+      const uy = spear.uy;
+      const x0 = spear.butt[0];
+      const y0 = spear.butt[1];
+      const x1 = spear.tip[0];
+      const y1 = spear.tip[1];
       parts.push({
         d: front,
         draw: () => {
@@ -100,13 +98,13 @@ export function drawAnimProps(
           ctx.strokeStyle = 'rgba(50,28,12,0.7)';
           ctx.lineWidth = 0.8;
           ctx.beginPath();
-          ctx.ellipse(mx, my + h * 0.45, w, h, 0, 0, Math.PI * 2);
+          ctx.ellipse(mx, my, w, h, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           // the mouth of the jar, wet when it has just come up
           ctx.fillStyle = rig[R.PH] < 0.35 ? '#7fb6d6' : '#5a3a22';
           ctx.beginPath();
-          ctx.ellipse(mx, my - h * 0.45, w * 0.55, w * 0.24, 0, 0, Math.PI * 2);
+          ctx.ellipse(mx, my - h * 0.82, w * 0.55, w * 0.24, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.globalAlpha = 1;
@@ -155,14 +153,15 @@ export function drawAnimProps(
           ctx.strokeStyle = 'rgba(25,15,8,0.55)';
           ctx.lineWidth = 4 * sc;
           ctx.beginPath();
-          ctx.moveTo(handR[0] - dirx * 3.5 * sc, handR[1] - diry * 3.5 * sc - 1);
-          ctx.lineTo(handR[0] + dirx * 4 * sc, handR[1] + diry * 4 * sc - 1);
+          const stick = grippedShaft(handR, elbowR, dirx, diry, 0.15, 3.5 * sc, 4 * sc);
+          ctx.moveTo(stick.butt[0], stick.butt[1]);
+          ctx.lineTo(stick.tip[0], stick.tip[1]);
           ctx.stroke();
           ctx.strokeStyle = '#a2723f';
           ctx.lineWidth = 3 * sc;
           ctx.beginPath();
-          ctx.moveTo(handR[0] - dirx * 3.5 * sc, handR[1] - diry * 3.5 * sc - 1);
-          ctx.lineTo(handR[0] + dirx * 4 * sc, handR[1] + diry * 4 * sc - 1);
+          ctx.moveTo(stick.butt[0], stick.butt[1]);
+          ctx.lineTo(stick.tip[0], stick.tip[1]);
           ctx.stroke();
           ctx.globalAlpha = 1;
         },
@@ -173,10 +172,11 @@ export function drawAnimProps(
     case 'mend_tool': {
       // the piece being worked, held in the left hand across the lap
       const len = (anim === 'mend_tool' ? 12 : 8) * sc;
-      const x0 = handL[0] - dirx * len * 0.3;
-      const y0 = handL[1] - diry * len * 0.3 - 0.6;
-      const x1 = handL[0] + dirx * len * 0.7;
-      const y1 = handL[1] + diry * len * 0.7 - 1.4;
+      const piece = grippedShaft(handL, elbowL, dirx, diry, 0.45, len * 0.3, len * 0.7);
+      const x0 = piece.butt[0];
+      const y0 = piece.butt[1];
+      const x1 = piece.tip[0];
+      const y1 = piece.tip[1];
       parts.push({
         d: front,
         draw: () => {
@@ -201,25 +201,23 @@ export function drawAnimProps(
     }
     case 'play_sticks': {
       const ang = rig[R.TOOL];
-      const ux = dirx * Math.cos(ang);
-      const uy = diry * Math.cos(ang) - Math.sin(ang);
-      const len = 11 * sc;
+      const stick = grippedShaft(handR, elbowR, dirx, diry, ang, 2 * sc, 11 * sc);
       parts.push({
-        d: handR[2] + 0.02,
+        d: depth,
         draw: () => {
           ctx.globalAlpha = bt;
           ctx.lineCap = 'round';
           ctx.strokeStyle = 'rgba(40,25,10,0.5)';
           ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.moveTo(handR[0] - ux * 2, handR[1] - uy * 2);
-          ctx.lineTo(handR[0] + ux * len, handR[1] + uy * len);
+          ctx.moveTo(stick.butt[0], stick.butt[1]);
+          ctx.lineTo(stick.tip[0], stick.tip[1]);
           ctx.stroke();
           ctx.strokeStyle = '#9a6b3f';
           ctx.lineWidth = 1.3;
           ctx.beginPath();
-          ctx.moveTo(handR[0] - ux * 2, handR[1] - uy * 2);
-          ctx.lineTo(handR[0] + ux * len, handR[1] + uy * len);
+          ctx.moveTo(stick.butt[0], stick.butt[1]);
+          ctx.lineTo(stick.tip[0], stick.tip[1]);
           ctx.stroke();
           ctx.globalAlpha = 1;
         },
@@ -229,7 +227,7 @@ export function drawAnimProps(
     case 'play_toy': {
       if ((inv.toy ?? 0) <= 0) return;
       const mx = (handL[0] + handR[0]) / 2;
-      const my = (handL[1] + handR[1]) / 2 - 2 * sc;
+      const my = (handL[1] + handR[1]) / 2;
       parts.push({
         d: front,
         draw: () => {
