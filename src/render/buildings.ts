@@ -60,8 +60,12 @@ const STOCK: Partial<Record<BuildKind, Slot[]>> = {
 export class BuildingPainter {
   constructor(private cache: SpriteCache) {}
 
-  draw(ctx: CanvasRenderingContext2D, b: Building, world?: World): void {
+  draw(ctx: CanvasRenderingContext2D, b: Building, world?: World, part: 'all' | 'back' | 'front' = 'all'): void {
     const kind = b.type as BuildKind;
+    if (kind === 'lean_to' && part !== 'all') {
+      this.drawLeanTo(ctx, b, world, part);
+      return;
+    }
     const [x, y] = iso(b.x + b.w / 2, b.y + b.h / 2);
     const layers = buildingLayers(this.cache, kind, b.variant);
     blit(ctx, layers[0], x, y);
@@ -109,6 +113,27 @@ export class BuildingPainter {
       sack(ctx, cx, cy, '#cdb683');
     }
     if (kind === 'hut' || kind === 'house' || kind === 'lean_to') this.homeVariety(ctx, b, world);
+  }
+
+  /**
+   * A lean-to is two passes. The floor, straw and the roof that slopes down at the back go first.
+   * The tall posts and the front eave go after anyone curled on the bedding.
+   */
+  private drawLeanTo(ctx: CanvasRenderingContext2D, b: Building, world: World | undefined, part: 'back' | 'front'): void {
+    const kind = 'lean_to' as const;
+    const [x, y] = iso(b.x + b.w / 2, b.y + b.h / 2);
+    const layers = buildingLayers(this.cache, kind, b.variant);
+    if (part === 'back') {
+      blit(ctx, layers[0], x, y);
+      this.wear(ctx, b, kind, x, y);
+      this.homeVariety(ctx, b, world);
+      return;
+    }
+    if (layers[1]) blit(ctx, layers[1], x, y);
+    if (b.store.cap > 0 && weightOf(b.store.items) > 4) {
+      const [cx, cy] = iso(b.doorX + 0.25, b.doorY + 0.15);
+      sack(ctx, cx, cy, '#cdb683');
+    }
   }
 
   /** A roof and post tint, plus a few yard pieces that the household's own stock explains. */

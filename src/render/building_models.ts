@@ -53,28 +53,87 @@ function roof(m: SceneryModel, w: number, d: number, eave: number, peak: number,
   m.beam([left - .035, ridge, peak + .3], [right + .035, ridge, peak + .3], .053, .053, mat);
 }
 
-function leanTo(v: number): SceneryModel {
+const THATCH_TONES = [0xab8552, 0x909655, 0xbb9359, 0xa19a65] as const;
+const STRAW: Finish = [0xd4c07a, THATCH];
+const STRAW_DARK: Finish = [0xb08940, THATCH];
+
+/**
+ * Local y grows down-screen, toward the camera. The open mouth is the tall end;
+ * the thatch falls toward the back of the footprint.
+ */
+export function leanToRoofZ(y: number): number {
+  const t = Math.min(1, Math.max(0, (y - 0.03) / 0.94));
+  return 15 + t * 27;
+}
+
+/** Back layer sorts before a body on the bedding. Front posts sort after that body and before the door tile. */
+export function leanToSortKey(b: { x: number; y: number; w: number; h: number }, layer: 'back' | 'front'): number {
+  if (layer === 'back') return b.x + b.y + Math.min(b.w, b.h) * 0.15;
+  return b.x + b.y + b.h * 0.92 + b.w * 0.5;
+}
+
+/** A spot on the straw, inside the footprint. Spread by person id so three sleepers do not stack. */
+export function leanToBedPoint(b: { x: number; y: number; w: number; h: number }, personId: number): { x: number; y: number } {
+  const along = (hashUnit(personId, 3, 11) - 0.5) * 0.34;
+  const depth = hashUnit(personId, 5, 11) * 0.08;
+  return { x: b.x + b.w * 0.5 + along, y: b.y + b.h * 0.44 + depth };
+}
+
+function leanCover(v: number): Finish {
+  return [THATCH_TONES[v % 4], THATCH];
+}
+
+function leanRoofBands(m: SceneryModel, cover: Finish, fromRow: number, toRow: number): void {
+  for (let i = fromRow; i < toRow; i++) {
+    const y0 = 0.03 + i * 0.137;
+    const y1 = y0 + 0.14;
+    const z0 = leanToRoofZ(y0);
+    const z1 = leanToRoofZ(y1);
+    m.face([[0.015, y0, z0], [0.985, y0, z0], [0.985, y1, z1], [0.015, y1, z1]], cover);
+    m.face([[0.985, y1, z1 - 1.7], [0.015, y1, z1 - 1.7], [0.015, y1, z1], [0.985, y1, z1]], cover);
+  }
+}
+
+/** Floor, straw, the low back posts, and the roof slope that falls away from the camera. */
+function leanToBack(v: number): SceneryModel {
   const m = new SceneryModel();
-  const cover: Finish = [[0xab8552, 0x909655, 0xbb9359, 0xa19a65][v], THATCH];
-  m.box(.18, .3, .5, .64, .58, 1.6, [0xc5b37a, THATCH]);
-  for (const x of [.09, .91]) {
-    m.beam([x, .10, 0], [x, .12, 40], .043, .025, OAK);
-    m.beam([x, .91, 0], [x, .90, 16], .054, .033, OAK);
-    m.beam([x, .06, 40], [x, 1.0, 14], .033, .025, LIGHT_WOOD, 7, END);
+  const cover = leanCover(v);
+  m.box(0.08, 0.1, 0.15, 0.84, 0.62, 0.35, [0x8a7350, EARTH]);
+  m.box(0.18, 0.2, 0.48, 0.64, 0.4, 1.45, STRAW);
+  m.box(0.22, 0.24, 1.85, 0.5, 0.16, 0.4, STRAW_DARK);
+  for (let i = 0; i < 6; i++) {
+    const x = 0.26 + i * 0.08;
+    m.beam([x, 0.28, 2.15], [x + 0.02, 0.56, 2.35], 0.012, 0.009, STRAW_DARK);
   }
-  m.face([[.9,.1,3],[.9,.9,3],[.9,.9,16],[.9,.1,39]], cover);
-  for (let i = 0; i < 7; i++) {
-    const y0 = .03 + i * .137, y1 = y0 + .14;
-    const z0 = 43 - y0 * 29, z1 = 43 - y1 * 29;
-    m.face([[.015,y0,z0],[.985,y0,z0],[.985,y1,z1],[.015,y1,z1]], cover);
-    m.face([[.985,y1,z1-1.7],[.015,y1,z1-1.7],[.015,y1,z1],[.985,y1,z1]], cover);
+  for (const x of [0.09, 0.91]) {
+    m.beam([x, 0.1, 0], [x, 0.12, 16], 0.054, 0.033, OAK);
+    m.beam([x, 0.11, 13], [x, 0.11, 16], 0.058, 0.054, [0xc4a577, THATCH]);
+    m.beam([x, 0.08, 14], [x, 0.55, leanToRoofZ(0.55) - 1], 0.03, 0.022, LIGHT_WOOD, 7, END);
   }
-  m.beam([.035,.96,15],[.965,.96,15],.036,.036,LIGHT_WOOD);
-  for (const x of [.09, .91]) for (const y of [.12,.9]) {
-    const z = y < .2 ? 39 : 15;
-    m.beam([x,y,z-3],[x,y,z],.058,.054,[0xc4a577,THATCH]);
-  }
+  m.face([[0.9, 0.1, 3], [0.9, 0.72, 3], [0.9, 0.72, leanToRoofZ(0.72) - 2], [0.9, 0.1, leanToRoofZ(0.1)]], cover);
+  leanRoofBands(m, cover, 0, 5);
+  m.beam([0.035, 0.08, 15], [0.965, 0.08, 15], 0.036, 0.036, LIGHT_WOOD);
   return m;
+}
+
+/** Tall posts at the open mouth, and the front eave that frames whoever is on the straw. */
+function leanToFront(v: number): SceneryModel {
+  const m = new SceneryModel();
+  const cover = leanCover(v);
+  for (const x of [0.09, 0.91]) {
+    m.beam([x, 0.9, 0], [x, 0.88, 40], 0.043, 0.025, OAK);
+    m.beam([x, 0.9, 37], [x, 0.9, 40], 0.058, 0.054, [0xc4a577, THATCH]);
+    m.beam([x, 0.72, leanToRoofZ(0.72)], [x, 0.98, leanToRoofZ(0.98) - 1], 0.03, 0.022, LIGHT_WOOD, 7, END);
+  }
+  leanRoofBands(m, cover, 5, 7);
+  const z = leanToRoofZ(0.96);
+  m.beam([0.02, 0.96, z], [0.98, 0.96, z], 0.04, 0.028, LIGHT_WOOD);
+  return m;
+}
+
+/** The two draw passes. Tests read the meshes; the baker turns each into a sprite. */
+export function leanToGeometry(v = 0): { back: SceneryModel; front: SceneryModel } {
+  return { back: leanToBack(v), front: leanToFront(v) };
 }
 
 function enclosed(kind: BuildKind, w: number, d: number, meta: StructMeta, v: number): SceneryModel {
@@ -312,8 +371,12 @@ export function buildingMesh(cache: SpriteCache, kind: BuildKind, variant: numbe
     const front = meshSprite(cache,key+':front',size,origin,null,() => layered(kind,w,d,meta,true,v));
     return back && front ? [back,front] : undefined;
   }
+  if (kind === 'lean_to') {
+    const back = meshSprite(cache, `${key}:back`, size, origin, shadow, () => leanToBack(v));
+    const front = meshSprite(cache, `${key}:front`, size, origin, null, () => leanToFront(v));
+    return back && front ? [back, front] : undefined;
+  }
   const spr = meshSprite(cache,key,size,origin,shadow,() => {
-    if (kind === 'lean_to') return leanTo(v);
     if (FACILITIES.has(kind)) return facilities(kind,w,d,meta,v);
     return enclosed(kind,w,d,meta,v);
   });

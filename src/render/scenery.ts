@@ -202,7 +202,16 @@ export class Scenery {
       this.drawFire(ctx, b, simT);
       return;
     }
+    if (b.type === 'lean_to') {
+      this.buildings.draw(ctx, b, world, 'back');
+      return;
+    }
     this.buildings.draw(ctx, b, world);
+  }
+
+  /** Tall posts and the front eave, drawn after a sleeper on the straw. */
+  drawLeanToFront(ctx: CanvasRenderingContext2D, b: Building): void {
+    this.buildings.draw(ctx, b, undefined, 'front');
   }
 
   /** the near sides of a paddock's fence, drawn after the animals inside it */

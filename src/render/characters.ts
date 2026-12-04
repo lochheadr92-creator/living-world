@@ -29,6 +29,7 @@ import { FOOD_DOT, drawWorkProps } from './anim_work_props'; // work (H)
 import { PersonMeshAtlas } from './person_mesh';
 import { applySocialMotion } from './social_motion';
 import { companyFace, postureOf } from './tells';
+import { leanToBedPoint } from './building_models';
 import { crowdPlaces, isRestingFigure } from './crowd';
 import type { CrowdBody, FirePit, FireSlots } from './crowd';
 import { CRADLE, SHOULDER_HAND, backSlingDepth, backSlingPoint, blendHold, cradleBox, grippedShaft, groundWoodBeam, headQuad, hungVessel, layerDepth, palmCluster, screenForward, shoulderBeam, shoulderBeamBehindHead, staturePx, tracePoly, twoHandShaft } from './grip';
@@ -71,6 +72,25 @@ export function isDrawnPerson(world: World, p: Person, alphaT: number): boolean 
     }
   }
   return true;
+}
+
+/**
+ * Where a sleeper or a sheltering villager is drawn inside a lean-to.
+ * The simulation leaves them on a tile beside the footprint. This only moves the picture.
+ */
+export function leanToAlcove(world: World, p: Person): { id: number; x: number; y: number } | null {
+  if (!p.alive) return null;
+  const a = p.activity;
+  if (!a || a.phase !== 'work') return null;
+  const data = a.data ?? {};
+  const sheltering = a.kind === 'rest' && a.need === 'warmth'
+    && data.vigil === undefined && data.grief === undefined && data.lyingIn === undefined
+    && data.settle === undefined && data.side === undefined && !data.projectWait;
+  if (a.kind !== 'sleep' && !sheltering) return null;
+  const e = world.byId.get(a.targetId);
+  if (!e || e.ent !== 'building' || e.type !== 'lean_to' || e.condition <= 0) return null;
+  if (Math.hypot(p.x - (e.x + e.w / 2), p.y - (e.y + e.h / 2)) > 3.5) return null;
+  return { id: e.id, ...leanToBedPoint(e, p.id) };
 }
 
 function lerpRig(a: Rig, b: Rig, t: number, out: Rig): void {
@@ -569,6 +589,8 @@ export class CharacterRenderer {
    * for the first time places them on the target immediately.
    */
   visualOrigin(world: World, p: Person, alphaT: number, dt?: number, snap?: boolean): { x: number; y: number } {
+    const bed = leanToAlcove(world, p);
+    if (bed) return { x: bed.x, y: bed.y };
     this.ensureCrowd(world, alphaT, dt ?? this.frameDt, snap ?? this.frameSnap);
     const at = this.crowdMap.get(p.id);
     if (at) return at;
@@ -583,7 +605,7 @@ export class CharacterRenderer {
     this.crowdAlpha = alphaT;
     const bodies: CrowdBody[] = [];
     for (const q of world.persons) {
-      if (!isDrawnPerson(world, q, alphaT)) continue;
+      if (!isDrawnPerson(world, q, alphaT) || leanToAlcove(world, q)) continue;
       const moved = this.states.get(q.id)?.moved ?? 0;
       const conv = q.convId ? this.convs.get(q.convId) : undefined;
       const anim = animationOf(world, q, q.pose, conv);
@@ -655,6 +677,8 @@ export class CharacterRenderer {
     const a = p.activity;
     // moving without a travel pose (e.g., just finished): a seated figure is shown standing
     if (s.moved > 0.004 && pose === 'sit') pose = 'stand';
+    // a lean-to has no interior in the simulation; curl them on the straw anyway
+    if (leanToAlcove(world, p)) pose = 'sleep';
     // whoever has hold of a handcart is pulling it, whatever the activity says about walking
     const cart = p.cartId ? world.byId.get(p.cartId) : undefined;
     if (cart && cart.ent === 'cart' && (pose === 'walk' || pose === 'run' || pose === 'stand')) pose = 'pull';

@@ -9,6 +9,7 @@ import { Critters, Effects, ambientColor, drawGlows, drawWeather } from './effec
 import { CanvasInput } from './input';
 import { project } from './iso';
 import { drawBubble, drawFootprintHighlight, drawGlyphBadge, drawKnowledge, drawLabel, measureLabel, drawPath, drawPerceptionRadius, glyphFor } from './overlays';
+import { leanToSortKey } from './building_models';
 import { PADDOCK_NEAR_PIECES, Scenery } from './scenery';
 import { TerrainPainter } from './terrain';
 import { SocialCues, drawStoryLens } from './tells';
@@ -18,7 +19,7 @@ import { voicedLine } from './variety';
 
 interface Drawable {
   d: number;
-  k: number; // 0 source 1 building 2 site 3 plot 4 pile 5 grave 6 stump 7 person 8 animal 9 cart
+  k: number; // 0 source 1 building 2 site 3 plot 4 pile 5 grave 6 stump 7 person 8 animal 9 cart 10 paddock near 11 lean-to front
   o: unknown;
   id: number;
 }
@@ -187,7 +188,11 @@ export class Renderer {
     }
     for (const b of world.buildings) if (this.visible(cam, b.x + b.w / 2, b.y + b.h / 2, 120, 110)) {
       // animals stand inside a paddock (rules 300): the paddock goes before anything inside it, the near sides of its fence after
-      if (b.type === 'paddock') {
+      if (b.type === 'lean_to') {
+        // floor and the back slope first; the open mouth after anyone on the straw
+        push(leanToSortKey(b, 'back'), 1, b, b.id);
+        push(leanToSortKey(b, 'front'), 11, b, b.id * 16 + 1);
+      } else if (b.type === 'paddock') {
         push(b.x + b.y, 1, b, b.id);
         // each piece of a near side sorts by the point of the fence it stands on, so what is inside goes before it and what is outside after
         for (let i = 0; i < PADDOCK_NEAR_PIECES; i++) {
@@ -252,6 +257,9 @@ export class Renderer {
           break;
         case 10:
           { const near = it.o as { b: Building; side: 0 | 1; piece: number }; this.scenery.drawPaddockNear(ctx, near.b, near.side, near.piece); }
+          break;
+        case 11:
+          this.scenery.drawLeanToFront(ctx, it.o as Building);
           break;
         case 2:
           this.scenery.drawSite(ctx, it.o as Site, world, simT);

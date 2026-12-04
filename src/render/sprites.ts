@@ -380,29 +380,26 @@ export function classicBuildingSprite(cache: SpriteCache, kind: ClassicKind, var
       const hide = ['#c2a06c', '#7fae58', '#b98f5e', '#9aa86a'][v];
       const hideDark = shade(hide, 0.8);
       const pole = '#7a5434';
-      // bedding on the ground
-      poly(ctx, [p(0.25, 0.45), p(0.8, 0.45), p(0.8, 0.9), p(0.25, 0.9)], '#d8c68a');
-      for (let i = 0; i < 5; i++) line(ctx, p(0.3 + i * 0.1, 0.5), p(0.3 + i * 0.1, 0.85), 'rgba(160,130,60,0.5)', 0.8);
-      // back poles + side
-      line(ctx, p(0.08, 0.1, 0), p(0.08, 0.1, 40), pole, 2.4);
-      line(ctx, p(0.92, 0.1, 0), p(0.92, 0.1, 40), pole, 2.4);
-      // right side drape (triangle between back height and front height)
-      poly(ctx, [p(0.92, 0.1, 0), p(0.92, 0.1, 40), p(0.92, 0.92, 16), p(0.92, 0.92, 0)], shade(hide, 0.74), 'rgba(40,30,20,0.35)', 0.8);
-      // front poles
-      line(ctx, p(0.08, 0.92, 0), p(0.08, 0.92, 17), pole, 2.4);
-      line(ctx, p(0.92, 0.92, 0), p(0.92, 0.92, 17), pole, 2.4);
-      // sloping roof panel
-      const g = ctx.createLinearGradient(...p(0.5, 0.1, 40), ...p(0.5, 0.95, 14));
-      g.addColorStop(0, hide);
-      g.addColorStop(1, hideDark);
-      poly(ctx, [p(0.04, 0.08, 41), p(0.96, 0.08, 41), p(0.98, 0.98, 15), p(0.02, 0.98, 15)], g, 'rgba(40,30,20,0.4)', 0.9);
+      // straw under the opening. Small y is up-screen (the low back); large y faces the camera.
+      poly(ctx, [p(0.22, 0.22), p(0.78, 0.22), p(0.78, 0.62), p(0.22, 0.62)], '#d8c68a');
+      for (let i = 0; i < 5; i++) line(ctx, p(0.28 + i * 0.1, 0.26), p(0.28 + i * 0.1, 0.58), 'rgba(160,130,60,0.55)', 0.8);
+      // short posts at the back, where the roof comes down
+      line(ctx, p(0.08, 0.1, 0), p(0.08, 0.1, 16), pole, 2.4);
+      line(ctx, p(0.92, 0.1, 0), p(0.92, 0.1, 16), pole, 2.4);
+      poly(ctx, [p(0.92, 0.1, 0), p(0.92, 0.1, 16), p(0.92, 0.92, 40), p(0.92, 0.92, 0)], shade(hide, 0.74), 'rgba(40,30,20,0.35)', 0.8);
+      // tall posts at the open mouth, down-screen
+      line(ctx, p(0.08, 0.92, 0), p(0.08, 0.92, 40), pole, 2.4);
+      line(ctx, p(0.92, 0.92, 0), p(0.92, 0.92, 40), pole, 2.4);
+      const g = ctx.createLinearGradient(...p(0.5, 0.08, 15), ...p(0.5, 0.95, 41));
+      g.addColorStop(0, hideDark);
+      g.addColorStop(1, hide);
+      poly(ctx, [p(0.04, 0.08, 15), p(0.96, 0.08, 15), p(0.98, 0.98, 41), p(0.02, 0.98, 41)], g, 'rgba(40,30,20,0.4)', 0.9);
       for (let i = 1; i < 6; i++) {
         const t = i / 6;
-        line(ctx, p(0.03, 0.08 + 0.9 * t, 41 - 26 * t), p(0.97, 0.08 + 0.9 * t, 41 - 26 * t), 'rgba(60,40,20,0.26)', 0.9);
+        line(ctx, p(0.03, 0.08 + 0.9 * t, 15 + 26 * t), p(0.97, 0.08 + 0.9 * t, 15 + 26 * t), 'rgba(60,40,20,0.26)', 0.9);
       }
-      // lashings
       ctx.fillStyle = '#5a3d26';
-      ctx.fillRect(...p(0.08, 0.1, 40), 2.4, 2.4);
+      ctx.fillRect(...p(0.08, 0.92, 40), 2.4, 2.4);
     });
   }
   if (kind === 'hut') {
