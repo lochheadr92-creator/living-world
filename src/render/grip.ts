@@ -308,6 +308,92 @@ export function backSlingDepth(bodyD: number, spineD: number, facingViewer: bool
   return facingViewer ? Math.min(spineD, bodyD) - 0.05 : Math.max(spineD, bodyD) + 0.05;
 }
 
+export type HeldLoad =
+  | 'wood' | 'planks' | 'handles'
+  | 'crate' | 'bricks' | 'clay' | 'bread' | 'basket'
+  | 'jar' | 'jug' | 'food' | 'sack' | 'iron' | 'tool';
+
+export type StowedLoad = 'jug' | 'sack' | 'iron' | 'tool';
+
+export interface CarryPick {
+  /** The one load in the hands, on the shoulder, or on the head. */
+  held: HeldLoad | null;
+  /** At most one more, on the opposite hip or the back. Never a second shoulder or chest load. */
+  stowed: StowedLoad | null;
+}
+
+export type CarryAnchor = 'shoulder' | 'chest' | 'head' | 'hand' | 'hip' | 'back';
+
+function countOf(inv: Partial<Record<string, number>>, key: string): number {
+  const v = inv[key];
+  return typeof v === 'number' && v > 0 ? v : 0;
+}
+
+/**
+ * One primary held load, then at most one stowed item on the other side.
+ * Planks, a crate, and a jug never share the shoulder or the chest.
+ */
+export function carryLayout(inv: Partial<Record<string, number>>): CarryPick {
+  const wood = countOf(inv, 'wood');
+  const planks = countOf(inv, 'planks');
+  const handles = countOf(inv, 'handles');
+  const crate = countOf(inv, 'crate');
+  const bricks = countOf(inv, 'bricks');
+  const clay = countOf(inv, 'clay');
+  const bread = countOf(inv, 'bread');
+  const basket = countOf(inv, 'basket');
+  const jar = countOf(inv, 'jar');
+  const water = countOf(inv, 'water');
+  const food = countOf(inv, 'berries') + countOf(inv, 'fruit') + countOf(inv, 'fish') + countOf(inv, 'grain') + (basket > 0 ? 0 : bread);
+  const sack = countOf(inv, 'stone') + countOf(inv, 'ore') + countOf(inv, 'charcoal') + countOf(inv, 'flour') + countOf(inv, 'offcuts');
+  const iron = countOf(inv, 'iron');
+  const tool = countOf(inv, 'axe') + countOf(inv, 'pick') + countOf(inv, 'hoe') + countOf(inv, 'saw') + countOf(inv, 'hammer');
+
+  let held: HeldLoad | null = null;
+  if (wood > 0) held = 'wood';
+  else if (planks > 0) held = 'planks';
+  else if (handles > 0) held = 'handles';
+  else if (crate > 0) held = 'crate';
+  else if (bricks > 0) held = 'bricks';
+  else if (clay > 0) held = 'clay';
+  else if (basket > 0) held = 'basket';
+  else if (bread > 0) held = 'bread';
+  else if (jar > 0 && water > 0) held = 'jar';
+  else if (jar > 0 || water > 0) held = 'jug';
+  else if (food > 0) held = 'food';
+  else if (sack > 0) held = 'sack';
+  else if (iron > 0) held = 'iron';
+  else if (tool > 0) held = 'tool';
+
+  const jugFree = (jar > 0 || water > 0) && held !== 'jar' && held !== 'jug';
+  const sackFree = sack > 0 && held !== 'sack';
+  const ironFree = iron > 0 && held !== 'iron';
+  const toolFree = tool > 0 && held !== 'tool';
+  // A stowed item has to sit on a different part of the body from the load already in hand.
+  const canStow = (slot: StowedLoad): boolean => {
+    const heldAt = carryAnchor(held);
+    const stowAt = carryAnchor(slot);
+    return heldAt !== null && stowAt !== null && heldAt !== stowAt;
+  };
+  let stowed: StowedLoad | null = null;
+  if (jugFree && canStow('jug')) stowed = 'jug';
+  else if (sackFree && canStow('sack')) stowed = 'sack';
+  else if (ironFree && canStow('iron')) stowed = 'iron';
+  else if (toolFree && canStow('tool')) stowed = 'tool';
+  return { held, stowed };
+}
+
+/** Where that load is drawn. Shoulder and chest never share an anchor with hip or back. */
+export function carryAnchor(load: HeldLoad | StowedLoad | null): CarryAnchor | null {
+  if (load === 'wood' || load === 'planks' || load === 'handles') return 'shoulder';
+  if (load === 'crate' || load === 'bricks' || load === 'clay' || load === 'bread' || load === 'basket') return 'chest';
+  if (load === 'jar') return 'head';
+  if (load === 'food') return 'hand';
+  if (load === 'jug') return 'hip';
+  if (load === 'sack' || load === 'iron' || load === 'tool') return 'back';
+  return null;
+}
+
 export function blendHold(rig: Rig, hold: Hold, k: number, rightOnly = false): void {
   if (!rightOnly) {
     rig[R.HLU] += (hold.hlu - rig[R.HLU]) * k;

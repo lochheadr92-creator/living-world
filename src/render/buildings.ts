@@ -9,6 +9,8 @@ import { homeTint, yardOffset, yardProps, type YardKind } from './variety';
 import { GRANARY } from './bld_food';
 import { stackSprite } from './goods';
 import type { StackKind } from './goods';
+import { leanToLipOpacity } from './building_models';
+import { leanToOccupied } from './characters';
 import { SpriteCache, blit, ellipse, line } from './sprites';
 import { STRUCT, buildingLayers } from './structures';
 import type { BuildKind } from './structures';
@@ -130,6 +132,13 @@ export class BuildingPainter {
       return;
     }
     if (layers[1]) blit(ctx, layers[1], x, y);
+    if (layers[2]) {
+      const occupied = world ? leanToOccupied(world, b.id) : false;
+      ctx.save();
+      ctx.globalAlpha = leanToLipOpacity(occupied);
+      blit(ctx, layers[2], x, y);
+      ctx.restore();
+    }
     if (b.store.cap > 0 && weightOf(b.store.items) > 4) {
       const [cx, cy] = iso(b.doorX + 0.25, b.doorY + 0.15);
       sack(ctx, cx, cy, '#cdb683');
@@ -140,6 +149,7 @@ export class BuildingPainter {
   private homeVariety(ctx: CanvasRenderingContext2D, b: Building, world?: World): void {
     const tint = homeTint(b.id);
     const [cx, cy] = iso(b.x + b.w / 2, b.y + b.h / 2);
+    if (b.type !== 'lean_to') {
     ctx.save();
     ctx.globalAlpha = 0.34;
     ctx.strokeStyle = tint.thatch;
@@ -162,6 +172,7 @@ export class BuildingPainter {
     ctx.lineTo(cx - 18, cy - 18);
     ctx.stroke();
     ctx.restore();
+    }
     if (!world) return;
     const hh = world.households.find((h) => h.homeId === b.id);
     const stages = hh ? world.persons.filter((p) => p.alive && hh.members.includes(p.id)).map((p) => stageOf(world, p)) : [];

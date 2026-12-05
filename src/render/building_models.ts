@@ -83,14 +83,33 @@ function leanCover(v: number): Finish {
   return [THATCH_TONES[v % 4], THATCH];
 }
 
-function leanRoofBands(m: SceneryModel, cover: Finish, fromRow: number, toRow: number): void {
-  for (let i = fromRow; i < toRow; i++) {
-    const y0 = 0.03 + i * 0.137;
-    const y1 = y0 + 0.14;
-    const z0 = leanToRoofZ(y0);
-    const z1 = leanToRoofZ(y1);
-    m.face([[0.015, y0, z0], [0.985, y0, z0], [0.985, y1, z1], [0.015, y1, z1]], cover);
-    m.face([[0.985, y1, z1 - 1.7], [0.015, y1, z1 - 1.7], [0.015, y1, z1], [0.985, y1, z1]], cover);
+/** How see-through the near eave is. Occupied shelters stay readable; an empty one is solid thatch. */
+export function leanToLipOpacity(occupied: boolean): number {
+  return occupied ? 0.7 : 1;
+}
+
+const THATCH_THICK = 3.4;
+
+/** A solid sloped slab: top, underside, and the edges between them, with courses proud of the slope. */
+function leanThatchPlane(m: SceneryModel, cover: Finish, y0: number, y1: number): void {
+  const zAt = (y: number) => leanToRoofZ(y);
+  const z0 = zAt(y0);
+  const z1 = zAt(y1);
+  const x0 = 0.02;
+  const x1 = 0.98;
+  m.face([[x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]], cover);
+  m.face([[x0, y0, z0 - THATCH_THICK], [x0, y1, z1 - THATCH_THICK], [x1, y1, z1 - THATCH_THICK], [x1, y0, z0 - THATCH_THICK]], cover);
+  m.face([[x0, y0, z0 - THATCH_THICK], [x0, y0, z0], [x0, y1, z1], [x0, y1, z1 - THATCH_THICK]], cover);
+  m.face([[x1, y1, z1 - THATCH_THICK], [x1, y1, z1], [x1, y0, z0], [x1, y0, z0 - THATCH_THICK]], cover);
+  m.face([[x0, y0, z0 - THATCH_THICK], [x1, y0, z0 - THATCH_THICK], [x1, y0, z0], [x0, y0, z0]], cover);
+  m.face([[x1, y1, z1 - THATCH_THICK], [x0, y1, z1 - THATCH_THICK], [x0, y1, z1], [x1, y1, z1]], cover);
+  const rows = Math.max(3, Math.round((y1 - y0) / 0.12));
+  for (let i = 0; i < rows; i++) {
+    const a = y0 + ((y1 - y0) * i) / rows;
+    const b = a + ((y1 - y0) / rows) * 0.42;
+    const za = zAt(a) + 0.45;
+    const zb = zAt(b) + 0.45;
+    m.face([[0.05, a, za], [0.95, a, za], [0.95, b, zb], [0.05, b, zb]], cover);
   }
 }
 
@@ -110,30 +129,33 @@ function leanToBack(v: number): SceneryModel {
     m.beam([x, 0.11, 13], [x, 0.11, 16], 0.058, 0.054, [0xc4a577, THATCH]);
     m.beam([x, 0.08, 14], [x, 0.55, leanToRoofZ(0.55) - 1], 0.03, 0.022, LIGHT_WOOD, 7, END);
   }
-  m.face([[0.9, 0.1, 3], [0.9, 0.72, 3], [0.9, 0.72, leanToRoofZ(0.72) - 2], [0.9, 0.1, leanToRoofZ(0.1)]], cover);
-  leanRoofBands(m, cover, 0, 5);
+  leanThatchPlane(m, cover, 0.04, 0.62);
   m.beam([0.035, 0.08, 15], [0.965, 0.08, 15], 0.036, 0.036, LIGHT_WOOD);
   return m;
 }
 
 /** Tall posts at the open mouth, and the front eave that frames whoever is on the straw. */
-function leanToFront(v: number): SceneryModel {
+function leanToFront(_v: number): SceneryModel {
   const m = new SceneryModel();
-  const cover = leanCover(v);
   for (const x of [0.09, 0.91]) {
     m.beam([x, 0.9, 0], [x, 0.88, 40], 0.043, 0.025, OAK);
     m.beam([x, 0.9, 37], [x, 0.9, 40], 0.058, 0.054, [0xc4a577, THATCH]);
-    m.beam([x, 0.72, leanToRoofZ(0.72)], [x, 0.98, leanToRoofZ(0.98) - 1], 0.03, 0.022, LIGHT_WOOD, 7, END);
   }
-  leanRoofBands(m, cover, 5, 7);
   const z = leanToRoofZ(0.96);
   m.beam([0.02, 0.96, z], [0.98, 0.96, z], 0.04, 0.028, LIGHT_WOOD);
   return m;
 }
 
-/** The two draw passes. Tests read the meshes; the baker turns each into a sprite. */
-export function leanToGeometry(v = 0): { back: SceneryModel; front: SceneryModel } {
-  return { back: leanToBack(v), front: leanToFront(v) };
+/** The near eave only. Drawn after the posts, and faded when somebody is under it. */
+function leanToLip(v: number): SceneryModel {
+  const m = new SceneryModel();
+  leanThatchPlane(m, leanCover(v), 0.64, 0.98);
+  return m;
+}
+
+/** Back slope, the open mouth, and the near eave. Tests read the meshes; the baker turns each into a sprite. */
+export function leanToGeometry(v = 0): { back: SceneryModel; front: SceneryModel; lip: SceneryModel } {
+  return { back: leanToBack(v), front: leanToFront(v), lip: leanToLip(v) };
 }
 
 function enclosed(kind: BuildKind, w: number, d: number, meta: StructMeta, v: number): SceneryModel {
@@ -374,7 +396,9 @@ export function buildingMesh(cache: SpriteCache, kind: BuildKind, variant: numbe
   if (kind === 'lean_to') {
     const back = meshSprite(cache, `${key}:back`, size, origin, shadow, () => leanToBack(v));
     const front = meshSprite(cache, `${key}:front`, size, origin, null, () => leanToFront(v));
-    return back && front ? [back, front] : undefined;
+    const lip = meshSprite(cache, `${key}:lip`, size, origin, null, () => leanToLip(v));
+    if (!back || !front) return undefined;
+    return lip ? [back, front, lip] : [back, front];
   }
   const spr = meshSprite(cache,key,size,origin,shadow,() => {
     if (FACILITIES.has(kind)) return facilities(kind,w,d,meta,v);

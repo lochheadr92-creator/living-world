@@ -209,9 +209,9 @@ export class Scenery {
     this.buildings.draw(ctx, b, world);
   }
 
-  /** Tall posts and the front eave, drawn after a sleeper on the straw. */
-  drawLeanToFront(ctx: CanvasRenderingContext2D, b: Building): void {
-    this.buildings.draw(ctx, b, undefined, 'front');
+  /** Tall posts and the front eave, drawn after a sleeper on the straw. The lip fades when the shelter is occupied. */
+  drawLeanToFront(ctx: CanvasRenderingContext2D, b: Building, world?: World): void {
+    this.buildings.draw(ctx, b, world, 'front');
   }
 
   /** the near sides of a paddock's fence, drawn after the animals inside it */

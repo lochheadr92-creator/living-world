@@ -17,7 +17,7 @@ import { orientedBox } from './iso3d';
 import { HAIR, HOUSEHOLD_COLORS, PANTS, SHIRT, SKIN } from './palette';
 import { attireOf, coldBreath, idleDelta, silhouetteOf } from './variety';
 import { shade } from './sprites';
-import { R, cycleOf, ease, newRig, placeLeg, setBase } from './rig';
+import { R, POSE_BLEND_S, blendPose, curledSleep, cycleOf, ease, newRig, placeLeg, poseBlendAmount, setBase, softenStiffArms } from './rig';
 import type { PoseCtx, Rig } from './rig';
 import { NO_CONDITION, animationOf, conditionOf, isPose, isQuiet } from './animation';
 import type { AnimId, Condition } from './animation';
@@ -28,11 +28,12 @@ import { WORK_TOOL_OF } from './anim_work'; // work (H)
 import { FOOD_DOT, drawWorkProps } from './anim_work_props'; // work (H)
 import { PersonMeshAtlas } from './person_mesh';
 import { applySocialMotion } from './social_motion';
-import { companyFace, postureOf } from './tells';
+import { companyFace, handoverFace, postureOf } from './tells';
+import type { HandoverFace } from './tells';
 import { leanToBedPoint } from './building_models';
 import { crowdPlaces, isRestingFigure } from './crowd';
 import type { CrowdBody, FirePit, FireSlots } from './crowd';
-import { CRADLE, SHOULDER_HAND, backSlingDepth, backSlingPoint, blendHold, cradleBox, grippedShaft, groundWoodBeam, headQuad, hungVessel, layerDepth, palmCluster, screenForward, shoulderBeam, shoulderBeamBehindHead, staturePx, tracePoly, twoHandShaft } from './grip';
+import { CRADLE, SHOULDER_HAND, backSlingDepth, backSlingPoint, blendHold, carryLayout, cradleBox, grippedShaft, groundWoodBeam, headQuad, hungVessel, layerDepth, palmCluster, screenForward, shoulderBeam, shoulderBeamBehindHead, staturePx, tracePoly, twoHandShaft } from './grip';
 import type { ShoulderBeam } from './grip';
 
 type V3 = readonly [number, number, number];
@@ -48,6 +49,11 @@ interface RigState {
   from: Rig;
   cur: Rig;
   display: Rig;
+  /** Extra turn toward a handover, eased over the pose blend. */
+  turn: number;
+  reach: number;
+  turnT: number;
+  handRole: 'give' | 'receive' | null;
   /** eased 0..1: arms full of bricks, clay or bread / a jar balanced on the head */
   carry: number;
   jar: number;
@@ -59,6 +65,13 @@ const TOOL_OF: Partial<Record<AnimId, number>> = { chop: 1, mine: 1, till: 1, fi
 
 function toolOccupiesHand(anim: AnimId): boolean {
   return anim === 'walk_work' || (TOOL_OF[anim] ?? 0) > 0 || (WORK_TOOL_OF[anim] ?? 0) > 0;
+}
+
+/** Idle, a point, and ordinary work. Strikes, a cart, and a run keep the reach the action needs. */
+function softenPose(pose: PoseKind, anim: string): boolean {
+  if (anim === 'idle' || anim === 'claim' || anim === 'rally' || anim === 'survey') return true;
+  return pose === 'stand' || pose === 'talk' || pose === 'sit' || pose === 'build' || pose === 'craft'
+    || pose === 'saw' || pose === 'plant' || pose === 'tend' || pose === 'give';
 }
 
 /** People drawn outdoors. Indoor residents, and sleepers under a roof before habitation, stay out of the crowd. */
@@ -93,8 +106,27 @@ export function leanToAlcove(world: World, p: Person): { id: number; x: number; 
   return { id: e.id, ...leanToBedPoint(e, p.id) };
 }
 
-function lerpRig(a: Rig, b: Rig, t: number, out: Rig): void {
-  for (let i = 0; i < R.N; i++) out[i] = a[i] + (b[i] - a[i]) * t;
+/** Sleep lies down. A warmth rest sits up and watches the rain. */
+export function alcovePose(kind: string): 'sleep' | 'sit' {
+  return kind === 'sleep' ? 'sleep' : 'sit';
+}
+
+/** Awake under the thatch: seated, eyes open, head up toward the opening. */
+export function shelterWatch(r: Rig, t: number, id: number): void {
+  r[R.EYES] = 1;
+  r[R.LIE] = 0;
+  r[R.SIT] = Math.max(r[R.SIT], 1);
+  r[R.HEAD_Z] = 0.85 + Math.sin(t * 0.6 + id) * 0.2;
+  r[R.HEAD_U] = 0.03;
+}
+
+/** Someone is drawn on this lean-to's straw, so the near eave can thin enough to see them. */
+export function leanToOccupied(world: World, buildingId: number): boolean {
+  for (const p of world.persons) {
+    const bed = leanToAlcove(world, p);
+    if (bed && bed.id === buildingId) return true;
+  }
+  return false;
 }
 
 function poseRig(pose: PoseKind, c: PoseCtx, r: Rig): void {
@@ -582,6 +614,11 @@ export class CharacterRenderer {
     this.frameSerial++;
   }
 
+  /** A scrub or a load jumped the clock. The pose finishes instead of blending across the gap. */
+  noteCut(): void {
+    this.frameSnap = true;
+  }
+
   /**
    * Where this person is drawn. The simulation coordinate is unchanged.
    * Outdoor people are spaced together, once per frame, so a scroll cannot reshuffle them.
@@ -651,7 +688,7 @@ export class CharacterRenderer {
       const x = p.px + (p.x - p.px) * alphaT;
       const y = p.py + (p.y - p.py) * alphaT;
       if (!s) {
-        s = { x, y, phase: (p.id * 0.37) % 1, moved: 0, pose: p.pose, poseT0: simT - 10, from: newRig(), cur: newRig(), display: newRig(), carry: 0, jar: 0, carryT: simT };
+        s = { x, y, phase: (p.id * 0.37) % 1, moved: 0, pose: p.pose, poseT0: simT - 10, from: newRig(), cur: newRig(), display: newRig(), carry: 0, jar: 0, carryT: simT, turn: 0, reach: 0, turnT: simT - 10, handRole: null };
         setBase(s.cur);
         setBase(s.from);
         this.states.set(p.id, s);
@@ -677,8 +714,9 @@ export class CharacterRenderer {
     const a = p.activity;
     // moving without a travel pose (e.g., just finished): a seated figure is shown standing
     if (s.moved > 0.004 && pose === 'sit') pose = 'stand';
-    // a lean-to has no interior in the simulation; curl them on the straw anyway
-    if (leanToAlcove(world, p)) pose = 'sleep';
+    // a lean-to has no interior in the simulation; the picture still puts them on the straw
+    const inAlcove = leanToAlcove(world, p);
+    if (inAlcove) pose = alcovePose(a?.kind ?? 'rest');
     // whoever has hold of a handcart is pulling it, whatever the activity says about walking
     const cart = p.cartId ? world.byId.get(p.cartId) : undefined;
     if (cart && cart.ent === 'cart' && (pose === 'walk' || pose === 'run' || pose === 'stand')) pose = 'pull';
@@ -703,8 +741,11 @@ export class CharacterRenderer {
       this.pc = pc;
       animRig(anim, pose, pc, this.target, this.basePose);
     }
-    const bt = ease(clamp((simT - s.poseT0) / 0.28, 0, 1));
-    lerpRig(s.from, this.target, bt, s.cur);
+    if (inAlcove && pose !== 'sleep') shelterWatch(this.target, simT, p.id);
+    if (softenPose(pose, anim)) softenStiffArms(this.target);
+    if (this.frameSnap) s.poseT0 = simT - 10;
+    const bt = poseBlendAmount(simT - s.poseT0, this.frameSnap);
+    blendPose(s.from, this.target, bt, s.cur);
     const out = s.display;
     out.set(s.cur);
 
@@ -728,8 +769,9 @@ export class CharacterRenderer {
         out[R.BOB] *= 1 + 0.4 * burden;
       }
     }
-    const armful = free && ((inv.bricks ?? 0) > 0 || (inv.clay ?? 0) > 0 || ((inv.bread ?? 0) > 0 && (inv.basket ?? 0) === 0)) ? 1 : 0;
-    const jarOn = free && (inv.jar ?? 0) > 0 && (inv.water ?? 0) > 0 ? 1 : 0;
+    const layout = carryLayout(inv);
+    const armful = free && (layout.held === 'bricks' || layout.held === 'clay' || layout.held === 'bread' || layout.held === 'crate') ? 1 : 0;
+    const jarOn = free && layout.held === 'jar' ? 1 : 0;
     const dt = Math.min(0.5, Math.max(0, simT - s.carryT));
     s.carryT = simT;
     s.carry += (armful - s.carry) * clamp(dt * 9, 0, 1);
@@ -768,13 +810,39 @@ export class CharacterRenderer {
         out[R.FRU] *= post.stride;
       }
       const handsOnTool = toolOccupiesHand(anim);
-      const frontLoad = (inv.basket ?? 0) > 0 || s.carry >= 0.35;
-      const shoulderLoad = (inv.wood ?? 0) > 0 || (inv.planks ?? 0) > 0 || (inv.handles ?? 0) > 0;
+      const frontLoad = layout.held === 'basket' || layout.held === 'crate' || layout.held === 'bricks' || layout.held === 'clay' || layout.held === 'bread' || s.carry >= 0.35;
+      const shoulderLoad = layout.held === 'wood' || layout.held === 'planks' || layout.held === 'handles';
       if (!handsOnTool && s.jar < 0.4) {
-        if ((inv.basket ?? 0) > 0 && s.carry < 0.35) blendHold(out, CRADLE, 1);
+        if (layout.held === 'basket' && s.carry < 0.35) blendHold(out, CRADLE, 1);
         else if (shoulderLoad && !frontLoad && out[R.SIT] < 0.5 && !isRestingFigure(pose, anim)) blendHold(out, SHOULDER_HAND, 1, true);
       }
-      if (pose !== 'pull' && pose !== 'run' && Math.abs(out[R.SPIN]) < 0.25) {
+      const hand: HandoverFace | null = pose === 'pull' || pose === 'run' ? null : handoverFace(world, p);
+      if (hand) s.handRole = hand.role;
+      const step = this.frameSnap ? 1 : clamp((simT - s.turnT) / POSE_BLEND_S, 0, 1);
+      s.turnT = simT;
+      const wantTurn = hand ? clamp(angleDiff(p.heading, Math.atan2(hand.y - p.y, hand.x - p.x)), -1.15, 1.15) : 0;
+      s.turn += (wantTurn - s.turn) * step;
+      s.reach += ((hand ? hand.reach : 0) - s.reach) * step;
+      const roleNow = hand?.role ?? (s.reach > 0.02 ? s.handRole : null);
+      if (!roleNow) s.handRole = null;
+      if (Math.abs(s.turn) > 0.001) out[R.SPIN] += s.turn;
+      if (roleNow && s.reach > 0.02 && !handsOnTool && s.jar < 0.4 && s.carry < 0.35) {
+        const k = s.reach;
+        if (roleNow === 'give') {
+          out[R.HRU] += (0.34 - out[R.HRU]) * k;
+          out[R.HLU] += (0.3 - out[R.HLU]) * k;
+          out[R.HRZ] += (14 - out[R.HRZ]) * k * 0.65;
+          out[R.HLZ] += (14 - out[R.HLZ]) * k * 0.65;
+          out[R.ELB] = Math.max(out[R.ELB], 0.06 * k);
+        } else {
+          out[R.HRU] += (0.22 - out[R.HRU]) * k;
+          out[R.HLU] += (0.16 - out[R.HLU]) * k;
+          out[R.HRZ] += (16 - out[R.HRZ]) * k * 0.55;
+          out[R.HLZ] += (13 - out[R.HLZ]) * k * 0.4;
+          out[R.ELB] = Math.max(out[R.ELB], 0.07 * k);
+        }
+      }
+      if (!hand && Math.abs(s.turn) < 0.08 && pose !== 'pull' && pose !== 'run' && Math.abs(out[R.SPIN]) < 0.25) {
         const face = companyFace(world, p, conv);
         if (face && (!face.quiet || s.moved < 0.04)) {
           const dx = face.x - p.x;
@@ -788,7 +856,7 @@ export class CharacterRenderer {
       // Fire seats, shared bites and talk tones. Hands that already hold a load or a tool stay on that load.
       if (s.jar < 0.4 && s.carry < 0.35 && !toolOccupiesHand(anim)) applySocialMotion(out, world, p, anim, simT, conv);
       if ((anim === 'idle' || anim === 'stand') && !speaking && !conv && s.moved < 0.01 && s.jar < 0.2 && s.carry < 0.2) {
-        const handsFree = !toolOccupiesHand(anim) && (inv.basket ?? 0) === 0 && (inv.wood ?? 0) === 0 && (inv.planks ?? 0) === 0;
+        const handsFree = !toolOccupiesHand(anim) && layout.held == null && layout.stowed == null;
         const idle = idleDelta(p.id, stageOf(world, p), simT, p.needs?.energy ?? 80, handsFree);
         if (idle && idle.k > 0) {
           out[R.HEAD_Z] += idle.head;
@@ -894,23 +962,26 @@ export class CharacterRenderer {
     const legDrop = 10.2 * (1 - bs.leg) * (1 - lie);
     const hipZ = 10.2 - legDrop - rig[R.CROUCH] * (1 - lie) + rig[R.BOB];
     const shZ0 = 20.6 - legDrop - rig[R.CROUCH] * (1 - lie) * 0.7 + rig[R.BOB];
-    // lying: body flat on the ground along the heading
-    const hip: V3 = lie > 0.5 ? S(-0.12, 0, 3.4) : S(0, 0, hipZ);
+    // asleep: knees up, feet tucked, chest rising. Awake stays on the standing rig.
+    const curl = lie > 0.5 ? curledSleep(rig[R.BOB]) : null;
+    const hip: V3 = curl ? S(-0.1, curl.side, curl.hipZ) : S(0, 0, hipZ);
     const lean = rig[R.LEAN] + bs.stoop;
-    const shoulderC: V3 = lie > 0.5 ? S(0.2, 0, 4.6) : S(lean, 0, shZ0);
-    const headC: V3 = lie > 0.5 ? S(0.45, 0, 5.5) : S(lean + rig[R.HEAD_U] + 0.01, 0, shZ0 + 5.3 * bs.head + rig[R.HEAD_Z]);
-    const shL: V3 = lie > 0.5 ? S(0.2, 0.09, 4.2) : S(lean, 0.1 * build, shZ0 - 0.6);
-    const shR: V3 = lie > 0.5 ? S(0.2, -0.09, 4.2) : S(lean, -0.1 * build, shZ0 - 0.6);
-    const hipL: V3 = lie > 0.5 ? S(-0.16, 0.05, 3.2) : S(0, 0.055 * build, hipZ);
-    const hipR: V3 = lie > 0.5 ? S(-0.16, -0.05, 3.2) : S(0, -0.055 * build, hipZ);
-    const handL: V3 = lie > 0.5 ? S(0.25, 0.12, 3) : S(rig[R.HLU], rig[R.HLV], rig[R.HLZ] - rig[R.CROUCH] * 0.4 - legDrop);
-    let handR: V3 = lie > 0.5 ? S(0.25, -0.12, 3) : S(rig[R.HRU], rig[R.HRV], rig[R.HRZ] - rig[R.CROUCH] * 0.4 - legDrop);
+    const shoulderC: V3 = curl ? S(0.18, curl.side * 0.55, curl.chestZ) : S(lean, 0, shZ0);
+    const headC: V3 = curl ? S(0.4, curl.side * 0.3, curl.headZ) : S(lean + rig[R.HEAD_U] + 0.01, 0, shZ0 + 5.3 * bs.head + rig[R.HEAD_Z]);
+    const shL: V3 = curl ? S(0.16, curl.side + 0.08, curl.chestZ - 0.3) : S(lean, 0.1 * build, shZ0 - 0.6);
+    const shR: V3 = curl ? S(0.16, curl.side - 0.06, curl.chestZ - 0.45) : S(lean, -0.1 * build, shZ0 - 0.6);
+    const hipL: V3 = curl ? S(-0.08, curl.side + 0.05, curl.hipZ) : S(0, 0.055 * build, hipZ);
+    const hipR: V3 = curl ? S(-0.08, curl.side - 0.04, curl.hipZ - 0.15) : S(0, -0.055 * build, hipZ);
+    const handL: V3 = curl ? S(0.22, curl.side + 0.1, curl.hipZ) : S(rig[R.HLU], rig[R.HLV], rig[R.HLZ] - rig[R.CROUCH] * 0.4 - legDrop);
+    let handR: V3 = curl ? S(0.2, curl.side - 0.08, curl.hipZ - 0.2) : S(rig[R.HRU], rig[R.HRV], rig[R.HRZ] - rig[R.CROUCH] * 0.4 - legDrop);
     const stature = staturePx(sc, bs.head);
     const child = stage === 'child' || bs.band === 'little';
     let shoulderGrip: ShoulderBeam | null = null;
     let groundGrip: ShoulderBeam | null = null;
-    const shoulderGoods = (p.inv.wood ?? 0) > 0 || (p.inv.planks ?? 0) > 0 || (p.inv.handles ?? 0) > 0;
-    const handsFull = (p.inv.basket ?? 0) > 0 || s.carry >= 0.35 || s.jar >= 0.4 || toolOccupiesHand(anim);
+    const loads = carryLayout(p.inv);
+    const shoulderGoods = loads.held === 'wood' || loads.held === 'planks' || loads.held === 'handles';
+    const handsFull = loads.held === 'basket' || loads.held === 'crate' || loads.held === 'bricks' || loads.held === 'clay' || loads.held === 'bread' || loads.held === 'food'
+      || s.carry >= 0.35 || s.jar >= 0.4 || toolOccupiesHand(anim);
     const resting = lie >= 0.5 || sit >= 0.5 || isRestingFigure(p.pose, anim);
     if (!resting && shoulderGoods && !handsFull) {
       const { dirx, diry } = screenForward(fx, fy);
@@ -930,10 +1001,10 @@ export class CharacterRenderer {
     });
     const leftLeg = lie > 0.5 ? null : grounded(0.055 * build, rig[R.FLU], rig[R.FLV], rig[R.FLL], kn > 0.5 ? clamp(kn * 2 - 1, 0, 1) : 0);
     const rightLeg = lie > 0.5 ? null : grounded(-0.055 * build, rig[R.FRU], rig[R.FRV], rig[R.FRL], clamp(kn * 2, 0, 1));
-    const footL: V3 = leftLeg ? S(leftLeg.footU, leftLeg.footV, leftLeg.footZ) : S(-0.4, 0.04, 2);
-    const footR: V3 = rightLeg ? S(rightLeg.footU, rightLeg.footV, rightLeg.footZ) : S(-0.4, -0.04, 2);
-    const kneeL: V3 = leftLeg ? S(leftLeg.kneeU, leftLeg.kneeV, leftLeg.kneeZ) : footL;
-    const kneeR: V3 = rightLeg ? S(rightLeg.kneeU, rightLeg.kneeV, rightLeg.kneeZ) : footR;
+    const footL: V3 = curl ? S(curl.footU, curl.side + 0.08, curl.footZ) : leftLeg ? S(leftLeg.footU, leftLeg.footV, leftLeg.footZ) : S(-0.4, 0.04, 2);
+    const footR: V3 = curl ? S(curl.footU + 0.02, curl.side - 0.02, curl.footZ) : rightLeg ? S(rightLeg.footU, rightLeg.footV, rightLeg.footZ) : S(-0.4, -0.04, 2);
+    const kneeL: V3 = curl ? S(curl.kneeU, curl.side + 0.1, curl.kneeZ) : leftLeg ? S(leftLeg.kneeU, leftLeg.kneeV, leftLeg.kneeZ) : footL;
+    const kneeR: V3 = curl ? S(curl.kneeU + 0.02, curl.side + 0.02, curl.kneeZ - 0.35) : rightLeg ? S(rightLeg.kneeU, rightLeg.kneeV, rightLeg.kneeZ) : footR;
     // elbows: halfway, dropped a little, pushed out sideways for hands on the hips or up at the face
     const elbOut = rig[R.ELB] * sc;
     const elbow = (s0: V3, h: V3, down: number, side: number): V3 => {
@@ -2051,8 +2122,8 @@ function drawCarried(
   const food = (inv.berries ?? 0) + (inv.fruit ?? 0) + (inv.fish ?? 0) + (inv.grain ?? 0);
   const bread = inv.bread ?? 0;
   const water = inv.water ?? 0;
-  const hasBasket = (inv.basket ?? 0) > 0;
-  const frontLoad = hasBasket || carry > 0.2;
+  const layout = carryLayout(inv);
+  const show = (slot: string): boolean => layout.held === slot || layout.stowed === slot;
   const { dirx, diry } = screenForward(fx, fy);
   const facingViewer = fx + fy > 0;
   const sling = backSlingPoint(shoulderC, shR, dirx, diry);
@@ -2094,45 +2165,34 @@ function drawCarried(
     paintBeam(shoulderBeam(sling, shR[0] - shL[0], shR[1] - shL[1], dirx, diry, stature, 0.36), n, width, color, edge, slingD);
   };
 
-  // Logs, planks and handles rest across the shoulder while standing. A seat or a sleep lays them beside the feet.
-  // A front carry or a tool in the hand tucks them on the upper back.
-  if (wood > 0 || planks > 0 || handles > 0) {
-    if (resting) {
-      if (groundGrip) {
-        const n = wood > 0 ? Math.min(3, Math.ceil(wood / 2)) : planks > 0 ? Math.min(3, Math.ceil(planks / 2)) : Math.min(4, 2 + Math.ceil(handles / 3));
-        const width = (wood > 0 ? 1.7 : planks > 0 ? 1.15 : 1.05) * sc;
-        const color = wood > 0 ? '#b0804c' : planks > 0 ? '#e3c58f' : '#d8ae78';
-        const edge = wood > 0 ? 'rgba(25,15,8,0.45)' : planks > 0 ? 'rgba(60,38,14,0.4)' : 'rgba(40,25,10,0.4)';
-        paintBeam(groundGrip, n, width, color, edge, groundD + 0.02);
-      }
-    } else if (shoulderGrip) {
-      if (wood > 0) {
-        paintBeam(shoulderGrip, Math.min(3, Math.ceil(wood / 2)), 1.7 * sc, '#b0804c', 'rgba(25,15,8,0.45)', shoulderD);
-        if (planks > 0) tuck(Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)');
-        else if (handles > 0) tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
-      } else if (planks > 0) {
-        paintBeam(shoulderGrip, Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)', shoulderD);
-        if (handles > 0) tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
-      } else {
-        paintBeam(shoulderGrip, Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)', shoulderD);
-      }
-    } else if (wood > 0) tuck(Math.min(3, Math.ceil(wood / 2)), 1.7 * sc, '#b0804c', 'rgba(25,15,8,0.45)');
-    else if (planks > 0) tuck(Math.min(3, Math.ceil(planks / 2)), 1.15 * sc, '#e3c58f', 'rgba(60,38,14,0.4)');
-    else tuck(Math.min(4, 2 + Math.ceil(handles / 3)), 1.05 * sc, '#d8ae78', 'rgba(40,25,10,0.4)');
+  // One timber only: wood, else planks, else handles. The others stay in the pack.
+  // Standing, it crosses the shoulder. A seat or a sleep lays that one bundle beside the feet.
+  const timber = layout.held === 'wood' || layout.held === 'planks' || layout.held === 'handles' ? layout.held : null;
+  if (timber) {
+    const spec = timber === 'wood'
+      ? { n: Math.min(3, Math.ceil(wood / 2)), width: 1.7 * sc, color: '#b0804c', edge: 'rgba(25,15,8,0.45)' }
+      : timber === 'planks'
+        ? { n: Math.min(3, Math.ceil(planks / 2)), width: 1.15 * sc, color: '#e3c58f', edge: 'rgba(60,38,14,0.4)' }
+        : { n: Math.min(4, 2 + Math.ceil(handles / 3)), width: 1.05 * sc, color: '#d8ae78', edge: 'rgba(40,25,10,0.4)' };
+    if (resting && groundGrip) paintBeam(groundGrip, spec.n, spec.width, spec.color, spec.edge, groundD + 0.02);
+    else if (!resting && shoulderGrip) paintBeam(shoulderGrip, spec.n, spec.width, spec.color, spec.edge, shoulderD);
+    else tuck(spec.n, spec.width, spec.color, spec.edge);
   }
   if (lie > 0.5) return;
 
-  // ── on the back: the heaviest of the sacked goods ──
+  // ── on the back: the heaviest of the sacked goods, and only when that sack is the one load shown there ──
   let sackKind: ItemKind | null = null;
   let sackW = 0;
-  for (const k of ['stone', 'ore', 'clay', 'charcoal', 'flour', 'offcuts'] as ItemKind[]) {
-    const w = (inv[k] ?? 0) * (k === 'charcoal' ? 3 : k === 'flour' ? 2 : 1);
-    if (w > sackW) {
-      sackW = w;
-      sackKind = k;
+  if (show('sack')) {
+    for (const k of ['stone', 'ore', 'charcoal', 'flour', 'offcuts'] as ItemKind[]) {
+      const w = (inv[k] ?? 0) * (k === 'charcoal' ? 3 : k === 'flour' ? 2 : 1);
+      if (w > sackW) {
+        sackW = w;
+        sackKind = k;
+      }
     }
   }
-  if (sackKind && !(sackKind === 'clay' && carry > 0.4)) {
+  if (sackKind) {
     const kind = sackKind;
     const n = inv[kind] ?? 0;
     const tones = SACK_TONES[kind] ?? SACK_TONES.stone!;
@@ -2167,26 +2227,26 @@ function drawCarried(
     });
   }
 
-  // a log, plank or handle bundle already occupies the shoulder or the sling
-  const backTaken = wood > 0 || planks > 0 || handles > 0;
-  // iron bars on the upper back, and only when that spot is not already a log or a front carry
-  if ((inv.iron ?? 0) > 0 && !frontLoad && !backTaken) {
+  // iron bars on the upper back, when the layout chose iron and nothing else is already on that spot
+  if (show('iron')) {
     const n = Math.min(3, inv.iron ?? 0);
     const beam = shoulderBeam(sling, shR[0] - shL[0], shR[1] - shL[1], dirx, diry, stature, 0.28);
     paintBeam(beam, n, 1.15 * sc, '#a3a9b8', 'rgba(10,10,16,0.55)', slingD + 0.001);
   }
 
-  // ── armfuls: bricks, clay, loaves without a basket ──
-  if (carry > 0.2) {
+  // ── armfuls: the one chest load. A crate does not ride on top of planks. ──
+  const chest = layout.held === 'bricks' || layout.held === 'clay' || layout.held === 'bread' || layout.held === 'crate';
+  if (chest) {
     const bricks = inv.bricks ?? 0;
     const clay = inv.clay ?? 0;
     const box = cradleBox(handL, handR);
-    if (bricks > 0) {
+    const chestAlpha = Math.min(1, Math.max(carry, 0.35) * 1.4);
+    if (layout.held === 'bricks' && bricks > 0) {
       const layers = Math.min(3, Math.ceil(bricks / 3));
       parts.push({
         d: layerDepth(bodyD, 'frontCarry'),
         draw: () => {
-          ctx.globalAlpha = Math.min(1, carry * 1.4);
+          ctx.globalAlpha = chestAlpha;
           ctx.fillStyle = '#b4573f';
           ctx.strokeStyle = 'rgba(50,20,12,0.55)';
           ctx.lineWidth = 0.8;
@@ -2196,12 +2256,12 @@ function drawCarried(
           ctx.globalAlpha = 1;
         },
       });
-    } else if (clay > 0) {
+    } else if (layout.held === 'clay' && clay > 0) {
       const lumps = Math.min(3, Math.ceil(clay / 2));
       parts.push({
         d: layerDepth(bodyD, 'frontCarry'),
         draw: () => {
-          ctx.globalAlpha = Math.min(1, carry * 1.4);
+          ctx.globalAlpha = chestAlpha;
           for (let i = 0; i < lumps; i++) {
             const q = [box.cx + box.ux * (i - (lumps - 1) / 2) * 3.2, box.cy + box.uy * (i - (lumps - 1) / 2) * 3.2 - (i % 2) * 1.4];
             ctx.fillStyle = 'rgba(60,34,20,0.4)';
@@ -2220,12 +2280,12 @@ function drawCarried(
           ctx.globalAlpha = 1;
         },
       });
-    } else if (bread > 0) {
+    } else if (layout.held === 'bread' && bread > 0) {
       const loaves = Math.min(5, bread);
       parts.push({
         d: layerDepth(bodyD, 'frontCarry'),
         draw: () => {
-          ctx.globalAlpha = Math.min(1, carry * 1.4);
+          ctx.globalAlpha = chestAlpha;
           // a cloth with loaves in it, between the hands
           const q = [box.cx, box.cy];
           ctx.fillStyle = '#e9e1cf';
@@ -2249,13 +2309,27 @@ function drawCarried(
           ctx.globalAlpha = 1;
         },
       });
+    } else if (layout.held === 'crate') {
+      parts.push({
+        d: layerDepth(bodyD, 'frontCarry'),
+        draw: () => {
+          ctx.globalAlpha = chestAlpha;
+          ctx.fillStyle = '#c9a46c';
+          ctx.strokeStyle = 'rgba(40,25,10,0.55)';
+          ctx.lineWidth = 0.8;
+          tracePoly(ctx, headQuad([box.cx, box.cy], box.ux, box.uy, 3.4 * sc, Math.max(4.4 * sc, box.halfW)));
+          ctx.fill();
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        },
+      });
     }
   }
 
-  // ── basket on the hip, with whatever food is in it ──
+  // ── basket between the hands, with whatever food is in it ──
   const foodCols = [(inv.berries ?? 0) > 0 ? '#a8294f' : '', (inv.fruit ?? 0) > 0 ? '#e0723a' : '', (inv.grain ?? 0) > 0 ? '#d9b44a' : '', (inv.fish ?? 0) > 0 ? '#9ac1d4' : '', bread > 0 ? '#c4863c' : ''].filter(Boolean);
   const foodN = food + bread;
-  if (hasBasket) {
+  if (layout.held === 'basket') {
     const box = cradleBox(handL, handR);
     const across = -box.uy;
     const up = box.ux;
@@ -2294,7 +2368,7 @@ function drawCarried(
         }
       },
     });
-  } else if (foodN > 0 && !frontLoad) {
+  } else if (layout.held === 'food' && foodN > 0) {
     const palm = shoulderGrip ? handL : handR;
     const dots = palmCluster(palm, Math.min(4, foodN), sc, child);
     parts.push({
@@ -2310,15 +2384,15 @@ function drawCarried(
     });
   }
 
-  // ── water: a jar balanced on the head, or a jug at the hip ──
+  // ── water: a full jar on the head, or one jug on the opposite hip ──
   const hasJar = (inv.jar ?? 0) > 0;
-  if (hasJar && jar > 0.05) {
+  if (layout.held === 'jar' && hasJar) {
     const hx = headC[0];
     const hy = headC[1];
     parts.push({
       d: headC[2] + 0.04,
       draw: () => {
-        ctx.globalAlpha = Math.min(1, jar * 1.5);
+        ctx.globalAlpha = Math.min(1, Math.max(jar, 0.35) * 1.5);
         const wobble = Math.sin(simT * 7 + p.id) * 0.4 * burden;
         const top = hy - 6.2 * sc;
         // pad of cloth
@@ -2349,56 +2423,40 @@ function drawCarried(
         ctx.globalAlpha = 1;
       },
     });
-  } else if (hasJar && !frontLoad) {
-    const palm = shoulderGrip ? handL : handR;
-    const v = hungVessel(palm, sc, child);
-    parts.push({
-      d: layerDepth(bodyD, 'frontHand'),
-      draw: () => {
-        ctx.fillStyle = '#b6703f';
-        ctx.strokeStyle = 'rgba(70,35,18,0.6)';
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.ellipse(v.x, v.y, v.rx, v.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#6d3f22';
-        ctx.beginPath();
-        ctx.ellipse(palm[0], palm[1], v.rx * 0.45, 0.5 * sc, 0, 0, Math.PI * 2);
-        ctx.fill();
-      },
-    });
   }
-  if (water > 0 && !hasJar && !frontLoad) {
-    const palm = shoulderGrip ? handL : handR;
-    const v = hungVessel(palm, sc, child);
+  if ((layout.held === 'jug' || layout.stowed === 'jug') && (hasJar || water > 0)) {
+    // Left hip, below the shoulder, so a plank on the right shoulder does not share the drawing.
+    const hip: [number, number] = [shL[0], shL[1] + stature * 0.45];
+    const v = hungVessel(hip, sc, child);
+    const fill = hasJar ? '#b6703f' : '#6b8fb3';
+    const neck = hasJar ? '#6d3f22' : '#4b6784';
+    const edge = hasJar ? 'rgba(70,35,18,0.6)' : 'rgba(30,40,60,0.55)';
     parts.push({
       d: layerDepth(bodyD, 'frontHand'),
       draw: () => {
-        ctx.fillStyle = '#6b8fb3';
-        ctx.strokeStyle = 'rgba(30,40,60,0.55)';
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = edge;
         ctx.lineWidth = 0.6;
         ctx.beginPath();
         ctx.ellipse(v.x, v.y, v.rx, v.ry, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#4b6784';
+        ctx.fillStyle = neck;
         ctx.beginPath();
-        ctx.ellipse(palm[0], palm[1], v.rx * 0.42, 0.5 * sc, 0, 0, Math.PI * 2);
+        ctx.ellipse(hip[0], hip[1], v.rx * 0.45, 0.5 * sc, 0, 0, Math.PI * 2);
         ctx.fill();
       },
     });
   }
 
-  // stowed tools hang down the upper back. A load already on that spot is not drawn a second time.
-  // A sack takes the right shoulder blade, so a tool sits on the other one.
-  if (toolKind === 0 && !backTaken) {
+  // One stowed tool on the back. A second axe stays in the pack.
+  if (toolKind === 0 && show('tool')) {
     const gear: { color: string; head: string; len: number }[] = [];
     if ((inv.axe ?? 0) > 0) gear.push({ color: '#7a5434', head: '#bcbcb4', len: stature * 0.22 });
-    if ((inv.pick ?? 0) > 0) gear.push({ color: '#7a5434', head: '#bcbcb4', len: stature * 0.22 });
-    if ((inv.hoe ?? 0) > 0) gear.push({ color: '#7a5434', head: '#9a9890', len: stature * 0.22 });
-    if ((inv.saw ?? 0) > 0) gear.push({ color: '#c4c9d0', head: '', len: stature * 0.24 });
-    if ((inv.hammer ?? 0) > 0) gear.push({ color: '#7a5434', head: '#8f8f88', len: stature * 0.16 });
+    else if ((inv.pick ?? 0) > 0) gear.push({ color: '#7a5434', head: '#bcbcb4', len: stature * 0.22 });
+    else if ((inv.hoe ?? 0) > 0) gear.push({ color: '#7a5434', head: '#9a9890', len: stature * 0.22 });
+    else if ((inv.saw ?? 0) > 0) gear.push({ color: '#c4c9d0', head: '', len: stature * 0.24 });
+    else if ((inv.hammer ?? 0) > 0) gear.push({ color: '#7a5434', head: '#8f8f88', len: stature * 0.16 });
     if (gear.length > 0) {
       const blade = sackKind ? shL : shR;
       const anchor = sackKind ? backSlingPoint(shoulderC, shL, dirx, diry) : sling;

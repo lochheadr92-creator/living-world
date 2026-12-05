@@ -31,6 +31,69 @@ export const newRig = (): Rig => new Float32Array(R.N);
 
 export const ease = (t: number): number => t * t * (3 - 2 * t);
 
+/** How long a pose change takes to settle. First sight and a camera cut skip it. */
+export const POSE_BLEND_S = 0.19;
+
+/** 0 at the old pose, 1 at the new one. A cut is already finished. */
+export function poseBlendAmount(elapsed: number, cut: boolean): number {
+  if (cut) return 1;
+  if (!(elapsed > 0)) return 0;
+  if (elapsed >= POSE_BLEND_S) return 1;
+  return ease(elapsed / POSE_BLEND_S);
+}
+
+/** Joint channels, same weight on every one, so a mid-blend is neither pose. */
+export function blendPose(from: Rig, to: Rig, amount: number, out: Rig): void {
+  const t = amount < 0 ? 0 : amount > 1 ? 1 : amount;
+  for (let i = 0; i < R.N; i++) out[i] = from[i] + (to[i] - from[i]) * t;
+}
+
+/**
+ * A hand held level with the shoulder on a long reach is a straight plank.
+ * Drop the hand and bend the elbow. A hanging arm, a short reach, and an elbow that is already bent stay put.
+ */
+export function naturalArm(handZ: number, shoulderZ: number, reach: number, elbow: number): { z: number; elbow: number } {
+  if (reach > 0.2 && Math.abs(handZ - shoulderZ) < 3.4 && elbow < 0.08) {
+    return { z: handZ - 6.5, elbow: Math.max(elbow, 0.07) };
+  }
+  return { z: handZ, elbow };
+}
+
+/** Shoulder height of the standing rig, before the figure scale. */
+const SOFT_SHOULDER_Z = 20.6;
+
+/** Idle, point, and work holds: replace a stiff horizontal reach with a dropped shoulder and a bent elbow. */
+export function softenStiffArms(r: Rig): void {
+  if (r[R.LIE] > 0.5) return;
+  const shoulder = SOFT_SHOULDER_Z - r[R.CROUCH] * 0.7;
+  const left = naturalArm(r[R.HLZ], shoulder, Math.hypot(r[R.HLU], r[R.HLV]), r[R.ELB]);
+  const right = naturalArm(r[R.HRZ], shoulder, Math.hypot(r[R.HRU], r[R.HRV]), r[R.ELB]);
+  r[R.HLZ] = left.z;
+  r[R.HRZ] = right.z;
+  r[R.ELB] = Math.max(r[R.ELB], left.elbow, right.elbow);
+}
+
+/**
+ * Asleep on one side: knees drawn up, feet tucked back, the chest rising with `breath` (−1..1).
+ * The old lie left the knee on the foot, a straight plank.
+ */
+export function curledSleep(breath: number): {
+  hipZ: number; chestZ: number; headZ: number;
+  kneeZ: number; footZ: number; kneeU: number; footU: number; side: number;
+} {
+  const b = Math.max(-1, Math.min(1, breath));
+  return {
+    hipZ: 3.15 + b * 0.12,
+    chestZ: 4.55 + b * 0.85,
+    headZ: 5.35 + b * 0.35,
+    kneeZ: 8.6 + b * 0.15,
+    footZ: 2.05,
+    kneeU: 0.02,
+    footU: -0.05,
+    side: 0.07,
+  };
+}
+
 export function setBase(r: Rig): void {
   r.fill(0);
   r[R.HLV] = 0.115;
@@ -285,6 +348,18 @@ export function placeLeg(req: LegRequest): LegPose {
   const maxD = boneReach(bone, 175);
   const minD = kneel > 0 ? 0 : boneReach(bone, upright ? 110 : 70);
   let foot = reachFoot(hx, hy, hz, req.footU * to, req.footV * to, Math.max(0, req.footZ) * sc, maxD, minD);
+  // A seat pulls the feet in. Left at a stride, the two bones lock into a straight plank.
+  if (sit > 0.45 && kneel < 0.2) {
+    const want = bone * (1.15 - 0.25 * sit);
+    const dx = foot.fx - hx;
+    const dy = foot.fy - hy;
+    const dz = foot.fz - hz;
+    const dist = Math.hypot(dx, dy, dz) || 1;
+    if (dist > want) {
+      const s = want / dist;
+      foot = { fx: hx + dx * s, fy: hy + dy * s, fz: Math.max(0, hz + dz * s) };
+    }
+  }
   const stridePole = { x: 0.42 * sc, y: 0, z: sc + knz + sit * 2 * sc };
   let pole = stridePole;
   if (kneel > 0) {

@@ -91,6 +91,85 @@ export function companyFace(world: World, p: Person, conv: Conversation | undefi
   return best ? { x: best.x, y: best.y, quiet: true } : null;
 }
 
+export interface HandoverFace {
+  x: number;
+  y: number;
+  role: 'give' | 'receive';
+  /** 0 at the side, 1 in the middle of passing something across. */
+  reach: number;
+}
+
+function giftLine(text: string): 'give' | 'thanks' | null {
+  if (
+    text.startsWith('Thank you')
+    || text.startsWith('Bless you,')
+    || text.startsWith('I owe you one,')
+    || text.startsWith('That helps a lot')
+    || text.startsWith('I would not be here but for ')
+  ) return 'thanks';
+  if (
+    text.startsWith('Here, take ')
+    || text.startsWith('Of course')
+    || text.startsWith('Take it, you need it more')
+    || text.startsWith('You look hungry')
+    || text.startsWith('Here, ')
+    || text.startsWith('Have some ')
+  ) return 'give';
+  return null;
+}
+
+function handoverReach(progress: number, duration: number, phase: string): number {
+  const span = duration > 0 ? duration : 1;
+  const k = Math.min(1, Math.max(0, progress / span));
+  if (phase === 'travel') return 0.15;
+  if (k < 0.2) return k / 0.2;
+  if (k > 0.75) return Math.max(0, (1 - k) / 0.25);
+  return 1;
+}
+
+function alivePerson(world: World, id: number): Person | null {
+  const e = world.byId.get(id);
+  return e && e.ent === 'person' && (e as Person).alive ? e as Person : null;
+}
+
+/**
+ * A gift, a delivery, or a thanks said to someone within reach.
+ * Both people get the other's place, so the picture can turn them toward each other.
+ */
+export function handoverFace(world: World, p: Person): HandoverFace | null {
+  if (!p.alive || p.pose === 'sleep') return null;
+  const close = (q: Person): boolean => {
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    return d > 0.05 && d < 3.6;
+  };
+  const mine = p.activity;
+  if (mine && mine.kind === 'give' && mine.targetType === 'person' && (mine.phase === 'work' || mine.phase === 'travel')) {
+    const other = alivePerson(world, mine.targetId);
+    if (other && close(other)) {
+      return { x: other.x, y: other.y, role: 'give', reach: handoverReach(mine.progress, mine.duration, mine.phase) };
+    }
+  }
+  for (const q of world.persons) {
+    if (q.id === p.id || !q.alive) continue;
+    const qa = q.activity;
+    if (!qa || qa.kind !== 'give' || qa.targetType !== 'person' || qa.targetId !== p.id) continue;
+    if ((qa.phase !== 'work' && qa.phase !== 'travel') || !close(q)) continue;
+    return { x: q.x, y: q.y, role: 'receive', reach: handoverReach(qa.progress, qa.duration, qa.phase) };
+  }
+  const sp = p.speech;
+  if (sp && sp.until > world.tick && p.convId) {
+    const kind = giftLine(sp.text);
+    const conv = kind ? world.conversations.find((c) => c.id === p.convId) : undefined;
+    if (kind && conv) {
+      const other = alivePerson(world, conv.a === p.id ? conv.b : conv.a);
+      if (other && close(other)) {
+        return { x: other.x, y: other.y, role: kind === 'thanks' ? 'receive' : 'give', reach: 0.85 };
+      }
+    }
+  }
+  return null;
+}
+
 export interface Beat {
   key: string;
   kind: 'tell' | 'meal' | 'quiet' | 'mediate';

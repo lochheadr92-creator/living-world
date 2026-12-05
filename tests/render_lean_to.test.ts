@@ -96,7 +96,7 @@ describe('wiring', () => {
     expect(renderer).toContain('leanToSortKey(b, \'back\')');
     expect(renderer).toContain('leanToSortKey(b, \'front\')');
     expect(renderer).toContain('drawLeanToFront');
-    expect(characters).toContain('if (leanToAlcove(world, p)) pose = \'sleep\'');
+    expect(characters).toContain('if (inAlcove) pose = alcovePose(a?.kind ?? \'rest\');');
     expect(characters).toContain('const bed = leanToAlcove(world, p)');
   });
 });

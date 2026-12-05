@@ -156,7 +156,10 @@ export class Renderer {
     const simT = game.simTime();
     // how much simulation time passed since the last frame (0 while paused)
     let dSim = simT - this.lastSim;
-    if (dSim < 0 || dSim > 1.5) dSim = 0;
+    if (dSim < 0 || dSim > 1.5) {
+      dSim = 0;
+      this.chars.noteCut();
+    }
     this.lastSim = simT;
     const wind = world.weather.wind;
 
@@ -260,7 +263,7 @@ export class Renderer {
           { const near = it.o as { b: Building; side: 0 | 1; piece: number }; this.scenery.drawPaddockNear(ctx, near.b, near.side, near.piece); }
           break;
         case 11:
-          this.scenery.drawLeanToFront(ctx, it.o as Building);
+          this.scenery.drawLeanToFront(ctx, it.o as Building, world);
           break;
         case 2:
           this.scenery.drawSite(ctx, it.o as Site, world, simT);
