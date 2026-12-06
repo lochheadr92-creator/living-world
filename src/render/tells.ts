@@ -99,25 +99,6 @@ export interface HandoverFace {
   reach: number;
 }
 
-function giftLine(text: string): 'give' | 'thanks' | null {
-  if (
-    text.startsWith('Thank you')
-    || text.startsWith('Bless you,')
-    || text.startsWith('I owe you one,')
-    || text.startsWith('That helps a lot')
-    || text.startsWith('I would not be here but for ')
-  ) return 'thanks';
-  if (
-    text.startsWith('Here, take ')
-    || text.startsWith('Of course')
-    || text.startsWith('Take it, you need it more')
-    || text.startsWith('You look hungry')
-    || text.startsWith('Here, ')
-    || text.startsWith('Have some ')
-  ) return 'give';
-  return null;
-}
-
 function handoverReach(progress: number, duration: number, phase: string): number {
   const span = duration > 0 ? duration : 1;
   const k = Math.min(1, Math.max(0, progress / span));
@@ -158,12 +139,12 @@ export function handoverFace(world: World, p: Person): HandoverFace | null {
   }
   const sp = p.speech;
   if (sp && sp.until > world.tick && p.convId) {
-    const kind = giftLine(sp.text);
-    const conv = kind ? world.conversations.find((c) => c.id === p.convId) : undefined;
-    if (kind && conv) {
+    const conv = world.conversations.find((c) => c.id === p.convId);
+    if (conv && (conv.purpose === 'offer' || conv.purpose === 'request')) {
       const other = alivePerson(world, conv.a === p.id ? conv.b : conv.a);
       if (other && close(other)) {
-        return { x: other.x, y: other.y, role: kind === 'thanks' ? 'receive' : 'give', reach: 0.85 };
+        const giving = conv.purpose === 'offer' ? p.id === conv.a : p.id === conv.b;
+        return { x: other.x, y: other.y, role: giving ? 'give' : 'receive', reach: 0.85 };
       }
     }
   }

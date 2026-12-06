@@ -5,9 +5,9 @@ import { guestPass } from './traveller_lodging';
 import {isStoredDrink} from './stored_water_access';
 import {isHearthAction} from './hearth';
 import { floodMovementBlocked, observeFlood, observeFloodDoor } from './flood';
-import { isSolidHome } from './constants';
+import { BUILD_DEF, isSolidHome } from './constants';
 import { isWalkable } from './registry';
-import { runsRulesVersion } from './rulesversion';
+import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
 import { hasLocalGiving } from './local_giving';
 import type { Activity, Building, Person, World } from './types';
 
@@ -25,10 +25,47 @@ export function indoorHome(w: World, p: Person): Building | null {
 export const occupants = (w: World, b: Building): Person[] =>
   hasHabitation(w) ? w.persons.filter(p => p.alive && p.indoors === b.id) : [];
 
+function warmthRestAt(a: Activity): boolean {
+  if (a.kind !== 'rest' || a.need !== 'warmth') return false;
+  const d = a.data ?? {};
+  return d.vigil === undefined && d.grief === undefined && d.lyingIn === undefined
+    && d.settle === undefined && d.side === undefined && !d.projectWait;
+}
+
+/**
+ * Who is at this building. A solid home is whoever has Person.indoors set to it.
+ * A lean-to has no interior: the people sleeping or taking warmth there, lowest id first, capped at its sleepers.
+ */
+export function occupancy(w: World, b: Building): Person[] {
+  if (isSolidHome(b.type)) return occupants(w, b);
+  if (b.type !== 'lean_to' || b.condition <= 0) return [];
+  const at: Person[] = [];
+  for (const p of w.persons) {
+    if (!p.alive) continue;
+    const a = p.activity;
+    if (!a || a.phase !== 'work' || a.targetId !== b.id) continue;
+    if (a.kind === 'sleep' || warmthRestAt(a)) at.push(p);
+  }
+  at.sort((x, y) => x.id - y.id);
+  return at.slice(0, BUILD_DEF.lean_to.sleepers);
+}
+
+/** Room left under a lean-to for this person. Solid homes use canEnterHome. Below 317 the cap is not applied. */
+export function leanToHasRoom(w: World, b: Building, p: Person): boolean {
+  if (!runsRulesVersion(w, AUDIT_LINKS_FROM) || b.type !== 'lean_to') return true;
+  const who = occupancy(w, b);
+  return who.length < BUILD_DEF.lean_to.sleepers || who.some((q) => q.id === p.id);
+}
+
 /** All resident household members fit; nominal room is not a food-store capacity.
- * No guests in this slice. A growing family is crowded, never excluded from its own home. */
+ * No guests in this slice. A growing family is crowded, never excluded from its own home.
+ * From 317 a hut's nominal room is BUILD_DEF.hut.sleepers, the same number a move-in uses. */
 export function homeCapacity(w: World, b: Building): number {
-  return Math.max(b.type === 'house' ? 8 : 4, w.persons.filter(p => p.alive && p.hhId === b.hhId).length);
+  const legacy = b.type === 'house' ? 8 : 4;
+  const nominal = runsRulesVersion(w, AUDIT_LINKS_FROM) && (b.type === 'hut' || b.type === 'house' || b.type === 'lean_to')
+    ? BUILD_DEF[b.type].sleepers
+    : legacy;
+  return Math.max(nominal, w.persons.filter(p => p.alive && p.hhId === b.hhId).length);
 }
 export const doorPoint = (b: Building) => ({ x: b.doorX + 0.5, y: b.doorY + 0.5 });
 export function canEnterHome(w: World, p: Person, b: Building): string | null {

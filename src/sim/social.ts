@@ -9,7 +9,7 @@ import { noteCareWarmth } from './social_gravity';
 import { childBlocksSupply, childWillNotFetch, hasCloseTalk, kidAsk, kidReply, REPLY_BEAT, SPEAK_KEEP, SPEAK_MEET } from './child_talk_316';
 import type { KidTopic } from './child_talk_316';
 import { practiseOccupation } from './occupation';
-import { FARM_FOODS, TOOL_DEFS } from './constants';
+import { FARM_FOODS, NEED_LOW, TOOL_DEFS } from './constants';
 import { giveToy } from './toys';
 import { PROPOSE_AFFINITY, PROPOSE_AFFINITY_WALKED, WALKS_FOR_PROPOSAL, beginCourtWalk, courtRefusal, noteCourtRefusal, noteCourtYes } from './courting';
 import { hasCourting } from './meeting';
@@ -62,7 +62,7 @@ import { agreedPlace } from './delivery_place';
 import { hearDemand } from './local_demand';
 import { outstandingForPlan, planShortfall, plannedFor } from './intent';
 import { isRich, think } from './mood';
-import { runsRulesVersion } from './rulesversion';
+import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
 import { linkCause } from './causal_events';
 import { couldWitness, hasWitnessSight } from './witness_sight';
 import { hasKnownHands, knownHands } from './known_hands';
@@ -1058,6 +1058,15 @@ function endTalkActivity(world: World, p: Person, outcome: 'success' | 'interrup
   if (!p.activity) resumeSuspended(world, p);
 }
 
+function noteKidTopic(world: World, c: Conversation, person: Person | null, detail: string, gain: number): void {
+  if (!person?.lastInteraction || !runsRulesVersion(world, AUDIT_LINKS_FROM)) return;
+  const topic = c.data.kidTopic;
+  if (typeof topic !== 'string' || !topic) return;
+  const n = Math.round(gain * 1000) / 1000;
+  const bit = `${topic} (affinity ${n >= 0 ? '+' : ''}${n})`;
+  person.lastInteraction.detail = detail ? `${detail}; ${bit}` : bit;
+}
+
 function finishConversation(world: World, c: Conversation, outcome: 'success' | 'interrupted'): void {
   const A = personOf(world, c.a);
   const B = personOf(world, c.b);
@@ -1095,6 +1104,7 @@ function finishConversation(world: World, c: Conversation, outcome: 'success' | 
       if (gain > 0 && !x.partnerId && !y.partnerId && stageOf(world, x) !== 'child' && stageOf(world, y) !== 'child' && !rel.kin && spark(x, y, world)) gain += 2.6;
       if (rel.avoidUntil > world.tick || c.data.sour) gain = Math.min(gain, 0.2) * 0.4;
       adjustRel(x, y.id, world.tick, { aff: gain, fam: 1.3, trust: gain > 0 ? 0.6 : -0.2 });
+      noteKidTopic(world, c, x, detailText, gain);
       x.needs.social = Math.min(100, x.needs.social + (9 + 11 * x.traits.sociability) * (rel.affinity >= 20 ? 1.2 : 1));
       x.stats.talked++;
       x.cooldowns['talk' + y.id] = world.tick + 220;
@@ -1108,6 +1118,9 @@ function finishConversation(world: World, c: Conversation, outcome: 'success' | 
     if (c.skillLesson?.outcome==='learned' || c.skillLesson?.outcome==='practised') practiseOccupation(world,B,'Teacher');
     A.wave = world.tick + 20;
     B.wave = world.tick + 24;
+  } else {
+    noteKidTopic(world, c, A, detailText, 0);
+    noteKidTopic(world, c, B, detailText, 0);
   }
   // rules 260 (welcome.ts): a welcome is what was settled, carried out only when the talk ended as talks end
   if (outcome === 'success' && c.purpose === 'welcome' && A && B) completeWelcome(world, c, A, B);
@@ -1279,7 +1292,7 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       }
       if (hashUnit(A.id, B.id, world.tick >> 5) < 0.4) {
         const atFire = world.buildings.some((b) => b.type === 'fire' && b.fuel > 0 && hyp(b.x + 0.5 - A.x, b.y + 0.5 - A.y) < 5);
-        const hard = A.needs.hunger < 45 || B.needs.hunger < 45;
+        const hard = A.needs.hunger < NEED_LOW.hunger || B.needs.hunger < NEED_LOW.hunger;
         bubble(world, A, D.smallTalk(world, A.id, B.id, atFire, A.needs.warmth < 45, hard), 'say', 50);
       }
       break;

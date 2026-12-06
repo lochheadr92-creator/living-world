@@ -519,6 +519,11 @@ export function stepActivity(world: World, p: Person): void {
   // (hide-and-seek) is put back when the beat ends. Rules 315 never enters this.
   if (hasCloseTalk(world)) {
     const held = replyHeld(world, p);
+    if (a.data.partnerGone && a.kind === 'converse') {
+      delete a.data.partnerGone;
+      endActivity(world, p, 'interrupted', 'they are gone');
+      return;
+    }
     if (held && a.kind === 'converse') {
       if (a.phase === 'travel' && a.data.replyTravel == null) {
         a.data.replyTravel = { spotX: a.spotX, spotY: a.spotY, run: a.data.run === true, hideLeg: a.data.hideLeg === true };

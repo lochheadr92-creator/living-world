@@ -27,8 +27,8 @@ import { CRITICAL, DAY } from './constants';
 import { crewNudge } from './crews';
 import { isEveningFor } from './evening_fire';
 import { hasMeetingKnowledge } from './meeting_knowledge';
-import { relOf } from './relations';
-import { runsRulesVersion } from './rulesversion';
+import { adjustRel, relOf } from './relations';
+import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
 import type { Ctx, Option } from './optutil';
 import type { Meal, Person, World } from './types';
 
@@ -103,8 +103,10 @@ export function noteQuietWarmth(w: World, a: Person, b: Person): void {
 
 export function socialGravityStep(w: World): void {
   if (!hasSocialGravity(w)) return;
-  for (const p of w.persons) for (const r of Object.values(p.relations)) {
-    if (r.favorWarmth && w.tick >= r.favorWarmth.until) delete r.favorWarmth;
+  for (const p of w.persons) for (const [id, r] of Object.entries(p.relations)) {
+    if (!r.favorWarmth || w.tick < r.favorWarmth.until) continue;
+    delete r.favorWarmth;
+    if (runsRulesVersion(w, AUDIT_LINKS_FROM)) adjustRel(p, Number(id), w.tick, { note: 'a recent kindness wore off' });
   }
 }
 

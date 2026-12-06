@@ -73,19 +73,28 @@ describe('alcove depth', () => {
   });
 
   it('tucks a working sleeper or a warmth rest onto the straw and leaves everyone else outside', () => {
-    const world = { byId: new Map([[home.id, home]]) } as World;
     const asleep = sleeper({});
+    const shelter = sleeper({ id: 5, pose: 'sit', activity: { kind: 'rest', need: 'warmth', phase: 'work' } });
+    const travelling = sleeper({ id: 6, activity: { phase: 'travel' } });
+    const far = sleeper({ id: 8, x: 14, y: 24 });
+    const resting = sleeper({ id: 10, activity: { kind: 'rest', need: 'energy' } });
+    const vigil = sleeper({ id: 11, activity: { kind: 'rest', need: 'warmth', data: { vigil: 1 } } });
+    const people = [asleep, shelter, travelling, far, resting, vigil];
+    const world = { byId: new Map([[home.id, home]]), persons: people } as World;
     const bed = leanToAlcove(world, asleep);
     expect(bed).toEqual({ id: home.id, ...leanToBedPoint(home, asleep.id) });
-    const shelter = sleeper({ pose: 'sit', activity: { kind: 'rest', need: 'warmth', phase: 'work' } });
     expect(leanToAlcove(world, shelter)?.id).toBe(home.id);
-    expect(leanToAlcove(world, sleeper({ activity: { phase: 'travel' } }))).toBeNull();
-    expect(leanToAlcove(world, sleeper({ x: 14, y: 24 }))).toBeNull();
-    expect(leanToAlcove(world, sleeper({ activity: { kind: 'rest', need: 'energy' } }))).toBeNull();
-    expect(leanToAlcove(world, sleeper({ activity: { kind: 'rest', need: 'warmth', data: { vigil: 1 } } }))).toBeNull();
+    expect(leanToAlcove(world, travelling)).toBeNull();
+    expect(leanToAlcove(world, far)).toEqual({ id: home.id, ...leanToBedPoint(home, far.id) });
+    expect(leanToAlcove(world, resting)).toBeNull();
+    expect(leanToAlcove(world, vigil)).toBeNull();
     const hut = { ...home, type: 'hut' as const };
-    const walled = { byId: new Map([[home.id, hut]]) } as World;
+    const walled = { byId: new Map([[home.id, hut]]), persons: people } as World;
     expect(leanToAlcove(walled, asleep)).toBeNull();
+    const crowd = [1, 2, 3, 4].map((id) => sleeper({ id }));
+    const capped = { byId: new Map([[home.id, home]]), persons: crowd } as World;
+    expect(leanToAlcove(capped, crowd[0])?.id).toBe(home.id);
+    expect(leanToAlcove(capped, crowd[3])).toBeNull();
   });
 });
 

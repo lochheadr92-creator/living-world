@@ -104,7 +104,55 @@ import { hasHabitation, indoorHome, doorPoint } from '../sim/habitation';
 import { gridInsert, makeGrid, rebuildMobileGrid } from '../sim/registry';
 import { setExternalController } from '../sim/external';
 import { stepWorld } from '../sim/world';
-import type { Settings, World } from '../sim/types';
+import type { Person, Settings, World } from '../sim/types';
+
+function livingPerson(w: World, id: number): Person | null {
+  const e = w.byId.get(id);
+  return e?.ent === 'person' && e.alive ? e : null;
+}
+
+/**
+ * After byId exists: drop a talk that does not join two living people, drop an open meal whose place is gone
+ * (a meal at the fire, and a meal already done or cancelled, may outlive that building), and recount reservations
+ * from the map. An activity aimed at something that is no longer in the world is left: the work handler
+ * is what notices and ends it, and clearing it would change the ticks that follow. A consistent world is unchanged.
+ */
+function reconcileLoadedRefs(w: World): void {
+  const conversations = Array.isArray(w.conversations) ? w.conversations : [];
+  const kept = [];
+  const seen = new Set<number>();
+  for (const c of conversations) {
+    if (seen.has(c.id)) continue;
+    const a = livingPerson(w, c.a);
+    const b = livingPerson(w, c.b);
+    if (!a || !b || a.convId !== c.id || b.convId !== c.id) continue;
+    seen.add(c.id);
+    kept.push(c);
+  }
+  w.conversations = kept;
+  for (const p of w.persons) {
+    if (!p.convId || seen.has(p.convId)) continue;
+    p.convId = 0;
+    if (p.speech) p.speech = null;
+  }
+  if (Array.isArray(w.meals)) {
+    w.meals = w.meals.filter((m) => m.placeName === 'the fire' || m.status === 'done' || m.status === 'cancelled' || w.byId.has(m.placeId));
+  }
+  if (!(w.reservations instanceof Map)) throw new Error('invalid save: reservations');
+  const plotOwner = new Map<number, number>();
+  for (const r of w.reservations.values()) {
+    if (!w.byId.has(r.owner) || !w.byId.has(r.target)) throw new Error('invalid save: a reservation names somebody or something that is not in the world');
+    if (r.kind !== 'plot') continue;
+    if (plotOwner.has(r.target)) throw new Error('invalid save: two claims on one plot');
+    plotOwner.set(r.target, r.owner);
+  }
+  for (const s of w.sources) {
+    let n = 0;
+    for (const r of w.reservations.values()) if (r.kind === 'unit' && r.target === s.id) n += r.amount;
+    s.reserved = n;
+  }
+  for (const plot of w.plots) plot.claimedBy = plotOwner.get(plot.id) ?? 0;
+}
 
 const KEY = 'living-world:save:v1'; // localStorage: {settings, data: base64 gzip}; what every save was before IndexedDB, and the fallback
 const META = 'living-world:save-meta:v1';
@@ -563,6 +611,7 @@ export function deserializeWorld(json: string): World {
     const d = doorPoint(b);
     if (Math.hypot(p.x - d.x, p.y - d.y) > 0.35) throw new Error('indoor location does not match home entrance');
   }
+  reconcileLoadedRefs(w);
   return w;
 }
 

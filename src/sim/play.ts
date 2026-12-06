@@ -23,18 +23,19 @@ import { practiceGain } from './experiment';
 // No work is taken from children by this version; that is phase 3 and has its own measurement.
 //
 // Rules 210 and earlier, authored worlds and a part switched off keep the old behaviour.
-import { newActivity } from './activities';
+import { newActivity, standSpotFor } from './activities';
 import { DAY, SKILL_MAX } from './constants';
 import { noteHaunt } from './leisure';
 import { think } from './mood';
 import { Scorer, addOption, beliefsByKind, dangerAt, eta, pen } from './optutil';
 import type { Ctx } from './optutil';
 import { hashUnit } from './rng';
-import { runsRulesVersion } from './rulesversion';
+import { adjustRel } from './relations';
+import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
 import { T } from './types';
-import type { BeliefKind, Person, SkillKey, World } from './types';
+import type { BeliefKind, Building, Person, SkillKey, World } from './types';
 import { hyp } from './util';
-import { isEveningFor } from './evening_fire';
+import { FIRE_COMPANY_MAX, isEveningFor, sittersAt } from './evening_fire';
 import { stageOf } from './people';
 import { hasVariety } from './variety_315';
 
@@ -201,14 +202,44 @@ function openGround(w: World, x: number, y: number): boolean {
 }
 
 function litFireNear(w: World, x: number, y: number, r: number): { x: number; y: number } | null {
-  let best: { x: number; y: number } | null = null;
+  const b = litFireBuilding(w, x, y, r);
+  return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : null;
+}
+
+function litFireBuilding(w: World, x: number, y: number, r: number): Building | null {
+  let best: Building | null = null;
   let bd = r;
   for (const b of w.buildings) {
     if (b.type !== 'fire' || b.fuel <= 0) continue;
-    const fx = b.x + b.w / 2, fy = b.y + b.h / 2, d = hyp(fx - x, fy - y);
-    if (d < bd) { bd = d; best = { x: fx, y: fy }; }
+    const d = hyp(b.x + b.w / 2 - x, b.y + b.h / 2 - y);
+    if (d < bd) { bd = d; best = b; }
   }
   return best;
+}
+
+/** From 317 the spare-time story is a sitting at the fire, so the ordinary story is what gets told. */
+function offerFiresideStory(ctx: Ctx, fire: Building, hearerId: number): void {
+  const { world: w, p } = ctx;
+  if ((p.cooldowns['play:story'] ?? 0) > w.tick) return;
+  if (sittersAt(w, fire, p.id).length >= FIRE_COMPANY_MAX) return;
+  const spot = { x: fire.x + fire.w / 2, y: fire.y + fire.h / 2 };
+  const walk = eta(ctx, spot.x, spot.y);
+  const sc = new Scorer().add('something to do', 12).add('walking', -pen(walk) * 0.5);
+  if (sc.total < 6 || sc.total >= 50) return;
+  addOption(ctx, {
+    kind: 'wander', label: 'Tell a story by the fire', goal: 'to spend a spare hour', need: null,
+    util: sc.total, parts: sc.parts, eta: walk + VARIETY_TICKS, key: 'play:story', targetId: hearerId, tag: 'play',
+    make: () => {
+      const stand = standSpotFor(w, p, fire);
+      if (!stand) return null;
+      const a = newActivity(w, p, {
+        kind: 'wander', label: 'Telling a story', goal: 'to spend a spare hour',
+        spotX: stand.x, spotY: stand.y, tx: stand.x, ty: stand.y, utility: sc.total, minCommit: 30, maxTicks: 400,
+      });
+      if (a) { a.data.evening = 'fire'; a.data.fireId = fire.id; a.data.with = hearerId; }
+      return a;
+    },
+  });
 }
 
 function offerPlay(ctx: Ctx, k: VarietyPlay, label: string, doing: string, spot: { x: number; y: number }, base: number, withId?: number): void {
@@ -256,9 +287,14 @@ export function varietyPlayOptions(ctx: Ctx): void {
     if (best) offerPlay(ctx, 'skip', 'Skip stones at the shore', 'Skipping stones', best, 10);
   }
   if (ctx.stage === 'elder' && isEveningFor(w, p)) {
-    const fire = litFireNear(w, p.x, p.y, 8);
     const hearer = w.persons.find((q) => q.alive && q.id !== p.id && hyp(q.x - p.x, q.y - p.y) <= 5);
-    if (fire && hearer) offerPlay(ctx, 'story', 'Tell a story by the fire', 'Telling a story', openGround(w, fire.x, fire.y) ? fire : { x: p.x, y: p.y }, 12, hearer.id);
+    if (hearer && runsRulesVersion(w, AUDIT_LINKS_FROM)) {
+      const fire = litFireBuilding(w, p.x, p.y, 8);
+      if (fire) offerFiresideStory(ctx, fire, hearer.id);
+    } else if (hearer) {
+      const fire = litFireNear(w, p.x, p.y, 8);
+      if (fire) offerPlay(ctx, 'story', 'Tell a story by the fire', 'Telling a story', openGround(w, fire.x, fire.y) ? fire : { x: p.x, y: p.y }, 12, hearer.id);
+    }
   }
 }
 
@@ -270,7 +306,10 @@ export function finishVarietyPlay(w: World, p: Person, k: VarietyPlay, withId?: 
   think(w, p, 'play:' + k, 4, DAY / 2, line);
   if (typeof withId !== 'number') return;
   const q = w.byId.get(withId);
-  if (q && q.ent === 'person' && q.alive && hyp(q.x - p.x, q.y - p.y) <= 8) think(w, q, 'play:' + k, 3, DAY / 2, line);
+  if (q && q.ent === 'person' && q.alive && hyp(q.x - p.x, q.y - p.y) <= 8) {
+    think(w, q, 'play:' + k, 3, DAY / 2, line);
+    if (runsRulesVersion(w, AUDIT_LINKS_FROM)) adjustRel(p, q.id, w.tick, { fam: 1, note: line });
+  }
 }
 
 /** A child finished playing alone: that play is had for today, their mood lifts a little, and the skill it resembles gains a seed. */

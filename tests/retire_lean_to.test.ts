@@ -5,7 +5,7 @@ import { generateOptions } from '../src/sim/decision';
 import { conservationReport } from '../src/sim/economy';
 import { delBelief } from '../src/sim/knowledge';
 import { isWalkable } from '../src/sim/registry';
-import type { Items, Person, World } from '../src/sim/types';
+import type { Activity, Items, Person, World } from '../src/sim/types';
 import { stage, addPerson, building, done, learn } from './helpers/kit';
 
 function scene(stock: Items = {}, version = 273, type: 'hut' | 'house' = 'hut') {
@@ -18,7 +18,7 @@ function scene(stock: Items = {}, version = 273, type: 'hut' | 'house' = 'hut') 
   hh.homeId = home.id;
   old.condition = 40;
   done(s); learn(w, p, old, home);
-  return { w, p, hh, old, home };
+  return { s, w, p, hh, old, home };
 }
 
 const options = (w: World, p: Person) => generateOptions(w, p, true, true).options;
@@ -61,11 +61,14 @@ it('requires personal knowledge, ownership and a replacement, and keeps the earl
   expect(options(prev.w,prev.p).some(o => o.key === `repair:${prev.old.id}`)).toBe(true);
 });
 it.each(['replacement lost','sleeper','upgrade','meal','delivery','blocked door'] as const)('checks again before removing the shelter when conditions change: %s', change => {
-  const { w,p,old,hh } = scene({ meat: 1 });
+  const { s, w,p,old,hh } = scene({ meat: 1 });
   startActivity(w,p,clear(w,p)!.make!()!);
   while (p.activity?.phase === 'travel') { w.tick++; stepActivity(w,p); }
   if (change === 'replacement lost') hh.homeId = old.id;
-  if (change === 'sleeper') old.inside.push(p.id);
+  if (change === 'sleeper') {
+    const q = addPerson(s, 'Bea', old.x + 1.2, old.y + 1.2, { age: 30, hh: p.hhId });
+    q.activity = { kind: 'sleep', phase: 'work', targetId: old.id, targetType: 'building', data: {} } as Activity;
+  }
   if (change === 'blocked door') {
     const home = w.byId.get(hh.homeId)!;
     if (home.ent === 'building') w.solid[home.doorY * w.W + home.doorX] = 1;

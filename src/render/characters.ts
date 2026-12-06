@@ -1,5 +1,5 @@
 import { drawFarmAnimal } from './farm';
-import { hasHabitation, indoorHome } from '../sim/habitation';
+import { indoorHome, occupancy } from '../sim/habitation';
 import {hasRods} from '../sim/fishing_rods';
 import {toolFor} from '../sim/tools';
 // People and wolves are drawn procedurally from a tiny rig (hips, shoulders, head, hands, feet) that is
@@ -74,17 +74,9 @@ function softenPose(pose: PoseKind, anim: string): boolean {
     || pose === 'saw' || pose === 'plant' || pose === 'tend' || pose === 'give';
 }
 
-/** People drawn outdoors. Indoor residents, and sleepers under a roof before habitation, stay out of the crowd. */
-export function isDrawnPerson(world: World, p: Person, alphaT: number): boolean {
-  if (indoorHome(world, p)) return false;
-  if (!hasHabitation(world) && p.pose === 'sleep') {
-    const x = p.px + (p.x - p.px) * alphaT;
-    const y = p.py + (p.y - p.py) * alphaT;
-    for (const b of world.buildings ?? []) {
-      if ((b.type === 'hut' || b.type === 'house') && Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2)) < 2.4) return false;
-    }
-  }
-  return true;
+/** People drawn outdoors. Someone inside a solid home stays out of the crowd. */
+export function isDrawnPerson(world: World, p: Person, _alphaT: number): boolean {
+  return !indoorHome(world, p);
 }
 
 /**
@@ -93,16 +85,9 @@ export function isDrawnPerson(world: World, p: Person, alphaT: number): boolean 
  */
 export function leanToAlcove(world: World, p: Person): { id: number; x: number; y: number } | null {
   if (!p.alive) return null;
-  const a = p.activity;
-  if (!a || a.phase !== 'work') return null;
-  const data = a.data ?? {};
-  const sheltering = a.kind === 'rest' && a.need === 'warmth'
-    && data.vigil === undefined && data.grief === undefined && data.lyingIn === undefined
-    && data.settle === undefined && data.side === undefined && !data.projectWait;
-  if (a.kind !== 'sleep' && !sheltering) return null;
-  const e = world.byId.get(a.targetId);
-  if (!e || e.ent !== 'building' || e.type !== 'lean_to' || e.condition <= 0) return null;
-  if (Math.hypot(p.x - (e.x + e.w / 2), p.y - (e.y + e.h / 2)) > 3.5) return null;
+  const e = world.byId.get(p.activity?.targetId ?? 0);
+  if (!e || e.ent !== 'building' || e.type !== 'lean_to') return null;
+  if (!occupancy(world, e).some((q) => q.id === p.id)) return null;
   return { id: e.id, ...leanToBedPoint(e, p.id) };
 }
 
@@ -122,11 +107,8 @@ export function shelterWatch(r: Rig, t: number, id: number): void {
 
 /** Someone is drawn on this lean-to's straw, so the near eave can thin enough to see them. */
 export function leanToOccupied(world: World, buildingId: number): boolean {
-  for (const p of world.persons) {
-    const bed = leanToAlcove(world, p);
-    if (bed && bed.id === buildingId) return true;
-  }
-  return false;
+  const e = world.byId.get(buildingId);
+  return !!e && e.ent === 'building' && occupancy(world, e).length > 0;
 }
 
 function poseRig(pose: PoseKind, c: PoseCtx, r: Rig): void {

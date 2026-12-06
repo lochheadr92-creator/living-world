@@ -1,5 +1,6 @@
 import { newActivity } from './activities';
 import { isSolidHome } from './constants';
+import { occupancy } from './habitation';
 import { invRoom, isEmptyItems } from './economy';
 import { addEvent } from './events';
 import { delBelief, noteFailure, recentFailure } from './knowledge';
@@ -59,7 +60,7 @@ export function clearanceBlocker(w: World, p: Person, b: Building): string | und
       home?.ent !== 'building' || home.hhId !== hh.id || !isSolidHome(home.type) ||
       home.condition <= 0 || !isWalkable(w, home.doorX, home.doorY) ||
       w.households.some(h => h.homeId === b.id)) reason = 'the household still needs this shelter';
-  else if (currentRelocation(hh) || b.upgrading || b.inside.length ||
+  else if (currentRelocation(hh) || b.upgrading || occupancy(w, b).length ||
       w.meals.some(m => m.placeId === b.id && m.status !== 'done' && m.status !== 'cancelled') ||
       w.persons.some(q => q.alive && (q.indoors === b.id ||
         (q.activity?.targetId === b.id && !q.activity.data.clearLeanTo) ||

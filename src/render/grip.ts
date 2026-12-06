@@ -330,6 +330,7 @@ function countOf(inv: Partial<Record<string, number>>, key: string): number {
 }
 
 /**
+ * Picture policy only. What a person holds is Person.inv. Nothing in the simulation or the inspector reads this.
  * One primary held load, then at most one stowed item on the other side.
  * Planks, a crate, and a jug never share the shoulder or the chest.
  */

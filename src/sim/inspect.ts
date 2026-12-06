@@ -20,7 +20,7 @@ import { civicHistory, householdHistory, projectHistory, relationshipHistory, de
 // Read-only view-models for the UI. Nothing in here mutates the world or consumes random numbers,
 // so inspecting a person can never change what happens next.
 import { farmEnabled,speciesOf,FARM_SPECIES,homeForAnimal } from './farm_species';
-import { BUILD_DEF, DAY, DEPOSIT_TYPES, isHomeType, isSolidHome } from './constants';
+import { BUILD_DEF, CRITICAL, DAY, DEPOSIT_TYPES, isHomeType, isSolidHome, NEED_LOW } from './constants';
 import { generateOptions, rankOptions } from './decision';
 import { clockText, dayNumber, phaseName, weatherLabel, dayFraction } from './environment';
 import { householdOf } from './buildings';
@@ -97,6 +97,8 @@ export interface OpportunityView {
   distance: number;
   x: number;
   y: number;
+  /** A fresh re-ranking for the inspector. Not the stored reason on Person.lastDecision. */
+  ranking: 'fresh';
 }
 export interface HeardView {
   about: number;
@@ -119,6 +121,8 @@ export interface RelationView {
   avoiding: boolean;
   /** one of the person's own household (listed first) */
   household: boolean;
+  /** rules 314, while the note is still inside its days */
+  favorWarmth?: string;
 }
 export interface RequestView {
   id: number;
@@ -280,8 +284,6 @@ function toldProvenance(world: World, p: Person): { key: string; text: string; d
 }
 
 const NEED_LABEL: Record<NeedKey, string> = { hunger: 'Food', thirst: 'Water', energy: 'Energy', warmth: 'Warmth', safety: 'Safety', social: 'Company' };
-const NEED_LOW: Record<NeedKey, number> = { hunger: 45, thirst: 45, energy: 32, warmth: 42, safety: 45, social: 35 };
-const NEED_CRIT: Record<NeedKey, number> = { hunger: 14, thirst: 14, energy: 8, warmth: 14, safety: 20, social: 5 };
 
 function nameOf(world: World, id: number): string {
   const e = world.byId.get(id);
@@ -510,10 +512,10 @@ export function auditOpportunities(world: World, p: Person): OpportunityView[] {
   const chosenKey = p.activity?.data.optKey as string | undefined;
   const chosenLabel = p.activity ? p.activity.label : ranked[0]?.label;
   const chosenUtil = p.activity ? p.activity.utility : ranked[0]?.util ?? 0;
-  const out: OpportunityView[] = [];
+  const out: Omit<OpportunityView, 'ranking'>[] = [];
   const dist = (x: number, y: number) => hyp(x - p.x, y - p.y);
 
-  const classify = (e: Entity, what: string, x: number, y: number, needed: string): OpportunityView => {
+  const classify = (e: Entity, what: string, x: number, y: number, needed: string): Omit<OpportunityView, 'ranking'> => {
     const b = p.beliefs[e.id];
     const d = dist(x, y);
     if (!b) return { id: e.id, what, status: 'unaware', detail: 'Has never seen it or been told about it.', distance: d, x, y };
@@ -564,7 +566,7 @@ export function auditOpportunities(world: World, p: Person): OpportunityView[] {
   }
   const order = { chosen: 0, 'passed over': 1, blocked: 2, 'failed before': 3, unaware: 4, 'not needed': 5 } as const;
   out.sort((a, b) => order[a.status] - order[b.status] || a.distance - b.distance);
-  return out.slice(0, 9);
+  return out.slice(0, 9).map((v) => ({ ...v, ranking: 'fresh' as const }));
 }
 
 function householdName(world: World, id: number): string {
@@ -599,7 +601,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     key: k,
     label: NEED_LABEL[k],
     value: p.needs[k],
-    state: p.needs[k] < NEED_CRIT[k] ? 'critical' : p.needs[k] < NEED_LOW[k] ? 'low' : 'ok',
+    state: p.needs[k] < CRITICAL[k] ? 'critical' : p.needs[k] < NEED_LOW[k] ? 'low' : 'ok',
   }));
   const a = p.activity;
   const d = p.lastDecision;
@@ -609,7 +611,8 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     const r = p.relations[oid];
     const other = world.byId.get(oid);
     if (!other || other.ent !== 'person') continue;
-    if (r.familiarity < 1 && !r.kin) continue;
+    const warmth = r.favorWarmth && r.favorWarmth.until > world.tick ? r.favorWarmth : undefined;
+    if (r.familiarity < 1 && !r.kin && !warmth) continue;
     relationships.push({
       id: oid,
       name: other.name,
@@ -620,6 +623,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
       recent: r.history.length ? r.history[r.history.length - 1].text : '',
       avoiding: r.avoidUntil > world.tick,
       household: !!hh && hh.members.includes(oid),
+      favorWarmth: warmth ? `a recent kindness, for ${Math.max(1, Math.ceil((warmth.until - world.tick) / DAY))} more days` : undefined,
     });
   }
   // household first, then by how strongly they feel either way
@@ -792,6 +796,26 @@ export interface EntityView {
   position: { x: number; y: number };
   /** richer, titled blocks for workplaces, building sites and carts (the flat rows/bars above stay valid for simple viewers) */
   sections?: Section[];
+  /** What the thing is for, from the same tables the simulation uses. Empty when it has none. */
+  purpose?: string;
+}
+
+const SOURCE_PURPOSE: Partial<Record<string, string>> = {
+  clay_pit: 'Wet clay lies here. It is dug out with a spade or pick and fired into bricks and water jars. A deposit is finite: it does not grow back.',
+  ore_vein: 'Dark rock shot through with metal. Dug out and smelted with charcoal into iron for better tools. A deposit is finite.',
+  outcrop: 'A great mass of pale stone. Loose rocks are quick to carry but few; a quarry cuts this far faster. A deposit is finite.',
+};
+const CART_PURPOSE = 'A two-wheeled handcart. It carries three or four times what a person can, and wears a little with every tile it is pulled loaded.';
+
+function entityPurpose(e: Entity): string {
+  if (e.ent === 'building') return BUILD_DEF[e.type].blurb;
+  if (e.ent === 'site') {
+    const blurb = BUILD_DEF[e.type].blurb;
+    return e.upgradeOf ? `Rebuilding a hut in place as a house. ${blurb}` : `Will be: ${blurb.charAt(0).toLowerCase()}${blurb.slice(1)}`;
+  }
+  if (e.ent === 'source') return SOURCE_PURPOSE[e.type] ?? '';
+  if (e.ent === 'cart') return CART_PURPOSE;
+  return '';
 }
 
 export function describeEntity(world: World, id: number): EntityView | null {
@@ -800,7 +824,7 @@ export function describeEntity(world: World, id: number): EntityView | null {
   const e = world.byId.get(id);
   if (!e) return null;
   if (e.ent === 'person') return null;
-  const base = { id: e.id, rows: [] as [string, string][], bars: [] as EntityView['bars'], items: [] as ItemView[], notes: [] as string[] };
+  const base = { id: e.id, rows: [] as [string, string][], bars: [] as EntityView['bars'], items: [] as ItemView[], notes: [] as string[], purpose: entityPurpose(e) };
   switch (e.ent) {
     case 'source': {
       const s: Source = e;

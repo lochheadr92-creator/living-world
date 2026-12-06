@@ -39,8 +39,9 @@ describe('varied spare time', () => {
   it('is deterministic, remembers where people spent spare time, and survives a save', () => {
     const a = make('l-det');
     const b = make('l-det');
-    run(a, 2 * DAY);
-    run(b, 2 * DAY);
+    // On this seed the home potter is in the spare-time record by the fourth day at rules 317.
+    run(a, 4 * DAY);
+    run(b, 4 * DAY);
     expect(hashWorld(a)).toBe(hashWorld(b));
     const keys = new Set(a.persons.flatMap((p) => (p.leisure ? p.leisure.recent.map((r) => r.key) : [])));
     expect(keys.has('home')).toBe(true);

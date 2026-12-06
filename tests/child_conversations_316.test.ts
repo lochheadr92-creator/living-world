@@ -42,10 +42,11 @@ function hold(p: Person): void {
   p.nextThink = 1e12;
 }
 
-it('is rules 316, and a rules 315 world still hashes as it did', () => {
-  expect(CURRENT_RULES_VERSION).toBe(316);
+it('is rules 317, and a rules 315 world still hashes as it did', () => {
+  expect(CURRENT_RULES_VERSION).toBe(317);
   expect(SUPPORTED_RULES_VERSIONS).toContain(315);
   expect(SUPPORTED_RULES_VERSIONS).toContain(316);
+  expect(SUPPORTED_RULES_VERSIONS).toContain(317);
   expect(SUPPORTED_RULES_VERSIONS).not.toContain(301);
   expect(SUPPORTED_RULES_VERSIONS).not.toContain(304);
   const settings = currentWorldSettings('normal', 'talk-315-pin');

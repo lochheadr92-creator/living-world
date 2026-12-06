@@ -135,6 +135,8 @@ export const DRIVE_BANDS: Record<NeedKey, [number, number]> = {
   social: [48, 26],
 };
 export const CRITICAL: Record<NeedKey, number> = { hunger: 14, thirst: 14, energy: 8, warmth: 14, safety: 20, social: 0 };
+/** Below this a need is low on the person card. Hunger is also the chat line for a hard day. */
+export const NEED_LOW: Record<NeedKey, number> = { hunger: 45, thirst: 45, energy: 32, warmth: 42, safety: 45, social: 35 };
 
 // ── movement ──
 export const BASE_SPEED = 0.13;

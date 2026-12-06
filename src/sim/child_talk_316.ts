@@ -89,15 +89,24 @@ export function approachingSpeaker(world: World, listener: Person): Person | nul
   return best;
 }
 
-/** The other person, while the reply beat is still running. Null when the beat is over or absent. */
+/** The other person, while the reply beat is still running. Null when the beat is over or absent.
+ * A missing or dead partner drops the conversation and both talk marks, so the beat cannot dangle. */
 export function replyHeld(world: World, p: Person): Person | null {
   if (!hasCloseTalk(world) || !p.convId) return null;
-  const c = world.conversations.find((x) => x.id === p.convId);
-  const until = c?.data.replyHoldUntil;
-  if (!c || typeof until !== 'number' || world.tick >= until) return null;
-  const other = world.byId.get(c.a === p.id ? c.b : c.a);
-  if (!other || other.ent !== 'person' || !other.alive) return null;
-  return other;
+  const i = world.conversations.findIndex((x) => x.id === p.convId);
+  if (i < 0) return null;
+  const c = world.conversations[i];
+  const until = c.data.replyHoldUntil;
+  if (typeof until !== 'number' || world.tick >= until) return null;
+  const otherId = c.a === p.id ? c.b : c.a;
+  const other = world.byId.get(otherId);
+  if (other?.ent === 'person' && other.alive) return other;
+  world.conversations.splice(i, 1);
+  for (const q of world.persons) {
+    if (q.convId === c.id) q.convId = 0;
+    if ((q.id === c.a || q.id === c.b) && q.activity?.kind === 'converse') q.activity.data.partnerGone = true;
+  }
+  return null;
 }
 
 export function kidAsk(topic: KidTopic, detail: string): string {
@@ -134,5 +143,8 @@ export function validateChildTalk(w: World): void {
     if (topic !== undefined && (typeof topic !== 'string' || !TOPICS.has(topic as KidTopic))) throw new Error('Invalid child talk');
     if (detail !== undefined && (typeof detail !== 'string' || topic === undefined)) throw new Error('Invalid child talk');
     if (hold !== undefined && (typeof hold !== 'number' || !Number.isSafeInteger(hold) || hold < c.start)) throw new Error('Invalid child talk');
+    const a = w.persons.find((p) => p.alive && p.id === c.a);
+    const b = w.persons.find((p) => p.alive && p.id === c.b);
+    if (!a || !b || a.convId !== c.id || b.convId !== c.id) throw new Error('Invalid child talk');
   }
 }

@@ -213,7 +213,6 @@ export class Renderer {
     for (const g of world.graves) if (this.visible(cam, g.x + 0.5, g.y + 0.5, 50, 40)) push(g.x + g.y + 1, 5, g, g.id);
     // Stumps are not drawn: a felled tree leaves clear ground (Ryan's request, 2 December 2026). `world.stumps` is still kept and
     // saved by the simulation (sources.ts fellTree), so saves and hashes are unchanged. Only the drawing is dropped.
-    const huts = world.buildings.filter((b) => b.type === 'hut' || b.type === 'house');
     const hidden = new Set<number>();
     const residents = new Map<number, Person[]>();
     for (const p of world.persons) {
@@ -226,7 +225,6 @@ export class Renderer {
         continue;
       }
       if (!isDrawnPerson(world, p, alphaT)) {
-        // asleep under a roof before habitation: not drawn, the roof shows it instead
         hidden.add(p.id);
         continue;
       }
@@ -303,7 +301,7 @@ export class Renderer {
     // sleepers who are indoors: "z" over the roof
     for (const p of world.persons) {
       if (!hidden.has(p.id)) continue;
-      const hut = indoorHome(world, p) ?? huts.find((b) => Math.hypot(p.x - (b.x + b.w / 2), p.y - (b.y + b.h / 2)) < 2.4);
+      const hut = indoorHome(world, p);
       if (!hut) continue;
       const n = sleepersOnRoof.get(hut.id) ?? 0;
       sleepersOnRoof.set(hut.id, n + 1);

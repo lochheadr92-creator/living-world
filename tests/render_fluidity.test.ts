@@ -227,9 +227,26 @@ describe('handover facing', () => {
     });
     const speaker = folk(1, 0, 0);
     const talked = worldOf([speaker, thanks], {
-      conversations: [{ id: 7, a: 1, b: 2 }],
+      conversations: [{ id: 7, a: 1, b: 2, purpose: 'offer' }],
     });
     expect(handoverFace(talked, thanks)).toMatchObject({ x: speaker.x, y: speaker.y, role: 'receive' });
+    const untitled = worldOf([speaker, thanks], {
+      conversations: [{ id: 7, a: 1, b: 2 }],
+    });
+    expect(handoverFace(untitled, thanks)).toBeNull();
+    const asker = folk(1, 0, 0, {
+      speech: { text: 'Could I have some bread?', kind: 'ask', until: TICK + 30 },
+      convId: 7,
+    });
+    const hands = folk(2, 1.2, 0.2, {
+      speech: { text: 'Here.', kind: 'say', until: TICK + 30 },
+      convId: 7,
+    });
+    const asked = worldOf([asker, hands], {
+      conversations: [{ id: 7, a: 1, b: 2, purpose: 'request' }],
+    });
+    expect(handoverFace(asked, asker)).toMatchObject({ role: 'receive' });
+    expect(handoverFace(asked, hands)).toMatchObject({ role: 'give' });
     const tells = readFileSync('src/render/tells.ts', 'utf8');
     const characters = readFileSync('src/render/characters.ts', 'utf8');
     expect(tells).toContain('export function handoverFace');

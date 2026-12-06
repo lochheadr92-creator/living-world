@@ -35,7 +35,7 @@ import { Scorer, addOption, beliefsByKind, eta, pen } from './optutil';
 import type { Ctx } from './optutil';
 import { ageYears, stageOf } from './people';
 import { adjustRel } from './relations';
-import { runsRulesVersion } from './rulesversion';
+import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
 import { pickStory } from './traditions';
 import type { Activity, Building, Person, World } from './types';
 import { hyp } from './util';
@@ -105,6 +105,7 @@ export function eveningFireOptions(ctx: Ctx): void {
   }
   if (!fire) return;
   const f = fire;
+  if (runsRulesVersion(w, AUDIT_LINKS_FROM) && sittersAt(w, f, p.id).length >= FIRE_COMPANY_MAX) return;
   const walk = eta(ctx, f.x + f.w / 2, f.y + f.h / 2);
   // the company they can see already there
   let there = 0;

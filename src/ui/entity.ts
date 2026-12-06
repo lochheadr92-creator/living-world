@@ -2,7 +2,7 @@
 // piles, graves, handcarts and wolves. Driven by describeEntity() view-models; a construction site is shown as a
 // work-in-progress card (progress, each material supplied against required, and who is working), and a workshop as a card
 // for the batch under way (progress, its fire, what it will make, who is at it, what is holding it up).
-import { BUILD_DEF, GRANARY_TEND_EVERY, ITEM_LABEL } from '../sim/constants';
+import { GRANARY_TEND_EVERY, ITEM_LABEL } from '../sim/constants';
 import type { EntityView } from '../sim/inspect';
 import type { Section } from '../sim/inspect_work';
 import { agoText, secondsText } from '../sim/inspect';
@@ -65,15 +65,6 @@ const BUILDING_ICON: Record<BuildingType, IconName> = {barn:'house', paddock:'wo
   hall: 'hall',
 };
 
-/** a line that says what the thing is for, in plain words (buildings take theirs from the simulation's own table) */
-const SOURCE_PURPOSE: Partial<Record<SourceType, string>> = {
-  clay_pit: 'Wet clay lies here. It is dug out with a spade or pick and fired into bricks and water jars. A deposit is finite: it does not grow back.',
-  ore_vein: 'Dark rock shot through with metal. Dug out and smelted with charcoal into iron for better tools. A deposit is finite.',
-  outcrop: 'A great mass of pale stone. Loose rocks are quick to carry but few; a quarry cuts this far faster. A deposit is finite.',
-};
-
-const CART_PURPOSE = 'A two-wheeled handcart. It carries three or four times what a person can, and wears a little with every tile it is pulled loaded.';
-
 function iconFor(e: Entity | undefined): IconName {
   if (!e) return 'cube';
   switch (e.ent) {
@@ -102,22 +93,6 @@ function iconFor(e: Entity | undefined): IconName {
 function countNoun(kind: string, n: number): string {
   const word = kind==='garment'?'garment':(ITEM_LABEL as Record<string, string>)[kind] ?? kind;
   return `${n} ${n === 1 && /s$/.test(word) ? word.slice(0, -1) : word}`;
-}
-
-function purposeOf(e: Entity | undefined): string {
-  if (!e) return '';
-  switch (e.ent) {
-    case 'building':
-      return BUILD_DEF[e.type].blurb;
-    case 'site':
-      return e.upgradeOf ? `Rebuilding a hut in place as a house. ${BUILD_DEF[e.type].blurb}` : `Will be: ${BUILD_DEF[e.type].blurb.charAt(0).toLowerCase()}${BUILD_DEF[e.type].blurb.slice(1)}`;
-    case 'source':
-      return SOURCE_PURPOSE[e.type] ?? '';
-    case 'cart':
-      return CART_PURPOSE;
-    default:
-      return '';
-  }
 }
 
 /** how a bar's numbers read: percentages for progress-like bars, "a / b" for stock */
@@ -530,7 +505,7 @@ export function createEntityPanel(ctx: UICtx, hooks: { onClose(): void; onNaviga
     setText(title, v.title);
     setText(sub, v.subtitle);
     const hasWhy = !!(v.sections && v.sections.some((x) => x.title === 'What it is for' || x.title === 'The project'));
-    const why = hasWhy ? '' : purposeOf(e);
+    const why = hasWhy ? '' : (v.purpose ?? '');
     setText(purpose, why);
     setHidden(purpose, !why);
 
