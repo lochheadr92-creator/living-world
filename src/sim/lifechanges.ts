@@ -38,6 +38,8 @@ export function peekLifeEvent(world: World, p: Person): LifeEvent | null {
  * saved, never hashed, and only ever raised around a read.
  */
 let observing = 0;
+/** True while an inspector is only reading. A look must not clear or rewrite saved state. */
+export const isObserving = (): boolean => observing > 0;
 export function whileObserving<T>(read: () => T): T {
   observing++;
   try {

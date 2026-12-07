@@ -30,6 +30,7 @@ import { SOCIABLE, isReserved } from './people';
 
 import { hyp } from './util';
 import { MEAL_DANGER_RANGE, callsOffMeal } from './meal_danger';
+import { holdMealFood, releaseClaimsAbout } from './rules_320';
 /**
  * Shared meals, as one interaction from start to finish:
  *   invitation (a real conversation) → acceptance (a servings reservation) → travel to a physical place → the host sets out
@@ -518,6 +519,7 @@ export function inviteAsk(world: World, A: Person, B: Person, d: { mealId?: numb
   if (!m) return 0;
   d.mealId = m.id;
   if (!m.invited.includes(B.id)) m.invited.push(B.id);
+  holdMealFood(world, A, m);
   hearInvitation(world,m,A,B,conversationId);
   bubble(world, A, m.breakfast ? `Breakfast at home together, ${B.name}?` : hasMeetingKnowledge(world)&&previous?`Our earlier meal did not work out. Shall we meet at ${m.placeName} instead, with more time to prepare?`:m.placeName === 'the communal hall' ? `Eat with us at the hall tonight, ${B.name}?` : `Come and eat with us by the fire, ${B.name}?`, 'ask', 62);
   return m.id;
@@ -555,6 +557,7 @@ export function inviteRespond(world: World, A: Person, B: Person, mealId: number
     return;
   }
   m.accepted.push(B.id);
+  holdMealFood(world, A, m);
   hearReply(world,m,A,B,'');
   m.reserved = m.accepted.length;
   // the invitation carries the place with it: the guest now knows where to go (and how old that knowledge is)
@@ -570,6 +573,7 @@ export function inviteRespond(world: World, A: Person, B: Person, mealId: number
 // ───────────────────────── endings ─────────────────────────
 export function cancelMeal(world: World, m: Meal, why: string,actor?:Person): void {
   if (m.status === 'done' || m.status === 'cancelled') return;
+  releaseClaimsAbout(world, m.id);
   m.status = 'cancelled';
   m.end = why;
   returnTable(world, m);
@@ -629,6 +633,7 @@ function finishMeal(world: World, m: Meal): void {
     cancelMeal(world, m, 'only the host sat down to it');
     return;
   }
+  releaseClaimsAbout(world, m.id);
   m.status = 'done';
   m.end = `${m.ate.length} ate together`;
   if (!m.breakfast) finishSupperPractice(world,m);

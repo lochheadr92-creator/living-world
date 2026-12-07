@@ -52,6 +52,8 @@ export interface Option {
   taskExperienceReason?: string;
   /** Rules 314: why a co-working or evening option drew them toward someone they know. Set during ranking. */
   gravityReason?: string;
+  /** Rules 319: why dusk raised or lowered this option. Set during ranking. */
+  duskReason?: string;
   /** Why this recipient was selected; not an additional utility modifier. */
   selectionReason?: string;
   kind: Activity['kind'];

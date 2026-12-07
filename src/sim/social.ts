@@ -63,6 +63,7 @@ import { hearDemand } from './local_demand';
 import { outstandingForPlan, planShortfall, plannedFor } from './intent';
 import { isRich, think } from './mood';
 import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
+import { FRICTION_WILLINGNESS, frictionBetween, refusalReason } from './rules_318';
 import { linkCause } from './causal_events';
 import { couldWitness, hasWitnessSight } from './witness_sight';
 import { hasKnownHands, knownHands } from './known_hands';
@@ -93,6 +94,7 @@ import { BUILD_DEF, CONV_REACH, DAY, GREET_COOLDOWN, LOAN_TERM, PROMISE_TTL, REQ
 import { foodUnits, pickFood, roomFor, transfer, releaseClaims } from './economy';
 import { carryCap, isDependent, itemsToText, stageOf } from './people';
 import { addEvent, addFx, addLog, say as speak } from './events';
+import { EXCUSE_LINE, passingExcuses } from './rules_321';
 import { addToHousehold, householdById, membersOf } from './households';
 import { currentFailure, estimatedAmount, learn, noteFailure } from './knowledge';
 import { adjustRel, relOf, spark } from './relations';
@@ -389,6 +391,8 @@ export function willingness(world: World, B: Person, A: Person, severity: number
   if (isRich(world) && rel && rel.debt < 0) w += 0.12 * Math.min(3, -rel.debt);
   // the bereaved and new parents are helped more readily, most by those close to them (rich only; 0 otherwise)
   w += leanOn(world, B, A);
+  // rules 318 (rules_318.ts, part friction): an open grievance or a fresh quarrel weighs on the answer (rich only; 0 otherwise)
+  w -= FRICTION_WILLINGNESS * frictionBetween(world, B, A);
   w -= 0.45 * (personalDriveMax(world, B) / 100);
   w += (hashUnit(B.id, A.id, world.tick >> 5) - 0.5) * 0.16;
   return w;
@@ -1718,7 +1722,9 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         else if (resp.reason === 'in_use') bubble(world, B, 'I’m using it just now — ask me later?', 'say', 54);
         else if (resp.reason === 'making') bubble(world, B, 'I have some, but it is for something I am making.', 'say', 56);
         else bubble(world, B, D.saying(lines, B.id, A.id, world.tick >> 5), 'say', 56);
-        settle(world, req, 'declined', resp.reason.replace('_', ' '));
+        // rules 318 (rules_318.ts, part reasons): the decline keeps short, clear words on the request itself; below 318
+        // and with the part thrown it is exactly the raw reason as before
+        settle(world, req, 'declined', refusalReason(world, resp.reason));
         if (req.kind === 'watch' || req.kind === 'fire') onDutyDeclined(world, A, B, req.kind);
         if (req.kind === 'attend_birth') onBirthHelpDeclined(world, A, B, personOf(world, req.destId ?? 0)); // rules 261
         if (req.kind === 'fetch') onFetchDeclined(world, A, B, personOf(world, req.destId ?? 0)); // rules 264 (fetch_home.ts)
@@ -2211,6 +2217,27 @@ export function passingGreetings(world: World, p: Person): void {
     }
     q.cooldowns['greet' + p.id] = world.tick + GREET_COOLDOWN;
     break;
+  }
+}
+
+/** Rules 321 (rules_321.ts, part excuse): say the line and close the promise now, instead of waiting for a silent deadline. */
+export function excuseInPassing(world: World, p: Person): void {
+  const due = passingExcuses(world, p);
+  if (!due.length) return;
+  speak(world, p, EXCUSE_LINE);
+  for (const ex of due) {
+    const c = p.commitments.find((x) => x.id === ex.commitmentId && x.status === 'active');
+    if (!c) continue;
+    c.status = 'interrupted';
+    c.reason = ex.why;
+    const q = personOf(world, ex.to);
+    const req = world.requests.find((r) => r.id === c.requestId);
+    if (req && (req.status === 'promised' || req.status === 'pending')) settle(world, req, 'interrupted', ex.why);
+    if (q) {
+      addLog(world, p, 'social', `Told ${q.name} I can't make it: ${ex.why}.`);
+      addLog(world, q, 'social', `${p.name} said they can't make it: ${ex.why}.`);
+      adjustRel(q, p.id, world.tick, { trust: -0.5, aff: -0.2, note: `${p.name} said they can't make it` });
+    }
   }
 }
 

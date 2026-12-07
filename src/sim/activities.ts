@@ -27,6 +27,8 @@ import {recordRouteDeparture,recordRouteArrival,recordRouteFailure} from './rout
 import { hasLayoutClaims, layoutClaimBlock } from './layout_claims';
 import { isBoundedNightWait } from './night_wait';
 import { hasHabitation, indoorHome, interiorTarget, doorPoint, enterHome, prepareIndoorActivity, staysIndoors } from './habitation';
+import { has319 } from './rules_319';
+import { takeTravelPortion } from './rules_321';
 import { arriveForResidentCare, isResidentCareJourney } from './resident_contact';
 import { BASE_SPEED, MIN_COMMIT, REVIEW_EVERY, TURN_RATE } from './constants';
 import { childPace } from './child_pace';
@@ -377,6 +379,7 @@ export function startActivity(world: World, p: Person, a: Activity): void {
   a.lastX = p.x;
   a.lastY = p.y;
   recordRouteDeparture(world,p,a);
+  if (p.activity === a) takeTravelPortion(world, p, a);
   p.nextThink = world.tick + REVIEW_EVERY + Math.floor(hashUnit(p.id, world.tick, 3) * 18);
   world.hooks?.onActivityStart?.(p, a);
   if (a.phase === 'work') beginWork(world, p, a);
@@ -418,6 +421,23 @@ function beginWork(world: World, p: Person, a: Activity): void {
   }
   if (p.activity === a && h) {correctPromiseApproach(world,p,a);p.pose = h.pose(a);}
   if (p.activity === a) putCountBack(world, p, a); // rules 233 (picked_up.ts)
+  if (p.activity === a) standUnderLeanTo(world, p, a);
+}
+
+/** Rules 319 (rules_319.ts, part stand): sleep or warmth at a lean-to is on the shelter tile occupancy already counts. */
+function standUnderLeanTo(world: World, p: Person, a: Activity): void {
+  if (!has319(world, 'stand')) return;
+  if (a.kind !== 'sleep' && !(a.kind === 'rest' && a.need === 'warmth')) return;
+  const e = world.byId.get(a.targetId);
+  if (!e || e.ent !== 'building' || e.type !== 'lean_to' || e.condition <= 0) return;
+  const x = e.x + e.w / 2;
+  const y = e.y + e.h / 2;
+  p.x = x;
+  p.y = y;
+  p.px = x;
+  p.py = y;
+  a.spotX = x;
+  a.spotY = y;
 }
 
 /** Single place where activities end: every claim is released, the outcome is recorded. */

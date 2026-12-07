@@ -18,6 +18,7 @@ import { hashString, hashUnit } from './rng';
 import { isRich, think } from './mood';
 import { winterEnded } from './winter_practice';
 import { isLeanYear, leanSeasonsOn, leanStartDay, leanYearsOn } from './lean_years';
+import { wolfLossBoldness } from './rules_318';
 
 /** An experiment switch (beside the world, not in it): with it off, a rich world has no lean seasons, winter, faster spoilage or bolder wolves (the lab uses it to tell stakes from mood). */
 let stakes = true;
@@ -156,7 +157,10 @@ export const spoilPile = (world: World): number => (active(world) ? SPOIL_PILE :
 
 /** how far a wolf notices people, and how likely it is to go for them, by day and by night; and how it prowls and how far fire reaches */
 export function wolfNerve(world: World): { rangeDay: number; rangeNight: number; chanceDay: number; chanceNight: number; prowl: number; prowlCloser: number; fire: number } {
+  // rules 318 (rules_318.ts, part wolves): a wolf bite within the last day makes the pack bolder, read from the deaths
+  // the world already keeps (world.deceased). No draw, no new saved field; 0 below 318, authored, or with the part thrown.
+  const bold = wolfLossBoldness(world);
   return active(world)
-    ? { rangeDay: 12, rangeNight: 22, chanceDay: 0.06, chanceNight: 0.3, prowl: 0.8, prowlCloser: 11, fire: 4 }
-    : { rangeDay: 9, rangeNight: 17, chanceDay: 0.03, chanceNight: 0.22, prowl: 0.5, prowlCloser: 17, fire: 6 };
+    ? { rangeDay: 12, rangeNight: 22, chanceDay: 0.06 + bold, chanceNight: 0.3 + bold, prowl: 0.8, prowlCloser: 11, fire: 4 }
+    : { rangeDay: 9, rangeNight: 17, chanceDay: 0.03 + bold, chanceNight: 0.22 + bold, prowl: 0.5, prowlCloser: 17, fire: 6 };
 }

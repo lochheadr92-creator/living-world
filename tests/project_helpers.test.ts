@@ -118,7 +118,8 @@ it('the trusted helper can refuse goods reserved for another obligation', async 
   });
   const result = await runLive(f.w, f.ada.id, model, { until: f.w.tick + 900 });
   const ask = result.world.requests.find(q => q.from === f.ada.id && q.to === f.cora.id && q.item === 'stone');
-  expect(ask?.status).toBe('declined'); expect(ask?.note).toBe('committed');
+  // rules 318: the decline keeps short, clear words on the request itself instead of the raw reason code
+  expect(ask?.status).toBe('declined'); expect(ask?.note).toBe('already promised elsewhere');
   expect(ask?.delivered ?? 0).toBe(0);
   expect(result.world.persons.find(p => p.id === f.cora.id)!.inv.stone).toBe(3);
   expect(conservationReport(result.world).ok).toBe(true);

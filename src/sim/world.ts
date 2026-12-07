@@ -32,7 +32,7 @@ import { crowdTick } from './temperament';
 import { leisureFingerprint } from './leisure';
 import { crewsTick } from './crews';
 
-import { stepActivity, abortActivity, cancelCareAcquisition } from './activities';
+import { stepActivity, abortActivity, cancelCareAcquisition, endActivity } from './activities';
 import { settleIntentions } from './intent';
 import {reviewHandovers} from './work_handover';
 import {reviewChores} from './chore_handover';
@@ -48,7 +48,7 @@ import { updateEnvironment } from './environment';
 import { facilityTick, noteSpoiled, spoilMultiplier } from './facilities';
 import { mealTick } from './meals';
 import { noteConcerns } from './welfare';
-import { addEvent } from './events';
+import { addEvent, addLog } from './events';
 import { updatePlots } from './farming';
 import { welcomeTick } from './welcome';
 import { praiseTick } from './praise';
@@ -59,14 +59,15 @@ import { fetchTick } from './fetch_home';
 import { rebuildMobileGrid } from './registry';
 import { decayGrievances } from './grievance';
 import { driftRelations } from './relations';
-import { bondWorkers, checkCommitments, flushDelayedBubbles, passingGreetings, updateConversations, updateRequests } from './social';
+import { bondWorkers, checkCommitments, excuseInPassing, flushDelayedBubbles, passingGreetings, updateConversations, updateRequests } from './social';
 import { resumeSuspended } from './activities';
 import { updateSources } from './sources';
 import { releaseStaleBench } from './tools';
 import { updateWildlife } from './wildlife';
 import { updateWolfFight } from './wolf_fight';
 import { updateWolfSkin } from './wolf_skin';
-import type { ItemKind, Person, World } from './types';
+import { LEAK_REASON, asleepUnder, has321, roofCrossed } from './rules_321';
+import type { Building, ItemKind, Person, World } from './types';
 import { SPOIL_PACK, SPOIL_PILE, SPOIL_STORE, keyAt, keyMix, keyUnit, keyedOn, spoilPrefix } from './keyed_draws';
 import { registerActivities } from './activity_register';
 
@@ -178,6 +179,7 @@ function stepPerson(world: World, p: Person): void {
   if ((tick + p.id) % 12 === 5) noteConcerns(world, p);
   if (p.speech && p.speech.until < tick) p.speech = null;
   passingGreetings(world, p);
+  excuseInPassing(world, p);
   bondWorkers(world, p);
   if ((tick + p.id) % 40 === 0) checkCommitments(world, p);
   if ((tick + p.id) % 240 === 0) {
@@ -206,6 +208,20 @@ function stepPerson(world: World, p: Person): void {
 }
 
 // ───────────────────────── physical world processes ─────────────────────────
+/** Rules 321 (rules_321.ts, part leak): rain or a storm crossing the leak line wakes whoever is asleep under that roof. */
+export function noteRoofLeak(world: World, b: Building, before: number): void {
+  if (!has321(world, 'leak')) return;
+  const wet = world.weather.rain > 0.3 || world.weather.storm > 0;
+  if (!roofCrossed(before, b.condition, wet)) return;
+  for (const p of world.persons) {
+    if (!asleepUnder(p, b)) continue;
+    if (p.activity) endActivity(world, p, 'interrupted', LEAK_REASON);
+    p.pose = 'stand';
+    p.nextThink = world.tick;
+    addLog(world, p, 'danger', LEAK_REASON);
+  }
+}
+
 function updateBuildings(world: World): void {
   const w = world.weather;
   const stormy = 1 + 0.45 * w.rain + 1.1 * w.storm;
@@ -219,7 +235,9 @@ function updateBuildings(world: World): void {
       continue;
     }
     hearthTick(world,b);
+    const before = b.condition;
     b.condition -= DECAY_PER_TICK[b.type] * stormy;
+    noteRoofLeak(world, b, before);
     if (b.condition <= 0) {
       for (const p of world.persons) if (p.activity && p.activity.targetId === b.id) abortActivity(world, p, 'the building collapsed');
       destroyBuilding(world, b, 'collapsed from neglect');

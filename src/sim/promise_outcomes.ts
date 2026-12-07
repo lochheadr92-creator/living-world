@@ -85,7 +85,7 @@ export function validatePromiseOutcomes(w:World):void{
  const integer=(n:unknown,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
  const allowed=()=>w.settings.dynamics==='rich'&&runsRulesVersion(w,81);
  const amount=(n:number)=>Number.isFinite(n)&&n>=0;
- const attempt=(a:PromiseAttempt,max=w.tick)=>{if(!allowed()||!a||!integer(a.activityId,1)||!['visit','give','repair','build','deposit','return_tool','haul'].includes(a.kind)||!integer(a.targetId)||!['travel','work'].includes(a.phase)||!integer(a.tick,0,max)||typeof a.reason!=='string'||a.reason.length>240||!amount(a.delivered)||!amount(a.contrib)||a.resolvedAt!==undefined&&!integer(a.resolvedAt,a.tick,w.tick))throw new Error('Invalid personal promise attempt');};
+ const attempt=(a:PromiseAttempt,max=w.tick)=>{if(!allowed()||!a||!integer(a.activityId,1)||!['visit','give','repair','build','deposit','return_tool','haul','fuel_fire'].includes(a.kind)||!integer(a.targetId)||!['travel','work'].includes(a.phase)||!integer(a.tick,0,max)||typeof a.reason!=='string'||a.reason.length>240||!amount(a.delivered)||!amount(a.contrib)||a.resolvedAt!==undefined&&!integer(a.resolvedAt,a.tick,w.tick))throw new Error('Invalid personal promise attempt');};
  for(const p of w.persons){for(const c of p.commitments)if(c.attempt!==undefined)attempt(c.attempt);
  const memories=p.socialMemory??[];if(memories.some(m=>m.resolution!==undefined)&&(memories.length>32||new Set(memories.map(m=>m.requestId)).size!==memories.length))throw new Error('Invalid outcome memory count');
  for(const m of memories)if(m.resolution!==undefined){const k=m.resolution;

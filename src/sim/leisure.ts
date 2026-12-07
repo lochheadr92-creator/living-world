@@ -27,6 +27,7 @@ import { Scorer, beliefsByKind, dangerAt, eta, pen } from './optutil';
 import type { Ctx } from './optutil';
 import { hashString, hashUnit } from './rng';
 import { runsRulesVersion } from './rulesversion';
+import { has318 } from './rules_318';
 import { nearestHub } from './settlements';
 import type { BeliefKind, Person, World } from './types';
 import { hyp } from './util';
@@ -108,6 +109,23 @@ function lastAt(p: Person, key: string): number | null {
   return null;
 }
 
+/** how many times a tile's wear counts as "well walked" for the trails pull (rules 318): a tile at full wear is worth the full TRAIL_PULL */
+export const TRAIL_PULL = 2;
+
+/**
+ * Rules 318 (part trails): how much the ground already walked over at (x, y) draws this world's spare time there.
+ * It reads world.wear only (the same grid the renderer and the path cost already use); no new grid, no draw.
+ * 0 below 318, in an authored world, with the part thrown, on ground worn past nothing, or when the tile is
+ * outside the map. Floor(x) or floor(y) outside [0, W) / [0, H) returns 0, so a bad x cannot wrap into another row.
+ */
+export function trailPull(world: World, x: number, y: number): number {
+  if (!has318(world, 'trails')) return 0;
+  const tx = Math.floor(x), ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= world.W || ty >= world.H) return 0;
+  const worn = world.wear[ty * world.W + tx] ?? 0;
+  return worn > 0.06 ? TRAIL_PULL * Math.min(1, worn) : 0;
+}
+
 /** What tilts one place up or down for this person right now, before it is set against the others. */
 function tilt(ctx: Ctx, h: Haunt): Scorer {
   const { world, p } = ctx;
@@ -117,6 +135,8 @@ function tilt(ctx: Ctx, h: Haunt): Scorer {
   sc.add(fresh >= 0.5 ? 'a change of scene' : 'been here lately', 4 * fresh - 2);
   const taste = hashUnit(hashString(world.seed) ^ 0x1e15, p.id, hashString(h.kind)) * 2 - 1;
   sc.add(taste >= 0 ? 'a favourite spot' : 'not much for it', 1.5 * taste);
+  // rules 318 (rules_318.ts, part trails): the ground already walked over is read for where to spend spare time
+  if (h.key !== 'home') sc.add('the ground already walked', trailPull(world, h.x, h.y));
   if (h.key === 'square' && !isReserved(p)) {
     const frac = dayFraction(world.tick);
     const bedtime = bedtimeOf(world, p); // rules 283 (night_sleep.ts, part evening)

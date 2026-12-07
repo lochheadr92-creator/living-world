@@ -23,6 +23,7 @@ import { DAY } from './constants';
 import { isRich } from './mood';
 import { nightPlansOn, shelters, untilDaylight } from './intent';
 import { hasHabitation, indoorHome, leanToHasRoom } from './habitation';
+import { LEAN_TO_FULL, has319 } from './rules_319';
 import { payNudge } from './learning';
 import { isHomeType, isSolidHome, homeNoun } from './constants';
 import { foodUnits, invRoom } from './economy';
@@ -523,7 +524,10 @@ function optSleep(ctx: Ctx): void {
   const options: { bed: Bed; u: number; e: number; sc: Scorer }[] = [];
   for (const bed of beds) {
     const live = world.byId.get(bed.id);
-    if (live?.ent === 'building' && !leanToHasRoom(world, live, p)) continue;
+    if (live?.ent === 'building' && !leanToHasRoom(world, live, p)) {
+      if (has319(world, 'stand')) addBlocked(ctx, 'sleep', `Sleep at ${bed.what}`, bed.id, LEAN_TO_FULL, 'rest');
+      continue;
+    }
     const et = eta(ctx, bed.x, bed.y);
     const sc = new Scorer().add(lateNight && e > 40 ? 'bedtime' : 'tired', sd * bed.q).add('walking', -pen(et));
     // a fever is slept off: bed draws the ill in daylight too (rich only; nobody is ill otherwise)
@@ -651,7 +655,10 @@ function optWarmth(ctx: Ctx): void {
   for (const b of beliefsByKind(p, ['building'])) {
     if (b.hh !== p.hhId || !isHomeType(b.btype)) continue;
     const live = world.byId.get(b.id);
-    if (live?.ent === 'building' && !leanToHasRoom(world, live, p)) continue;
+    if (live?.ent === 'building' && !leanToHasRoom(world, live, p)) {
+      if (has319(world, 'stand')) addBlocked(ctx, 'rest', `Shelter at the ${homeNoun(b.btype)}`, b.id, LEAN_TO_FULL, 'warmth');
+      continue;
+    }
     const q = b.btype === 'house' ? 0.95 : b.btype === 'hut' ? 0.9 : 0.58;
     const e = eta(ctx, b.x, b.y);
     const sc = new Scorer().add(exposed && ctx.drives.warmth < 20 ? 'weather' : 'cold', wd * q).add('walking', -pen(e));

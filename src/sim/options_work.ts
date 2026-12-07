@@ -58,6 +58,8 @@ import { residentCareOptions } from './resident_care';
 import {prioritizeCareReturn} from './care_supply';
 import {activeCareJourney} from './care_journey';
 import {hasWarmthDuty,fuelAvailable} from './warmth_duty';
+import { LOW_FIRE_REASON, has319, lowFireFetch } from './rules_319';
+import { STORE_FULL, overflowChoice } from './rules_320';
 import {hasRepairDuty,roofDuty,repairSupplies} from './repair_duty';
 import {promisedSupply,promisedText} from './promised_supply';
 import {knownNeeds} from './remembered_need';
@@ -349,6 +351,49 @@ function optDepositFood(ctx: Ctx): void {
   }
 }
 
+/** Rules 320: the rest of a load that just found a full store. One follow-on deposit, to a place they can name. */
+function optOverflow(ctx: Ctx): void {
+  const { world, p } = ctx;
+  const choice = overflowChoice(world, p);
+  if (!choice) return;
+  for (const id of choice.skipped) addBlocked(ctx, 'deposit', 'Leave the rest', id, STORE_FULL, 'store');
+  const b = choice.belief;
+  if (!b || !Object.keys(choice.items).length) return;
+  const spot = spotNear(world, p, b);
+  if (!spot) return;
+  const walk = eta(ctx, b.x, b.y);
+  const sc = new Scorer().add(choice.goal, 32).add('walking', -pen(walk));
+  const targetType = choice.where === 'building' ? 'building' : choice.where === 'site' ? 'site' : 'pile';
+  addOption(ctx, {
+    kind: 'deposit',
+    label: choice.label,
+    goal: choice.goal,
+    need: null,
+    util: Math.max(28, sc.total) * nightMult(ctx),
+    parts: sc.parts,
+    eta: walk + 20,
+    key: `overflow:${b.id}`,
+    cargo: choice.items,
+    targetId: b.id,
+    tag: 'store',
+    make: () => newActivity(world, p, {
+      kind: 'deposit',
+      label: choice.label,
+      goal: choice.goal,
+      targetId: b.id,
+      targetType,
+      tx: b.x,
+      ty: b.y,
+      spotX: spot.x,
+      spotY: spot.y,
+      utility: sc.total,
+      minCommit: 40,
+      maxTicks: 600,
+      data: { items: { ...choice.items }, overflow: true },
+    }),
+  });
+}
+
 /** Rules 204 (carry_more.ts): does this grown person want a basket whose wood will not fit in the pack as it is? */
 function basketRoomStall(ctx: Ctx): boolean {
   const { world, p } = ctx;
@@ -400,12 +445,20 @@ export function materialNeeds(ctx: Ctx): MatNeed[] {
       const fuel = (b.fuel ?? 0) - (world.tick - b.seen) * 0.85;
       const duty=hasWarmthDuty(world)&&fireCommitment(p,b.id);
       if(duty){
-        if(fuel<FIRE_MAX_FUEL*0.8&&fuelAvailable(world,p,'offcuts')<1)needs.push({item:'wood',n:1,base:48,why:`to obtain fuel for the fire I promised to keep (#${b.id})`,tag:'fire'});
+        if(fuel<FIRE_MAX_FUEL*0.8&&fuelAvailable(world,p,'offcuts')<1){
+          const covered=has319(world,'fetch')&&fuelAvailable(world,p,'wood')<1;
+          if(!covered)needs.push({item:'wood',n:1,base:48,why:`to obtain fuel for the fire I promised to keep (#${b.id})`,tag:'fire'});
+        }
         continue;
       }
       if (fuel < fireFuelWanted(world)) {
         const need=hasOffcuts(world)?Math.max(0,2-freeOf(p,'offcuts')*0.5):2;
-        if (need>0&&hashUnit(p.id, Math.floor(world.tick / 400), b.id) < 0.3 + 0.45 * p.traits.generosity) needs.push({ item: 'wood', n: need, base: 24 + 6 * p.traits.generosity, why: 'to keep the fire going', tag: 'fire' });
+        // The draw stays, so a world at 319 calls it exactly when 318 did. The empty pack is the short fetch below,
+        // which does not take store timber; pushing this need as well would send gatherMaterial into the stores.
+        if (need>0&&hashUnit(p.id, Math.floor(world.tick / 400), b.id) < 0.3 + 0.45 * p.traits.generosity) {
+          const emptyPack = has319(world, 'fetch') && fuelAvailable(world, p, 'offcuts') < 1 && fuelAvailable(world, p, 'wood') < 1;
+          if (!emptyPack) needs.push({ item: 'wood', n: need, base: 24 + 6 * p.traits.generosity, why: 'to keep the fire going', tag: 'fire' });
+        }
       }
       continue;
     }
@@ -1008,6 +1061,67 @@ function gatheringCalledAt(ctx: Ctx, fireId: number): boolean {
   return !!m && m.placeId === fireId && (m.status === 'inviting' || m.status === 'gathering');
 }
 
+/** Rules 319 (rules_319.ts, part fetch): the pack has no spare fuel, so go and get a little. Offcuts, else one new log. */
+function offerLowFireFetch(ctx: Ctx, fire: Belief): void {
+  const { world, p } = ctx;
+  const fetched = lowFireFetch(world, p);
+  if (!fetched) return;
+  const src = fetched.belief;
+  const e = eta(ctx, src.x, src.y);
+  const sc = new Scorer().add(LOW_FIRE_REASON, 28).add('walking', -pen(e));
+  const util = sc.total * nightMult(ctx) * weatherMult(ctx);
+  addOption(ctx, {
+    kind: fetched.kind,
+    label: fetched.item === 'offcuts' ? 'Fetch offcuts for the fire' : 'Fetch a log for the fire',
+    goal: LOW_FIRE_REASON,
+    need: null,
+    util,
+    parts: sc.parts,
+    eta: e + (fetched.kind === 'gather' ? 40 : 20),
+    key: `fetch-fuel:${fire.id}`,
+    targetId: src.id,
+    tag: 'fire',
+    yields: fetched.item,
+    make: () => {
+      const spot = spotNear(world, p, src);
+      if (!spot) return null;
+      if (fetched.kind === 'withdraw') {
+        return newActivity(world, p, {
+          kind: 'withdraw',
+          label: 'Fetching fuel for the fire',
+          goal: LOW_FIRE_REASON,
+          targetId: src.id,
+          targetType: src.kind === 'pile' ? 'pile' : 'building',
+          tx: src.x,
+          ty: src.y,
+          spotX: spot.x,
+          spotY: spot.y,
+          utility: util,
+          minCommit: 30,
+          maxTicks: 700,
+          data: { items: { [fetched.item]: fetched.amount } },
+        });
+      }
+      return newActivity(world, p, {
+        kind: 'gather',
+        label: 'Chopping a log for the fire',
+        goal: LOW_FIRE_REASON,
+        targetId: src.id,
+        targetType: 'source',
+        tx: src.x,
+        ty: src.y,
+        spotX: spot.x,
+        spotY: spot.y,
+        amount: 1,
+        utility: util,
+        minCommit: 40,
+        maxTicks: 700,
+        data: { purpose: 'fire', stype: 'tree', eta: e + 40 },
+      });
+    },
+  });
+}
+
 // ───────────────────────── repairs & the fire ─────────────────────────
 function optRepairAndFire(ctx: Ctx): void {
   const { world, p } = ctx;
@@ -1022,10 +1136,17 @@ function optRepairAndFire(ctx: Ctx): void {
       const item=hasOffcuts(world)&&fuelAvailable(world,p,'offcuts')>=1?'offcuts':'wood';
       const spare = fuelAvailable(world,p, item);
       const promised = fireCommitment(p, b.id);
-      if ((fuel > wanted && !promised) || spare < 1) continue;
-      // rules 202 (swap_and_fire.ts): a gathering called at this fire is a reason to feed it before it is low
+      if (fuel > wanted && !promised) continue;
+      // rules 202 (swap_and_fire.ts): a gathering called at this fire is a reason to feed it before it is low.
+      // Read before the empty-pack branch. gatheringCalledAt only reads; it draws nothing.
       const gathering = hasGatheringFire(world) && fuel < GATHERING_FUEL && gatheringCalledAt(ctx, b.id);
-      if (!(ctx.night || world.light < 0.55 || world.weather.rain > 0.3 || fuel < 150 || wanted > 500 || promised || gathering)) continue;
+      const wantsFuel = ctx.night || world.light < 0.55 || world.weather.rain > 0.3 || fuel < 150 || wanted > 500 || promised || gathering;
+      if (spare < 1) {
+        // rules 319 (rules_319.ts, part fetch): nothing spare in the pack, so fetch a little instead of feeding now
+        if (wantsFuel) offerLowFireFetch(ctx, b);
+        continue;
+      }
+      if (!wantsFuel) continue;
       const lack = Math.max(0, Math.min(1, (wanted - fuel) / wanted));
       const cold = ctx.drives.warmth > 15;
       const sc = new Scorer().add(wanted > 500 ? 'the fire has to last the night' : 'the fire is getting low', 10 + 14 * lack + (ctx.night ? 8 : 0) + 8 * p.traits.generosity).add('walking', -pen(e));
@@ -2231,6 +2352,7 @@ function optLeisure(ctx: Ctx): void {
 export function workOptions(ctx: Ctx): void {
   optStockpile(ctx);
   optDepositFood(ctx);
+  optOverflow(ctx);
   optMaterials(ctx);
   optSites(ctx);
   optPlanBuild(ctx);

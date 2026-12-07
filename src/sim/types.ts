@@ -1397,10 +1397,18 @@ export interface FxEvent {
 export interface Reservation {
   id: number;
   owner: number;
-  kind: 'unit' | 'slot' | 'plot';
+  kind: 'unit' | 'slot' | 'plot' | 'store';
   target: number;
   amount: number;
   expires: number;
+  /** rules 320: the food spoken for in a household store */
+  item?: ItemKind;
+  /** rules 320: why those units are spoken for */
+  why?: 'meal' | 'care' | 'winter';
+  /** rules 320: someone else who may take them (the child the food was left for) */
+  forId?: number;
+  /** rules 320: the meal or the plan these units belong to */
+  about?: number;
 }
 
 export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'storm';
@@ -1513,6 +1521,8 @@ export interface World {
   requests: Request[];
   conversations: Conversation[];
   reservations: Map<number, Reservation>;
+  /** rules 320: a load that stopped because a store was full, and what is still in hand (rules_320.ts) */
+  overflows?: { person: number; from: number; items: Items; until: number }[];
   events: WorldEvent[];
   fx: FxEvent[];
   /** speech bubbles queued for a few ticks from now (purely cosmetic) */

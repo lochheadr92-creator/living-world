@@ -27,6 +27,7 @@ import { carryCap } from './people';
 import { roomFor,weightOf } from './economy';
 import { dayFraction } from './environment';
 import { addLog } from './events';
+import { releaseClaimsAbout } from './rules_320';
 import { isRich } from './mood';
 import { beliefsByKind } from './optutil';
 import { estimatedAmount, recentFailure } from './knowledge';
@@ -784,6 +785,7 @@ export function intentionsOnDeath(world: World, p: Person): void {
     i.stepKey = null;
     i.blocked = '';
     i.wants = {};
+    if (i.kind === 'stock') releaseClaimsAbout(world, i.id);
   }
 }
 
@@ -845,6 +847,12 @@ export function settleIntentions(world: World, p: Person): void {
       addLog(world, p, 'need', `Gave up on getting ready for the night: ${i.reason}.`);
     }
   }
+  releaseEndedStock(world, p);
+}
+
+/** A food reserve that is no longer under way lets go of the store food it had spoken for. */
+function releaseEndedStock(world: World, p: Person): void {
+  for (const i of p.intentions) if (i.kind === 'stock' && i.status !== 'active') releaseClaimsAbout(world, i.id);
 }
 
 /**
@@ -939,6 +947,7 @@ export function reviewIntentions(ctx: Ctx): Intention | null {
       }
     }
   }
+  releaseEndedStock(world, p);
 
   // Trim the record of plans that have ENDED, oldest first; a live plan is never thrown away by housekeeping.
   if (p.intentions.length >= MAX_INTENTIONS * 4) {

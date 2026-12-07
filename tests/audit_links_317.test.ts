@@ -63,9 +63,9 @@ function meal(w: World, host: Person, placeId: number): Meal {
   return m;
 }
 
-describe('rules 317 is the current version', () => {
+describe('rules 318 stays supported', () => {
   it('is registered', () => {
-    expect(CURRENT_RULES_VERSION).toBe(317);
+    expect(CURRENT_RULES_VERSION).toBeGreaterThanOrEqual(318);
     expect(AUDIT_LINKS_FROM).toBe(317);
   });
 });

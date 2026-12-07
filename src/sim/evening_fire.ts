@@ -31,7 +31,8 @@ import { bedtimeOf } from './night_sleep';
 import { addEvent, say } from './events';
 import { noteHaunt } from './leisure';
 import { think } from './mood';
-import { Scorer, addOption, beliefsByKind, eta, pen } from './optutil';
+import { Scorer, addBlocked, addOption, beliefsByKind, eta, pen } from './optutil';
+import { FIRE_FULL, has319 } from './rules_319';
 import type { Ctx } from './optutil';
 import { ageYears, stageOf } from './people';
 import { adjustRel } from './relations';
@@ -105,7 +106,10 @@ export function eveningFireOptions(ctx: Ctx): void {
   }
   if (!fire) return;
   const f = fire;
-  if (runsRulesVersion(w, AUDIT_LINKS_FROM) && sittersAt(w, f, p.id).length >= FIRE_COMPANY_MAX) return;
+  if (runsRulesVersion(w, AUDIT_LINKS_FROM) && sittersAt(w, f, p.id).length >= FIRE_COMPANY_MAX) {
+    if (has319(w, 'stand')) addBlocked(ctx, 'wander', 'Sit by the fire for the evening', f.id, FIRE_FULL, 'leisure');
+    return;
+  }
   const walk = eta(ctx, f.x + f.w / 2, f.y + f.h / 2);
   // the company they can see already there
   let there = 0;

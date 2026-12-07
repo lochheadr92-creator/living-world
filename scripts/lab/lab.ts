@@ -68,6 +68,14 @@ import { makeUpOn, setMakeUp } from '../../src/sim/make_up';
 import { setSocialGravity, socialGravityOn } from '../../src/sim/social_gravity';
 import { setVariety, varietyOn } from '../../src/sim/variety_315';
 import { closeTalkOn, setCloseTalk } from '../../src/sim/child_talk_316';
+import { RULES_318_PARTS, rules318PartOn, setRules318 } from '../../src/sim/rules_318';
+import type { Rules318Part } from '../../src/sim/rules_318';
+import { RULES_319_PARTS, rules319PartOn, setRules319 } from '../../src/sim/rules_319';
+import type { Rules319Part } from '../../src/sim/rules_319';
+import { RULES_320_PARTS, rules320PartOn, setRules320 } from '../../src/sim/rules_320';
+import type { Rules320Part } from '../../src/sim/rules_320';
+import { RULES_321_PARTS, rules321PartOn, setRules321 } from '../../src/sim/rules_321';
+import type { Rules321Part } from '../../src/sim/rules_321';
 import { breakfastOn, setBreakfast } from '../../src/sim/breakfast';
 import { kindnessOn, setKindness } from '../../src/sim/kindness';
 import { QUIET_COMPANY_PARTS, quietCompanyPartOn, setQuietCompany } from '../../src/sim/quiet_company';
@@ -512,6 +520,26 @@ export function parseIntervention(specIn: string): Intervention {
     return { spec: label, summary: 'remove close face-to-face talk, the reply beat, children\'s own topics, and the adult-only supply gate (rules 316); no effect below rules 316', install() {
       const was = closeTalkOn(); setCloseTalk(false); return () => setCloseTalk(was);
     } };
+  }
+  // rules 318 (rules_318.ts): all five parts removed (equal to rules 317), and each part alone. Nothing else is called `rich-no-318`.
+  if (kind === 'rich-no-318' || (kind.startsWith('rich-no-318-') && (RULES_318_PARTS as readonly string[]).includes(kind.slice('rich-no-318-'.length)))) {
+    const part = kind === 'rich-no-318' ? undefined : (kind.slice('rich-no-318-'.length) as Rules318Part);
+    return { spec: label, summary: part ? `remove the ${part} part of rules 318; no effect below rules 318` : 'remove all five parts of rules 318 (wolves learning from losses, the thin-household store pull, the feud carry-over, the worn-trail spare time, the clear refusal reason); equal to rules 317; no effect below rules 318', install() { const was = Object.fromEntries(RULES_318_PARTS.map((q) => [q, rules318PartOn(q)])) as Record<Rules318Part, boolean>; setRules318(false, part); return () => { for (const q of RULES_318_PARTS) setRules318(was[q], q); }; } };
+  }
+  // rules 319 (rules_319.ts): all three parts removed (equal to rules 318), and each part alone. Nothing else is called `rich-no-319`.
+  if (kind === 'rich-no-319' || (kind.startsWith('rich-no-319-') && (RULES_319_PARTS as readonly string[]).includes(kind.slice('rich-no-319-'.length)))) {
+    const part = kind === 'rich-no-319' ? undefined : (kind.slice('rich-no-319-'.length) as Rules319Part);
+    return { spec: label, summary: part ? `remove the ${part} part of rules 319; no effect below rules 319` : 'remove all three parts of rules 319 (dusk wind-down, the low-fire fetch, standing under the lean-to); equal to rules 318; no effect below rules 319', install() { const was = Object.fromEntries(RULES_319_PARTS.map((q) => [q, rules319PartOn(q)])) as Record<Rules319Part, boolean>; setRules319(false, part); return () => { for (const q of RULES_319_PARTS) setRules319(was[q], q); }; } };
+  }
+  // rules 320 (rules_320.ts): all three parts removed (equal to rules 319), and each part alone. Nothing else is called `rich-no-320`.
+  if (kind === 'rich-no-320' || (kind.startsWith('rich-no-320-') && (RULES_320_PARTS as readonly string[]).includes(kind.slice('rich-no-320-'.length)))) {
+    const part = kind === 'rich-no-320' ? undefined : (kind.slice('rich-no-320-'.length) as Rules320Part);
+    return { spec: label, summary: part ? `remove the ${part} part of rules 320; no effect below rules 320` : 'remove all three parts of rules 320 (a full store and where the rest goes, food spoken for in the home store, eating what spoils sooner); equal to rules 319; no effect below rules 320', install() { const was = Object.fromEntries(RULES_320_PARTS.map((q) => [q, rules320PartOn(q)])) as Record<Rules320Part, boolean>; setRules320(false, part); return () => { for (const q of RULES_320_PARTS) setRules320(was[q], q); }; } };
+  }
+  // rules 321 (rules_321.ts): all three parts removed (equal to rules 320), and each part alone. Nothing else is called `rich-no-321`.
+  if (kind === 'rich-no-321' || (kind.startsWith('rich-no-321-') && (RULES_321_PARTS as readonly string[]).includes(kind.slice('rich-no-321-'.length)))) {
+    const part = kind === 'rich-no-321' ? undefined : (kind.slice('rich-no-321-'.length) as Rules321Part);
+    return { spec: label, summary: part ? `remove the ${part} part of rules 321; no effect below rules 321` : 'remove all three parts of rules 321 (a portion before a long trip, waking when a roof starts to fail, saying a promise cannot be kept); equal to rules 320; no effect below rules 321', install() { const was = Object.fromEntries(RULES_321_PARTS.map((q) => [q, rules321PartOn(q)])) as Record<Rules321Part, boolean>; setRules321(false, part); return () => { for (const q of RULES_321_PARTS) setRules321(was[q], q); }; } };
   }
   if (kind === 'rich-no-breakfast') {
     return { spec: label, summary: 'remove household breakfast invitations', install() {

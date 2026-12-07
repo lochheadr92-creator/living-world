@@ -32,7 +32,7 @@ import { mayCollectMaterialStock } from './material_stock';
 import { creditProject, mayWorkProject } from './townships';
 import { endActivity, faceToward, registerHandler } from './activities';
 import type { WorkResult } from './activities';
-import { LOAN_TERM, NUTRITION, SOURCE_SKILL, SKILL_MAX, WATER_VALUE, WORK, isHomeType } from './constants';
+import { DAY, LOAN_TERM, NUTRITION, SOURCE_SKILL, SKILL_MAX, WATER_VALUE, WORK, isHomeType } from './constants';
 import { notePractice } from './apprentice';
 import { riskOfHarm } from './life';
 import { onTheft } from './misdeeds';
@@ -72,6 +72,7 @@ import { customerSuppliedAtSite } from './customers';
 import { noteWinterMeal } from './winter_practice';
 import { reservedFor } from './reserved_goods';
 import { hasWinterReserve, isFoodKind, storageFoods } from './provision';
+import { availableStoreFood, claimStoreFood, clearOverflow, noteStoreFull, spendStoreClaim } from './rules_320';
 import { hasDeliveryPlace } from './delivery_place';
 import { personById } from './registry';
 import { eatsAtTheStore } from './tableeating';
@@ -295,11 +296,14 @@ function eatTick(world: World, p: Person, a: Activity): WorkResult {
   const from = table ?? p.inv;
   // rules 46: a bite taken at the granary's bins is a bite out of the household's share (or the ration), and stops at it
   const store = a.data.table ? world.byId.get(a.targetId) : undefined;
+  const atStore = !!store && store.ent === 'building';
+  if (atStore && isFoodKind(k) && availableStoreFood(world, store.id, p.id, k) < 1) return a.cycle > 0 ? 'done' : 'fail:somebody else had finished the food';
   const rack = !!store&&store.ent==='building'&&store.type==='food_rack'&&runsPreservation(world);
   const bins = !!store && store.ent === 'building' && (store.type === 'granary' && hasWinterReserve(world) || rack);
   if(bins&&runsPreservation(world)&&withdrawAllowance(world,store,p,k,1)<1)return a.cycle>0?'done':'fail:the food is no longer ours to take';
   if (bins && ((a.data.ration as number) ?? 0) < 1) return a.cycle > 0 ? 'done' : 'fail:nothing of ours left in the bins';
   const eaten = consume(world, from, k, 1, 'eaten');
+  if (atStore && eaten > 0 && isFoodKind(k)) spendStoreClaim(world, store.id, p.id, k, eaten);
   if (bins && eaten > 0) {
     noteWithdraw(world, store, p, k, eaten);
     a.data.ration = ((a.data.ration as number) ?? 0) - eaten;
@@ -356,7 +360,16 @@ registerHandler('eat_store', {
     }
     {const blocked=pileAccessBlocker(p,e);if(blocked)return blocked;}
     observe(world, p, e);
-    const items = e.ent === 'building' ? e.store.items : e.items;
+    const live = e.ent === 'building' ? e.store.items : e.items;
+    const items: Record<string, number> = { ...live };
+    if (e.ent === 'building') {
+      for (const key of Object.keys(items) as ItemKind[]) {
+        if (!isFoodKind(key)) continue;
+        const n = Math.min(items[key] ?? 0, availableStoreFood(world, e.id, p.id, key));
+        if (n > 0) items[key] = n;
+        else delete items[key];
+      }
+    }
     // rules 205 (light_pack.ts): the meal eats what it takes from the store and leaves the ration the person arrived with
     const rationLeft = mealLeaves(world, foodUnits(p.inv), stageOf(world, p) === 'child');
     let want = Math.ceil((92 - p.needs.hunger) / 18);
@@ -373,8 +386,23 @@ registerHandler('eat_store', {
       const k = mealFood(p.needs.hunger + (a.cycle * 14));
       if (!k) break;
       if (bins && allowed(k) < 1) break;
-      const got = transfer(world, items, p.inv, carryCap(world, p), k, 1, e.ent === 'building' ? 'building:' + e.id : 'pile:' + e.id, 'person:' + p.id, 'eat from store');
+      // rules 320: the copy above only chooses the meal. Each unit taken from a building stops at food somebody else has spoken for.
+      let take = 1;
+      if (e.ent === 'building' && isFoodKind(k)) {
+        take = Math.min(1, availableStoreFood(world, e.id, p.id, k));
+        if (take < 1) {
+          delete items[k];
+          continue;
+        }
+      }
+      const got = transfer(world, live, p.inv, carryCap(world, p), k, take, e.ent === 'building' ? 'building:' + e.id : 'pile:' + e.id, 'person:' + p.id, 'eat from store');
       if (!got) break;
+      if (e.ent === 'building' && isFoodKind(k)) {
+        spendStoreClaim(world, e.id, p.id, k, got);
+        const left = (items[k] ?? 0) - got;
+        if (left > 0) items[k] = left;
+        else delete items[k];
+      }
       if (bins) {
         noteWithdraw(world, e, p, k, got);
         budget[k] = (budget[k] ?? 0) - got;
@@ -634,6 +662,7 @@ registerHandler('deposit', {
     {const block=cellarAccess(world,p,world.byId.get(a.targetId));if(block)return block;}
     const careBlocked = careStoreBlocker(world, p, a);
     if (careBlocked) return careBlocked;
+    if (a.data.overflow) clearOverflow(world, p.id);
     const c = containerItems(world, a.targetId);
     if (!c) {
       delBelief(p, a.targetId);
@@ -664,6 +693,8 @@ registerHandler('deposit', {
     const want = (a.data.items ?? {}) as Record<string, number>;
     let moved = 0;
     let partial = false;
+    let roomShort = false;
+    const refused: Record<string, number> = {};
     const e = world.byId.get(a.targetId)!;
     if(e.ent==='pile'&&e.gear)return 'fail:keep loose goods separate from deployed gear';
     if(e.ent==='pile'&&e.carcass)return 'fail:keep loose goods separate from the body';
@@ -725,7 +756,11 @@ registerHandler('deposit', {
       const m = transfer(world, p.inv, c.items, c.cap, k as ItemKind, n, 'person:' + p.id, c.kind + ':' + a.targetId, 'deposit',loanTool?.id);
       moved += m;
       shareable -= m;
-      if (m < n) partial = true;
+      if (m < n) {
+        partial = true;
+        roomShort = true;
+        refused[k] = (refused[k] ?? 0) + (n - m);
+      }
       if (m > 0) {
         a.data.moved = { ...(a.data.moved ?? {}), [k]: ((a.data.moved ?? {})[k] ?? 0) + m };
         if(a.data.careStore)careJourneyReceipt(world,p,a.data.careRecipient as number,{[k]:m},true);
@@ -735,12 +770,17 @@ registerHandler('deposit', {
           noteDeposit(world, e, p, k as ItemKind, m);
           // a food reserve is credited where the food actually moves, not from the store looking full afterwards
           if (isFoodKind(k as ItemKind) && a.data.mode !== 'promise') creditStocked(p, e.id, m, e.ent === 'building' && e.type === 'granary' && hasWinterReserve(world));
+          if (isFoodKind(k as ItemKind) && a.data.careStore) claimStoreFood(world, p.id, e.id, k as ItemKind, m, DAY, 'care', a.data.careRecipient as number, a.id, 'add');
+          const reserve = p.intentions.find((i) => i.status === 'active' && i.kind === 'stock' && i.cue === 'season');
+          if (isFoodKind(k as ItemKind) && reserve) claimStoreFood(world, p.id, e.id, k as ItemKind, m, Math.max(1, reserve.until - world.tick), 'winter', 0, reserve.id, 'add');
           if (a.data.destSite) creditContribution(p, a.data.destSite as number, 12 * m);
         }
         if (e.ent === 'site' && e.contrib) e.contrib[p.hhId] = (e.contrib[p.hhId] ?? 0) + m;
       }
     }
     if (e.ent === 'building' || e.ent === 'site' || e.ent === 'pile') observe(world, p, e);
+    // Only what the store's weight cap refused. A ration kept back, or a good the place does not take, is not this load.
+    if (roomShort && Object.keys(refused).length) noteStoreFull(world, p, a.targetId, refused);
     if (moved === 0) {
       if (a.data.mode === 'promise' && a.data.commitmentId) {
         const cm = p.commitments.find((x) => x.id === (a.data.commitmentId as number));
@@ -932,6 +972,7 @@ registerHandler('withdraw', {
     for (const k of Object.keys(want)) {
       let n = want[k];
       if (e && e.ent === 'building') n = withdrawAllowance(world, e, p, k as ItemKind, n);
+      if (e && e.ent === 'building' && isFoodKind(k as ItemKind)) n = Math.min(n, availableStoreFood(world, e.id, p.id, k as ItemKind));
       if (n <= 0) continue;
       const gear=ownedGearRules(world,k as ItemKind),record=loanTool ?? (gear?ownedGearAt(world,p,a.targetId,k as ItemKind)[0]:undefined);
       if(gear&&!record)continue;
@@ -939,6 +980,7 @@ registerHandler('withdraw', {
       moved += m;
       if (m > 0) took[k] = (took[k] ?? 0) + m;
       if (m > 0 && e && e.ent === 'building') {
+        if (isFoodKind(k as ItemKind)) spendStoreClaim(world, e.id, p.id, k as ItemKind, m);
         noteWithdraw(world, e, p, k as ItemKind, m);
         recordCivicBenefit(world, p, e, k as ItemKind, m);
         if (loanTool) noteLoanStorage(world,p,loanTool,false);

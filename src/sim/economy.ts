@@ -3,6 +3,7 @@ import { sparesGrain } from './grain_kept';
 import { nutritionOf } from './bread_feeds';
 import { recordGoodsFlow, recordPersonalProduction } from './settlement_economy';
 import { ALL_ITEMS, JAR_WATER_UNITS, NUTRITION, WEIGHT } from './constants';
+import { spoilBias } from './rules_320';
 import { carryCap } from './people';
 import { hasReviewRepair } from './review_repairs';
 import { idFromTag, isToolItem, retagTools, retaggableCount } from './toolreg';
@@ -23,7 +24,8 @@ export function pickFood(items: Items, hunger: number, world?: World): FoodKind 
     if (spare && k === 'grain') continue;
     const n = world ? nutritionOf(world, k) : NUTRITION[k];
     const over = Math.max(0, n - deficit - 4);
-    const score = over * 2 + Math.abs(deficit - n) * 0.15;
+    // rules 320 (rules_320.ts, part spoil): a small lean toward what spoils sooner. Grain is already passed over above.
+    const score = over * 2 + Math.abs(deficit - n) * 0.15 - spoilBias(world, k);
     if (score < bestScore) {
       bestScore = score;
       best = k;
