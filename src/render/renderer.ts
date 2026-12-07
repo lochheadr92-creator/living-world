@@ -378,6 +378,12 @@ export class Renderer {
       ctx.fillRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'source-over';
     }
+    // aerial haze: the far (top) part of the view loses contrast and takes a cool lift, which reads as distance
+    const haze = ctx.createLinearGradient(0, 0, 0, h * 0.5);
+    haze.addColorStop(0, 'rgba(196,220,232,0.16)');
+    haze.addColorStop(1, 'rgba(196,220,232,0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, w, h * 0.5);
     // soft vignette
     const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.78);
     v.addColorStop(0, 'rgba(0,0,0,0)');
