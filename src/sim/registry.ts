@@ -1,4 +1,6 @@
 import { checkCounter } from './id_ranges';
+import { reconcileRemovedStore } from './store_removal';
+import { runsRulesVersion, STORE_INTEGRITY_FROM } from './rulesversion';
 import type { Building, Entity, Person, Plot, Site, SpatialGrid, Source, World } from './types';
 import { T } from './types';
 import { paddockGroundOpen } from './open_paddock';
@@ -149,6 +151,7 @@ function buildPenTiles(world: World): Uint8Array | undefined {
 }
 
 export function unregisterBuilding(world: World, b: Building): void {
+  reconcileRemovedStore(world, b.id);
   const i = world.buildings.indexOf(b);
   if (i >= 0) world.buildings.splice(i, 1);
   world.byId.delete(b.id);
@@ -166,6 +169,12 @@ export function registerSite(world: World, s: Site): void {
 }
 
 export function unregisterSite(world: World, s: Site): void {
+  // A builder may be paused mid-handover and unable to release their slot this tick.
+  if (runsRulesVersion(world, STORE_INTEGRITY_FROM) || (s.upgradeOf && !world.byId.has(s.upgradeOf))) {
+    for (const [id, claim] of world.reservations) {
+      if (claim.kind === 'slot' && claim.target === s.id) world.reservations.delete(id);
+    }
+  }
   const i = world.sites.indexOf(s);
   if (i >= 0) world.sites.splice(i, 1);
   world.byId.delete(s.id);

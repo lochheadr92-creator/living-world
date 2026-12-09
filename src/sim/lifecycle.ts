@@ -2,6 +2,7 @@ import {captureFinalAccount,trimFinalAccounts} from './final_account';
 import { arrivalSpacingFor } from './arrival_pace';
 import { barsTheWay } from './arrival_way';
 import { foodInOtherStores } from './family_food';
+import { clearOverflow } from './rules_320';
 import { hasLocalDeath, witnessDeath } from './death_knowledge';
 import { foundMembership } from './townships';
 import { fireNear, nearestHub } from './settlements';
@@ -248,6 +249,7 @@ export function killPerson(world: World, p: Person, cause: string): void {
   abortConversationFor(world, p);
   abortActivity(world, p, 'died');
   releaseAllFor(world, p.id);
+  clearOverflow(world, p.id); // The estate takes the physical cargo. The carrier’s deposit errand ends.
   p.alive = false;
   if(p.careJourney&&['acquire','return'].includes(p.careJourney.phase)){p.careJourney.phase='failed';p.careJourney.reason='the carer died';p.careJourney.ended=world.tick;}
   p.diedTick = world.tick;

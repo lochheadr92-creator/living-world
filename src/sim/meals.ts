@@ -30,7 +30,8 @@ import { SOCIABLE, isReserved } from './people';
 
 import { hyp } from './util';
 import { MEAL_DANGER_RANGE, callsOffMeal } from './meal_danger';
-import { holdMealFood, releaseClaimsAbout } from './rules_320';
+import { availableStoreFood, holdMealFood, releaseClaimsAbout, spendStoreClaim } from './rules_320';
+import { STORE_INTEGRITY_FROM, runsRulesVersion } from './rulesversion';
 /**
  * Shared meals, as one interaction from start to finish:
  *   invitation (a real conversation) → acceptance (a servings reservation) → travel to a physical place → the host sets out
@@ -600,6 +601,17 @@ export function cancelMeal(world: World, m: Meal, why: string,actor?:Person): vo
   if (m.accepted.length > 0 || m.invited.length > 1) addEvent(world, 'social', `The shared meal at ${m.placeName} was called off (${why}).`, [m.host, ...m.accepted].slice(0, 3), m.x, m.y);
 }
 
+/** Close an older orphaned table at its saved location. Some older tables have no custody record. */
+export function recoverLostMeal(world: World, m: Meal): void {
+  if (!Object.entries(m.table).every(([k, n]) => Number.isSafeInteger(n) && n >= 0 &&
+      (Object.hasOwn(NUTRITION, k) || (k === 'beer' && hasBrewing(world))))) throw new Error('invalid save: meal table contents');
+  if (!m.tableOwnerHh) {
+    dropNear(world, m.x, m.y, m.table, `Food left from meal #${m.id} at ${m.placeName}`);
+    m.table = {};
+  }
+  cancelMeal(world, m, 'the place was lost');
+}
+
 function returnTable(world: World, m: Meal): void {
   if(hasMealLeftovers(world)){
     if(tableUnits(m)<=0&&!(hasBrewing(world)&&(m.table.beer??0)>0))return;
@@ -764,7 +776,7 @@ registerHandler('host_meal', {
     if (!m || m.status === 'done' || m.status === 'cancelled') return 'the meal was called off';
     a.duration = 30;
     if (m.status === 'inviting') {
-      // lay the table with food that is really in the pack
+      // Breakfast comes from the home. Other shared meals come from the host’s pack.
       if(hasMealLeftovers(world))m.tableOwnerHh=p.hhId;
       const need = (hasMeetingKnowledge(world)?m.heard?.[p.id]?.accepted.length??0:m.accepted.length) + 1;
       const home = m.breakfast ? breakfastStore(world,p,m.placeId) : null;
@@ -777,10 +789,20 @@ registerHandler('host_meal', {
       }
       let left = need + (m.breakfast ? 0 : Math.min(1, have - need));
       const order: FoodKind[] = ['bread', 'meat', 'fish', 'fruit', 'grain', 'berries', 'dried_fish', 'smoked_fish', 'dried_meat', 'smoked_meat', 'rendered_fat', ...FARM_FOODS];
+      const claimedStore = home && runsRulesVersion(world, STORE_INTEGRITY_FROM) ? home : null;
+      const available = (kind: FoodKind) => claimedStore
+        ? availableStoreFood(world, claimedStore.id, p.id, kind)
+        : stock[kind] ?? 0;
+      // The portion kept at home may itself be claimed. Check the whole menu before moving any food.
+      if (claimedStore && order.reduce((total, kind) => total + available(kind), 0) < need) {
+        cancelMeal(world, m, 'too much of the food at home was spoken for', p);
+        return 'not enough available food to lay a table';
+      }
       for (const k of order) {
-        const n = Math.min(left, stock[k] ?? 0);
+        const n = Math.min(left, available(k));
         if (n > 0) {
           const t = transfer(world, stock, m.table, 99, k, n, source, 'meal:' + m.id, 'set out for a shared meal');
+          if (claimedStore) spendStoreClaim(world, claimedStore.id, p.id, k, t);
           left -= t;
         }
         if (left <= 0) break;

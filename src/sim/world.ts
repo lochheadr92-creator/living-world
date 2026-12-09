@@ -1,4 +1,4 @@
-import {runsRulesVersion} from './rulesversion';
+import { STORE_INTEGRITY_FROM, runsRulesVersion } from './rulesversion';
 import { quietCompanyStep } from './quiet_company';
 import { socialGravityStep } from './social_gravity';
 import { runsSeenBuilders } from './bench_access';
@@ -46,7 +46,7 @@ import { expireReservations, ledgerSpoil } from './economy';
 import { updateCarts } from './carts';
 import { updateEnvironment } from './environment';
 import { facilityTick, noteSpoiled, spoilMultiplier } from './facilities';
-import { mealTick } from './meals';
+import { cancelMeal, mealTick } from './meals';
 import { noteConcerns } from './welfare';
 import { addEvent, addLog } from './events';
 import { updatePlots } from './farming';
@@ -241,6 +241,11 @@ function updateBuildings(world: World): void {
     if (b.condition <= 0) {
       for (const p of world.persons) if (p.activity && p.activity.targetId === b.id) abortActivity(world, p, 'the building collapsed');
       destroyBuilding(world, b, 'collapsed from neglect');
+      if (runsRulesVersion(world, STORE_INTEGRITY_FROM)) {
+        for (const meal of world.meals) {
+          if (meal.placeId === b.id && meal.placeName !== 'the fire') cancelMeal(world, meal, 'the place was lost');
+        }
+      }
     }
   }
 }

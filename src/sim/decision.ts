@@ -27,7 +27,7 @@ import { tiltWorkChoices } from './temperament';
 import { goalNudge } from './life';
 import { crewNudge } from './crews';
 import { gravityPull } from './social_gravity';
-import { thinStorePull } from './rules_318';
+import { thinStoreOptionKind, thinStorePull } from './rules_318';
 import { duskPull } from './rules_319';
 import { isThreat } from './wildlife';
 import { REVIEW_EVERY, SWITCH_MARGIN } from './constants';
@@ -155,7 +155,7 @@ export function rankOptions(ctx: Ctx): Option[] {
   const scored = opts.map((o) => ({
     o,
     // the plan's nudge and the trade's are both bounded and both off when the lab is choosing at random
-    s: chooser === 'random' ? hashUnit(p.id, world.tick >> 5, hashKey(o.key) ^ 0x5bd1e995) : (moody ? o.util * moodWeight(p, o.kind) : o.util) + (intentFor(p, o) ? NUDGE_FOR_PLAN : 0) + tradeNudge(world, p, o) + goalNudge(world, p, o) + crewNudge(world, p, o) + gravityPull(ctx, o) + thinStorePull(ctx, o.tag === 'food' ? 'gather' : o.key.startsWith('plan_site:') ? 'lay out' : 'none') + duskPull(world, p, o) + hashUnit(p.id, world.tick >> 5, hashKey(o.key)) * 1.4,
+    s: chooser === 'random' ? hashUnit(p.id, world.tick >> 5, hashKey(o.key) ^ 0x5bd1e995) : (moody ? o.util * moodWeight(p, o.kind) : o.util) + (intentFor(p, o) ? NUDGE_FOR_PLAN : 0) + tradeNudge(world, p, o) + goalNudge(world, p, o) + crewNudge(world, p, o) + gravityPull(ctx, o) + thinStorePull(ctx, thinStoreOptionKind(world, o)) + duskPull(world, p, o) + hashUnit(p.id, world.tick >> 5, hashKey(o.key)) * 1.4,
   }));
   // Compare the same legal choices, plans and learned preferences without mood. Clone options
   // because preference explanations belong to the actual ranking, not this counterfactual.

@@ -942,6 +942,7 @@ function optPlanBuild(ctx: Ctx): void {
       parts: sc.parts,
       eta: 60,
       key: `plan_site:${type}`,
+      ...(type === 'storehouse' && firstStore ? { firstStorehouse: true as const } : {}),
       targetId: 0,
       tag: 'build',
       make: () => {

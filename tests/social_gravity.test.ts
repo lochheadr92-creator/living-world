@@ -208,7 +208,14 @@ it('rules 314 offers a seat at a household meal already being eaten, and the foo
   expect(m.ate).toContain(bea.id);
   expect(m.table.fruit ?? 0).toBe(1);
   expect(conservationReport(w).ok).toBe(true);
-  expect(() => deserializeWorld(serializeWorld(w))).not.toThrow();
+  for (const format of [4, 5] as const) {
+    const restored = deserializeWorld(serializeWorld(w, format));
+    expect(restored.meals.find(meal => meal.id === m.id)?.status).toBe('cancelled');
+    expect(restored.piles.find(pile => pile.x === m.x && pile.y === m.y)?.items).toEqual({ fruit: 1 });
+    expect(conservationReport(restored).ok).toBe(true);
+    const bytes = serializeWorld(restored, format);
+    expect(serializeWorld(deserializeWorld(bytes), format)).toBe(bytes);
+  }
 });
 
 function adaHeard(m: Meal): number {

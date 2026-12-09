@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { startActivity, stepActivity } from '../src/sim/activities';
 import { cancelSite } from '../src/sim/buildings';
-import { generateOptions } from '../src/sim/decision';
+import { generateOptions, rankOptions } from '../src/sim/decision';
 import { refreshBeliefs } from '../src/sim/perception';
 import { CURRENT_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from '../src/sim/rulesversion';
 import { setKnownFirstStorehouse, setSharedStone } from '../src/sim/shared_stone';
@@ -89,4 +89,20 @@ describe('the first storehouse is wanted from what the person knows', () => {
     const f = scene(192);
     expect(storehouseOption(f.w, f.ada)).toBeTruthy();
   });
+});
+
+
+it('rules 322 gives the store pressure bonus only to the generated first storehouse', () => {
+  for (const version of [321, 322]) {
+    const { w, ada } = scene(version, { seeHut: true });
+    const ctx = generateOptions(w, ada, true, true);
+    for (const key of ['plan_site:lean_to', 'plan_site:storehouse']) {
+      const option = ctx.options.find(o => o.key === key)!;
+      expect(option?.make).toBeDefined();
+      // A neutral competitor of the same kind leads by more than the ranking jitter, less than the layout bonus.
+      const rival = { ...option, key: 'control', firstStorehouse: undefined, util: option.util + 2.5 };
+      const top = rankOptions({ ...ctx, options: [option, rival] })[0];
+      expect(top.key).toBe(version === 321 || key === 'plan_site:storehouse' ? key : 'control');
+    }
+  }
 });

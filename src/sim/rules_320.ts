@@ -20,10 +20,11 @@ import { isObserving } from './lifechanges';
 import { mayTakeKnownPile } from './meal_leftovers';
 import { isRich } from './mood';
 import { isFoodKind } from './provision';
-import { acceptedAt } from './recipes';
-import { RULES_320_FROM, runsRulesVersion } from './rulesversion';
+import { acceptedAt, isFacilityType } from './recipes';
+import { storeCapOf } from './farm_scale';
+import { RULES_320_FROM, STORE_INTEGRITY_FROM, runsRulesVersion } from './rulesversion';
 import { mayWorkProject } from './townships';
-import type { Belief, Building, FoodKind, ItemKind, Items, Person, Reservation, World } from './types';
+import type { Belief, Building, BuildingType, FoodKind, ItemKind, Items, Person, Reservation, World } from './types';
 import { hyp } from './util';
 
 export const RULES_320_PARTS = ['overflow', 'claim', 'spoil'] as const;
@@ -50,7 +51,9 @@ const OVERFLOW_FOR = 800;
 
 export interface StoreOverflow {
   person: number;
-  from: number;
+  from?: number;
+  /** Historical origin only. Never a destination or an observation that the person saw the collapse. */
+  removedStore?: number;
   items: Items;
   until: number;
 }
@@ -103,19 +106,24 @@ function householdStore(b: Belief, hh: number): boolean {
   return isHomeType(b.btype) && b.hh === hh;
 }
 
-function liveBuilding(world: World, id: number): Building | null {
-  const e = world.byId.get(id);
-  return e?.ent === 'building' ? e : null;
+/** Only called for the building types admitted by householdStore. Capacity is a known property of the type. */
+function overflowStore(world: World, b: Belief) {
+  if (runsRulesVersion(world, STORE_INTEGRITY_FROM)) {
+    const type = b.btype as BuildingType;
+    return { type, items: b.items ?? {}, cap: storeCapOf(world, type), workplace: isFacilityType(type) };
+  }
+  const e = world.byId.get(b.id);
+  return e?.ent === 'building' ? { type: e.type, items: e.store.items, cap: e.store.cap, workplace: !!e.ops } : null;
 }
 
 /** A home or a storehouse takes a load. A workplace takes only what its own work uses. A cellar takes food. */
-function takes(e: Building, k: ItemKind): boolean {
+function takes(e: NonNullable<ReturnType<typeof overflowStore>>, k: ItemKind): boolean {
   if (e.type === 'cellar') return k === 'flour' || Object.prototype.hasOwnProperty.call(NUTRITION, k);
-  if (!e.ops) return true;
+  if (!e.workplace) return true;
   return acceptedAt(e.type).includes(k);
 }
 
-/** What of `items` the live place can still take. A pile takes the load. A site takes only what it still lacks. */
+/** Estimate the load the destination can take. From 322, building space comes from the carrier's memory. */
 function fitting(world: World, b: Belief, where: OverflowChoice['where'], items: Items): Items {
   const fit: Items = {};
   if (where === 'pile') {
@@ -133,12 +141,12 @@ function fitting(world: World, b: Belief, where: OverflowChoice['where'], items:
     }
     return fit;
   }
-  const live = liveBuilding(world, b.id);
-  if (!live) return fit;
-  let space = live.store.cap - weightOf(live.store.items);
+  const store = overflowStore(world, b);
+  if (!store) return fit;
+  let space = store.cap - weightOf(store.items);
   for (const k of Object.keys(items) as ItemKind[]) {
-    if (!takes(live, k)) continue;
-    const n = Math.min(items[k] ?? 0, roomIn(live.store.items, live.store.cap, k), Math.floor((space + 1e-9) / (WEIGHT[k] ?? 1)));
+    if (!takes(store, k)) continue;
+    const n = Math.min(items[k] ?? 0, roomIn(store.items, store.cap, k), Math.floor((space + 1e-9) / (WEIGHT[k] ?? 1)));
     if (n > 0) {
       fit[k] = n;
       space -= n * (WEIGHT[k] ?? 1);
@@ -164,6 +172,7 @@ export function noteStoreFull(world: World, p: Person, from: number, items: Item
   const prev = list.find((o) => o.person === p.id);
   if (prev) {
     prev.from = from;
+    delete prev.removedStore;
     prev.items = left;
     prev.until = world.tick + OVERFLOW_FOR;
   } else list.push({ person: p.id, from, items: left, until: world.tick + OVERFLOW_FOR });
@@ -198,12 +207,13 @@ export function overflowChoice(world: World, p: Person): OverflowChoice | null {
   let store: Belief | null = null;
   for (const b of beliefsOf(p, 'building')) {
     if (!householdStore(b, p.hhId)) continue;
-    const live = liveBuilding(world, b.id);
+    const known = overflowStore(world, b);
     const fit = fitting(world, b, 'building', items);
-    if (!Object.keys(fit).length || b.id === note.from) {
+    const refused = b.id === (note.from ?? note.removedStore);
+    if (!Object.keys(fit).length || refused) {
       // The store just left is full. Another store is full only when it would have taken some of this load and cannot.
-      const wouldTake = !!live && (Object.keys(items) as ItemKind[]).some((k) => (items[k] ?? 0) > 0 && takes(live, k));
-      if (b.id === note.from || wouldTake) skipped.push(b.id);
+      const wouldTake = !!known && (Object.keys(items) as ItemKind[]).some((k) => (items[k] ?? 0) > 0 && takes(known, k));
+      if (refused || wouldTake) skipped.push(b.id);
       continue;
     }
     store = nearer(p, store, b);
@@ -338,18 +348,59 @@ export function spoilBias(world: World | undefined, item: FoodKind): number {
   return perishableOf(world, item) * SPOIL_BIAS;
 }
 
+
+
+/** A 320/321 snapshot can prove the identity of a recently lost store through its saved collapse effect.
+ * Older uncorroborated dangling ids are refused. Effects are never used to decide simulation behaviour. */
+function legacyStoreWorld(w: World): boolean {
+  return runsRulesVersion(w, RULES_320_FROM) && !runsRulesVersion(w, STORE_INTEGRITY_FROM) && isRich(w);
+}
+
+function recordedDeath(w: World, id: number): boolean {
+  return Number.isSafeInteger(id) && id > 0 && id < w.nextId && !w.byId.has(id)
+    && w.deceased.some(d => d.id === id && Number.isSafeInteger(d.tick) && d.tick >= 0 && d.tick <= w.tick);
+}
+
+export function hasRecordedCollapse(w: World, id: number): boolean {
+  return Number.isSafeInteger(id) && id > 0 && id < w.nextId && !w.byId.has(id)
+    && Array.isArray(w.fx) && w.fx.some(f => f.type === 'collapse' && f.a === id && Number.isSafeInteger(f.tick) && f.tick >= 0 && f.tick <= w.tick);
+}
+
 export function validateRules320(w: World): void {
   const late = runsRulesVersion(w, RULES_320_FROM);
-  for (const r of w.reservations.values()) {
+  for (const [key, r] of w.reservations) {
     if (r.kind !== 'store') continue;
+    if (key !== r.id || !Number.isSafeInteger(r.id) || r.id < 1 || r.id >= w.nextId) throw new Error('invalid save: a store claim id');
     if (!late) throw new Error('invalid save: a store claim before rules 320');
     if (!r.item || (r.why !== 'meal' && r.why !== 'care' && r.why !== 'winter') || !Number.isInteger(r.amount) || r.amount < 1) throw new Error('invalid save: a store claim');
-    if (!w.byId.has(r.owner) || !w.byId.has(r.target)) throw new Error('invalid save: a store claim names somebody or somewhere missing');
+    if (w.byId.get(r.owner)?.ent !== 'person' || !isFoodKind(r.item)) throw new Error('invalid save: a store claim');
+    if (legacyStoreWorld(w) && hasRecordedCollapse(w, r.target)) {
+      if (!Number.isSafeInteger(r.expires) || r.expires < 0 ||
+          (r.forId && w.byId.get(r.forId)?.ent !== 'person' && !recordedDeath(w, r.forId))) throw new Error('invalid save: a store claim');
+      w.reservations.delete(r.id);
+    } else {
+      const target = w.byId.get(r.target);
+      if (target?.ent !== 'building' || !storeClaimable(target)) throw new Error('invalid save: a store claim names somebody or somewhere missing');
+    }
   }
   if (!w.overflows) return;
   if (!late) throw new Error('invalid save: a store overflow before rules 320');
   if (!Array.isArray(w.overflows)) throw new Error('invalid save: store overflows');
   for (const o of w.overflows) {
-    if (!w.byId.has(o.person) || !w.byId.has(o.from) || typeof o.until !== 'number') throw new Error('invalid save: a store overflow');
+    const lostCarrier = !w.byId.has(o.person) && legacyStoreWorld(w) && recordedDeath(w, o.person);
+    if ((!lostCarrier && w.byId.get(o.person)?.ent !== 'person') || !Number.isSafeInteger(o.until) || o.until < 0 || !o.items || typeof o.items !== 'object'
+        || Array.isArray(o.items) || !Object.keys(o.items).length
+        || !Object.entries(o.items).every(([k, n]) => Object.hasOwn(WEIGHT, k) && Number.isFinite(n) && n > 0)) throw new Error('invalid save: a store overflow');
+    if (o.removedStore !== undefined) {
+      if (o.from !== undefined || !Number.isSafeInteger(o.removedStore) || o.removedStore < 1
+          || o.removedStore >= w.nextId || w.byId.has(o.removedStore)) throw new Error('invalid save: a collapsed overflow origin');
+    } else if (o.from !== undefined && legacyStoreWorld(w) && hasRecordedCollapse(w, o.from)) {
+      o.removedStore = o.from;
+      delete o.from;
+    } else {
+      const origin = o.from === undefined ? undefined : w.byId.get(o.from);
+      if (origin?.ent !== 'building' && origin?.ent !== 'pile' && origin?.ent !== 'site') throw new Error('invalid save: a store overflow');
+    }
+    if (lostCarrier) clearOverflow(w, o.person);
   }
 }

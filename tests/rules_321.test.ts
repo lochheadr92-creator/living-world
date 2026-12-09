@@ -58,10 +58,10 @@ afterEach(() => {
   setPromiseOutcomes(true);
 });
 
-describe('rules 321 is the current version', () => {
+describe('rules 321 stays supported in the current version', () => {
   it('is registered, supported, and removable in the lab', () => {
-    expect(CURRENT_RULES_VERSION).toBe(321);
-    expect(SUPPORTED_RULES_VERSIONS).toContain(321);
+    expect(CURRENT_RULES_VERSION).toBe(322);
+    expect(SUPPORTED_RULES_VERSIONS).toEqual(expect.arrayContaining([321, 322]));
     expect(SUPPORTED_RULES_VERSIONS).toContain(320);
     expect(SUPPORTED_RULES_VERSIONS).toContain(319);
     expect(RULES_321_PARTS).toEqual(['travel', 'leak', 'excuse']);

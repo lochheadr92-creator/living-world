@@ -1522,7 +1522,7 @@ export interface World {
   conversations: Conversation[];
   reservations: Map<number, Reservation>;
   /** rules 320: a load that stopped because a store was full, and what is still in hand (rules_320.ts) */
-  overflows?: { person: number; from: number; items: Items; until: number }[];
+  overflows?: import('./rules_320').StoreOverflow[];
   events: WorldEvent[];
   fx: FxEvent[];
   /** speech bubbles queued for a few ticks from now (purely cosmetic) */

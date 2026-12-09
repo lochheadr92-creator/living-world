@@ -72,7 +72,7 @@ import {validateRequestCancellation} from '../sim/request_cancellation';
 import {validatePromiseTargets} from '../sim/promise_targets';
 import {validatePromiseExpectations} from '../sim/promise_expectations';
 import {validatePromiseOutcomes} from '../sim/promise_outcomes';
-import {validateRules320} from '../sim/rules_320';
+import { hasRecordedCollapse, validateRules320 } from '../sim/rules_320';
 import {validateEmptyNews} from '../sim/empty_news';
 import {validatePromiseKnowledge} from '../sim/promise_knowledge';
 import {validateProjectGraphs} from '../sim/project_graph';
@@ -100,7 +100,8 @@ import { validateTownships } from '../sim/townships';
 // always lives in localStorage.
 // The world is plain data (typed arrays, Maps, Sets and the RNG state are the only special cases).
 import { RNG } from '../sim/rng';
-import { validateRulesVersion, runsRulesVersion, RULES_LINEAGE, validateSaveLineage, saveRulesGeneration } from '../sim/rulesversion';
+import { validateRulesVersion, runsRulesVersion, RULES_LINEAGE, STORE_INTEGRITY_FROM, validateSaveLineage, saveRulesGeneration } from '../sim/rulesversion';
+import { recoverLostMeal } from '../sim/meals';
 import { hasHabitation, indoorHome, doorPoint } from '../sim/habitation';
 import { gridInsert, makeGrid, rebuildMobileGrid } from '../sim/registry';
 import { setExternalController } from '../sim/external';
@@ -137,9 +138,19 @@ function reconcileLoadedRefs(w: World): void {
     if (p.speech) p.speech = null;
   }
   if (Array.isArray(w.meals)) {
-    w.meals = w.meals.filter((m) => m.placeName === 'the fire' || m.status === 'done' || m.status === 'cancelled' || w.byId.has(m.placeId));
+    w.meals = w.meals.filter(m => {
+      if (m.placeName === 'the fire' || m.status === 'done' || m.status === 'cancelled' || w.byId.has(m.placeId)) return true;
+      if (!Object.values(m.table).some(n => n > 0)) return false;
+      // A loaded table owns real goods between the collapse and the scheduled meal check.
+      if (hasRecordedCollapse(w, m.placeId)) return true;
+      if (!runsRulesVersion(w, STORE_INTEGRITY_FROM) && Number.isSafeInteger(m.placeId) && m.placeId > 0 && m.placeId < w.nextId &&
+          m.x >= 0 && m.x < w.W && m.y >= 0 && m.y < w.H) {
+        recoverLostMeal(w, m);
+        return true;
+      }
+      throw new Error('invalid save: a stocked meal table has no known venue');
+    });
   }
-  if (!(w.reservations instanceof Map)) throw new Error('invalid save: reservations');
   const plotOwner = new Map<number, number>();
   for (const r of w.reservations.values()) {
     if (!w.byId.has(r.owner) || !w.byId.has(r.target)) throw new Error('invalid save: a reservation names somebody or something that is not in the world');
@@ -612,8 +623,9 @@ export function deserializeWorld(json: string): World {
     const d = doorPoint(b);
     if (Math.hypot(p.x - d.x, p.y - d.y) > 0.35) throw new Error('indoor location does not match home entrance');
   }
-  reconcileLoadedRefs(w);
+  if (!(w.reservations instanceof Map)) throw new Error('invalid save: reservations');
   validateRules320(w);
+  reconcileLoadedRefs(w);
   return w;
 }
 

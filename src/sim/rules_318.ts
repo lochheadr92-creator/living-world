@@ -7,8 +7,8 @@
 //   wolves    a wolf bite within the last day makes the pack bolder: the chance a wolf goes for somebody rises, read
 //             from world.deceased (deathCause 'wolf attack'), no draw and no new saved field (hardship.ts wolfNerve).
 //   stores    a household whose own stockpile is thin is readier to lay out its first shared storehouse, and its
-//             food gathering is worth a little more (decision.ts thinStorePull). Read from householdFoodPerHead
-//             (packs, the home store, the household's other buildings), never from a belief and never a hidden modifier.
+//             food gathering is worth a little more. Rules 318–321 used the demographic stock count. Rules 322
+//             uses the actor's pack and dated observations or reports of their household's stores.
 //   friction  an open grievance, weighted by how sore and how fresh, and a stay-away still in force, weigh on what
 //             that pair does for each other: the one asked is a little less ready to answer a request from the one
 //             they are sore at (social.ts willingness). A courtship refusal is not kept on its own; it counts only
@@ -22,9 +22,11 @@
 // The lab arms are `rich-no-318` (all five off, equal to rules 317) and `rich-no-318-<part>` (one part off).
 import { DAY } from './constants';
 import { householdFoodPerHead } from './lifecycle';
+import { foodUnits } from './economy';
+import { householdById, membersOf } from './households';
 import { isRich } from './mood';
-import { RULES_318_FROM, runsRulesVersion } from './rulesversion';
-import type { Ctx } from './optutil';
+import { RULES_318_FROM, STORE_INTEGRITY_FROM, runsRulesVersion } from './rulesversion';
+import type { Ctx, Option } from './optutil';
 import type { Person, World } from './types';
 
 export const RULES_318_PARTS = ['wolves', 'stores', 'friction', 'trails', 'reasons'] as const;
@@ -85,19 +87,35 @@ export const THIN_STORE_LAYOUT_PULL = 6;
 
 /**
  * How thin this person's household's food is, 0..1: 0 at or above THIN_FOOD_PER_HEAD per head, 1 at none. The reading
- * is the household's own stockpile as it already stands (lifecycle.ts householdFoodPerHead: the members' packs, the
- * home store and the household's other buildings), never a hidden modifier and never a new saved field.
+ * uses the historical demographic figure through rules 321. From 322 only the actor's pack and remembered
+ * household stores contribute. Household size is the same demographic denominator in both readings.
  */
-export function thinStores(world: World, p: Person): number {
-  const per = householdFoodPerHead(world, p);
+export function thinStores(world: World, p: Person, heads?: number): number {
+  let per: number;
+  if (runsRulesVersion(world, STORE_INTEGRITY_FROM)) {
+    let known = foodUnits(p.inv);
+    for (const id of p.bykind.building ?? []) {
+      const b = p.beliefs[id];
+      if (b?.hh && b.hh === p.hhId && b.items) known += foodUnits(b.items);
+    }
+    const count = heads ?? membersOf(world, householdById(world, p.hhId)).length;
+    per = known / Math.max(1, count);
+  } else per = householdFoodPerHead(world, p);
   return Math.max(0, Math.min(1, 1 - per / THIN_FOOD_PER_HEAD));
+}
+
+export function thinStoreOptionKind(world: World, o: Option): 'gather' | 'lay out' | 'none' {
+  if (!runsRulesVersion(world, STORE_INTEGRITY_FROM))
+    return o.tag === 'food' ? 'gather' : o.key.startsWith('plan_site:') ? 'lay out' : 'none';
+  if (o.kind === 'gather' && o.tag === 'food') return 'gather';
+  return o.firstStorehouse ? 'lay out' : 'none';
 }
 
 /** The pull a thin household's food gathering or first storehouse layout gains. 0 below 318, authored, when thin is not thin, or kind 'none'. */
 export function thinStorePull(ctx: Ctx, kind: 'gather' | 'lay out' | 'none'): number {
   const { world, p } = ctx;
   if (kind === 'none' || !has318(world, 'stores') || ctx.stage === 'child') return 0;
-  const thin = thinStores(world, p);
+  const thin = thinStores(world, p, ctx.members.length);
   if (thin <= 0) return 0;
   const base = kind === 'gather' ? THIN_STORE_PULL : THIN_STORE_LAYOUT_PULL;
   return base * thin;
