@@ -2,7 +2,7 @@
 
 ## 1.1 Repository & Lineage Baseline
 
-- **Active integration checkout:** `C:\dev\Claude Experiment\living-world-integrate` (branch `main`, commit `5c02c1e8`, `CURRENT_RULES_VERSION = 322` in `src/sim/rulesversion.ts`).
+- **Original examination snapshot (historical):** `C:\dev\Claude Experiment\living-world-integrate` (branch `main`, commit `5c02c1e8`, `CURRENT_RULES_VERSION = 322` in `src/sim/rulesversion.ts`). The current checkout is recorded in section 1.7.
 - **Historical / sibling checkouts and worktrees:**
   - `C:\dev\Claude Experiment\living-world` — earlier checkout; contains historical/archive commits such as `archive/deepseek-b1-20261211`.
   - Additional sibling worktrees exist under `C:\dev\Claude Experiment\` (`living-world-integrate`, `lw-birth-ask-late-20261203`) and `C:\dev\` (`02-Simulation-Sandbox`, `03-Living-World-V3*`, `lw-anim-merge-20261127`, `lw-exp1-20261201`, `lw-exp2-nextgranary-20261202`, `lw-harvest-recovery-20261203`, `lw-ui-polish-1-20261208`, `lw-wt317-20261207`).
@@ -156,3 +156,77 @@ The following milestones are explicitly identified in the supplied repository ex
 ---
 
 **Source baseline supplied:** repository examination of `living-world-integrate`, branch `main`, commit `5c02c1e8`, rules version 322. This document records that examination; it does not independently verify the checkout.
+
+
+## 1.5 Runtime execution lifecycle (verified at HEAD 875fd226)
+
+The runtime has one world-level mutation entry point: `stepWorld(world)` in `src/sim/world.ts`. It advances one simulation tick. The renderer interpolates from prior transforms; it does not own simulation progression.
+
+### Tick and person order
+
+1. `stepWorld` records previous person/animal transforms, then advances environment, flood, hardship, occasions, crews, water, ecology, sources, plots, buildings/facilities, reservations, roads, groundwater, wells, clothing, carcasses, gear, livestock, wildlife and wolf processes.
+2. It rebuilds the mobile spatial grid and visits a snapshot of the person list in a tick-rotated order: `list[(i + tick) % n]`. This is deliberate deterministic ordering, not a random shuffle.
+3. `stepPerson` resolves fatal injury where the applicable rule requires it, updates needs and personal state, settles intentions and handovers, then performs due local observation and belief refresh.
+4. Social contact and commitment checks run before the person's pause/decision gate. A person without an activity may resume suspended work or decide when `nextThink` is due. A person with an activity reviews it when due or when an urgent interruption applies.
+5. The current activity advances through `stepActivity`. After the person pass, world-level social/meal and slow processes run, then `world.tick` increments.
+
+The exact order is code-owned by `src/sim/world.ts`; this summary is a navigation aid. When diagnosing a timing-sensitive issue, inspect the live function rather than assuming this prose includes every conditional cadence.
+
+### Decision-to-outcome path
+
+```mermaid
+flowchart TD
+  A[World tick: stepWorld] --> B[stepPerson: needs and personal state]
+  B --> C[perceive: local observations]
+  C --> D[knowledge: beliefs and remembered accounts]
+  D --> E[decision: build legal options]
+  E --> F[rankOptions: filters and utility]
+  F --> G[intent: plan alignment and next step]
+  G --> H[startActivity]
+  H --> I[Travel and arrival validation]
+  I --> J[Domain handler: physical work]
+  J --> K{Outcome}
+  K -->|success / partial| L[Physical and social consequences]
+  K -->|failed / interrupted| M[Reason and recovery state]
+  L --> N[endActivity: release claims and close records]
+  M --> N
+  N --> O[Later observation, memory and decisions]
+  O --> P[save / load continuation and viewer inspection]
+```
+
+This is a conceptual path, not a claim that every activity uses every stage. Some activities begin at the current tile; some do not reserve resources; some are interrupted before arrival; and some domain effects occur in world-level ticks rather than through a person activity.
+
+### Stage responsibilities
+
+- **World scheduling:** `world.ts` owns tick order and the cadence at which person and world processes run.
+- **Local observation:** `perception.ts` determines what is sensed and snapshots entities through `knowledge.ts`. The sensing radius depends on light, weather and life stage; indoor observation follows the same-space path.
+- **Belief storage and update:** `knowledge.ts` owns belief insertion, replacement, deletion and per-kind indexing. `learn` preserves a fresher existing account over older information. Specialised modules own their own belief semantics and are called by perception/news flows.
+- **Option construction and ranking:** `decision.ts` gathers options from survival, work, production, social, place, journey and other option builders, applies hard eligibility filters, then ranks legal choices. The inspector's observer path is guarded separately so asking what someone could do does not mutate simulation state.
+- **Private plans:** `intent.ts` owns the lifecycle of persistent intentions (adoption, step selection, set-aside, resumption, completion and abandonment). A plan is not itself a physical action; its current step must still become an ordinary activity.
+- **Activity lifecycle:** `activities.ts` owns activity creation, travel/work progression, start and end. `handler_table.ts` defines the handler contract; `activity_register.ts` loads the domain registrations. Domain handlers in `act_resource.ts`, `act_build.ts`, `act_farm.ts`, `act_production.ts`, `act_misc.ts`, `social.ts`, `meals.ts` and `welfare.ts` own their specific work effects.
+- **Movement:** `activities.ts` coordinates travel and activity phase; `pathfinding.ts`, `registry.ts`, `habitation.ts`, `environment.ts` and flood-access modules supply path, access and movement constraints.
+- **Resource accounting:** `economy.ts` owns common transfer, create, consume, claim/release and conservation operations. Domain handlers decide which transaction is appropriate; they should not silently bypass the ledger.
+- **Decision outcome trace:** `decision_ledger.ts` writes at decision time from `decision.ts` and closes the matching activity entry from `activities.ts`. It is bounded personal inspection history and is explicitly not read by simulation decisions.
+- **Feed and chronicle:** `events.ts` owns event/log/result recording and bounded feed/chronicle retention. It records outcomes; it is not a substitute for checking the physical state or resource ledger.
+- **Persistence and compatibility:** `src/app/save.ts` serializes and deserializes the world and invokes reconciliation/validation. `src/sim/rulesversion.ts` owns supported rules generations and version eligibility. Domain modules own their validators for domain state. Save format, rules version and dynamics are separate dimensions.
+
+## 1.6 Rules history and compatibility index
+
+Use the repository records as the complete index; do not try to infer the history from this overview's selected milestone list.
+
+| Scope | Navigation summary | Authoritative detail |
+|---|---|---|
+| Rules 1–11 | Initial integrated simulation, household food preparation, habitation, defence, shelter and early recovery | `docs/RULES_LOG.md`; feature contracts linked from each checkpoint |
+| Rules 12–58 | Township, settlement, exchange, ecology, social foundations, personal plans and early autonomy | `docs/RULES_LOG.md` |
+| Rules 59–115 | Autonomy, production, tools, journeys, household supply, local knowledge and decision-ledger foundations | `docs/RULES_LOG.md`, `docs/DEPENDENCY_CHAIN_PROGRAMME.md` |
+| Rules 116–173 | Activity endings, survival capability families, physical custody and progressively tighter knowledge boundaries | `docs/RULES_LOG.md`, `docs/SURVIVAL_CAPABILITIES.md`, feature contracts |
+| Rules 174–255 | Gap/repair streams, growth, household stores, settlement and resource-chain development | `docs/RULES_LOG.md`, `docs/RULES_RANGES.md`, `docs/GROWTH_PLAN.md` |
+| Rules 256–322 | Keyed draws, social scenes, livestock, personal learning, social gravity, close talk, and current store/food integrity | `docs/RULES_LOG.md`; especially `docs/VARIETY_315.md`, `docs/CHILD_TALK_316.md`, `docs/AUDIT_LINKS_317.md` and `docs/RULES_318.md`–`docs/RULES_321.md` and `docs/STORE_INTEGRITY_322.md` |
+
+`docs/RULES_LOG.md` is the chronological checkpoint record: each entry states what changed, what was measured and where evidence lives. Historical entries are not silently rewritten when later evidence changes the interpretation. `docs/RULES_RANGES.md` records stream claims and numbering provenance; it is not a substitute for the checkpoint history.
+
+The current code's `SUPPORTED_RULES_VERSIONS` in `src/sim/rulesversion.ts` is the compatibility authority. At this snapshot it contains 304 supported values from 1 through 322; not every integer in that interval is supported. Version 5 is an explicitly rejected experimental generation, and other gaps include unused, skipped or unintegrated numbers. Never infer support from a number being lower than the current version. Use `validateRulesVersion`, `runsRulesVersion` and the recorded lineage rules.
+
+## 1.7 Current repository confirmation
+
+The original examination recorded commit `5c02c1e8`. The three reference documents were subsequently published in commit `875fd226c40f8fcc440500e01222a02fa0e40d19`. On 11 December 2026 the active checkout was rechecked at that commit on `main`, tracking `origin/main`, with a clean working tree and zero ahead/behind commits. `CURRENT_RULES_VERSION` remains 322. Product save format is 5; diagnostic serialization defaults to format 4. This is a repository-state confirmation, not a new simulation benchmark.
