@@ -110,16 +110,33 @@ function bed(ctx: AudioContextLike, master: GainNodeLike, kind: 'wind' | 'water'
   return gain;
 }
 
-function tone(ctx: AudioContextLike, master: GainNodeLike, freq: number, type: string): GainNodeLike {
-  const osc = ctx.createOscillator();
-  osc.type = type;
-  osc.frequency.value = freq;
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  osc.connect(gain);
-  gain.connect(master);
-  osc.start();
-  return gain;
+/** Filtered noise with a slow gain pulse: ambience, not a continuous pitched whistle. */
+function chirpBed(ctx: AudioContextLike, master: GainNodeLike, centre: number, q: number, rate: number): GainNodeLike {
+  const src = ctx.createBufferSource();
+  src.buffer = noise(ctx);
+  src.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = centre;
+  filter.Q.value = q;
+  const pulse = ctx.createGain();
+  pulse.gain.value = 0.6;
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = rate;
+  const depth = ctx.createGain();
+  depth.gain.value = 0.4;
+  lfo.connect(depth);
+  depth.connect(pulse.gain);
+  const output = ctx.createGain();
+  output.gain.value = 0;
+  src.connect(filter);
+  filter.connect(pulse);
+  pulse.connect(output);
+  output.connect(master);
+  src.start();
+  lfo.start();
+  return output;
 }
 
 export class Soundscape {
@@ -189,8 +206,10 @@ export class Soundscape {
     this.layers.wind = bed(ctx, master, 'wind');
     this.layers.water = bed(ctx, master, 'water');
     this.layers.hearth = bed(ctx, master, 'hearth');
-    this.layers.birds = tone(ctx, master, 1480, 'sine');
-    this.layers.crickets = tone(ctx, master, 4200, 'triangle');
+    // The former fixed 1.48 kHz sine and 4.2 kHz triangle read as an electronic squeal.
+    // Use softly pulsing, filtered noise instead; the oscillators below are sub-audible LFOs only.
+    this.layers.birds = chirpBed(ctx, master, 1850, 1.1, 5.2);
+    this.layers.crickets = chirpBed(ctx, master, 2850, 1.6, 7.4);
     this.layers.taps = bed(ctx, master, 'hearth');
     if (ctx.state === 'suspended') void ctx.resume();
   }

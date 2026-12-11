@@ -54,7 +54,7 @@ interface GainLike {
 }
 
 function fakeAudio() {
-  const calls = { created: 0, resume: 0 };
+  const calls = { created: 0, resume: 0, oscillators: [] as { type: string; frequency: { value: number } }[], filters: [] as { type: string; frequency: { value: number }; Q: { value: number } }[] };
   const factory = () => {
     calls.created++;
     const ctx = {
@@ -78,10 +78,14 @@ function fakeAudio() {
         return { buffer: null as unknown, loop: false, connect() {}, start() {} };
       },
       createBiquadFilter() {
-        return { type: 'lowpass', frequency: { value: 0 }, Q: { value: 0 }, connect() {} };
+        const filter = { type: 'lowpass', frequency: { value: 0 }, Q: { value: 0 }, connect() {} };
+        calls.filters.push(filter);
+        return filter;
       },
       createOscillator() {
-        return { type: 'sine', frequency: { value: 0 }, connect() {}, start() {} };
+        const oscillator = { type: 'sine', frequency: { value: 0 }, connect() {}, start() {} };
+        calls.oscillators.push(oscillator);
+        return oscillator;
       },
     };
     return ctx;
@@ -297,6 +301,16 @@ describe('soundscape', () => {
     expect(audio.calls.created).toBe(1);
     expect(audio.calls.resume).toBe(1);
     expect(bed.suspended).toBe(false);
+  });
+
+  it('uses low-rate modulation rather than fixed high-pitched tones for birds and crickets', () => {
+    const audio = fakeAudio();
+    const bed = new Soundscape(audio.factory);
+    bed.setMuted(false);
+    bed.gesture();
+    expect(audio.calls.oscillators.length).toBe(2);
+    expect(audio.calls.oscillators.every((oscillator) => oscillator.frequency.value < 10)).toBe(true);
+    expect(audio.calls.filters.filter((filter) => filter.type === 'bandpass').map((filter) => filter.frequency.value).sort((a, b) => a - b)).toEqual([700, 1850, 2850]);
   });
 
   it('zeros the mix while muted, and keeps birds to the day and crickets to the night', () => {
