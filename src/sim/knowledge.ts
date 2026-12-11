@@ -86,6 +86,7 @@ export function snapshotEntity(world: World, e: Entity, tick: number, held?: Too
       b.progress = e.progress;
       b.hh = e.hhId;
       b.amount = e.stock;
+      if (world.settings.dynamics === 'rich' && runsRulesVersion(world, 309) && e.state === 'ripe') b.cropSeeds = e.seedStock;
       if (hasEcology(world)) {
         b.ecology = ecologicalSign(conditionAt(world, e.x, e.y));
         if (e.fallowUntil !== undefined) b.fallowUntil = e.fallowUntil;

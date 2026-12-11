@@ -80,6 +80,8 @@ export type BeliefKind =
 
 /** What a person believes about one place/thing. Always a snapshot with a timestamp and an origin. */
 export interface Belief {
+  /** Seeds present when this ripe plot was observed, if known. */
+  cropSeeds?: number;
   sheep?: import('./livestock').SheepMemory;
   /** Usable new textile goods personally checked at this belief's seen date. */
   textileStock?:{observer:number;items:Items};

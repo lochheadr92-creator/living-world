@@ -27,7 +27,7 @@ import type { Ctx } from './optutil';
 import { acceptedAt, isFacilityType } from './recipes';
 import { runsRulesVersion } from './rulesversion';
 import { errandCarries } from './errand_load';
-import type { Belief, BeliefKind, BuildingType, ItemKind, Person, World } from './types';
+import type { Belief, BeliefKind, BuildingType, ItemKind, Items, Person, World } from './types';
 
 export const LEAVE_HEAVIEST_FROM_VERSION = 33;
 
@@ -51,15 +51,17 @@ export interface PackStall {
   base: number;
   why: string;
   /** the kinds of source that give the material */
-  sources: BeliefKind[];
+  sources: BeliefKind[] | null; // null when the caller already checked the particular ripe plot
   /** the weather and night multiplier the gather would have been scaled by */
   mult: number;
   /** every material any open need of theirs names, whether or not it is still short */
   wanted: ReadonlySet<ItemKind>;
+  /** When quantities are known, leave only units above the farmer's open needs. */
+  keep?: Items;
 }
 
 /** The heaviest left-over: a carried stack nothing they are doing asks for, weightiest first, or null. Pure. */
-export function heaviestLeftover(p: Person, wanted: ReadonlySet<ItemKind>, world?: World): ItemKind | null {
+export function heaviestLeftover(p: Person, wanted: ReadonlySet<ItemKind>, world?: World, keep?: Items): ItemKind | null {
   let best: ItemKind | null = null;
   let bestWeight = 0;
   for (const k of LEAVE_KINDS) {
@@ -68,7 +70,7 @@ export function heaviestLeftover(p: Person, wanted: ReadonlySet<ItemKind>, world
     if (freeOf(p, k) < have) continue; // a private plan of theirs has spoken for some of it
     if (p.commitments.some((c) => c.status === 'active' && c.item === k)) continue; // promised to someone
     if (world ? errandCarries(world, p, k) : p.errand?.item === k) continue; // being carried somewhere
-    const w = have * WEIGHT[k];
+    const w = (have - (keep?.[k] ?? 0)) * WEIGHT[k];
     if (w > bestWeight) {
       best = k;
       bestWeight = w;
@@ -102,8 +104,8 @@ export function leaveHeaviestOption(ctx: Ctx, stall: PackStall): void {
   // only when hands are the reason: there is no room for one more of what they are short of
   if (invRoom(world, p, stall.item) >= 1) return;
   // and only if there is something to go and gather once there is: a source they believe is worth the walk
-  if (!beliefsByKind(p, stall.sources).some((b) => sourceUsable(ctx, b, 1).ok)) return;
-  const k = heaviestLeftover(p, stall.wanted, ctx.world);
+  if (stall.sources && !beliefsByKind(p, stall.sources).some((b) => sourceUsable(ctx, b, 1).ok)) return;
+  const k = heaviestLeftover(p, stall.wanted, ctx.world, stall.keep);
   if (!k) return;
 
   let place: Belief | null = null;
@@ -120,9 +122,10 @@ export function leaveHeaviestOption(ctx: Ctx, stall: PackStall): void {
   if (!place) return;
 
   const b = place;
-  const n = Math.min(p.inv[k] ?? 0, believedRoom(world, b, k));
+  const n = Math.min((p.inv[k] ?? 0) - (stall.keep?.[k] ?? 0), believedRoom(world, b, k));
   const walk = eta(ctx, b.x, b.y);
-  const sc = new Scorer().add(`hands full of ${ITEM_LABEL[k]} that nothing needs`, stall.base * 0.85).add('walking', -pen(walk));
+  const loadReason = stall.keep ? `carrying spare ${ITEM_LABEL[k]}` : `hands full of ${ITEM_LABEL[k]} that nothing needs`;
+  const sc = new Scorer().add(loadReason, stall.base * 0.85).add('walking', -pen(walk));
   const dng = dangerAt(ctx, b.x, b.y);
   if (dng > 0) sc.add('wolf nearby', -22 * dng * traitMods(p).caution);
   if (sc.total < 8) return;
