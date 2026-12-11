@@ -90,6 +90,7 @@ import {childhoodOn,setChildhood} from '../../src/sim/childhood_rules';
 import {setLivedLife,livedLifeOn} from '../../src/sim/lived_life';
 import {toolPlanCapacityOn,setToolPlanCapacity} from '../../src/sim/intent';
 import {harvestCapacityOn,setHarvestCapacity} from '../../src/sim/hungry_harvest';
+import {nextGranaryOn,setNextGranary} from '../../src/sim/next_granary';
 import {reachableTillingOn,setReachableTilling} from '../../src/sim/farming';
 import {criticalSearchOn,setCriticalSearch} from '../../src/sim/water_search';
 import {projectAcquireOn,setProjectAcquire} from '../../src/sim/project_acquire';
@@ -320,6 +321,8 @@ export function parseIntervention(specIn: string): Intervention {
   // rules 300 (open_paddock.ts): housed animals are held at the gate again; the paddock's ground stays open (it is set when the paddock is registered)
   if(specIn==='rich-no-open-paddock')return {spec:specIn,summary:'paddock animals are held at the gate as before rules 300 (the ground of a paddock stays open); no effect below rules 300',install(){const was=openPaddockSwitchOn();setOpenPaddock(false);return()=>setOpenPaddock(was);}};
   if(specIn==='rich-no-harvest-capacity')return {spec:specIn,summary:'restore discretionary harvest offers with no carrying room',install(){const was=harvestCapacityOn();setHarvestCapacity(false);return ()=>setHarvestCapacity(was);}};
+  // rules 304 (next_granary.ts)
+  if(specIn==='rich-no-next-granary')return {spec:specIn,summary:'grain, flour and bread are offered only to the nearest granary a person may use, as before rules 304, even when they remember it as full and know another; no effect below rules 304',install(){const was=nextGranaryOn();setNextGranary(false);return ()=>setNextGranary(was);}};
   if(specIn==='rich-no-reachable-tilling')return {spec:specIn,summary:'restore fixed south-side tilling and unrecorded tile failures',install(){const was=reachableTillingOn();setReachableTilling(false);return ()=>setReachableTilling(was);}};
   if(specIn==='rich-no-critical-search')return {spec:specIn,summary:'restore exploration cooldown for critical water searches',install(){const was=criticalSearchOn();setCriticalSearch(false);return ()=>setCriticalSearch(was);}};
   if(specIn==='rich-no-project-acquire')return {spec:specIn,summary:'restore double subtraction of carried project inputs',install(){const was=projectAcquireOn();setProjectAcquire(false);return ()=>setProjectAcquire(was);}};

@@ -1,0 +1,52 @@
+{
+  "source": {
+    "head": "81bbe74aa9028e884126cfd1dc0a4df67b43d1bf",
+    "uncommitted": true,
+    "rules": 304,
+    "content": "5c614a72eb9ccf733d88ca9ea5e99ce33be45725d60c2664fe58f4de313ce310",
+    "note": "Ordinary Normal gen-2 with immigration, saved at tick 48000 under rules 304 (the next granary: grain, flour and bread are offered to the nearest granary the person may use and does not remember as full, not always the nearest one) and continued for 120 ticks. PROVISIONAL: recorded from an uncommitted worktree on top of 81bbe74a (9 changed paths) because no commit was allowed; re-record from a clean checkout of the landing commit before it is relied on."
+  },
+  "saved": "05465b7503b7a8bd5875de5f92e5c32f3261bea54f0d69c0ce1c98d2c24953a3",
+  "continued": "3795dcf95ba0551e8d0b23a4a7cea16e3557a62adf3e258707e97db37e1ac046",
+  "tick": 48000,
+  "arrivals": 7,
+  "alive": 43,
+  "animals": {
+    "chicken": 11,
+    "cow": 2,
+    "deer": 3,
+    "goat": 2,
+    "pig": 2,
+    "sheep": 2,
+    "wolf": 3
+  },
+  "ownedAnimals": 14,
+  "housedAnimals": 11,
+  "farmBuildings": {
+    "chicken_cage": 1
+  },
+  "farmGoods": {
+    "hay": 8,
+    "stock_feed": 1,
+    "wool": 1
+  },
+  "occupations": 31,
+  "workshopErrands": 1,
+  "beliefsWithSeenBuilders": 277,
+  "breakfasts": {
+    "called": 44,
+    "done": 29,
+    "cancelled": 14,
+    "animalNear": 1
+  },
+  "otherMeals": {
+    "called": 3,
+    "done": 3,
+    "cancelled": 0,
+    "animalNear": 0
+  },
+  "wolves": 3,
+  "granaries": 1,
+  "granaryGrain": 41,
+  "granaryRefused": 0
+}

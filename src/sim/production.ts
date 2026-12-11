@@ -69,6 +69,7 @@ import {feelsCrowd} from './known_crowd';
 import {keepsHousingWater} from './livestock_water';
 import {penStoreKept,waterTripFits} from './livestock_upkeep';
 import {hasReadyStep,stepPrepared,READY_STEP_BONUS} from './ready_step';
+import {granaryToOffer} from './next_granary';
 
 import { hyp } from './util';
 const unitsOf = (n: number | undefined): number => n ?? 0;
@@ -917,7 +918,7 @@ function optTendGranary(ctx: Ctx): void {
 /** A household with spare grain, flour or bread puts it in the granary, where it keeps. */
 function optGranaryStore(ctx: Ctx): void {
   const { world, p } = ctx;
-  const g = facilitiesOf(ctx, 'granary')[0];
+  const g = granaryToOffer(world, facilitiesOf(ctx, 'granary')); // rules 304 (next_granary.ts): not the nearest one when it is remembered as full and another is not
   if (!g) return;
   // rules 46: a winter reserve (provision.ts durableReserve) takes grain to the bins a few at a time, keeping two back for
   // the day; everyone else, and every world below 46, waits for the ordinary load
