@@ -1,0 +1,162 @@
+{
+  "generatedAt": "2026-12-11T01:30:29.521Z",
+  "result": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1
+    },
+    "tick": 259200,
+    "method": "Warm-cache component isolation using production TreeSeasonVisualCache, leafLitterSprite, and Scenery.drawTreeLitter; 10 timed samples after 4 warmups; CPU submission only.",
+    "results": [
+      {
+        "sourceCount": 1000,
+        "visibleTreeCount": 1000,
+        "activeLitterTreeCount": 1000,
+        "measurementsMs": {
+          "loopNoOp": {
+            "median": 0,
+            "p95": 0.09999999403953552,
+            "max": 0.09999999403953552
+          },
+          "appearanceLookup": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "spriteLookup": {
+            "median": 0.09999999403953552,
+            "p95": 0.5,
+            "max": 0.5
+          },
+          "singleDrawImage": {
+            "median": 0.5,
+            "p95": 3.2000000178813934,
+            "max": 3.2000000178813934
+          },
+          "alphaPlusDrawImage": {
+            "median": 0.5,
+            "p95": 12.299999982118607,
+            "max": 12.299999982118607
+          },
+          "productionDrawTreeLitter": {
+            "median": 0.7000000178813934,
+            "p95": 1,
+            "max": 1
+          },
+          "extraDrawableBuildAndSort": {
+            "median": 0.09999999403953552,
+            "p95": 0.20000001788139343,
+            "max": 0.20000001788139343
+          },
+          "extraDrawableBuildSortAndProductionDraw": {
+            "median": 0.9000000059604645,
+            "p95": 1.0999999940395355,
+            "max": 1.0999999940395355
+          }
+        },
+        "spriteCacheEntries": 36,
+        "treeAppearanceCacheEntries": 1000
+      },
+      {
+        "sourceCount": 10000,
+        "visibleTreeCount": 9065,
+        "activeLitterTreeCount": 9065,
+        "measurementsMs": {
+          "loopNoOp": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "appearanceLookup": {
+            "median": 0.20000001788139343,
+            "p95": 0.30000001192092896,
+            "max": 0.30000001192092896
+          },
+          "spriteLookup": {
+            "median": 1.199999988079071,
+            "p95": 1.300000011920929,
+            "max": 1.300000011920929
+          },
+          "singleDrawImage": {
+            "median": 3.2999999821186066,
+            "p95": 17.299999982118607,
+            "max": 17.299999982118607
+          },
+          "alphaPlusDrawImage": {
+            "median": 15.5,
+            "p95": 16.200000017881393,
+            "max": 16.200000017881393
+          },
+          "productionDrawTreeLitter": {
+            "median": 6.5,
+            "p95": 63.099999994039536,
+            "max": 63.099999994039536
+          },
+          "extraDrawableBuildAndSort": {
+            "median": 0.3999999761581421,
+            "p95": 1,
+            "max": 1
+          },
+          "extraDrawableBuildSortAndProductionDraw": {
+            "median": 8.300000011920929,
+            "p95": 84.90000000596046,
+            "max": 84.90000000596046
+          }
+        },
+        "spriteCacheEntries": 36,
+        "treeAppearanceCacheEntries": 9345
+      },
+      {
+        "sourceCount": 50000,
+        "visibleTreeCount": 12727,
+        "activeLitterTreeCount": 12727,
+        "measurementsMs": {
+          "loopNoOp": {
+            "median": 0.09999999403953552,
+            "p95": 0.19999998807907104,
+            "max": 0.19999998807907104
+          },
+          "appearanceLookup": {
+            "median": 0.29999998211860657,
+            "p95": 0.30000001192092896,
+            "max": 0.30000001192092896
+          },
+          "spriteLookup": {
+            "median": 1.699999988079071,
+            "p95": 2.5,
+            "max": 2.5
+          },
+          "singleDrawImage": {
+            "median": 5.0999999940395355,
+            "p95": 16.5,
+            "max": 16.5
+          },
+          "alphaPlusDrawImage": {
+            "median": 5.600000023841858,
+            "p95": 69,
+            "max": 69
+          },
+          "productionDrawTreeLitter": {
+            "median": 8,
+            "p95": 18.600000023841858,
+            "max": 18.600000023841858
+          },
+          "extraDrawableBuildAndSort": {
+            "median": 0.7000000178813934,
+            "p95": 0.800000011920929,
+            "max": 0.800000011920929
+          },
+          "extraDrawableBuildSortAndProductionDraw": {
+            "median": 10.900000005960464,
+            "p95": 111.80000001192093,
+            "max": 111.80000001192093
+          }
+        },
+        "spriteCacheEntries": 36,
+        "treeAppearanceCacheEntries": 21913
+      }
+    ]
+  }
+}

@@ -10,7 +10,6 @@ import {
   birdLift,
   coldBreath,
   extraRipple,
-  foliageWash,
   homeTint,
   idleDelta,
   phraseSpeech,
@@ -18,6 +17,7 @@ import {
   silhouetteOf,
   swayGain,
   terrainShift,
+  treeSeasonAppearance,
   voicedLine,
   voiceOf,
   yardOffset,
@@ -217,7 +217,6 @@ describe('homes and seasons', () => {
     expect(early.butterflies).toBe(false);
     expect(terrainShift(day(2.85)).butterflies).toBe(true);
     expect(terrainShift(day(6.2)).leaves).toBe(true);
-    expect(foliageWash(day(8)).alpha).toBeGreaterThan(foliageWash(day(4)).alpha);
     expect(swayGain(day(4))).toBeGreaterThan(swayGain(day(9)));
   });
 

@@ -1,6 +1,7 @@
 // Procedural sprites: everything in the world that does not change shape is painted once to an
 // offscreen canvas (at 2x resolution) and then blitted. No image files are needed.
 import { hashUnit } from '../sim/rng';
+import { treeLeafColors, treeLeafCoverage } from './tree_season';
 
 export const RES = 2;
 
@@ -128,8 +129,6 @@ export function blob(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: n
 
 // ───────────────────────── trees ─────────────────────────
 const LEAF = { light: '#a6dc7a', mid: '#6fb552', dark: '#3f8140' };
-const LEAF_B = { light: '#c3e48b', mid: '#8cc460', dark: '#4f9244' };
-const PINE = { light: '#5aa468', mid: '#3a8052', dark: '#245c3e' };
 
 function trunk(ctx: CanvasRenderingContext2D, h: number, wBase: number, wTop: number, c1: string, c2: string, lean = 0): void {
   const g = ctx.createLinearGradient(-wBase, 0, wBase, 0);
@@ -169,12 +168,25 @@ function trunk(ctx: CanvasRenderingContext2D, h: number, wBase: number, wTop: nu
   ctx.fill();
 }
 
-export function treeSprite(cache: SpriteCache, variant: number): Sprite {
+const hexColor = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
+
+function seasonalLeafColors(stage: number, palette: number): { light: string; mid: string; dark: string } {
+  const colors = treeLeafColors(stage, palette);
+  return { light: hexColor(colors[0]), mid: hexColor(colors[1]), dark: hexColor(colors[2]) };
+}
+
+const seasonalLeafCount = (stage: number): number => Math.round(treeLeafCoverage(stage) * 6);
+
+export function treeSprite(cache: SpriteCache, variant: number, seasonalStage = 0, palette = 0): Sprite {
   const v = variant % 4;
-  return cache.get(`tree${v}`, 96, 122, 48, 104, (ctx) => {
+  // Palette only affects autumn; canonicalise the other stages to share sprites.
+  const seasonalPalette = seasonalStage >= 1 && seasonalStage <= 8 ? palette % 3 : 0;
+  const key = `tree${v}:season${seasonalStage}:palette${seasonalPalette}`;
+  return cache.get(key, 96, 122, 48, 104, (ctx) => {
     groundShadow(ctx, 24, 9, 0.3, 2);
+    const c = seasonalLeafColors(seasonalStage, palette);
+    const leaves = seasonalLeafCount(seasonalStage);
     if (v === 1) {
-      // pine
       trunk(ctx, 22, 4, 2.6, '#7a5434', '#4f361f');
       const tiers = [
         { y: -16, w: 28, h: 26 },
@@ -182,70 +194,77 @@ export function treeSprite(cache: SpriteCache, variant: number): Sprite {
         { y: -52, w: 18, h: 22 },
         { y: -68, w: 12, h: 20 },
       ];
-      for (const t of tiers) {
+      for (let i = 0; i < tiers.length; i++) {
+        const t = tiers[i];
+        ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, t.y + 4); ctx.lineTo((i % 2 ? -1 : 1) * t.w * .72, t.y - t.h * .25); ctx.stroke();
+        if (i >= Math.ceil(leaves / 2)) continue;
         const g = ctx.createLinearGradient(-t.w, 0, t.w, 0);
-        g.addColorStop(0, PINE.light);
-        g.addColorStop(0.55, PINE.mid);
-        g.addColorStop(1, PINE.dark);
+        g.addColorStop(0, c.light); g.addColorStop(0.55, c.mid); g.addColorStop(1, c.dark);
         ctx.beginPath();
         ctx.moveTo(0, t.y - t.h);
         ctx.quadraticCurveTo(t.w * 0.45, t.y - t.h * 0.3, t.w, t.y);
         ctx.quadraticCurveTo(t.w * 0.5, t.y + 3, 0, t.y + 5);
         ctx.quadraticCurveTo(-t.w * 0.5, t.y + 3, -t.w, t.y);
         ctx.quadraticCurveTo(-t.w * 0.45, t.y - t.h * 0.3, 0, t.y - t.h);
-        ctx.closePath();
-        ctx.fillStyle = g;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(20,50,35,0.35)';
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
+        ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = 'rgba(20,50,35,0.35)'; ctx.lineWidth = 0.8; ctx.stroke();
       }
       return;
     }
     if (v === 3) {
-      // birch: pale trunk with dark marks, airy canopy
       trunk(ctx, 44, 3.6, 2.4, '#e9e4d4', '#bdb7a2', 1);
       ctx.fillStyle = '#4a4338';
       for (let i = 0; i < 6; i++) ctx.fillRect(-2.5 + (i % 2) * 1.2, -6 - i * 6.5, 2.2, 1.4);
-      const c = LEAF_B;
-      blob(ctx, -9, -58, 14, c.light, c.mid, c.dark);
-      blob(ctx, 9, -61, 14, c.light, c.mid, c.dark);
-      blob(ctx, 0, -72, 15, c.light, c.mid, c.dark);
-      blob(ctx, -2, -52, 13, c.light, c.mid, c.dark);
+      const blobs: [number,number,number][] = [[-9,-58,14],[9,-61,14],[0,-72,15],[-2,-52,13]];
+      for (let i = 0; i < Math.min(leaves, blobs.length); i++) {
+        const [x,y,r] = blobs[i]; blob(ctx,x,y,r,c.light,c.mid,c.dark);
+      }
       return;
     }
-    // oak family
     const big = v === 2;
     trunk(ctx, big ? 36 : 30, big ? 5.5 : 4.6, big ? 3.6 : 3.2, '#8a603a', '#573a22', big ? -1 : 1);
-    // branches
-    ctx.strokeStyle = '#6b4a2c';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(0, -26);
-    ctx.lineTo(-9, -38);
-    ctx.moveTo(1, -28);
-    ctx.lineTo(10, -40);
-    ctx.stroke();
-    const c = LEAF;
-    const cy = big ? -62 : -54;
-    const R = big ? 1.12 : 1;
-    // back to front, so the lit blobs overlap the shaded ones
-    blob(ctx, -16 * R, cy + 8, 15 * R, c.light, c.mid, c.dark);
-    blob(ctx, 16 * R, cy + 8, 15 * R, c.light, c.mid, c.dark);
-    blob(ctx, 0, cy - 13 * R, 18 * R, c.light, c.mid, c.dark);
-    blob(ctx, -9 * R, cy - 2, 17 * R, c.light, c.mid, c.dark);
-    blob(ctx, 10 * R, cy - 3, 17 * R, c.light, c.mid, c.dark);
-    blob(ctx, 0, cy + 9, 15 * R, c.mid, c.mid, c.dark);
-    // highlights and leafy edge flecks
-    for (let i = 0; i < 16; i++) {
+    ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0,-26); ctx.lineTo(-9,-38); ctx.moveTo(1,-28); ctx.lineTo(10,-40); ctx.stroke();
+    const cy = big ? -62 : -54, R = big ? 1.12 : 1;
+    const blobs: [number,number,number][] = [
+      [-16*R,cy+8,15*R],[16*R,cy+8,15*R],[0,cy-13*R,18*R],
+      [-9*R,cy-2,17*R],[10*R,cy-3,17*R],[0,cy+9,15*R],
+    ];
+    for (let i = 0; i < Math.min(leaves, blobs.length); i++) {
+      const [x,y,r] = blobs[i]; blob(ctx,x,y,r,c.light,c.mid,c.dark);
+    }
+    for (let i = 0; i < leaves * 2; i++) {
       const a = hashUnit(v, i, 3) * Math.PI * 2;
       const rr = 8 + hashUnit(v, i, 4) * 22 * R;
-      const px = Math.cos(a) * rr;
-      const py = cy + Math.sin(a) * rr * 0.75 - 2;
-      ctx.beginPath();
-      ctx.ellipse(px, py, 3.2, 2.4, a, 0, Math.PI * 2);
-      ctx.fillStyle = hashUnit(v, i, 5) > 0.5 ? 'rgba(200,240,150,0.5)' : 'rgba(40,90,40,0.28)';
-      ctx.fill();
+      const px = Math.cos(a) * rr, py = cy + Math.sin(a) * rr * 0.75 - 2;
+      ctx.beginPath(); ctx.ellipse(px,py,3.2,2.4,a,0,Math.PI*2);
+      ctx.fillStyle = hashUnit(v, i, 5) > 0.5 ? c.light : c.dark; ctx.fill();
+    }
+  });
+}
+
+/** A small cached cluster of fallen leaves; palette variation is stable per tree. */
+export function leafLitterSprite(cache: SpriteCache, variant: number, palette = 0): Sprite {
+  const v = ((variant % 12) + 12) % 12;
+  const p = palette % 3;
+  const colors = [
+    ['#d8aa48','#b97832','#a64b35','#80512e'],
+    ['#e0bd55','#cc7b36','#a83e32','#74442c'],
+    ['#c99b42','#b65c35','#8e4634','#69412e'],
+  ][p];
+  return cache.get(`leaf-litter:${v}:${p}`, 58, 25, 29, 12, (ctx) => {
+    for (let i = 0; i < 12; i++) {
+      const x = (hashUnit(v,i,710)-.5)*48, y = (hashUnit(v,i,711)-.5)*13;
+      const angle = (hashUnit(v,i,712)-.5)*2.2;
+      const color = colors[Math.floor(hashUnit(v,i,713)*colors.length)];
+      ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(-4,0); ctx.quadraticCurveTo(-1,-3.2,4,-.2);
+      ctx.quadraticCurveTo(1.2,3.2,-4,0); ctx.fill();
+      ctx.strokeStyle = 'rgba(75,48,25,0.42)'; ctx.lineWidth = .45;
+      ctx.beginPath(); ctx.moveTo(-3.2,0); ctx.lineTo(3.1,-.1); ctx.stroke();
+      ctx.restore();
     }
   });
 }

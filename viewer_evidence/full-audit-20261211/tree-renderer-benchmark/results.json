@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-12-11T01:30:36.422Z",
+  "url": "http://127.0.0.1:5286/",
+  "result": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1
+    },
+    "camera": {
+      "x": 0,
+      "y": 3584,
+      "zoom": 0.32
+    },
+    "method": "Production Scenery.drawSource and drawTreeLitter methods; deterministic synthetic one-species tree field; three warm-up passes and eight timed passes per path; combined path scans all sources, applies the renderer visibility predicate, sorts using the renderer depth comparator, and draws visible trees. Paired combined runs isolate litter overhead. CPU submission timing, not GPU completion.",
+    "results": [
+      {
+        "sourceCount": 1000,
+        "canopy": {
+          "timing": {
+            "samples": 8,
+            "median": 2.4000000059604645,
+            "p95": 12.800000011920929,
+            "max": 12.800000011920929
+          },
+          "visibleTreeCount": null
+        },
+        "litter": {
+          "timing": {
+            "samples": 8,
+            "median": 0.9000000059604645,
+            "p95": 13.600000023841858,
+            "max": 13.600000023841858
+          },
+          "visibleTreeCount": null
+        },
+        "combinedWithoutLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 1.800000011920929,
+            "p95": 13,
+            "max": 13
+          },
+          "visibleTreeCount": 1000
+        },
+        "combinedWithLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 2.800000011920929,
+            "p95": 14.599999994039536,
+            "max": 14.599999994039536
+          },
+          "visibleTreeCount": 1000
+        },
+        "cacheEntries": 52
+      },
+      {
+        "sourceCount": 10000,
+        "canopy": {
+          "timing": {
+            "samples": 8,
+            "median": 24.099999994039536,
+            "p95": 142.40000000596046,
+            "max": 142.40000000596046
+          },
+          "visibleTreeCount": null
+        },
+        "litter": {
+          "timing": {
+            "samples": 8,
+            "median": 19.19999998807907,
+            "p95": 23.5,
+            "max": 23.5
+          },
+          "visibleTreeCount": null
+        },
+        "combinedWithoutLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 24.5,
+            "p95": 76.40000000596046,
+            "max": 76.40000000596046
+          },
+          "visibleTreeCount": 9128
+        },
+        "combinedWithLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 47.69999998807907,
+            "p95": 103.7999999821186,
+            "max": 103.7999999821186
+          },
+          "visibleTreeCount": 9128
+        },
+        "cacheEntries": 52
+      },
+      {
+        "sourceCount": 50000,
+        "canopy": {
+          "timing": {
+            "samples": 8,
+            "median": 38.29999998211861,
+            "p95": 89.5,
+            "max": 89.5
+          },
+          "visibleTreeCount": null
+        },
+        "litter": {
+          "timing": {
+            "samples": 8,
+            "median": 22,
+            "p95": 109.59999999403954,
+            "max": 109.59999999403954
+          },
+          "visibleTreeCount": null
+        },
+        "combinedWithoutLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 39.5,
+            "p95": 91.7000000178814,
+            "max": 91.7000000178814
+          },
+          "visibleTreeCount": 13228
+        },
+        "combinedWithLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 68.89999997615814,
+            "p95": 154.30000001192093,
+            "max": 154.30000001192093
+          },
+          "visibleTreeCount": 13228
+        },
+        "cacheEntries": 52
+      }
+    ]
+  }
+}

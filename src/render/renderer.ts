@@ -175,6 +175,13 @@ export class Renderer {
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (w / 2 - cam.x * z), dpr * (h / 2 - cam.y * z));
     terrain.drawBlockEdges(ctx);
     terrain.draw(ctx, cam, { w, h }, simT, wind);
+    // Collect visible sources once; the same visibility result feeds the depth list.
+    const visibleSources: Source[] = [];
+    for (const source of world.sources) {
+      const up = source.type === 'tree' ? 110 : source.type === 'fruit_tree' ? 90 : 40;
+      if (!this.visible(cam, source.x + 0.5, source.y + 0.5, up, 50)) continue;
+      visibleSources.push(source);
+    }
 
     // ── things standing in the world, back to front ──
     this.chars.updateAll(world, alphaT, simT);
@@ -186,9 +193,9 @@ export class Renderer {
     const list = this.drawables;
     list.length = 0;
     const push = (d: number, k: number, o: unknown, id: number) => list.push({ d, k, o, id });
-    for (const s of world.sources) {
-      const up = s.type === 'tree' ? 110 : s.type === 'fruit_tree' ? 90 : 40;
-      if (this.visible(cam, s.x + 0.5, s.y + 0.5, up, 50)) push(s.x + s.y + 1, 0, s, s.id);
+    for (const s of visibleSources) {
+      const depth = s.x + s.y + 1;
+      push(depth, 0, s, s.id);
     }
     for (const b of world.buildings) if (this.visible(cam, b.x + b.w / 2, b.y + b.h / 2, 120, 110)) {
       // animals stand inside a paddock (rules 300): the paddock goes before anything inside it, the near sides of its fence after
@@ -251,9 +258,16 @@ export class Renderer {
     const sleepersOnRoof = new Map<number, number>();
     for (const it of list) {
       switch (it.k) {
-        case 0:
-          this.scenery.drawSource(ctx, it.o as Source, simT, wind, world);
+        case 0: {
+          const source = it.o as Source;
+          // Draw litter immediately before its own tree, preserving the original depth order
+          // without allocating and sorting a second drawable for every tree.
+          if (source.type === 'tree' && this.visible(cam, source.x + 0.5, source.y + 0.5, 0, 50)) {
+            this.scenery.drawTreeLitter(ctx, source, world);
+          }
+          this.scenery.drawSource(ctx, source, simT, wind, world);
           break;
+        }
         case 1:
           this.scenery.drawBuilding(ctx, it.o as Building, simT, world);
           break;

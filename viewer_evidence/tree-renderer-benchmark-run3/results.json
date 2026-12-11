@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-12-11T00:35:35.637Z",
+  "url": "http://127.0.0.1:5286/",
+  "result": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1
+    },
+    "camera": {
+      "x": 0,
+      "y": 3584,
+      "zoom": 0.32
+    },
+    "method": "Production Scenery.drawSource and drawTreeLitter methods; deterministic synthetic one-species tree field; three warm-up passes and eight timed passes per path; combined path scans all sources, applies the renderer visibility predicate, sorts using the renderer depth comparator, and draws visible trees. Paired combined runs isolate litter overhead. CPU submission timing, not GPU completion.",
+    "results": [
+      {
+        "sourceCount": 1000,
+        "canopy": {
+          "timing": {
+            "samples": 8,
+            "median": 2.4000000059604645,
+            "p95": 14.800000011920929,
+            "max": 14.800000011920929
+          },
+          "visibleTreeCount": null
+        },
+        "litter": {
+          "timing": {
+            "samples": 8,
+            "median": 0.9000000059604645,
+            "p95": 13,
+            "max": 13
+          },
+          "visibleTreeCount": null
+        },
+        "combinedWithoutLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 1.800000011920929,
+            "p95": 13.299999982118607,
+            "max": 13.299999982118607
+          },
+          "visibleTreeCount": 1000
+        },
+        "combinedWithLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 2.899999976158142,
+            "p95": 13.900000005960464,
+            "max": 13.900000005960464
+          },
+          "visibleTreeCount": 1000
+        },
+        "cacheEntries": 52
+      },
+      {
+        "sourceCount": 10000,
+        "canopy": {
+          "timing": {
+            "samples": 8,
+            "median": 24.400000005960464,
+            "p95": 142.40000000596046,
+            "max": 142.40000000596046
+          },
+          "visibleTreeCount": null
+        },
+        "litter": {
+          "timing": {
+            "samples": 8,
+            "median": 18.69999998807907,
+            "p95": 81.2000000178814,
+            "max": 81.2000000178814
+          },
+          "visibleTreeCount": null
+        },
+        "combinedWithoutLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 24.19999998807907,
+            "p95": 100.19999998807907,
+            "max": 100.19999998807907
+          },
+          "visibleTreeCount": 9128
+        },
+        "combinedWithLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 45.80000001192093,
+            "p95": 114.60000002384186,
+            "max": 114.60000002384186
+          },
+          "visibleTreeCount": 9128
+        },
+        "cacheEntries": 52
+      },
+      {
+        "sourceCount": 50000,
+        "canopy": {
+          "timing": {
+            "samples": 8,
+            "median": 37.400000005960464,
+            "p95": 77.69999998807907,
+            "max": 77.69999998807907
+          },
+          "visibleTreeCount": null
+        },
+        "litter": {
+          "timing": {
+            "samples": 8,
+            "median": 21.5,
+            "p95": 109.69999998807907,
+            "max": 109.69999998807907
+          },
+          "visibleTreeCount": null
+        },
+        "combinedWithoutLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 39.5,
+            "p95": 103.7000000178814,
+            "max": 103.7000000178814
+          },
+          "visibleTreeCount": 13228
+        },
+        "combinedWithLitter": {
+          "timing": {
+            "samples": 8,
+            "median": 64.5,
+            "p95": 140.5,
+            "max": 140.5
+          },
+          "visibleTreeCount": 13228
+        },
+        "cacheEntries": 52
+      }
+    ]
+  }
+}

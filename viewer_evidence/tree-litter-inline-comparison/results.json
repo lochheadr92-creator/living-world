@@ -1,0 +1,89 @@
+{
+  "generatedAt": "2026-12-11T01:39:52.005Z",
+  "result": {
+    "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1
+    },
+    "method": "Production Scenery draw methods; alternating 10 paired passes after 4 warmups; identical visibility, litter calls and verified draw order; CPU submission only.",
+    "results": [
+      {
+        "sourceCount": 1000,
+        "visibleTreeCount": 1000,
+        "litterDrawCount": 1000,
+        "legacy": {
+          "drawableCount": 2000,
+          "timing": {
+            "samples": 10,
+            "median": 3.800000011920929,
+            "p95": 21.69999998807907,
+            "max": 21.69999998807907
+          }
+        },
+        "inline": {
+          "drawableCount": 1000,
+          "timing": {
+            "samples": 10,
+            "median": 3.199999988079071,
+            "p95": 25.80000001192093,
+            "max": 25.80000001192093
+          }
+        },
+        "medianSavedMs": 0.6000000238418579,
+        "drawOrderEquivalent": true
+      },
+      {
+        "sourceCount": 10000,
+        "visibleTreeCount": 9128,
+        "litterDrawCount": 9065,
+        "legacy": {
+          "drawableCount": 18193,
+          "timing": {
+            "samples": 10,
+            "median": 71.5,
+            "p95": 147.80000001192093,
+            "max": 147.80000001192093
+          }
+        },
+        "inline": {
+          "drawableCount": 9128,
+          "timing": {
+            "samples": 10,
+            "median": 71.5,
+            "p95": 140.09999999403954,
+            "max": 140.09999999403954
+          }
+        },
+        "medianSavedMs": 0,
+        "drawOrderEquivalent": true
+      },
+      {
+        "sourceCount": 50000,
+        "visibleTreeCount": 13228,
+        "litterDrawCount": 12727,
+        "legacy": {
+          "drawableCount": 25955,
+          "timing": {
+            "samples": 10,
+            "median": 102.30000001192093,
+            "p95": 177.7999999821186,
+            "max": 177.7999999821186
+          }
+        },
+        "inline": {
+          "drawableCount": 13228,
+          "timing": {
+            "samples": 10,
+            "median": 102.5,
+            "p95": 157.69999998807907,
+            "max": 157.69999998807907
+          }
+        },
+        "medianSavedMs": -0.19999998807907104,
+        "drawOrderEquivalent": true
+      }
+    ]
+  }
+}

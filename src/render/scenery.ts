@@ -1,5 +1,5 @@
 import { biological, conditionAt, fieldResting } from '../sim/ecology';
-import { hashUnit } from '../sim/rng';
+import { hashString, hashUnit } from '../sim/rng';
 import type { Building, Grave, Pile, Plot, Site, Source, World } from '../sim/types';
 import { BuildingPainter, sack } from './buildings';
 import { paddockFront } from './building_models';
@@ -10,27 +10,43 @@ import { clayPitSprite, oreVeinSprite, outcropSprite, stageOf } from './deposits
 import { brickStack, breadBasket, handleBundle, ironBars, lumpHeap, plankStack, sackPile, stackSprite } from './goods';
 import { campfireMesh, natureMesh } from './nature_models';
 import { HOUSEHOLD_COLORS } from './palette';
-import { BERRY_SPOTS, FRUIT_SPOTS, SpriteCache, blit, bushSprite, ellipse, fruitTreeSprite, graveSprite, groundShadow, poly, rockSprite, shade, stumpSprite, treeSprite } from './sprites';
-import { extraRipple, foliageWash, swayGain } from './variety';
+import { BERRY_SPOTS, FRUIT_SPOTS, SpriteCache, blit, bushSprite, ellipse, fruitTreeSprite, graveSprite, groundShadow, leafLitterSprite, poly, rockSprite, shade, stumpSprite, treeSprite } from './sprites';
+import { extraRipple, swayGain } from './variety';
+import { TreeSeasonVisualCache } from './tree_visual_cache';
 
 const iso = (wx: number, wy: number): [number, number] => [(wx - wy) * 32, (wx + wy) * 16];
-
-function washFoliage(ctx: CanvasRenderingContext2D, tick: number, x: number, y: number, w: number, h: number): void {
-  const wash = foliageWash(tick);
-  ctx.save();
-  ctx.globalCompositeOperation = 'source-atop';
-  ctx.globalAlpha = wash.alpha;
-  ctx.fillStyle = wash.color;
-  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-  ctx.restore();
-}
-
 export class Scenery {
   readonly cache = new SpriteCache();
   private buildings = new BuildingPainter(this.cache);
   private sites = new SiteDrawer(this.cache);
+  private readonly treeSeasonCache = new TreeSeasonVisualCache();
+  private seasonalSeed = '';
+  private seasonalSeedHash = 0;
 
-  // ───────── natural sources ─────────
+  private seedHash(seed: string): number {
+    if (seed !== this.seasonalSeed) {
+      this.seasonalSeed = seed;
+      this.seasonalSeedHash = hashString(seed);
+      this.treeSeasonCache.clear();
+    }
+    return this.seasonalSeedHash;
+  }
+
+  // Fallen leaves are a ground-decoration pass, separate from the tree canopy/trunk draw.
+  // It is called only for visible trees; the appearance memo is shared with drawSource.
+  drawTreeLitter(ctx: CanvasRenderingContext2D, s: Source, world: World): void {
+    if (s.type !== 'tree') return;
+    const season = this.treeSeasonCache.get(s.id, world.tick, this.seedHash(world.seed));
+    if (!season.litterPatch || season.litter <= 0.015) return;
+    const [x, y] = iso(s.x + 0.5, s.y + 0.5);
+    const scale = s.growth >= 1 ? 1 : 0.26 + 0.74 * Math.pow(s.growth, 0.8);
+    const previousAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = previousAlpha * season.litter * 0.88;
+    blit(ctx, leafLitterSprite(this.cache, season.litterVariant, season.palette), x, y + 1, 0.72 + scale * 0.28);
+    ctx.globalAlpha = previousAlpha;
+  }
+
+  // Natural sources
   drawSource(ctx: CanvasRenderingContext2D, s: Source, simT: number, wind: number, world?: World): void {
     const [x, y] = iso(s.x + 0.5, s.y + 0.5);
     const condition = world && biological(s) ? conditionAt(world,s.x,s.y) : 1;
@@ -43,14 +59,17 @@ export class Scenery {
     }
     switch (s.type) {
       case 'tree': {
-        const spr = natureMesh(this.cache, s.type, s.variant) ?? treeSprite(this.cache, s.variant);
+        const season = world
+          ? this.treeSeasonCache.get(s.id, world.tick, this.seedHash(world.seed))
+          : { stage: 0, palette: 0, litter: 0, litterVariant: 0, litterPatch: false, offsetDays: 0 };
+        const spr = natureMesh(this.cache, s.type, s.variant, 2, season.stage, season.palette)
+          ?? treeSprite(this.cache, s.variant, season.stage, season.palette);
         const scale = s.growth >= 1 ? 1 : 0.26 + 0.74 * Math.pow(s.growth, 0.8);
         const skew = Math.sin(simT * 1.05 + s.x * 0.7 + s.y * 0.45) * (0.012 + wind * 0.06) * (s.growth >= 1 ? 1 : 1.6);
         ctx.save();
         ctx.translate(x, y + 1);
         ctx.transform(1, 0, skew, 1, 0, 0);
         ctx.drawImage(spr.canvas, -spr.ax * scale, -spr.ay * scale, spr.w * scale, spr.h * scale);
-        if (world) washFoliage(ctx, world.tick, -spr.ax * scale, -spr.ay * scale, spr.w * scale, spr.h * scale);
         ctx.restore();
         break;
       }
@@ -62,7 +81,6 @@ export class Scenery {
         ctx.translate(x, y + 1);
         ctx.transform(1, 0, skew, 1, 0, 0);
         ctx.drawImage(spr.canvas, -spr.ax, -spr.ay, spr.w, spr.h);
-        if (world) washFoliage(ctx, world.tick, -spr.ax, -spr.ay, spr.w, spr.h);
         const col = ['#e5503a', '#f2a238', '#d9d04a'][s.variant % 3];
         const n = s.amount;
         for (let i = 0; i < Math.min(n, FRUIT_SPOTS.length); i++) {
@@ -90,7 +108,6 @@ export class Scenery {
         ctx.translate(x, y + 1);
         ctx.transform(1, 0, skew, 1, 0, 0);
         ctx.drawImage(spr.canvas, -spr.ax, -spr.ay, spr.w, spr.h);
-        if (world) washFoliage(ctx, world.tick, -spr.ax, -spr.ay, spr.w, spr.h);
         for (let i = 0; i < Math.min(s.amount, BERRY_SPOTS.length); i++) {
           const [bx, by] = BERRY_SPOTS[i];
           ctx.fillStyle = '#b3274f';

@@ -143,13 +143,8 @@ export function terrainShift(tick: number): TerrainShift {
   };
 }
 
-export function foliageWash(tick: number): { color: string; alpha: number } {
-  const s = terrainShift(tick);
-  if (s.name === 'winter') return { color: '#d5ddd8', alpha: 0.3 };
-  if (s.name === 'autumn') return { color: s.foliage, alpha: 0.38 };
-  if (s.name === 'spring') return { color: s.foliage, alpha: 0.22 };
-  return { color: s.foliage, alpha: 0.12 };
-}
+export { treeSeasonAppearance } from './tree_season';
+export type { TreeSeasonAppearance } from './tree_season';
 
 export function swayGain(tick: number): number {
   const name = seasonAt(tick).name;
