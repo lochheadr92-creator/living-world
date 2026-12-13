@@ -303,14 +303,17 @@ describe('soundscape', () => {
     expect(bed.suspended).toBe(false);
   });
 
-  it('uses low-rate modulation rather than fixed high-pitched tones for birds and crickets', () => {
+  it('keeps birds and crickets as broad low-pass ambience, not narrow high-frequency whistles', () => {
     const audio = fakeAudio();
     const bed = new Soundscape(audio.factory);
     bed.setMuted(false);
     bed.gesture();
     expect(audio.calls.oscillators.length).toBe(2);
     expect(audio.calls.oscillators.every((oscillator) => oscillator.frequency.value < 10)).toBe(true);
-    expect(audio.calls.filters.filter((filter) => filter.type === 'bandpass').map((filter) => filter.frequency.value).sort((a, b) => a - b)).toEqual([700, 1850, 2850]);
+    expect(audio.calls.filters.filter((filter) => filter.type === 'bandpass').map((filter) => filter.frequency.value)).toEqual([700]);
+    const lowPass = audio.calls.filters.filter((filter) => filter.type === 'lowpass').map((filter) => filter.frequency.value).sort((a, b) => a - b);
+    expect(lowPass).toEqual([420, 850, 900, 900, 1100]);
+    expect(Math.max(...audio.calls.filters.map((filter) => filter.frequency.value))).toBeLessThanOrEqual(1100);
   });
 
   it('zeros the mix while muted, and keeps birds to the day and crickets to the night', () => {

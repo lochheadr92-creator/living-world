@@ -116,7 +116,8 @@ function chirpBed(ctx: AudioContextLike, master: GainNodeLike, centre: number, q
   src.buffer = noise(ctx);
   src.loop = true;
   const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
+  // Broad low-pass texture: narrow high-frequency bands were perceived as a steady electronic squeal.
+  filter.type = 'lowpass';
   filter.frequency.value = centre;
   filter.Q.value = q;
   const pulse = ctx.createGain();
@@ -206,10 +207,10 @@ export class Soundscape {
     this.layers.wind = bed(ctx, master, 'wind');
     this.layers.water = bed(ctx, master, 'water');
     this.layers.hearth = bed(ctx, master, 'hearth');
-    // The former fixed 1.48 kHz sine and 4.2 kHz triangle read as an electronic squeal.
-    // Use softly pulsing, filtered noise instead; the oscillators below are sub-audible LFOs only.
-    this.layers.birds = chirpBed(ctx, master, 1850, 1.1, 5.2);
-    this.layers.crickets = chirpBed(ctx, master, 2850, 1.6, 7.4);
+    // Keep the day/night textures broad and low-passed; no narrow high-frequency band that can whistle.
+    // The oscillators below only pulse gain at sub-audible rates.
+    this.layers.birds = chirpBed(ctx, master, 850, 0.4, 5.2);
+    this.layers.crickets = chirpBed(ctx, master, 1100, 0.4, 7.4);
     this.layers.taps = bed(ctx, master, 'hearth');
     if (ctx.state === 'suspended') void ctx.resume();
   }
