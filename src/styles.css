@@ -937,7 +937,12 @@ body {
   width: 332px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
@@ -947,6 +952,7 @@ body {
 }
 .wm-sec {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 9px;
 }
@@ -1122,8 +1128,13 @@ body {
   text-align: right;
 }
 .wm-io {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   flex-direction: row;
   gap: 8px;
+  padding-top: 10px;
+  background: rgba(17, 27, 37, 0.98);
 }
 .tipwrap {
   display: block;

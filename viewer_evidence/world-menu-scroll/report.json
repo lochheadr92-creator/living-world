@@ -1,0 +1,52 @@
+[
+  {
+    "name": "application UI mounts",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "world menu opens",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "mobile menu does not force the seed keyboard open",
+    "pass": true,
+    "detail": "active element: none"
+  },
+  {
+    "name": "menu has a real scroll area",
+    "pass": true,
+    "detail": "scrollHeight 1286, clientHeight 762, overflow auto"
+  },
+  {
+    "name": "save controls remain visible at the bottom",
+    "pass": true,
+    "detail": "save 781-811, menu 62-826"
+  },
+  {
+    "name": "menu fits a keyboard-reduced viewport",
+    "pass": true,
+    "detail": "clientHeight 418"
+  },
+  {
+    "name": "save controls remain visible with reduced viewport",
+    "pass": true,
+    "detail": "save 437-467, menu 62-482"
+  },
+  {
+    "name": "menu can scroll to lower sections",
+    "pass": true,
+    "detail": "scrollTop 868"
+  },
+  {
+    "name": "save controls stay visible while scrolling",
+    "pass": true,
+    "detail": "save 437-467, menu 62-482"
+  },
+  {
+    "name": "no uncaught page exceptions",
+    "pass": true,
+    "detail": ""
+  }
+]

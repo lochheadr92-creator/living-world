@@ -407,7 +407,8 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
     syncFromGame();
     menu.hidden = false;
     opener?.setAttribute('aria-expanded', 'true');
-    input.focus({ preventScroll: true });
+    // Do not summon the mobile keyboard just to open the menu: save/load must be usable before a field is tapped.
+    if (window.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
   }
 
   function close(): boolean {
