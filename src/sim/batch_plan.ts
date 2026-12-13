@@ -21,7 +21,8 @@ import {knownTextileStock} from './textile_stock';
 // the site gone, nobody able to supply an input. One such plan at a time, after food, shelter, roof and tool plans.
 import type { Belief, ItemKind, Items, Person, World } from './types';
 import type { Ctx } from './optutil';
-import { DAY,PRESERVED_FOODS } from './constants';
+import { PRESERVED_FOODS } from './constants';
+export { BATCH_PATIENCE } from './constants';
 import {hasPreservation} from './preservation';
 import { isRich } from './mood';
 import { runsRulesVersion } from './rulesversion';
@@ -44,8 +45,6 @@ import {PROJECT_LIMITS,PROJECT_RETRY_TICKS} from './project_graph';
 export const BATCH_FROM_VERSION = 50;
 /** a want worth a plan: the planner's base weight for it, after traits */
 export const BATCH_MIN_BASE = 8;
-/** how long a batch plan is given: two trips for the inputs, the work, a burn of up to 420 ticks and the collection do not fit in two days */
-export const BATCH_PATIENCE = DAY * 3;
 /** what a batch plan may be about: the workshop products the planner wants, plus the two things fired or built from them */
 export const BATCH_ITEMS: ReadonlySet<string> = new Set(['planks', 'handles', 'bricks', 'charcoal', 'iron', 'flour', 'bread', 'jar', 'cart','fibre','garment','blanket','bedding',...PRESERVED_FOODS]);
 

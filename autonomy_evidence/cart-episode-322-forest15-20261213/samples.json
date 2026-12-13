@@ -1,0 +1,4318 @@
+[
+ {
+  "tick": 25200,
+  "day": 10.5,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [4.1]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "fuel:895 [48.7]",
+   "attend:8648 [30.4]"
+  ],
+  "activity": "converse: Talking with Thea"
+ },
+ {
+  "tick": 25200,
+  "day": 10.5,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (4 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "socialize:911:request:tool:hammer Ask Ada to lend a hammer [22.2]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "hearth_layout:7540 [48.1]",
+   "socialize:939:offer:repay-food [43.1]"
+  ],
+  "activity": "deposit: Bringing food home"
+ },
+ {
+  "tick": 25200,
+  "day": 10.5,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "attend:8648 [37.3]",
+   "fuel:895 [29.8]"
+  ],
+  "activity": "attend: At the harvest feast"
+ },
+ {
+  "tick": 25200,
+  "day": 10.5,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "evening:fire [34.0]",
+   "socialize:939:cancel_request:4220 [27.8]"
+  ],
+  "activity": "wander: Sitting by the fire"
+ },
+ {
+  "tick": 25440,
+  "day": 10.6,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.07,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "another batch: fibre",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "operate:9373:strip_fibre Separating and twisting bast fibre [8.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "settle:916 [70.0]",
+   "sleep:8160 [59.7]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 25440,
+  "day": 10.6,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [4.3]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:4884 [58.8]",
+   "sleep:895 [34.0]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 25440,
+  "day": 10.6,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:gather food to put by (1 more)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:7540 [54.1]",
+   "warm:895 [43.6]"
+  ],
+  "activity": "gather: Picking fruit"
+ },
+ {
+  "tick": 25440,
+  "day": 10.6,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:5843 [53.6]",
+   "sleep:895 [45.1]"
+  ],
+  "activity": "sleep: Sleeping by the fire"
+ },
+ {
+  "tick": 25440,
+  "day": 10.6,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:5843 [55.9]",
+   "sleep:895 [46.2]"
+  ],
+  "activity": "sleep: Sleeping by my hut"
+ },
+ {
+  "tick": 25680,
+  "day": 10.7,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.07,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "another batch: fibre",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "operate:9373:strip_fibre Separating and twisting bast fibre [8.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:8160 [47.4]",
+   "sleep:895 [33.5]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 25680,
+  "day": 10.7,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [4.3]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:4884 [47.0]",
+   "hearth_fuel:4884 [28.9]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 25680,
+  "day": 10.7,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "critical need or danger",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "warm:895 [80.6]",
+   "rest:home:7540 [78.5]"
+  ],
+  "activity": "rest: Sheltering at the hut"
+ },
+ {
+  "tick": 25680,
+  "day": 10.7,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:5843 [46.0]",
+   "drink:well:2154 [45.0]"
+  ],
+  "activity": "sleep: Sleeping by the fire"
+ },
+ {
+  "tick": 25680,
+  "day": 10.7,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:5843 [58.6]",
+   "rest:home:5843 [36.9]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 25920,
+  "day": 10.8,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.07,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "another batch: fibre",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "warm:895 [34.5]",
+   "rest:home:8160 [33.1]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 25920,
+  "day": 10.8,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [4.3]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "eat:0 [29.2]",
+   "hearth_fuel:4884 [28.9]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 25920,
+  "day": 10.8,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:gather food to put by (1 more)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:7540 [60.4]",
+   "eat_store:7540 [57.8]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 25920,
+  "day": 10.8,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2154 [55.9]",
+   "drink:well:3030 [54.3]"
+  ],
+  "activity": "sleep: Sleeping by the fire"
+ },
+ {
+  "tick": 25920,
+  "day": 10.8,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:5843 [46.7]",
+   "rest:home:5843 [36.7]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 26160,
+  "day": 10.9,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.07,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "another batch: fibre",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat_store:8160 [38.1]",
+   "drink:well:2488 [36.8]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 26160,
+  "day": 10.9,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat:0 [36.5]",
+   "eat_store:4884 [30.8]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 26160,
+  "day": 10.9,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "critical need or danger",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "warm:895 [77.9]",
+   "rest:home:7540 [73.6]"
+  ],
+  "activity": "warm: Warming up by the fire"
+ },
+ {
+  "tick": 26160,
+  "day": 10.9,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2154 [62.8]",
+   "drink:well:3030 [61.2]"
+  ],
+  "activity": "sleep: Sleeping by the fire"
+ },
+ {
+  "tick": 26160,
+  "day": 10.9,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [41.8]",
+   "drink:well:2488 [40.5]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 26400,
+  "day": 11,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.07,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by batch:fibre, tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat_store:8160 [42.4]",
+   "eat_store:5627 [39.6]"
+  ],
+  "activity": "give: Bringing berries to Viktor"
+ },
+ {
+  "tick": 26400,
+  "day": 11,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:rod",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "deposit:7141:food [36.5]",
+   "gather:709 [32.2]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 26400,
+  "day": 11,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:gather food to put by (6 more)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [11.9]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:768 [31.5]",
+   "till:new [30.8]"
+  ],
+  "activity": "gather: Gathering wild grain"
+ },
+ {
+  "tick": 26400,
+  "day": 11,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (2 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "breakfast:932 [45.0]",
+   "give:932 [38.1]"
+  ],
+  "activity": "socialize: Invite a housemate to breakfast at home"
+ },
+ {
+  "tick": 26400,
+  "day": 11,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:3030 [69.8]",
+   "drink:well:2154 [69.8]"
+  ],
+  "activity": "drink: Drinking at the well"
+ },
+ {
+  "tick": 26400,
+  "day": 11,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "rest:home:5843 [43.4]",
+   "warm:895 [39.8]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 26640,
+  "day": 11.1,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.07,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by batch:fibre, tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "operate:9373:strip_fibre Separating and twisting bast fibre [39.6]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "operate:9373:strip_fibre [39.6]",
+   "build:8551 [36.6]"
+  ],
+  "activity": "operate: Separating and twisting bast fibre"
+ },
+ {
+  "tick": 26640,
+  "day": 11.1,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.9,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (3 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "build:7779 [35.4]",
+   "eat:0 [31.1]"
+  ],
+  "activity": "build: Building the cellar"
+ },
+ {
+  "tick": 26640,
+  "day": 11.1,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:rod",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "deposit:7141:food [36.5]",
+   "gather:8103 [29.9]"
+  ],
+  "activity": "converse: Foraging practice with Kaia"
+ },
+ {
+  "tick": 26640,
+  "day": 11.1,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:saw",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [43.5]",
+   "drink:well:2488 [39.6]"
+  ],
+  "activity": "drink: Drinking at the well"
+ },
+ {
+  "tick": 26640,
+  "day": 11.1,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [50.8]",
+   "drink:well:2488 [49.0]"
+  ],
+  "activity": "drink: Drinking at the well"
+ },
+ {
+  "tick": 26640,
+  "day": 11.1,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "hearth_fuel:5843 [37.4]",
+   "gather:4954 [36.3]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 26640,
+  "day": 11.1,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "collect:5843:wood [27.0]",
+   "gather:6214 [26.2]"
+  ],
+  "activity": "eat: Eating"
+ },
+ {
+  "tick": 26880,
+  "day": 11.2,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.08,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 5
+  },
+  "offers": [
+   "bring:9373:fibre+wood Bring 1 bast fibre and 1 wood to the timber yard [19.6]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [23.0]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [17.1]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [17.1]",
+   "bring:9373:wood Bring 1 wood to the timber yard [15.6]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "build:8551 [35.1]",
+   "socialize:911:request:pantry [34.4]"
+  ],
+  "activity": "converse: Talking with Talia"
+ },
+ {
+  "tick": 26880,
+  "day": 11.2,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:gather food to put by (4 more)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "gather:745 [32.1]",
+   "gather:744 [30.1]"
+  ],
+  "activity": "gather: Picking fruit"
+ },
+ {
+  "tick": 26880,
+  "day": 11.2,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:rod",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "rest:home:3913 [34.2]",
+   "deposit:7141:food [33.4]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 26880,
+  "day": 11.2,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "saw_to_yard:9373 Leave the saw at the timber yard [25.4]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "till:new [26.5]",
+   "deposit:8685:food [25.8]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 26880,
+  "day": 11.2,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "plan_site:cellar [38.3]",
+   "give:932 [34.8]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 26880,
+  "day": 11.2,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "hearth_fuel:5843 [45.5]",
+   "rest:home:5843 [32.2]"
+  ],
+  "activity": "fuel_fire: Tending the hearth inside the hut"
+ },
+ {
+  "tick": 26880,
+  "day": 11.2,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "bring:9373:wood Bring 1 wood to the timber yard [14.0]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "hearth_fuel:5843 [48.6]",
+   "rest:home:5843 [38.5]"
+  ],
+  "activity": "fuel_fire: Tending the indoor hearth"
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 5,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:wood Collect 1 wood from the timber yard [22.6]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [18.3]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [21.7]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [15.8]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [15.8]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "plan_site:cellar [36.1]",
+   "deposit:8160:food [34.5]"
+  ],
+  "activity": "deposit: Bringing food home"
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (4 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:2000000174 [53.9]",
+   "drink:2000000192 [48.3]"
+  ],
+  "activity": "drink: Drinking at the water"
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Faye",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.02,
+  "ground": "to haul heavy loads",
+  "base": 15,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 5,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:2056 [33.5]",
+   "gather:388 [32.5]"
+  ],
+  "activity": "converse: Talking with Tessa"
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:rod",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "deposit:7141:food [40.1]",
+   "deposit:3913:food [29.3]"
+  ],
+  "activity": null
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.57,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "saw_to_yard:9373 Leave the saw at the timber yard [24.4]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "socialize:929:recruit [37.7]",
+   "socialize:908:request:pantry [34.6]"
+  ],
+  "activity": "till: Breaking new ground"
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 5,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "give:932 [33.4]",
+   "explore [27.6]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "plant_tree:41:61 [28.2]",
+   "till:new [25.5]"
+  ],
+  "activity": "tree_work: Planting a young tree"
+ },
+ {
+  "tick": 27120,
+  "day": 11.3,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 5,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "operate:9373:strip_fibre [25.1]",
+   "operate:9373:strip_fibre [23.2]"
+  ],
+  "activity": "operate: Separating and twisting bast fibre"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: the timber yard is busy with fibre garment"
+  ],
+  "top": [
+   "gather:720 [38.7]",
+   "gather:708 [37.1]"
+  ],
+  "activity": "withdraw: Collecting 1 stone"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (1 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "bring:9373:wood Bring 1 wood to the timber yard [9.6]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:959 [33.0]",
+   "fuel:895 [28.4]"
+  ],
+  "activity": "gather: Cutting stone"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Faye",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.02,
+  "ground": "to haul heavy loads",
+  "base": 15,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [
+   "socialize:929:request:tool:hammer Ask Isla to lend a hammer [22.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "give:926 [35.8]",
+   "gather:8103 [33.9]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:rod",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "give:926 [24.4]",
+   "give:925 [23.6]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [
+   "saw_to_yard:9373 Leave the saw at the timber yard [29.2]"
+  ],
+  "blocked": [
+   "Sawing planks: the timber yard is busy with fibre garment",
+   "Building a handcart: the timber yard is busy with fibre garment"
+  ],
+  "top": [
+   "socialize:908:request:pantry [34.6]",
+   "socialize:916:request:pantry [33.7]"
+  ],
+  "activity": "build: Building the granary"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 5,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "plan_site:cellar [37.3]",
+   "give:932 [35.6]"
+  ],
+  "activity": "plan_site: Marking out a cellar"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "till:new [25.5]",
+   "fuel:895 [25.5]"
+  ],
+  "activity": "tree_work: Taking a living tree cutting"
+ },
+ {
+  "tick": 27360,
+  "day": 11.4,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:fibre Collect 1 bast fibre from the timber yard [18.4]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "fetch-fuel:895 [21.8]",
+   "collect:5843:wood [21.3]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 27600,
+  "day": 11.5,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [
+   "craft:hammer Make a hammer [1.1]",
+   "bring:9373:fibre+wood Bring 1 bast fibre and 1 wood to the timber yard [1.8]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [2.6]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [1.3]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [1.3]",
+   "bring:9373:wood Bring 1 wood to the timber yard [1.0]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sheep-grain:768 [29.8]",
+   "rest:home:8160 [21.3]"
+  ],
+  "activity": "gather: Breaking stone"
+ },
+ {
+  "tick": 27600,
+  "day": 11.5,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by stock:take the food home (1 more to put by)",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [3.9]",
+   "bring:9373:wood Bring 1 wood to the timber yard [1.9]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "fuel:895 [50.4]",
+   "rest:home:6534 [39.5]"
+  ],
+  "activity": "rest: Sheltering at the hut"
+ },
+ {
+  "tick": 27600,
+  "day": 11.5,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "hearth_fuel:3913 [28.9]",
+   "fuel:895 [25.1]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 27600,
+  "day": 11.5,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [
+   "gather:544 Chopping wood for a public project I support granary (sawn planks) [7.9]",
+   "gather:537 Chopping wood for a public project I support granary (sawn planks) [7.7]",
+   "saw_to_yard:9373 Leave the saw at the timber yard [3.7]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "rest:home:4884 [29.6]",
+   "socialize:915:recruit [27.6]"
+  ],
+  "activity": "rest: Sheltering at the hut"
+ },
+ {
+  "tick": 27600,
+  "day": 11.5,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 5,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "give:932 [30.9]",
+   "warm:895 [29.0]"
+  ],
+  "activity": "rest: Sheltering at the hut"
+ },
+ {
+  "tick": 27600,
+  "day": 11.5,
+  "name": "Maren",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.8,
+  "ground": "to haul heavy loads",
+  "base": 13.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "fuel:895 [51.8]",
+   "rest:home:5843 [39.5]"
+  ],
+  "activity": "rest: Sheltering at the hut"
+ },
+ {
+  "tick": 27600,
+  "day": 11.5,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:fibre Collect 1 bast fibre from the timber yard [3.9]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "eat:0 [30.4]",
+   "eat_store:5843 [25.2]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 27840,
+  "day": 11.6,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:8160 [63.1]",
+   "warm:895 [54.6]"
+  ],
+  "activity": "rest: Sheltering at the hut"
+ },
+ {
+  "tick": 27840,
+  "day": 11.6,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [4.6]",
+   "bring:9373:wood Bring 1 wood to the timber yard [2.8]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:6534 [64.4]",
+   "haul:7779 [46.0]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 27840,
+  "day": 11.6,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:3913 [44.0]",
+   "drink:well:2488 [26.9]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 27840,
+  "day": 11.6,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [
+   "gather:456 Chopping wood for a public project I support granary (sawn planks) [8.1]",
+   "gather:430 Chopping wood for a public project I support granary (sawn planks) [8.1]",
+   "saw_to_yard:9373 Leave the saw at the timber yard [5.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:4884 [50.9]",
+   "shelter:4884 [22.0]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 27840,
+  "day": 11.6,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:7540 [64.2]",
+   "eat:0 [49.0]"
+  ],
+  "activity": "eat: Eating"
+ },
+ {
+  "tick": 27840,
+  "day": 11.6,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat:0 [41.5]",
+   "sleep:5843 [40.2]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28080,
+  "day": 11.7,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:8160 [52.2]",
+   "drink:well:2488 [46.0]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28080,
+  "day": 11.7,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [4.6]",
+   "bring:9373:wood Bring 1 wood to the timber yard [2.8]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:6534 [50.8]",
+   "haul:7779 [46.3]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28080,
+  "day": 11.7,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [37.7]",
+   "drink:well:2915 [34.2]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28080,
+  "day": 11.7,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [
+   "gather:456 Chopping wood for a public project I support granary (sawn planks) [6.4]",
+   "gather:430 Chopping wood for a public project I support granary (sawn planks) [6.3]",
+   "saw_to_yard:9373 Leave the saw at the timber yard [5.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:4884 [38.7]",
+   "drink:well:2915 [25.8]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28080,
+  "day": 11.7,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "bring:9373:wood Bring 1 wood to the timber yard [4.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:7540 [55.2]",
+   "sleep:895 [38.8]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28080,
+  "day": 11.7,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat:0 [48.8]",
+   "drink:well:2915 [45.6]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28320,
+  "day": 11.8,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [56.8]",
+   "drink:well:2154 [55.3]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28320,
+  "day": 11.8,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "haul:7779 [46.3]",
+   "eat:0 [34.7]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28320,
+  "day": 11.8,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [48.6]",
+   "drink:well:2915 [45.0]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28320,
+  "day": 11.8,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [36.6]",
+   "drink:well:3030 [34.2]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28320,
+  "day": 11.8,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "bring:9373:wood Bring 1 wood to the timber yard [4.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "sleep:7540 [41.4]",
+   "shelter:7540 [30.0]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28320,
+  "day": 11.8,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [56.4]",
+   "eat:0 [56.1]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28560,
+  "day": 11.9,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [62.4]",
+   "drink:well:2154 [60.9]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28560,
+  "day": 11.9,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat:0 [42.0]",
+   "eat_store:6534 [35.6]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28560,
+  "day": 11.9,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [58.7]",
+   "drink:well:2915 [55.1]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28560,
+  "day": 11.9,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [47.4]",
+   "drink:well:3030 [45.0]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28560,
+  "day": 11.9,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [33.1]",
+   "drink:well:2915 [33.1]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28560,
+  "day": 11.9,
+  "name": "Dov",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.32,
+  "ground": "to haul heavy loads",
+  "base": 13.5,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [64.3]",
+   "eat:0 [63.4]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 28800,
+  "day": 12,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [73.7]",
+   "drink:well:2915 [71.0]"
+  ],
+  "activity": "converse: Talking with Bram"
+ },
+ {
+  "tick": 28800,
+  "day": 12,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.91,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "another batch: fibre",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [20.2]",
+   "operate:9373:strip_fibre Separating and twisting bast fibre [38.6]",
+   "bring:9373:wood Bring 1 wood to the timber yard [20.5]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "haul:7779 [45.7]",
+   "operate:9373:strip_fibre [38.6]"
+  ],
+  "activity": "operate: Separating and twisting bast fibre"
+ },
+ {
+  "tick": 28800,
+  "day": 12,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:10377 [30.3]",
+   "gather:8103 [29.3]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 28800,
+  "day": 12,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8
+  },
+  "offers": [
+   "gather:8103 Chopping wood for a public project I support granary (sawn planks) [27.6]",
+   "gather:6214 Chopping wood for a public project I support granary (sawn planks) [26.7]",
+   "saw_to_yard:9373 Leave the saw at the timber yard [27.0]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "socialize:931:request:pantry [34.8]",
+   "socialize:908:request:pantry [34.5]"
+  ],
+  "activity": "converse: Talking with Isla"
+ },
+ {
+  "tick": 28800,
+  "day": 12,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "give:932 [53.4]",
+   "drink:well:3030 [48.1]"
+  ],
+  "activity": "give: Bringing berries to Silas"
+ },
+ {
+  "tick": 29040,
+  "day": 12.1,
+  "name": "Tomas",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.1,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [20.5]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [15.3]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [18.7]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [12.8]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [12.8]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "haul:10338 [44.5]",
+   "build:10338 [35.4]"
+  ],
+  "activity": "haul: Delivering stone to the building site"
+ },
+ {
+  "tick": 29040,
+  "day": 12.1,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.95,
+  "ground": "to haul heavy loads",
+  "base": 14.7,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by batch:fibre, tool:hammer",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2154 [42.8]",
+   "drink:well:3030 [39.2]"
+  ],
+  "activity": "build: Building the cellar"
+ },
+ {
+  "tick": 29040,
+  "day": 12.1,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "give:926 [26.8]",
+   "hearth_fuel:3913 [21.7]"
+  ],
+  "activity": "converse: Talking with Tessa"
+ },
+ {
+  "tick": 29040,
+  "day": 12.1,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "gather:10410 Chopping wood for a public project I support granary (sawn planks) [28.5]",
+   "gather:2981 Chopping wood for a public project I support granary (sawn planks) [26.1]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:10410 [28.5]",
+   "till:new [27.7]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 29040,
+  "day": 12.1,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "give:932 [46.1]",
+   "eat:0 [41.1]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 29280,
+  "day": 12.2,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:2000000174 [32.3]",
+   "drink:2000000192 [31.3]"
+  ],
+  "activity": "gather: Cutting stone"
+ },
+ {
+  "tick": 29280,
+  "day": 12.2,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat_store:7141 [32.1]",
+   "eat_store:3913 [32.0]"
+  ],
+  "activity": "converse: Family time with Kaia"
+ },
+ {
+  "tick": 29280,
+  "day": 12.2,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "saw": 1
+  },
+  "offers": [
+   "collect:9373:offcuts Collect 1 offcut fuel bundles from the timber yard [24.4]",
+   "operate:9373:saw_planks Sawing planks [30.6]",
+   "operate:9373:saw_planks Sawing planks [27.0]",
+   "operate:9373:saw_planks Sawing planks [30.6]",
+   "operate:9373:saw_planks Sawing planks [30.6]",
+   "operate:9373:saw_planks Sawing planks [30.6]",
+   "operate:9373:saw_planks Sawing planks [24.3]",
+   "operate:9373:saw_planks Sawing planks [24.3]",
+   "operate:9373:saw_planks Sawing planks [24.3]",
+   "operate:9373:saw_planks Sawing planks [24.3]",
+   "collect:9373:planks Collect 2 planks from the timber yard [38.5]",
+   "operate:9373:saw_planks Sawing planks [43.0]",
+   "operate:9373:saw_planks Sawing planks [14.2]"
+  ],
+  "blocked": [],
+  "top": [
+   "operate:9373:saw_planks [43.0]",
+   "collect:9373:planks [38.5]"
+  ],
+  "activity": "operate: Sawing planks"
+ },
+ {
+  "tick": 29280,
+  "day": 12.2,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "gather:423 Chopping wood for a public project I support granary (sawn planks) [36.5]",
+   "gather:430 Chopping wood for a public project I support granary (sawn planks) [36.5]",
+   "gather:423 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) (sawn planks) [7.8]",
+   "gather:430 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) (sawn planks) [7.8]",
+   "operate:9373:split_handles Shaping handles [5.0]"
+  ],
+  "blocked": [],
+  "top": [
+   "gather:423 [36.5]",
+   "gather:430 [36.5]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 29280,
+  "day": 12.2,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "give:932 [43.6]",
+   "gather:781 [32.2]"
+  ],
+  "activity": "gather: Breaking stone"
+ },
+ {
+  "tick": 29520,
+  "day": 12.3,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:2000000174 [53.5]",
+   "drink:2000000192 [52.4]"
+  ],
+  "activity": "gather: Cutting stone"
+ },
+ {
+  "tick": 29520,
+  "day": 12.3,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "deposit:7141:food [44.3]",
+   "deposit:3913:food [37.2]"
+  ],
+  "activity": "deposit: Carrying food into the cellar"
+ },
+ {
+  "tick": 29520,
+  "day": 12.3,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:gather food to put by (6 more)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1
+  },
+  "offers": [
+   "collect:9373:offcuts Collect 1 offcut fuel bundles from the timber yard [12.4]",
+   "collect:9373:planks Collect 2 planks from the timber yard [26.6]",
+   "gather:267 Chopping wood for a public project I support granary (sawn planks) [30.1]",
+   "gather:291 Chopping wood for a public project I support granary (sawn planks) [29.3]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:267 [30.1]",
+   "gather:291 [29.3]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 29520,
+  "day": 12.3,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1
+  },
+  "offers": [
+   "bring:9373:wood Bring 1 wood to the timber yard [10.3]",
+   "bring:9373:wood Bring 1 wood to the timber yard [8.6]",
+   "bring:9373:wood Bring 1 wood to the timber yard [27.7]",
+   "gather:517 Chopping wood for a public project I support granary (sawn planks) [37.6]",
+   "gather:480 Chopping wood for a public project I support granary (sawn planks) [37.5]",
+   "bring:9373:wood Bring 1 wood to the timber yard [-1.3]",
+   "bring:9373:wood Bring 1 wood to the timber yard [-2.1]",
+   "gather:517 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) (sawn planks) [8.9]",
+   "gather:480 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) (sawn planks) [8.7]",
+   "bring:9373:wood Bring 1 wood to the timber yard [-2.1]",
+   "gather:517 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) [9.7]",
+   "gather:480 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) [9.6]"
+  ],
+  "blocked": [],
+  "top": [
+   "operate:6946:quarry_stone [38.1]",
+   "gather:517 [37.6]"
+  ],
+  "activity": "operate: Cutting stone"
+ },
+ {
+  "tick": 29520,
+  "day": 12.3,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "give:932 [43.1]",
+   "gather:781 [32.2]"
+  ],
+  "activity": "gather: Breaking stone"
+ },
+ {
+  "tick": 29760,
+  "day": 12.4,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [9.4]",
+   "gather:357 Chopping wood to haul heavy loads (a handcart) (hewn planks) [5.9]",
+   "gather:381 Chopping wood to haul heavy loads (a handcart) (hewn planks) [5.8]",
+   "operate:9373:split_handles Shaping handles [-2.0]"
+  ],
+  "blocked": [
+   "Sawing planks: needs a saw and has none (and none is on the rack)"
+  ],
+  "top": [
+   "haul:10338 [50.1]",
+   "gather:357 [41.2]"
+  ],
+  "activity": "haul: Delivering stone to the building site"
+ },
+ {
+  "tick": 29760,
+  "day": 12.4,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "free",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:413 [24.2]",
+   "gather:411 [23.2]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 29760,
+  "day": 12.4,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1
+  },
+  "offers": [
+   "bring:9373:wood Bring 1 wood to the timber yard [12.0]",
+   "bring:9373:wood Bring 2 wood to the timber yard [8.6]",
+   "bring:9373:wood Bring 1 wood to the timber yard [6.9]",
+   "collect:9373:planks Collect 2 planks from the timber yard [25.1]",
+   "bring:9373:wood Bring 2 wood to the timber yard [23.8]",
+   "gather:267 Chopping wood for a public project I support granary (sawn planks) [30.1]",
+   "gather:291 Chopping wood for a public project I support granary (sawn planks) [29.1]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "gather:267 [30.1]",
+   "gather:291 [29.1]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 29760,
+  "day": 12.4,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1
+  },
+  "offers": [
+   "bring:9373:wood Bring 2 wood to the timber yard [8.1]",
+   "bring:9373:wood Bring 1 wood to the timber yard [6.5]",
+   "bring:9373:wood Bring 2 wood to the timber yard [25.5]",
+   "gather:517 Chopping wood for a public project I support granary (sawn planks) [39.4]",
+   "gather:524 Chopping wood for a public project I support granary (sawn planks) [38.4]",
+   "bring:9373:wood Bring 2 wood to the timber yard [-3.4]",
+   "bring:9373:wood Bring 2 wood to the timber yard [-4.3]",
+   "gather:517 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) (sawn planks) [10.7]",
+   "gather:524 Chopping wood to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days (a handcart) (sawn planks) [9.7]",
+   "bring:9373:wood Bring 1 wood to the timber yard [-4.3]"
+  ],
+  "blocked": [],
+  "top": [
+   "gather:517 [39.4]",
+   "gather:524 [38.4]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 29760,
+  "day": 12.4,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [2.2]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "socialize:928:request:wood [31.3]",
+   "explore [26.0]"
+  ],
+  "activity": "deposit: Bringing food home"
+ },
+ {
+  "tick": 30000,
+  "day": 12.5,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [1.9]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [2.6]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [1.3]",
+   "bring:9373:fibre Bring 1 bast fibre to the timber yard [1.3]",
+   "bring:9373:wood Bring 1 wood to the timber yard [-0.8]",
+   "operate:9373:split_handles Shaping handles [-0.7]"
+  ],
+  "blocked": [
+   "Sawing planks: needs a saw and has none (and none is on the rack)"
+  ],
+  "top": [
+   "haul:10338 [37.2]",
+   "fuel:895 [25.3]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 30000,
+  "day": 12.5,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat_store:7141 [29.4]",
+   "eat_store:3913 [26.2]"
+  ],
+  "activity": "till: Breaking new ground"
+ },
+ {
+  "tick": 30000,
+  "day": 12.5,
+  "name": "Jax",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.58,
+  "ground": "to haul heavy loads, after carrying 42 weight of materials to building sites in 6 loads these last days",
+  "base": 13.6,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (6 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:offcuts Collect 1 offcut fuel bundles from the timber yard [6.1]",
+   "collect:9373:offcuts Collect 1 offcut fuel bundles from the timber yard [5.3]",
+   "collect:9373:planks Collect 2 planks from the timber yard [8.4]",
+   "operate:9373:saw_planks Lend a hand at the timber yard [7.9]"
+  ],
+  "blocked": [
+   "Building a handcart: the timber yard is busy with sawn planks"
+  ],
+  "top": [
+   "socialize:942:recruit [28.3]",
+   "socialize:943:recruit [27.2]"
+  ],
+  "activity": "eat: Eating"
+ },
+ {
+  "tick": 30000,
+  "day": 12.5,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:offcuts Collect 1 offcut fuel bundles from the timber yard [6.4]",
+   "collect:9373:offcuts Collect 1 offcut fuel bundles from the timber yard [5.0]",
+   "operate:9373:saw_planks Sawing planks [6.1]",
+   "operate:9373:saw_planks Sawing planks [6.9]",
+   "operate:9373:saw_planks Sawing planks [6.9]",
+   "operate:9373:saw_planks Sawing planks [6.9]",
+   "operate:9373:saw_planks Sawing planks [5.5]",
+   "operate:9373:saw_planks Sawing planks [5.5]",
+   "operate:9373:saw_planks Sawing planks [5.5]",
+   "operate:9373:saw_planks Sawing planks [5.5]",
+   "collect:9373:planks Collect 2 planks from the timber yard [9.2]",
+   "operate:9373:saw_planks Sawing planks [10.2]",
+   "operate:9373:saw_planks Sawing planks [3.5]"
+  ],
+  "blocked": [],
+  "top": [
+   "drink:well:2154 [18.5]",
+   "drink:well:3030 [18.5]"
+  ],
+  "activity": "operate: Sawing planks"
+ },
+ {
+  "tick": 30000,
+  "day": 12.5,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: the timber yard is busy with sawn planks"
+  ],
+  "top": [
+   "rest:home:7540 [14.5]",
+   "eat_store:7540 [12.9]"
+  ],
+  "activity": "rest: Sheltering at the hut"
+ },
+ {
+  "tick": 30240,
+  "day": 12.6,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:8160 [63.5]",
+   "rest:home:8160 [39.9]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30240,
+  "day": 12.6,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:3913 [63.5]",
+   "rest:home:3913 [47.4]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 30240,
+  "day": 12.6,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "warm:895 [58.0]",
+   "rest:home:4884 [46.8]"
+  ],
+  "activity": "warm: Warming up by the fire"
+ },
+ {
+  "tick": 30240,
+  "day": 12.6,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:7540 [59.6]",
+   "rest:home:7540 [40.1]"
+  ],
+  "activity": "rest: Resting inside the hut"
+ },
+ {
+  "tick": 30480,
+  "day": 12.7,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:8160 [50.3]",
+   "rest:home:8160 [39.9]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30480,
+  "day": 12.7,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:3913 [57.5]",
+   "drink:well:2488 [50.3]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30480,
+  "day": 12.7,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:4884 [53.6]",
+   "drink:well:2154 [52.8]"
+  ],
+  "activity": "warm: Warming up by the fire"
+ },
+ {
+  "tick": 30480,
+  "day": 12.7,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:7540 [47.7]",
+   "drink:well:2915 [41.3]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30720,
+  "day": 12.8,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat_store:8160 [45.0]",
+   "eat_store:10120 [43.1]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30720,
+  "day": 12.8,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [58.3]",
+   "drink:well:2915 [53.7]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30720,
+  "day": 12.8,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2154 [60.8]",
+   "drink:well:3030 [59.3]"
+  ],
+  "activity": "sleep: Sleeping by the fire"
+ },
+ {
+  "tick": 30720,
+  "day": 12.8,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [52.2]",
+   "drink:well:3030 [51.2]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30960,
+  "day": 12.9,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 11,
+   "garment": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat_store:8160 [51.7]",
+   "eat_store:10120 [49.8]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30960,
+  "day": 12.9,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2488 [63.0]",
+   "drink:well:2915 [58.4]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 30960,
+  "day": 12.9,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2154 [65.5]",
+   "drink:well:3030 [64.0]"
+  ],
+  "activity": "sleep: Sleeping by the fire"
+ },
+ {
+  "tick": 30960,
+  "day": 12.9,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "drink:well:2915 [60.4]",
+   "drink:well:3030 [59.4]"
+  ],
+  "activity": "sleep: Sleeping inside the hut"
+ },
+ {
+  "tick": 31200,
+  "day": 13,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "blanket/weave_blanket",
+  "noCartBatchBecause": "batch wants blanket instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:garment Collect 1 garment from the timber yard [22.1]",
+   "operate:9373:saw_planks Sawing planks [11.0]",
+   "operate:9373:split_handles Shaping handles [7.6]"
+  ],
+  "blocked": [],
+  "top": [
+   "build:10338 [29.6]",
+   "gather:701 [26.9]"
+  ],
+  "activity": "warm: Warming up by the fire"
+ },
+ {
+  "tick": 31200,
+  "day": 13,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "gather:707 [46.4]",
+   "gather:709 [44.4]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 31200,
+  "day": 13,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:gather food to put by (8 more)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:offcuts Collect 1 offcut fuel bundles from the timber yard [26.0]",
+   "collect:9373:garment Collect 1 garment from the timber yard [24.4]",
+   "collect:9373:planks Collect 2 planks from the timber yard [37.8]",
+   "operate:9373:saw_planks Sawing planks [42.1]",
+   "operate:9373:saw_planks Sawing planks [12.9]",
+   "operate:9373:split_handles Shaping handles [9.5]"
+  ],
+  "blocked": [],
+  "top": [
+   "operate:9373:saw_planks [42.1]",
+   "collect:9373:planks [37.8]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 31200,
+  "day": 13,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat_store:7540 [49.3]",
+   "gather:707 [46.5]"
+  ],
+  "activity": "gather: Picking berries"
+ },
+ {
+  "tick": 31440,
+  "day": 13.1,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads",
+  "base": 14.8,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:wood Collect 2 wood from the timber yard [21.0]",
+   "collect:9373:garment Collect 1 garment from the timber yard [21.0]",
+   "operate:9373:saw_planks Sawing planks [8.9]",
+   "operate:9373:split_handles Shaping handles [5.2]"
+  ],
+  "blocked": [],
+  "top": [
+   "collect:6946:stone [31.6]",
+   "gather:858 [30.8]"
+  ],
+  "activity": "withdraw: Collecting 1 stone"
+ },
+ {
+  "tick": 31440,
+  "day": 13.1,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "plant:11286 [35.2]",
+   "gather:413 [29.3]"
+  ],
+  "activity": "fuel_fire: Tending the hearth inside the hut"
+ },
+ {
+  "tick": 31440,
+  "day": 13.1,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:garment Collect 1 garment from the timber yard [21.3]",
+   "collect:9373:planks Collect 2 planks from the timber yard [35.7]",
+   "bring:9373:wood Bring 1 wood to the timber yard [34.3]",
+   "bring:9373:wood Bring 1 wood to the timber yard [4.5]",
+   "operate:9373:split_handles Shaping handles [5.1]"
+  ],
+  "blocked": [],
+  "top": [
+   "collect:9373:planks [35.7]",
+   "bring:9373:wood [34.3]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 31440,
+  "day": 13.1,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.96,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "garment/weave_garment",
+  "noCartBatchBecause": "batch wants garment instead",
+  "slot": "free",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "craft:hammer Make a hammer [17.9]",
+   "collect:9373:garment Collect 1 garment from the timber yard [19.6]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "haul:10452 [42.0]",
+   "give:932 [36.2]"
+  ],
+  "activity": "deposit: Bringing food home"
+ },
+ {
+  "tick": 31680,
+  "day": 13.2,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads, after carrying 32 weight of materials to building sites in 6 loads these last days",
+  "base": 14.8,
+  "batch": "blanket/weave_blanket",
+  "noCartBatchBecause": "batch wants blanket instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:wood Collect 2 wood from the timber yard [21.2]",
+   "collect:9373:garment Collect 1 garment from the timber yard [21.2]",
+   "operate:9373:saw_planks Sawing planks [9.2]",
+   "operate:9373:split_handles Shaping handles [5.5]"
+  ],
+  "blocked": [],
+  "top": [
+   "collect:6946:stone [34.0]",
+   "gather:958 [31.4]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 31680,
+  "day": 13.2,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "repair:3913 [23.2]",
+   "eat_store:7141 [22.7]"
+  ],
+  "activity": "deposit: Taking spare wood home"
+ },
+ {
+  "tick": 31680,
+  "day": 13.2,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 30 weight of materials to building sites in 7 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1
+  },
+  "offers": [
+   "collect:9373:garment Collect 1 garment from the timber yard [26.3]",
+   "collect:9373:planks Collect 1 planks from the timber yard [49.8]",
+   "operate:9373:saw_planks Lend a hand at the timber yard [45.4]"
+  ],
+  "blocked": [
+   "Building a handcart: the timber yard is busy with sawn planks"
+  ],
+  "top": [
+   "collect:9373:planks [49.8]",
+   "operate:9373:saw_planks [45.4]"
+  ],
+  "activity": "withdraw: Collecting 1 planks"
+ },
+ {
+  "tick": 31680,
+  "day": 13.2,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.97,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "blanket/weave_blanket",
+  "noCartBatchBecause": "batch wants blanket instead",
+  "slot": "another batch: garment",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "build:10452 [35.0]",
+   "eat_store:7540 [28.9]"
+  ],
+  "activity": "build: Building the cellar"
+ },
+ {
+  "tick": 31920,
+  "day": 13.3,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads, after carrying 32 weight of materials to building sites in 6 loads these last days",
+  "base": 14.8,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:wood Collect 2 wood from the timber yard [17.7]",
+   "collect:9373:garment Collect 1 garment from the timber yard [17.7]",
+   "operate:9373:saw_planks Sawing planks [5.6]",
+   "operate:9373:split_handles Shaping handles [2.0]"
+  ],
+  "blocked": [],
+  "top": [
+   "collect:6946:stone [34.5]",
+   "gather:861 [32.3]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 31920,
+  "day": 13.3,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "till:new [21.6]",
+   "gather:887 [17.3]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 31920,
+  "day": 13.3,
+  "name": "Isla",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 0.86,
+  "ground": "to haul heavy loads, after carrying 32 weight of materials to building sites in 8 loads these last days",
+  "base": 14.5,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (8 more to put by)",
+  "yardShelf": {
+   "fibre": 7,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "eat:0 [34.0]",
+   "deposit:8685:food [28.2]"
+  ],
+  "activity": "gather: Chopping wood"
+ },
+ {
+  "tick": 31920,
+  "day": 13.3,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.01,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "another batch: garment",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:fibre Collect 1 bast fibre from the timber yard [16.8]",
+   "collect:9373:garment Collect 1 garment from the timber yard [16.8]",
+   "socialize:915:request:tool:hammer Ask Tomas to lend a hammer [23.9]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "operate:6946:quarry_stone [44.0]",
+   "collect:6946:stone [43.6]"
+  ],
+  "activity": "eat: Eating"
+ },
+ {
+  "tick": 32160,
+  "day": 13.4,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads, after carrying 32 weight of materials to building sites in 6 loads these last days",
+  "base": 14.8,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:garment Collect 1 garment from the timber yard [13.2]",
+   "operate:9373:saw_planks Sawing planks [1.2]",
+   "operate:9373:split_handles Shaping handles [-2.5]"
+  ],
+  "blocked": [],
+  "top": [
+   "collect:6946:stone [33.8]",
+   "gather:861 [33.8]"
+  ],
+  "activity": "gather: Breaking stone"
+ },
+ {
+  "tick": 32160,
+  "day": 13.4,
+  "name": "Hal",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.28,
+  "ground": "to haul heavy loads",
+  "base": 14.4,
+  "batch": "fibre/strip_fibre",
+  "noCartBatchBecause": "batch wants fibre instead",
+  "slot": "slot held by tool:hammer",
+  "yardShelf": {
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "give:926 [26.1]",
+   "give:925 [24.2]"
+  ],
+  "activity": "plan_site: Marking out a communal hall"
+ },
+ {
+  "tick": 32160,
+  "day": 13.4,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.01,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "another batch: garment",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:fibre Collect 1 bast fibre from the timber yard [13.1]",
+   "collect:9373:garment Collect 1 garment from the timber yard [13.1]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "operate:6946:quarry_stone [49.3]",
+   "haul:10452 [41.5]"
+  ],
+  "activity": "operate: Cutting stone"
+ },
+ {
+  "tick": 32400,
+  "day": 13.5,
+  "name": "Tomas",
+  "hammer": true,
+  "rackHammer": false,
+  "build": 1.11,
+  "ground": "to haul heavy loads, after carrying 32 weight of materials to building sites in 6 loads these last days",
+  "base": 14.8,
+  "batch": "blanket/weave_blanket",
+  "noCartBatchBecause": "batch wants blanket instead",
+  "slot": "slot held by tool:axe",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:garment Collect 1 garment from the timber yard [4.7]",
+   "operate:9373:saw_planks Sawing planks [2.0]",
+   "operate:9373:split_handles Shaping handles [1.2]"
+  ],
+  "blocked": [],
+  "top": [
+   "haul:10338 [36.9]",
+   "sheep-grain:760 [27.0]"
+  ],
+  "activity": "socialize: Ask Jax for a bed tonight"
+ },
+ {
+  "tick": 32400,
+  "day": 13.5,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.01,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "blanket/weave_blanket",
+  "noCartBatchBecause": "batch wants blanket instead",
+  "slot": "another batch: garment",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [
+   "collect:9373:fibre Collect 1 bast fibre from the timber yard [2.6]",
+   "collect:9373:garment Collect 1 garment from the timber yard [2.6]"
+  ],
+  "blocked": [
+   "Building a handcart: needs a hammer and has none (and none is on the rack)"
+  ],
+  "top": [
+   "haul:10452 [31.0]",
+   "give:932 [24.6]"
+  ],
+  "activity": "operate: Cutting stone"
+ },
+ {
+  "tick": 32640,
+  "day": 13.6,
+  "name": "Greta",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 1.01,
+  "ground": "to haul heavy loads",
+  "base": 14.9,
+  "batch": "blanket/weave_blanket",
+  "noCartBatchBecause": "batch wants blanket instead",
+  "slot": "another batch: garment",
+  "yardShelf": {
+   "fibre": 8,
+   "garment": 1,
+   "offcuts": 1,
+   "planks": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [],
+  "top": [
+   "sleep:7540 [51.0]",
+   "drink:well:2915 [31.3]"
+  ],
+  "activity": "sleep: Sleeping by my hut"
+ },
+ {
+  "tick": 34080,
+  "day": 14.2,
+  "name": "Yusuf",
+  "hammer": false,
+  "rackHammer": false,
+  "build": 0.98,
+  "ground": "to haul heavy loads, after carrying 36 weight of materials to building sites in 6 loads these last days",
+  "base": 14.7,
+  "batch": "cart/build_cart",
+  "noCartBatchBecause": "batch wants the cart",
+  "slot": "slot held by stock:take the food home (4 more to put by)",
+  "yardShelf": {
+   "fibre": 2,
+   "garment": 1,
+   "net": 1,
+   "offcuts": 1,
+   "saw": 1,
+   "wood": 1
+  },
+  "offers": [],
+  "blocked": [
+   "Building a handcart: the timber yard is busy with bast fibre"
+  ],
+  "top": [
+   "build:7779 [36.2]",
+   "attend:12096 [35.2]"
+  ],
+  "activity": "build: Building the cellar"
+ }
+]

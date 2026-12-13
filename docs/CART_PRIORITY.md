@@ -93,3 +93,5 @@ ensemble was run.
 - The cart still needs the hammer in hand or on the rack; nobody lends a hammer for a cart.
 - A cart plan is still one batch among the one-project-at-a-time rules: it is not taken on beside a stock, shelter, repair
   or tool plan, and never beside another batch.
+
+The later three-day cart-plan deadline failure and its rules-323 correction are recorded in [CART_PLAN_PATIENCE_323.md](CART_PLAN_PATIENCE_323.md).

@@ -1,0 +1,56 @@
+{
+  "seed": "forest",
+  "days": 15,
+  "arm": "current",
+  "rules": 322,
+  "tick": 36000,
+  "stop": "horizon",
+  "seconds": 66.206,
+  "alive": 29,
+  "counts": {
+    "adultSamples": 2550,
+    "cartDemand": 160,
+    "cartDemandWithHammer": 26,
+    "cartDemandNoHammer": 134,
+    "batchWantsCart": 31
+  },
+  "noCartBatchBecause": {
+    "batch wants fibre instead": 97,
+    "batch wants garment instead": 26,
+    "batch wants the cart": 31,
+    "batch wants blanket instead": 6
+  },
+  "projectSlotWhenWanting": {
+    "slot held by stock:take the food home (6 more to put by)": 15,
+    "slot held by stock:take the food home (4 more to put by)": 3,
+    "slot held by tool:axe": 12,
+    "free": 43,
+    "another batch: fibre": 5,
+    "slot held by stock:gather food to put by (1 more)": 2,
+    "critical need or danger": 2,
+    "slot held by batch:fibre, tool:hammer": 3,
+    "slot held by tool:rod": 5,
+    "slot held by stock:gather food to put by (6 more)": 2,
+    "slot held by stock:take the food home (2 more to put by)": 1,
+    "slot held by stock:take the food home (3 more to put by)": 1,
+    "slot held by tool:saw": 1,
+    "slot held by tool:hammer": 45,
+    "slot held by stock:gather food to put by (4 more)": 1,
+    "slot held by stock:take the food home (1 more to put by)": 2,
+    "slot held by stock:take the food home (8 more to put by)": 11,
+    "slot held by stock:gather food to put by (8 more)": 1,
+    "another batch: garment": 5
+  },
+  "yardStarts": {
+    "saw_planks": 5
+  },
+  "cartPlans": [],
+  "cartsBuilt": [],
+  "carts": 0,
+  "craftedHammers": 4,
+  "hash": "53372965",
+  "conservation": {
+    "ok": true,
+    "diffs": []
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "seed": "forest",
+  "days": 45,
+  "arm": "current",
+  "rules": 322,
+  "tick": 108000,
+  "stop": "horizon",
+  "seconds": 285.108,
+  "alive": 30,
+  "counts": {
+    "adultSamples": 7650,
+    "cartDemand": 1080,
+    "cartDemandWithHammer": 663,
+    "cartDemandNoHammer": 417,
+    "batchWantsCart": 649
+  },
+  "noCartBatchBecause": {
+    "batch wants fibre instead": 149,
+    "batch wants garment instead": 196,
+    "batch wants the cart": 649,
+    "batch wants blanket instead": 57,
+    "batch wants bedding instead": 5,
+    "batch wants bricks instead": 7,
+    "batch wants planks instead": 17
+  },
+  "projectSlotWhenWanting": {
+    "slot held by stock:take the food home (6 more to put by)": 15,
+    "slot held by stock:take the food home (4 more to put by)": 3,
+    "slot held by tool:axe": 65,
+    "free": 252,
+    "another batch: fibre": 5,
+    "slot held by stock:gather food to put by (1 more)": 2,
+    "critical need or danger": 23,
+    "slot held by batch:fibre, tool:hammer": 3,
+    "slot held by tool:rod": 15,
+    "slot held by stock:gather food to put by (6 more)": 2,
+    "slot held by stock:take the food home (2 more to put by)": 1,
+    "slot held by stock:take the food home (3 more to put by)": 1,
+    "slot held by tool:saw": 130,
+    "slot held by tool:hammer": 152,
+    "slot held by stock:gather food to put by (4 more)": 1,
+    "slot held by stock:take the food home (1 more to put by)": 2,
+    "slot held by stock:take the food home (8 more to put by)": 11,
+    "slot held by stock:gather food to put by (8 more)": 1,
+    "another batch: garment": 5,
+    "slot held by shelter:get 2 stone for the hut (it wants 2 stone)": 1,
+    "slot held by shelter:take 1 stone to the hut; no room for a full batch": 1,
+    "batch cooldown (one a day)": 18,
+    "slot held by shelter:get 1 stone for the hut (it wants 1 stone)": 8,
+    "another batch: cart": 50,
+    "slot held by shelter:take 1 stone to the hut": 1,
+    "slot held by stock:take the food home (10 more to put by)": 4,
+    "slot held by repair:get 1 wood to mend the hut": 17,
+    "slot held by stock:take the food home (20 more to put by)": 4,
+    "slot held by stock:take the food home (7 more to put by)": 1,
+    "slot held by stock:take the food home (17 more to put by)": 1,
+    "slot held by tool:pick": 114,
+    "slot held by repair:mend the hut": 40,
+    "slot held by tool:hoe": 13,
+    "slot held by batch:cart, tool:saw": 1,
+    "slot held by batch:jar, tool:saw": 10,
+    "slot held by batch:cart, tool:axe": 8,
+    "slot held by stock:take the grain to the granary (7 more to put by)": 7,
+    "slot held by stock:take the grain to the granary (10 more to put by)": 10,
+    "slot held by stock:take the grain to the granary (8 more to put by)": 4,
+    "another batch: jar": 9,
+    "slot held by stock:take the grain to the granary (9 more to put by)": 5,
+    "slot held by stock:take the grain to the granary (13 more to put by)": 4,
+    "slot held by stock:take the food home (5 more to put by)": 6,
+    "slot held by stock:take the grain to the granary (5 more to put by)": 5,
+    "slot held by stock:take the grain to the granary (4 more to put by)": 6,
+    "slot held by stock:take the grain to the granary (2 more to put by)": 5,
+    "slot held by stock:take the grain to the granary (15 more to put by)": 8,
+    "slot held by stock:take the grain to the granary (16 more to put by)": 3,
+    "slot held by stock:take the grain to the granary (17 more to put by)": 2,
+    "slot held by stock:take the grain to the granary (3 more to put by)": 14,
+    "slot held by stock:take the grain to the granary (6 more to put by)": 5,
+    "slot held by stock:take the grain to the granary (11 more to put by)": 3,
+    "slot held by stock:take the grain to the granary (12 more to put by)": 3
+  },
+  "yardStarts": {
+    "saw_planks": 29,
+    "hew_planks": 1,
+    "split_handles (for the cart)": 1,
+    "build_cart": 1
+  },
+  "cartPlans": [
+    {
+      "tick": 46320,
+      "name": "Lena",
+      "id": 16607,
+      "since": 46305,
+      "status": "active",
+      "step": "acquire wood for cart",
+      "reason": "to haul heavy loads, after carrying 39 weight of materials to building sites in 6 loads these last days"
+    },
+    {
+      "tick": 48720,
+      "name": "Dov",
+      "id": 17401,
+      "since": 48570,
+      "status": "active",
+      "step": "craft hammer for cart",
+      "reason": "to haul heavy loads"
+    },
+    {
+      "tick": 58800,
+      "name": "Ada",
+      "id": 21117,
+      "since": 58773,
+      "status": "active",
+      "step": "bring wood to the workshop for cart",
+      "reason": "to haul heavy loads, after carrying 62 weight of materials to building sites in 9 loads these last days"
+    },
+    {
+      "tick": 88800,
+      "name": "Greta",
+      "id": 30402,
+      "since": 88798,
+      "status": "active",
+      "step": "bring wood to the workshop for cart",
+      "reason": "to haul heavy loads"
+    }
+  ],
+  "cartsBuilt": [
+    {
+      "day": 42.3,
+      "ownerHh": 900
+    }
+  ],
+  "carts": 1,
+  "craftedHammers": 11,
+  "hash": "da8ce920",
+  "conservation": {
+    "ok": true,
+    "diffs": []
+  }
+}

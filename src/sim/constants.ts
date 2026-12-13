@@ -346,6 +346,14 @@ export const REPAIR_FALLBACK_GAIN = 18;
 export const SITE_PATIENCE = DAY * 4;
 /** an improvement project (a workshop, a hall, a house rebuild) may wait longer for planks and bricks to be made */
 export const PROJECT_PATIENCE = DAY * 7;
+/** the ordinary batch-plan deadline; a cart has a separate longer window from rules 323 */
+export const BATCH_PATIENCE = DAY * 3;
+/** a cart gets seven days without plan-linked work before it is dropped */
+export const CART_BATCH_PATIENCE = DAY * 7;
+/** a cart plan cannot live longer than three weeks from adoption, even if it keeps making progress */
+export const CART_BATCH_MAX_LIFETIME = DAY * 21;
+/** cart steps need to beat discretionary work sometimes, without outranking a strong survival need */
+export const CART_PLAN_NUDGE = 25;
 
 // ── tools ──
 export interface ToolDef {

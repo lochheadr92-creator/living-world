@@ -17,12 +17,12 @@ import {reviewJourneyRecovery} from './journey_recovery';
 // What this is NOT: it is not a scheduler, and it never makes anyone do anything. The engine still generates every option and still
 // ranks them. A plan does two things only:
 //   - it keeps a step it needs from being thrown away merely for scoring low (decision.ts: a plan's step stays a candidate), and
-//   - it adds a bounded nudge to that step's score, small enough that hunger, thirst, cold or a wolf still win.
+//   - it adds a bounded, versioned nudge to that step's score. High-utility survival needs and immediate danger still win.
 // Everything it reads is this person's own: their needs, the places they remember, the daylight they can see. Nothing is looked up in
 // the world behind their back.
 //
 // In an authored world every function here is a no-op and `p.intentions` stays empty, so authored behaviour is untouched.
-import { BUILD_DEF, DAY, SOURCE_ITEM, homeNoun, isHomeType } from './constants';
+import { BATCH_PATIENCE, CART_BATCH_PATIENCE, CART_BATCH_MAX_LIFETIME, CART_PLAN_NUDGE, BUILD_DEF, DAY, SOURCE_ITEM, homeNoun, isHomeType } from './constants';
 import { carryCap } from './people';
 import { roomFor,weightOf } from './economy';
 import { dayFraction } from './environment';
@@ -31,7 +31,7 @@ import { releaseClaimsAbout } from './rules_320';
 import { isRich } from './mood';
 import { beliefsByKind } from './optutil';
 import { estimatedAmount, recentFailure } from './knowledge';
-import { runsRulesVersion } from './rulesversion';
+import { CART_BATCH_PATIENCE_FROM, CART_PLAN_NUDGE_FROM, runsRulesVersion } from './rulesversion';
 import { deferReserve, complementaryKind } from './household_supply';
 import { hasPromisedSupply, promisedSupply, promisedText } from './promised_supply';
 import { rememberedMaterialStores, usesMaterialStock } from './material_stock';
@@ -68,9 +68,10 @@ import { noteReserveLaid } from './winter_practice';
 
 /** how much a plan may tilt a choice. Deliberately small: a plan is a preference, never an override. */
 const NUDGE = 14;
-/** how long a batch plan (rules 50) is given; mirrored in batch_plan.ts BATCH_PATIENCE */
-const BATCH_PATIENCE_TICKS = DAY * 3;
-/** the same number, for the ranking code, which has already asked `intentFor` which plan an option serves */
+/** Cart projects get the longer multi-trip window from rules 323; every other batch keeps the ordinary deadline. */
+const batchPatienceTicks = (world: World, item: string): number =>
+  item === 'cart' && runsRulesVersion(world, CART_BATCH_PATIENCE_FROM) ? CART_BATCH_PATIENCE : BATCH_PATIENCE;
+/** the default plan nudge for callers that do not have a world-specific override */
 export const NUDGE_FOR_PLAN = NUDGE;
 /** the evening: late enough to see the night coming, early enough to do something about it */
 const EVENING_FROM = 0.62;
@@ -805,10 +806,19 @@ export function intentionsOnDeath(world: World, p: Person): void {
  *
  * It needs no option context and allocates nothing: a person with no plans costs one length check, and an authored world has none.
  */
+function refreshCartBatchDeadline(world: World, p: Person, i: Intention): void {
+  if (i.kind !== 'batch' || i.makes !== 'cart' || !runsRulesVersion(world, CART_BATCH_PATIENCE_FROM)) return;
+  const activity = p.activity;
+  if (!activity || (activity.data?.forPlan !== i.id && activity.data?.projectSupply !== i.id)) return;
+  const cap = i.since + CART_BATCH_MAX_LIFETIME;
+  i.until = Math.min(cap, Math.max(i.until, world.tick + CART_BATCH_PATIENCE));
+}
+
 export function settleIntentions(world: World, p: Person): void {
   if (!isRich(world) || !nightPlans || !p.alive || !p.intentions.length) return;
   for (const i of p.intentions) {
     if (i.status !== 'active') continue;
+    refreshCartBatchDeadline(world, p, i);
     if(hasLivedLife(world))recordNightShelter(world,p,i);
     else if (i.kind === 'night' && inMorning(world)) creditShelter(p, i.aboutId, shelterInFlight(p, i));
     const made = projectOutcome(world, p, i);
@@ -1036,7 +1046,7 @@ function succeedPlan(ctx: Ctx, u: import('./succession').Unfinished, onCooldown:
     const want = readBatchHooks()?.want(ctx);
     if (!want || want.forSite !== u.forSite) return null;
     if(want.project&&want.item!==u.makes)return null;
-    made = { ...base, kind: 'batch', goal: `see ${want.qty} ${want.item} through at the ${(p.beliefs[want.facilityId]?.btype ?? 'workshop').replace('_', ' ')} for the site`, until: world.tick + BATCH_PATIENCE_TICKS, reason: want.why, aboutId: want.facilityId, wants: want.wants, makes: String(want.item), recipe: want.recipe, forSite: want.forSite };
+    made = { ...base, kind: 'batch', goal: `see ${want.qty} ${want.item} through at the ${(p.beliefs[want.facilityId]?.btype ?? 'workshop').replace('_', ' ')} for the site`, until: world.tick + batchPatienceTicks(world, want.item), reason: want.why, aboutId: want.facilityId, wants: want.wants, makes: String(want.item), recipe: want.recipe, forSite: want.forSite };
     if(want.project){made.project=want.project;made.reserve=want.qty;}
   }
   if (!made) return null;
@@ -1092,7 +1102,7 @@ function makeBatchIntention(ctx: Ctx, batch: BatchWantLike): Intention {
     kind: 'batch',
     goal: batch.item === 'cart' ? 'build a handcart at the timber yard' : `see ${batch.qty} ${batch.item} through at the ${(p.beliefs[batch.facilityId]?.btype ?? 'workshop').replace('_', ' ')}${batch.forSite ? ' for the site' : ''}`,
     since: world.tick,
-    until: world.tick + BATCH_PATIENCE_TICKS,
+    until: world.tick + batchPatienceTicks(world, batch.item),
     status: 'active',
     reason: batch.why,
     setAside: 0,
@@ -1377,8 +1387,11 @@ export function planOfActivity(p: Person, a: Activity): Intention | null {
 }
 
 /** the bounded tilt a plan gives its own step */
-export function intentBonus(i: Intention | null, o: Option): number {
-  return servesIntent(i, o) ? NUDGE : 0;
+export function intentBonus(i: Intention | null, o: Option, world?: World): number {
+  if (!servesIntent(i, o)) return 0;
+  return world && i!.kind === 'batch' && i!.makes === 'cart' && runsRulesVersion(world, CART_PLAN_NUDGE_FROM)
+    ? CART_PLAN_NUDGE
+    : NUDGE;
 }
 
 /**

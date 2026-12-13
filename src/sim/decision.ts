@@ -19,7 +19,7 @@ import { EXTERNAL_RETRIES, externalController } from './external';
 import { proposeProject } from './proposals';
 import { reviseProject } from './project_revision';
 import { preferBatchStep } from './batch_priority';
-import { NUDGE_FOR_PLAN, intentFor, planReason, reviewIntentions } from './intent';
+import { intentBonus, intentFor, planReason, reviewIntentions } from './intent';
 import { unfitPerson } from './defence';
 import type { ExternalController } from './external';
 import { moodWeight } from './mood';
@@ -155,7 +155,7 @@ export function rankOptions(ctx: Ctx): Option[] {
   const scored = opts.map((o) => ({
     o,
     // the plan's nudge and the trade's are both bounded and both off when the lab is choosing at random
-    s: chooser === 'random' ? hashUnit(p.id, world.tick >> 5, hashKey(o.key) ^ 0x5bd1e995) : (moody ? o.util * moodWeight(p, o.kind) : o.util) + (intentFor(p, o) ? NUDGE_FOR_PLAN : 0) + tradeNudge(world, p, o) + goalNudge(world, p, o) + crewNudge(world, p, o) + gravityPull(ctx, o) + thinStorePull(ctx, thinStoreOptionKind(world, o)) + duskPull(world, p, o) + hashUnit(p.id, world.tick >> 5, hashKey(o.key)) * 1.4,
+    s: chooser === 'random' ? hashUnit(p.id, world.tick >> 5, hashKey(o.key) ^ 0x5bd1e995) : (moody ? o.util * moodWeight(p, o.kind) : o.util) + intentBonus(intentFor(p, o), o, world) + tradeNudge(world, p, o) + goalNudge(world, p, o) + crewNudge(world, p, o) + gravityPull(ctx, o) + thinStorePull(ctx, thinStoreOptionKind(world, o)) + duskPull(world, p, o) + hashUnit(p.id, world.tick >> 5, hashKey(o.key)) * 1.4,
   }));
   // Compare the same legal choices, plans and learned preferences without mood. Clone options
   // because preference explanations belong to the actual ranking, not this counterfactual.
