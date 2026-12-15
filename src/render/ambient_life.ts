@@ -682,7 +682,7 @@ export class AmbientLife {
       ctx.fillStyle = 'rgba(40,36,30,0.75)';
       for (let k = 0; k < 4; k++) {
         const a = simT * (2.1 + k * 0.7) + k * 1.9 + c.key;
-        ctx.fillRect(sx + Math.cos(a) * (7 + k * 2), sy + Math.sin(a * 1.3) * (4 + k) - 6, 1.1, 1.1);
+        ctx.fillRect(sx + Math.cos(a) * (1.8 + k * 0.5), sy + Math.sin(a * 1.3) * (1 + k * 0.25) - 2, 0.7, 0.7);
       }
       ctx.globalAlpha = 1;
       return;
@@ -700,7 +700,7 @@ export class AmbientLife {
       }
     }
     const spr = this.sprite(c);
-    const sc = c.kind === FROG ? 2 : c.kind === DRAGONFLY ? 1.8 : c.kind === BUTTERFLY ? 1.6 : SCALE;
+    const sc = c.kind === FROG ? 2 : c.kind === DRAGONFLY ? INSECT_SCALE * 1.8 : c.kind === BUTTERFLY ? INSECT_SCALE * 1.6 : SCALE;
     if (c.face < 0) {
       ctx.save();
       ctx.translate(sx, sy);
@@ -719,6 +719,8 @@ export class AmbientLife {
 
 /** creatures are drawn a little larger than life so that they read at normal zoom */
 const SCALE = 1.35;
+/** dragonflies and butterflies are drawn at a quarter of their earlier size */
+const INSECT_SCALE = 0.25;
 const ROOFED = new Set(['hut', 'house', 'hall', 'barn', 'storehouse']);
 const ROOF_Z: Record<string, number> = { hut: 57, house: 60, hall: 70, barn: 70, storehouse: 52 };
 function roofZ(b: { type: string }): number { return ROOF_Z[b.type] ?? 0; }
