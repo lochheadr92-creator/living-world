@@ -298,27 +298,58 @@ describe('soundscape', () => {
     expect(bed.suspended).toBe(false);
   });
 
-  it('loads and loops its real recordings, without synthesised noise or oscillators', async () => {
+  it('loads and loops its real recordings, without synthesised noise or oscillators, each only once it is to be heard', async () => {
     const audio = fakeAudio();
     const urls: string[] = [];
     const bed = new Soundscape(audio.factory, async (_ctx, url) => {
       urls.push(url);
       return { duration: 42 };
     });
+    const flush = async () => {
+      for (let i = 0; i < 12; i++) await Promise.resolve();
+    };
     bed.setMuted(false);
     bed.gesture();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await flush();
 
-    expect(audio.calls.sources).toHaveLength(10);
+    // With nobody and nothing on screen only the two nature beds are fetched.
+    expect(audio.calls.sources).toHaveLength(2);
+    expect(urls).toHaveLength(2);
+
+    bed.sync({
+      light: 1, rain: 0, zoom: 2, visiblePeople: 6,
+      farm: { chicken: 5, cow: 5, goat: 5 },
+      work: { chop: 2, build: 2, stone: 2, smith: 2, dig: 2, hearth: 2 },
+      fires: 1, fireside: 4, children: 4,
+    });
+    await flush();
+
+    expect(audio.calls.sources).toHaveLength(20);
     expect(audio.calls.sources.every((source) => source.loop)).toBe(true);
     expect(audio.calls.sources.every((source) => source.starts.length === 1)).toBe(true);
-    expect(urls).toHaveLength(10);
+    expect(urls).toHaveLength(20);
     expect(urls.some((url) => url.includes('nature-forest.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('nature-meadow.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('village-murmur-distant.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('village-hamlet.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('village-market.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('farm-hens.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('farm-rooster.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('farm-cow.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('farm-pasture.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('farm-goat.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('work-chop.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('work-hammer.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('work-stone.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('work-smith.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('work-dig.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('fire-crackle.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('fire-circle.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('children-courtyard.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('children-park.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('children-garden.mp3'))).toBe(true);
   });
+
 
   it('crossfades emphasis from nature at distance to village voices up close', () => {
     const far = layerGains({ light: 0.9, rain: 0, zoom: 0.35, visiblePeople: 0 }, false);
@@ -378,7 +409,12 @@ describe('soundscape', () => {
       persons: [],
     } as unknown as World;
     const heard = sampleSound(world, { x: 0, y: 0, zoom: 1.5 }, { w: 800, h: 600 });
-    expect(heard).toEqual({ light: 0.8, rain: 0.1, zoom: 1.5, visiblePeople: 0, farm: { chicken: 0, cow: 0, goat: 0 } });
+    expect(heard).toEqual({
+      light: 0.8, rain: 0.1, zoom: 1.5, visiblePeople: 0,
+      farm: { chicken: 0, cow: 0, goat: 0 },
+      work: { chop: 0, build: 0, stone: 0, smith: 0, dig: 0, hearth: 0 },
+      fires: 0, fireside: 0, children: 0,
+    });
     expect(world.light).toBe(0.8);
     expect(world.weather.rain).toBe(0.1);
   });

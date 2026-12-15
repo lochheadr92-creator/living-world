@@ -1,5 +1,7 @@
 import type { World } from '../sim/types';
 import { indoorHome } from '../sim/habitation';
+import { stageOf } from '../sim/people';
+import { visibleWork } from '../sim/trade';
 
 export interface SoundscapeClock {
   light: number;
@@ -9,9 +11,22 @@ export interface SoundscapeClock {
   visiblePeople: number;
   /** Farm animals actually in the viewport (sheep count with goats); presentation-only, absent means none. */
   farm?: FarmPresence;
+  /** Awake people in view at visible work, by the sound the work makes; presentation-only. */
+  work?: WorkPresence;
+  /** Lit fires in view. */
+  fires?: number;
+  /** Awake people in view within three tiles of a lit fire. */
+  fireside?: number;
+  /** Awake children outdoors in view. */
+  children?: number;
 }
 
 export interface FarmPresence { chicken: number; cow: number; goat: number }
+export interface WorkPresence { chop: number; build: number; stone: number; smith: number; dig: number; hearth: number }
+
+const WORK_SOUND: Partial<Record<string, keyof WorkPresence>> = {
+  wood: 'chop', build: 'build', carpentry: 'build', craft: 'build', stone: 'stone', smith: 'smith', farm: 'dig', kiln: 'hearth', bake: 'hearth',
+};
 
 export interface SoundscapeCamera { x: number; y: number; zoom: number }
 export interface SoundscapeViewport { w: number; h: number }
@@ -53,26 +68,35 @@ export function sampleSound(
   viewport: SoundscapeViewport,
 ): SoundscapeClock {
   const z = Math.max(0.35, Math.min(camera.zoom, 4));
-  let visiblePeople = 0;
-  const farm: FarmPresence = { chicken: 0, cow: 0, goat: 0 };
+  // Match the renderer's ground-point viewport test: whatever is off screen is silent.
+  const inView = (x: number, y: number) => {
+    const sx = ((x - y) * 32 - camera.x) * z + viewport.w / 2;
+    const sy = ((x + y) * 16 - camera.y) * z + viewport.h / 2;
+    return sx >= -60 * z && sx <= viewport.w + 60 * z && sy >= -60 * z && sy <= viewport.h + 60 * z;
+  };
+  const lit: { x: number; y: number }[] = [];
+  for (const b of world.buildings ?? []) {
+    if (b.type === 'fire' && b.fuel > 0 && inView(b.x + 0.5, b.y + 0.5)) lit.push({ x: b.x + 0.5, y: b.y + 0.5 });
+  }
+  let visiblePeople = 0, children = 0, fireside = 0;
+  const work: WorkPresence = { chop: 0, build: 0, stone: 0, smith: 0, dig: 0, hearth: 0 };
   for (const person of world.persons) {
     // Sleepers lying outdoors make no crowd sound; only people who are awake count as chatter.
     if (!person.alive || person.pose === 'sleep' || indoorHome(world, person)) continue;
-    const sx = ((person.x - person.y) * 32 - camera.x) * z + viewport.w / 2;
-    const sy = ((person.x + person.y) * 16 - camera.y) * z + viewport.h / 2;
-    // Match the renderer's ground-point viewport test: off-screen inhabitants are silent.
-    if (sx >= -60 * z && sx <= viewport.w + 60 * z && sy >= -60 * z && sy <= viewport.h + 60 * z) {
-      visiblePeople++;
-    }
+    if (!inView(person.x, person.y)) continue;
+    visiblePeople++;
+    if (stageOf(world, person) === 'child') children++;
+    const skill = visibleWork(world, person);
+    const group = skill ? WORK_SOUND[skill] : undefined;
+    if (group) work[group]++;
+    if (lit.some((f) => (f.x - person.x) ** 2 + (f.y - person.y) ** 2 <= 9)) fireside++;
   }
+  const farm: FarmPresence = { chicken: 0, cow: 0, goat: 0 };
   for (const a of world.animals ?? []) {
     const kind = a.type === 'chicken' ? 'chicken' : a.type === 'cow' ? 'cow' : a.type === 'goat' || a.type === 'sheep' ? 'goat' : null;
-    if (!kind) continue;
-    const sx = ((a.x - a.y) * 32 - camera.x) * z + viewport.w / 2;
-    const sy = ((a.x + a.y) * 16 - camera.y) * z + viewport.h / 2;
-    if (sx >= -60 * z && sx <= viewport.w + 60 * z && sy >= -60 * z && sy <= viewport.h + 60 * z) farm[kind]++;
+    if (kind && inView(a.x, a.y)) farm[kind]++;
   }
-  return { light: world.light, rain: world.weather.rain, zoom: camera.zoom, visiblePeople, farm };
+  return { light: world.light, rain: world.weather.rain, zoom: camera.zoom, visiblePeople, farm, work, fires: lit.length, fireside, children };
 }
 
 interface GainNodeLike {
@@ -104,7 +128,10 @@ interface AudioContextLike {
 type SampleName =
   | 'forest' | 'meadow'
   | 'murmur' | 'hamlet' | 'market'
-  | 'hens' | 'rooster' | 'cow' | 'pasture' | 'goat';
+  | 'hens' | 'rooster' | 'cow' | 'pasture' | 'goat'
+  | 'chop' | 'hammer' | 'stone' | 'smith' | 'dig'
+  | 'crackle' | 'fireside'
+  | 'playA' | 'playB' | 'playC';
 type SampleLoader = (ctx: AudioContextLike, url: string) => Promise<AudioBufferLike | null>;
 
 const SAMPLE_URLS: Record<SampleName, string> = {
@@ -118,6 +145,16 @@ const SAMPLE_URLS: Record<SampleName, string> = {
   cow: `${import.meta.env.BASE_URL}audio/farm-cow.mp3`,
   pasture: `${import.meta.env.BASE_URL}audio/farm-pasture.mp3`,
   goat: `${import.meta.env.BASE_URL}audio/farm-goat.mp3`,
+  chop: `${import.meta.env.BASE_URL}audio/work-chop.mp3`,
+  hammer: `${import.meta.env.BASE_URL}audio/work-hammer.mp3`,
+  stone: `${import.meta.env.BASE_URL}audio/work-stone.mp3`,
+  smith: `${import.meta.env.BASE_URL}audio/work-smith.mp3`,
+  dig: `${import.meta.env.BASE_URL}audio/work-dig.mp3`,
+  crackle: `${import.meta.env.BASE_URL}audio/fire-crackle.mp3`,
+  fireside: `${import.meta.env.BASE_URL}audio/fire-circle.mp3`,
+  playA: `${import.meta.env.BASE_URL}audio/children-courtyard.mp3`,
+  playB: `${import.meta.env.BASE_URL}audio/children-park.mp3`,
+  playC: `${import.meta.env.BASE_URL}audio/children-garden.mp3`,
 };
 
 const SAMPLE_OFFSETS: Record<SampleName, number> = {
@@ -131,10 +168,28 @@ const SAMPLE_OFFSETS: Record<SampleName, number> = {
   cow: 6.2,
   pasture: 17.4,
   goat: 0,
+  chop: 3.1,
+  hammer: 8.4,
+  stone: 5.5,
+  smith: 1.2,
+  dig: 6.6,
+  crackle: 2.2,
+  fireside: 12.5,
+  playA: 9.0,
+  playB: 3.3,
+  playC: 15.8,
 };
 
 const SETTLEMENT_SAMPLES: readonly SampleName[] = ['murmur', 'hamlet', 'market'];
 const FARM_SAMPLES: readonly SampleName[] = ['hens', 'rooster', 'cow', 'pasture', 'goat'];
+const ACTIVITY_SAMPLES: readonly SampleName[] = ['chop', 'hammer', 'stone', 'smith', 'dig', 'crackle', 'fireside', 'playA', 'playB', 'playC'];
+/** Loaded with the audio graph; every other recording is fetched the first time it is about to be heard. */
+const CORE_SAMPLES: readonly SampleName[] = ['forest', 'meadow'];
+
+/** How close the camera must be for sounds that belong to one spot (animals, work, a fire, children at play). */
+export function localMix(zoom: number): number {
+  return smoothstep(0.5, 1.6, Math.max(0.35, Math.min(zoom, 4)));
+}
 
 /** Slow 0..1 swell on the audio clock; presentation-only and never read by the simulation. */
 function swell(t: number, period: number, phase: number): number {
@@ -153,7 +208,7 @@ export function settlementMix(t: number): Record<'murmur' | 'hamlet' | 'market',
 /** Animal sounds belong to the animals on screen: each group fades in as it comes into view and out when it leaves. */
 export function farmMix(clock: SoundscapeClock, t: number): Record<'hens' | 'rooster' | 'cow' | 'pasture' | 'goat', number> {
   const f = clock.farm ?? { chicken: 0, cow: 0, goat: 0 };
-  const near = zoomMix(clock.zoom);
+  const near = localMix(clock.zoom);
   const day = smoothstep(0.25, 0.7, clock.light);
   const dry = 1 - Math.max(0, Math.min(1, clock.rain)) * 0.6;
   const k = near * dry * 0.9;
@@ -164,6 +219,33 @@ export function farmMix(clock: SoundscapeClock, t: number): Record<'hens' | 'roo
     cow: k * present(f.cow) * day * (0.4 + 0.6 * swell(t, 89, 0.2)),
     pasture: k * present(f.cow) * (0.3 + 0.7 * day) * (0.3 + 0.7 * swell(t, 113, 0.6)),
     goat: k * present(f.goat) * day * swell(t, 59, 0.1),
+  };
+}
+
+/** Work, fires and children at play: each sound is heard only while what makes it is on screen. */
+export function activityMix(
+  clock: SoundscapeClock,
+  t: number,
+): Record<'chop' | 'hammer' | 'stone' | 'smith' | 'dig' | 'crackle' | 'fireside' | 'playA' | 'playB' | 'playC', number> {
+  const w = clock.work ?? { chop: 0, build: 0, stone: 0, smith: 0, dig: 0, hearth: 0 };
+  const near = localMix(clock.zoom);
+  const rain = Math.max(0, Math.min(1, clock.rain));
+  const day = smoothstep(0.25, 0.7, clock.light);
+  // single hits peak well above the beds, so work sits lower in the mix
+  const k = near * (1 - rain * 0.3) * 0.6;
+  const one = (n: number) => smoothstep(0, 1.5, n);
+  const kids = near * smoothstep(1, 3, clock.children ?? 0) * (0.4 + 0.6 * day) * (1 - rain * 0.6) * 0.75;
+  return {
+    chop: k * one(w.chop) * (0.7 + 0.3 * swell(t, 23, 0)),
+    hammer: k * one(w.build) * (0.7 + 0.3 * swell(t, 29, 0.3)),
+    stone: k * one(w.stone) * (0.7 + 0.3 * swell(t, 31, 0.6)),
+    smith: k * one(w.smith) * (0.75 + 0.25 * swell(t, 37, 0.2)),
+    dig: k * one(w.dig) * 0.8 * (0.6 + 0.4 * swell(t, 19, 0.5)),
+    crackle: near * smoothstep(0, 1, (clock.fires ?? 0) + w.hearth) * (1 - rain * 0.5) * 0.85,
+    fireside: near * smoothstep(1, 3, clock.fireside ?? 0) * (0.6 + 0.4 * (1 - day)) * (1 - rain * 0.6),
+    playA: kids * (0.3 + 0.7 * swell(t, 61, 0)),
+    playB: kids * swell(t, 79, 0.4),
+    playC: kids * swell(t, 97, 0.6) ** 1.5,
   };
 }
 
@@ -189,6 +271,7 @@ export class Soundscape {
   private want = false;
   private ctx: AudioContextLike | null = null;
   private buses: Partial<Record<'nature' | 'settlement' | 'farm', GainNodeLike>> = {};
+  private requested = new Set<SampleName>();
   private samples: Partial<Record<SampleName, GainNodeLike>> = {};
   private last: LayerGains = { nature: 0, settlement: 0 };
   private clock: SoundscapeClock = { light: 1, rain: 0, zoom: 0.65, visiblePeople: 0 };
@@ -268,44 +351,48 @@ export class Soundscape {
     this.buses.nature = nature;
     this.buses.settlement = settlement;
 
-    void this.loadSamples(ctx, nature, settlement, farm);
+    for (const name of CORE_SAMPLES) this.request(name);
+    this.push();
     if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
   }
 
-  private async loadSamples(
-    ctx: AudioContextLike,
-    nature: GainNodeLike,
-    settlement: GainNodeLike,
-    farm: GainNodeLike,
-  ): Promise<void> {
-    const entries = await Promise.all(
-      (Object.entries(SAMPLE_URLS) as [SampleName, string][]).map(async ([name, url]) => {
-        try {
-          return [name, await this.loader(ctx, url)] as const;
-        } catch {
-          return [name, null] as const;
-        }
-      }),
-    );
-
-    if (this.ctx !== ctx) return;
-    for (const [name, buffer] of entries) {
-      if (!buffer || !Number.isFinite(buffer.duration) || buffer.duration <= 0) continue;
+  /** Fetch, decode and start one recording, once; it fades in from silence on the next push. */
+  private request(name: SampleName): void {
+    const ctx = this.ctx;
+    if (!ctx || this.requested.has(name)) return;
+    this.requested.add(name);
+    void (async () => {
+      let buffer: AudioBufferLike | null = null;
+      try {
+        buffer = await this.loader(ctx, SAMPLE_URLS[name]);
+      } catch {
+        buffer = null;
+      }
+      if (this.ctx !== ctx || !buffer || !Number.isFinite(buffer.duration) || buffer.duration <= 0) return;
+      const bus = SETTLEMENT_SAMPLES.includes(name) ? this.buses.settlement : CORE_SAMPLES.includes(name) ? this.buses.nature : this.buses.farm;
+      if (!bus) return;
       const source = ctx.createBufferSource();
       const gain = ctx.createGain();
+      gain.gain.value = 0;
       source.buffer = buffer;
       source.loop = true;
       source.connect(gain);
-      gain.connect(SETTLEMENT_SAMPLES.includes(name) ? settlement : FARM_SAMPLES.includes(name) ? farm : nature);
-      this.samples[name] = gain;
+      gain.connect(bus);
       const offset = Math.min(SAMPLE_OFFSETS[name], Math.max(0, buffer.duration - 0.01));
       try {
         source.start(0, offset);
       } catch {
-        delete this.samples[name];
+        return;
       }
-    }
-    this.push();
+      this.samples[name] = gain;
+      this.push();
+    })();
+  }
+
+  /** Set a recording's level, and ask for it the first time it would be heard through its bus. */
+  private level(name: SampleName, value: number, bus: number, time: number): void {
+    if (value * bus > 0.001) this.request(name);
+    setGain(this.samples[name], value, time);
   }
 
   private push(): void {
@@ -322,10 +409,13 @@ export class Soundscape {
     setGain(this.samples.forest, 1 - daylight, time);
     setGain(this.samples.meadow, daylight, time);
 
+    const on = this.want ? 1 : 0;
     const voices = settlementMix(time);
-    for (const name of SETTLEMENT_SAMPLES) setGain(this.samples[name], voices[name as keyof typeof voices], time);
+    for (const name of SETTLEMENT_SAMPLES) this.level(name, voices[name as keyof typeof voices], gains.settlement, time);
     const animals = farmMix(this.clock, time);
-    for (const name of FARM_SAMPLES) setGain(this.samples[name], animals[name as keyof typeof animals], time);
+    for (const name of FARM_SAMPLES) this.level(name, animals[name as keyof typeof animals], on, time);
+    const doings = activityMix(this.clock, time);
+    for (const name of ACTIVITY_SAMPLES) this.level(name, doings[name as keyof typeof doings], on, time);
 
   }
 }

@@ -26,6 +26,16 @@ The original files are 42-second seamless-loop excerpts, MP3, stereo, 44.1 kHz, 
 | `farm-goat.mp3` | goat_call_03 (Animal Sounds, GDC 2018), four calls at different pitch over silence | whole file |
 | `village-hamlet.mp3` | Village quiet children voices hen chicken and light traffic away 120202 01 (Faunethic Indonesia, GDC 2017), filtered 140-2400 Hz with short echoes | 30-68 s |
 | `village-market.mp3` | CHIL Market Village calm with voices light activity with sand ground footsteps (GDC 2018), filtered 160-1100 Hz with short echoes | 10-48 s |
+| `work-chop.mp3` | Wood_Impact_Wood_Sawdust_5 (Rocks and Stones, GDC 2018) and Woodshed rock and wood impacts (Rocks Momentum, GDC 2016): single hits arranged in chopping bursts with pauses | single hits |
+| `work-hammer.mp3` | Door, Wood, Exterior POV, Hit, Pound (Household, GDC 2018) and the wood impacts above, raised in pitch: hits arranged as hammering bursts | single hits |
+| `work-stone.mp3` | Work, Hammer, Wall, Concrete Block, Sledgehammers (Half & Half Sound FX Pack 2, GDC 2018) | 10-42 s |
+| `work-smith.mp3` | MEDIEVAL, Smithy - 08 anvil hits arranged in runs, over Smithy - 24 bellows and fire (GDC 2017) | hits; bellows 20-52 s |
+| `work-dig.mp3` | impact gritty dirt dig shovel 02 (GDC 2019): hits arranged as digging with pauses | single hits |
+| `fire-crackle.mp3` | sm-fire-firewood-small-03 (GDC 2018) | 1.5-17.5 s |
+| `fire-circle.mp3` | Mongolia, Exterior, Atmosphere, Camp, Fire, Chatting, Quiet (GDC 2016) | 8-40 s |
+| `children-courtyard.mp3` | AMB_EXT_ApartmentCourtyard_ChildrenPlaying (GDC 2016), 150-5000 Hz, compressed | 64-102 s |
+| `children-park.mp3` | EXT_AMBIENCE_Children Playing in Park_2 (GDC 2017), 150-5000 Hz, compressed | 55-93 s |
+| `children-garden.mp3` | Park Residential, Birds, Children Playing, Wind (front three channels, GDC 2019), 150-5000 Hz, compressed | 96-134 s |
 
 The crowd (walla) recordings used earlier were removed: they sounded like a pub or a city, not a small village. They are in git history (commit d1e9d987 and earlier) and the original WAVs are still in the source folder.
 
@@ -36,6 +46,9 @@ The crowd (walla) recordings used earlier were removed: they sounded like a pub 
 - All sample sources loop. The nature pair crossfades with simulated daylight (forest at night, meadow by day).
 - The settlement layer is three quiet distant-voice recordings (murmur, hamlet, market) that drift in and out of each other. They play only for two or more awake people on screen and grow with their number.
 - Farm animal beds belong to the animals on screen (world.animals, sheep counted with goats): chickens bring hens and a rooster, cows bring the cow and pasture beds, goats and sheep bring goat calls. They are daytime sounds, fade in heavy rain, and need a close enough zoom. Pigs have no recording yet.
+- Work sounds follow people at visible work on screen, by trade: wood is chopping, building, carpentry and crafts are hammering, stone is sledgehammer work, the smith is anvil and bellows, farming is digging. A kiln or oven at work, or a lit fire in view, crackles. Two or more people within three tiles of a lit fire bring quiet talk round a camp fire, more so after dark. Two or more awake children outdoors bring children at play, drifting between three recordings.
+- Animals, work, fires and children are close sounds: they need the camera in to about normal zoom and are silent when far out.
+- Only the two nature beds load at start. Every other recording is fetched and decoded the first time it is about to be heard, so a session with no animals or children never loads their files.
 - Zoom mix uses a smoothstep curve from zoom 0.65 to 2.4, clamped to the camera's supported range. At maximum zoom-out the nature layer is strongest; at close zoom the settlement layer is strongest.
 - No procedural noise, oscillators, or narrow-band chirp synthesis remains in this soundscape. If an asset fails to load, that sample is silent rather than replaced by static.
 - Hearth, water and work one-shots are intentionally not synthesised in this increment; they need suitable real recordings before being added.
@@ -70,6 +83,16 @@ Only the processed game assets are in the repository. Do not package the origina
 | `farm-goat.mp3` | 458649 | `11D2A8D2370EE7A24C78264ED3110CE8BE3C42C5FFC52E6CCB7F2F55D3036D87` |
 | `village-hamlet.mp3` | 422914 | `B491AE6EB1D1202C912D7B131A4F61AC0D71BB4CB0EF1B1E4A0647BC09735258` |
 | `village-market.mp3` | 422914 | `2DF6C9D80152C0DD4C7D85047FC34F95387F9B716F044D46F130E0B06160C3AE` |
+| `work-chop.mp3` | 398150 | `0D895246BC4EF959E7A87A52812A8C57862949E41E35040B16D417D879FF5AC3` |
+| `work-hammer.mp3` | 374013 | `AFFF792C5454E3B4FA377F6D45A2EA818689AC60D3488B01EB0A10C2976C347A` |
+| `work-stone.mp3` | 360847 | `81786004ED3DF7C7FB224D6F82334E2AB656633CB3251CB65DB1DAB22A6CCA92` |
+| `work-smith.mp3` | 367743 | `3C7406E09FC4E081DD11BBE4B2C3D0F0806107B0D78923DA1CB0BC5DFDAF38CB` |
+| `work-dig.mp3` | 348935 | `A765D93630A83D54D73024E04EFB385DD9E0C0E87CEB9A2EFBE66D71E3D7E6BA` |
+| `fire-crackle.mp3` | 168690 | `8E32219E5DBA3C38CD2A71C67F5D8E0C98ED939213B1792DB300F9EB55E13B06` |
+| `fire-circle.mp3` | 348935 | `7A8B829E19C208BDDD1BB89F29E892A3A231B9B176E6C6DCAEA42CD0D0650317` |
+| `children-courtyard.mp3` | 420719 | `AFFA2902107E7BA545E79CE2F68B31636ECBEBB31919B07B00345C6C70FFCA63` |
+| `children-park.mp3` | 420719 | `698F628CF7B97518ECE922994358674FAE4ABE676563E6F48698A83368E4D0BA` |
+| `children-garden.mp3` | 420719 | `AD39A3B9A26E8CBBA8B623EEE119F36E3FF7094A96EB6BDCC104C77FDCDC49A5` |
 
 These files were decoded for inspection after encoding; all are 42 seconds, 44.1 kHz stereo, with no decoded samples at or above full scale. Automated format and integrity checks do not replace listening tests on desktop and Android hardware.
 
