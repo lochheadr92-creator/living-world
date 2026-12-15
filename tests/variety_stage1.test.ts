@@ -338,7 +338,7 @@ describe('soundscape', () => {
     const one = layerGains({ light: 0.8, rain: 0, zoom: 4, visiblePeople: 1 }, false);
     const group = layerGains({ light: 0.8, rain: 0, zoom: 4, visiblePeople: 6 }, false);
     expect(empty.settlement).toBe(0);
-    expect(empty.nature).toBeGreaterThan(0.8);
+    expect(empty.nature).toBeGreaterThan(0.75);
     expect(one.settlement).toBeGreaterThan(0.6);
     expect(group.settlement).toBeGreaterThan(one.settlement);
     expect(group.nature).toBeLessThan(empty.nature);

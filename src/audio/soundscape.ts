@@ -37,9 +37,9 @@ export function layerGains(clock: SoundscapeClock, muted: boolean): LayerGains {
   const people = Math.max(0, Math.min(1, clock.visiblePeople / 6));
   // Nature is the default soundscape; the village only takes space when people are on screen.
   return {
-    nature: 0.86 * (1 - people * 0.38) * (1 - rain * 0.24),
+    nature: 0.78 * (1 - people * 0.55) * (1 - rain * 0.24),
     // Proximity controls clarity; visible group size adds crowd density.
-    settlement: 0.92 * near * (clock.visiblePeople > 0 ? 0.72 + people * 0.28 : 0),
+    settlement: near * (clock.visiblePeople > 0 ? 0.9 + people * 0.1 : 0),
   };
 }
 
