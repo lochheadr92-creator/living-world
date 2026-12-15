@@ -5,6 +5,7 @@ import type { Animal, Building, Cart, Entity, Grave, Person, Pile, Plot, Site, S
 import { clampCamera, updateCamera } from './camera';
 import { CartRenderer } from './carts';
 import { CharacterRenderer, isDrawnPerson } from './characters';
+import { AmbientLife, type Creature } from './ambient_life';
 import { Critters, Effects, ambientColor, drawGlows, drawWeather } from './effects';
 import { CanvasInput } from './input';
 import { project } from './iso';
@@ -40,6 +41,7 @@ export class Renderer {
   private carts = new CartRenderer();
   private fx = new Effects();
   private critters = new Critters();
+  private life = new AmbientLife();
   private worldRef: World | null = null;
   private lastSim = 0;
   private camX = Number.NaN;
@@ -141,6 +143,7 @@ export class Renderer {
       this.worldRef = world;
       this.terrain = new TerrainPainter(world);
       this.fx.reset();
+      this.life.reset();
       this.chars.resetWorld();
       this.cues.reset();
       this.heads.clear();
@@ -175,6 +178,7 @@ export class Renderer {
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (w / 2 - cam.x * z), dpr * (h / 2 - cam.y * z));
     terrain.drawBlockEdges(ctx);
     terrain.draw(ctx, cam, { w, h }, simT, wind);
+    this.life.ground.draw(ctx, world, cam, { w, h }, simT);
     // Collect visible sources once; the same visibility result feeds the depth list.
     const visibleSources: Source[] = [];
     for (const source of world.sources) {
@@ -236,8 +240,14 @@ export class Renderer {
         continue;
       }
       const at = this.chars.visualOrigin(world, p, alphaT);
-      if (this.visible(cam, at.x, at.y, 60, 60)) push(at.x + at.y, 7, p, p.id);
+      if (this.visible(cam, at.x, at.y, 60, 60)) {
+        push(at.x + at.y, 7, p, p.id);
+        this.life.notePerson(at.x, at.y);
+      }
     }
+    // ambient wildlife: presentation only, read-only on the world (see ambient_life.ts)
+    this.life.update(world, cam, { w, h }, dSim);
+    for (const c of this.life.visible) push(c.depth, 12, c, -1 - (c.key % 1000003));
     for (const a of world.animals) {
       const x = a.px + (a.x - a.px) * alphaT;
       const y = a.py + (a.y - a.py) * alphaT;
@@ -266,6 +276,7 @@ export class Renderer {
             this.scenery.drawTreeLitter(ctx, source, world);
           }
           this.scenery.drawSource(ctx, source, simT, wind, world);
+          if (source.type === 'rock') this.life.ground.drawRockMoss(ctx, source, world);
           break;
         }
         case 1:
@@ -273,6 +284,9 @@ export class Renderer {
           break;
         case 10:
           { const near = it.o as { b: Building; side: 0 | 1; piece: number }; this.scenery.drawPaddockNear(ctx, near.b, near.side, near.piece); }
+          break;
+        case 12:
+          this.life.draw(ctx, it.o as Creature, simT);
           break;
         case 11:
           this.scenery.drawLeanToFront(ctx, it.o as Building, world);
@@ -345,6 +359,7 @@ export class Renderer {
     // ── particles, creatures and light ──
     this.fx.consume(world);
     this.fx.emitAmbient(world, simT, cam, { w, h });
+    this.fx.emitTreeLeaves(visibleSources, simT, world);
     this.fx.update(dSim);
     this.fx.draw(ctx);
     this.critters.draw(ctx, world, simT, cam, { w, h });

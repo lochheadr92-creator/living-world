@@ -1,7 +1,7 @@
 // Particles, weather, lighting and ambient creatures. All motion is a function of simulation time
 // (frozen while paused). Particles are spawned from world.fx, a cosmetic event log the simulation writes to.
 import { hashUnit } from '../sim/rng';
-import type { FxEvent, World } from '../sim/types';
+import type { FxEvent, Source, World } from '../sim/types';
 import { T } from '../sim/types';
 import type { CameraState } from '../app/game';
 import { lerp } from '../sim/util';
@@ -186,6 +186,8 @@ export class Effects {
           // a chimney that smokes while the household is home on a cold evening
           if (b.condition <= 0 || world.light > 0.6 || !meta.chimney) break;
           if (!homeOccupied(world, b)) break;
+          // smoke only where a fire is really burning: an installed hearth with fuel in it
+          if (!b.hearth || b.hearth.fuel <= 0) break;
           if (this.due(b.id * 8, simT, 0.5, 0.4)) this.add({ x: b.x + meta.chimney.x, y: b.y + meta.chimney.y, z: meta.chimney.z, vx: 0.08 + wind * 0.3, vy: -0.04, vz: 10, max: 2.6, size: 2.2, grow: 5, color: 'rgba(170,170,170,0.3)', kind: 'smoke' });
           break;
         }
@@ -249,6 +251,32 @@ export class Effects {
         vr: 2,
       });
     }
+  }
+
+  /**
+   * Autumn leaves drifting from trees that are on screen. Cosmetic: one leaf at a time from a tree picked from the visible list, a slow rate,
+   * and the shared particle cap, so it can never pile up.
+   */
+  emitTreeLeaves(trees: readonly Source[], simT: number, world: World): void {
+    if (trees.length === 0 || !terrainShift(world.tick).leaves || world.weather.rain > 0.5) return;
+    if (this.parts.length > 300 || !this.due(902, simT, 0.28, 0.3)) return;
+    const s = trees[Math.floor(rnd() * trees.length)];
+    if ((s.type !== 'tree' && s.type !== 'fruit_tree') || s.growth < 0.55) return;
+    this.add({
+      x: s.x + 0.5 + (rnd() - 0.5) * 1.1,
+      y: s.y + 0.5 + (rnd() - 0.5) * 1.1,
+      z: 34 + rnd() * 22,
+      vx: 0.1 + world.weather.wind * 0.45,
+      vy: 0.03,
+      vz: -2,
+      g: 6,
+      max: 3.4,
+      size: 2.1,
+      color: terrainShift(world.tick).foliage,
+      kind: 'leaf',
+      rot: rnd() * 6,
+      vr: 2,
+    });
   }
 
   /** is a world point (with something standing `up` px above it) inside, or just outside, the view? Cheap enough to ask of every building. */
@@ -388,24 +416,14 @@ export class Effects {
 
 // ───────────────────────── ambient creatures ─────────────────────────
 export class Critters {
-  private anchors: { x: number; y: number }[] = [];
   private fireflies: { x: number; y: number }[] = [];
   private world: World | null = null;
 
   private init(world: World): void {
     this.world = world;
-    this.anchors = [];
     this.fireflies = [];
     const cx = world.camp.x;
     const cy = world.camp.y;
-    for (let i = 0; i < 160 && this.anchors.length < 22; i++) {
-      const a = hashUnit(i, 5, 71) * Math.PI * 2;
-      const r = 4 + hashUnit(i, 6, 72) * 30;
-      const x = Math.floor(cx + Math.cos(a) * r);
-      const y = Math.floor(cy + Math.sin(a) * r);
-      if (x < 2 || y < 2 || x >= world.W - 2 || y >= world.H - 2) continue;
-      if (world.terrain[y * world.W + x] === T.GRASS) this.anchors.push({ x: x + 0.5, y: y + 0.5 });
-    }
     for (let i = 0; i < 400 && this.fireflies.length < 44; i++) {
       const x = Math.floor(3 + hashUnit(i, 7, 73) * (world.W - 6));
       const y = Math.floor(3 + hashUnit(i, 8, 74) * (world.H - 6));
@@ -417,38 +435,12 @@ export class Critters {
 
   draw(ctx: CanvasRenderingContext2D, world: World, simT: number, cam: CameraState, view: { w: number; h: number }): void {
     if (this.world !== world) this.init(world);
-    const day = world.light > 0.65 && world.weather.rain < 0.15;
     const night = world.light < 0.28 && world.weather.rain < 0.3;
     const vis = (wx: number, wy: number) => {
       const sx = ((wx - wy) * 32 - cam.x) * cam.zoom + view.w / 2;
       const sy = ((wx + wy) * 16 - cam.y) * cam.zoom + view.h / 2;
       return sx > -40 && sx < view.w + 40 && sy > -80 && sy < view.h + 40;
     };
-    if (day) {
-      const summer = terrainShift(world.tick).butterflies;
-      const cols = ['#f4a5c0', '#ffd96a', '#ffffff', '#9ec9ff', '#ffb067'];
-      this.anchors.forEach((a, i) => {
-        const t = simT * (0.35 + hashUnit(i, 1, 2) * 0.25) + i * 7.1;
-        const wx = a.x + Math.sin(t) * 1.7 + Math.sin(t * 2.3) * 0.5;
-        const wy = a.y + Math.cos(t * 0.8) * 1.5;
-        if (!vis(wx, wy)) return;
-        const hz = 14 + Math.sin(t * 3.1) * 6;
-        const paint = (ox: number, oy: number) => {
-          const sx = (wx - wy) * 32 + ox;
-          const sy = (wx + wy) * 16 - hz + oy;
-          const flap = Math.abs(Math.sin(simT * 13 + i)) * 3.2 + 0.6;
-          ctx.fillStyle = cols[(i + (ox ? 1 : 0)) % cols.length];
-          ctx.beginPath();
-          ctx.ellipse(sx - 1.4, sy, flap, 2, -0.4, 0, Math.PI * 2);
-          ctx.ellipse(sx + 1.4, sy, flap, 2, 0.4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#3a2c22';
-          ctx.fillRect(sx - 0.4, sy - 1.5, 0.9, 3);
-        };
-        paint(0, 0);
-        if (summer && i % 2 === 0) paint(7, -4);
-      });
-    }
     if (night) {
       const prev = ctx.globalCompositeOperation;
       ctx.globalCompositeOperation = 'lighter';
