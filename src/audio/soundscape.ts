@@ -89,31 +89,25 @@ interface AudioContextLike {
   decodeAudioData(data: ArrayBuffer): Promise<AudioBufferLike>;
 }
 
-type SampleName = 'forest' | 'meadow' | 'rural';
+type SampleName = 'forest' | 'meadow' | 'murmur';
 type SampleLoader = (ctx: AudioContextLike, url: string) => Promise<AudioBufferLike | null>;
 
 const SAMPLE_URLS: Record<SampleName, string> = {
   forest: `${import.meta.env.BASE_URL}audio/nature-forest.mp3`,
   meadow: `${import.meta.env.BASE_URL}audio/nature-meadow.mp3`,
-  rural: `${import.meta.env.BASE_URL}audio/village-rural-distant.mp3`,
+  murmur: `${import.meta.env.BASE_URL}audio/village-murmur-distant.mp3`,
 };
 
 const SAMPLE_OFFSETS: Record<SampleName, number> = {
   forest: 7.3,
   meadow: 19.1,
-  rural: 9.5,
+  murmur: 13.7,
 };
 
 async function fetchSample(ctx: AudioContextLike, url: string): Promise<AudioBufferLike | null> {
   const response = await fetch(url);
   if (!response.ok) return null;
   return ctx.decodeAudioData(await response.arrayBuffer());
-}
-
-/** the distant rural bed (far hills, birds, a bell now and then): present by day, coming and going over a few minutes so a bell is not heard on every loop */
-export function ruralGain(timeSec: number, daylight: number): number {
-  const swell = 0.5 + 0.5 * Math.sin(2 * Math.PI * (timeSec / 149 + 0.21));
-  return daylight * (0.15 + 0.85 * swell * swell);
 }
 
 function smoothstep(edge0: number, edge1: number, value: number): number {
@@ -234,7 +228,7 @@ export class Soundscape {
       source.buffer = buffer;
       source.loop = true;
       source.connect(gain);
-      gain.connect(nature);
+      gain.connect(name === 'murmur' ? settlement : nature);
       this.samples[name] = gain;
       const offset = Math.min(SAMPLE_OFFSETS[name], Math.max(0, buffer.duration - 0.01));
       try {
@@ -259,8 +253,6 @@ export class Soundscape {
     setGain(this.samples.forest, 1 - daylight, time);
     setGain(this.samples.meadow, daylight, time);
 
-    // The distant rural bed rides with the nature bus; the audio clock keeps it deterministic.
-    setGain(this.samples.rural, ruralGain(this.ctx ? this.ctx.currentTime : 0, daylight), time);
   }
 }
 

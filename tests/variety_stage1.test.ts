@@ -317,7 +317,7 @@ describe('soundscape', () => {
     expect(urls).toHaveLength(3);
     expect(urls.some((url) => url.includes('nature-forest.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('nature-meadow.mp3'))).toBe(true);
-    expect(urls.some((url) => url.includes('village-rural-distant.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('village-murmur-distant.mp3'))).toBe(true);
   });
 
   it('crossfades emphasis from nature at distance to village voices up close', () => {

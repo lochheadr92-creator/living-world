@@ -18,7 +18,7 @@ The original files are 42-second seamless-loop excerpts, MP3, stereo, 44.1 kHz, 
 |---|---|---:|
 | `nature-forest.mp3` | AMBSubn — Ambience, Forest Crickets, Birds, Connecticut 02 | 0–45 s |
 | `nature-meadow.mp3` | AMBSwmp — Meadow Pipits calling, insects humming, wind through grass | 18–63 s |
-| `village-rural-distant.mp3` | Church Bells, Far Distance, Rural Soundscape Distant, Hills Ridge, Spring 02 | 20-65 s |
+| `village-murmur-distant.mp3` | CRWDWalla - Dense Immersive Group of Adults, Exterior, Spanish, filtered to a far-off indistinct murmur (160-780 Hz, with short echoes) | 8-53 s |
 
 The crowd (walla) recordings used earlier were removed: they sounded like a pub or a city, not a small village. They are in git history (commit d1e9d987 and earlier) and the original WAVs are still in the source folder.
 
@@ -27,12 +27,12 @@ The crowd (walla) recordings used earlier were removed: they sounded like a pub 
 - Audio is created only after the listener enables sound and a user gesture has occurred, respecting browser autoplay restrictions.
 - Samples are fetched from the app's `BASE_URL/audio/` path and decoded by Web Audio.
 - All sample sources loop. The nature pair crossfades with simulated daylight (forest at night, meadow by day).
-- There is no crowd chatter layer. The village feel comes from the distant rural recording (see `ruralGain`), which rides with the nature layer by day and comes and goes over a few minutes.
+- The settlement layer is a quiet, distant murmur. It plays only for two or more awake people on screen and grows with their number.
 - Zoom mix uses a smoothstep curve from zoom 0.65 to 2.4, clamped to the camera's supported range. At maximum zoom-out the nature layer is strongest; at close zoom the settlement layer is strongest.
 - No procedural noise, oscillators, or narrow-band chirp synthesis remains in this soundscape. If an asset fails to load, that sample is silent rather than replaced by static.
 - Hearth, water and work one-shots are intentionally not synthesised in this increment; they need suitable real recordings before being added.
 
-The distant rural recording (far hills, birds, a faint bell now and then) gives the settlement its small-village feel. It is a quiet bed that comes and goes by day (about every 2.5 minutes) and is silent at night, so a bell is not heard on every loop. It needs a listening check; if it sounds wrong, remove it from `SAMPLE_URLS` and `ruralGain` in `src/audio/soundscape.ts`.
+The distant murmur is the exterior crowd recording filtered down to its low voice body with short echoes, so it reads as far-off mumbling rather than a pub or street. It plays only when two or more awake people are on screen. The sheet of 348 Sonniss GDC 2026 tracks has no farm animals, woodwork, cart or footstep recordings, so those are not in the game; church bells were removed.
 
 ## Source and licence
 
@@ -54,7 +54,7 @@ Only the processed game assets are in the repository. Do not package the origina
 |---|---:|---|
 | `nature-forest.mp3` | 588843 | `741552EAAD63BC6CCFD951F45C5938619B43CA585BC2DC92F90C78EB601F62CF` |
 | `nature-meadow.mp3` | 588843 | `E50F22F440BCF71AA1E07876A1EEEB5302BBEAC1A920BF777C85DAB199E93A0B` |
-| `village-rural-distant.mp3` | 588843 | `2B6A3CBE47A9234F0A27F5DE4D7D0449F4E9880699DBAC4B747AA0E2F7F82F6E` |
+| `village-murmur-distant.mp3` | 504729 | `57B0A7CDF4D23A078A5CA06882E661EC88A3B5CE5D0653ADA141715513B9B38B` |
 
 These files were decoded for inspection after encoding; all are 42 seconds, 44.1 kHz stereo, with no decoded samples at or above full scale. Automated format and integrity checks do not replace listening tests on desktop and Android hardware.
 
