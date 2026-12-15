@@ -39,7 +39,7 @@ export function layerGains(clock: SoundscapeClock, muted: boolean): LayerGains {
   return {
     nature: 0.78 * (1 - people * 0.55) * (1 - rain * 0.24),
     // Proximity controls clarity; visible group size adds crowd density.
-    settlement: near * (clock.visiblePeople > 0 ? 0.9 + people * 0.1 : 0),
+    settlement: near * (clock.visiblePeople > 0 ? 0.2 + people * 0.8 : 0),
   };
 }
 
