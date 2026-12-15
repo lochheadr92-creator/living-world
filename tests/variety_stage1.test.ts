@@ -298,7 +298,7 @@ describe('soundscape', () => {
     expect(bed.suspended).toBe(false);
   });
 
-  it('loads and loops six real recordings, without synthesised noise or oscillators', async () => {
+  it('loads and loops five real recordings, without synthesised noise or oscillators', async () => {
     const audio = fakeAudio();
     const urls: string[] = [];
     const bed = new Soundscape(audio.factory, async (_ctx, url) => {
@@ -311,16 +311,15 @@ describe('soundscape', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(audio.calls.sources).toHaveLength(6);
+    expect(audio.calls.sources).toHaveLength(5);
     expect(audio.calls.sources.every((source) => source.loop)).toBe(true);
     expect(audio.calls.sources.every((source) => source.starts.length === 1)).toBe(true);
-    expect(urls).toHaveLength(6);
+    expect(urls).toHaveLength(5);
     expect(urls.some((url) => url.includes('nature-forest.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('nature-meadow.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('village-walla-exterior.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('village-walla-terrace.mp3'))).toBe(true);
-    expect(urls.some((url) => url.includes('village-walla-pub-a.mp3'))).toBe(true);
-    expect(urls.some((url) => url.includes('village-walla-pub-b.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('village-rural-distant.mp3'))).toBe(true);
   });
 
   it('crossfades emphasis from nature at distance to village voices up close', () => {

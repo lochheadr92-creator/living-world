@@ -39,7 +39,7 @@ export function layerGains(clock: SoundscapeClock, muted: boolean): LayerGains {
   return {
     nature: 0.78 * (1 - people * 0.55) * (1 - rain * 0.24),
     // Proximity controls clarity; visible group size adds crowd density.
-    settlement: near * (clock.visiblePeople >= 2 ? 0.2 + people * 0.8 : 0),
+    settlement: near * (clock.visiblePeople >= 2 ? 0.15 + people * 0.55 : 0),
   };
 }
 
@@ -89,8 +89,8 @@ interface AudioContextLike {
   decodeAudioData(data: ArrayBuffer): Promise<AudioBufferLike>;
 }
 
-type WallaName = 'walla' | 'terrace' | 'pubA' | 'pubB';
-type SampleName = 'forest' | 'meadow' | WallaName;
+type WallaName = 'walla' | 'terrace';
+type SampleName = 'forest' | 'meadow' | 'rural' | WallaName;
 type SampleLoader = (ctx: AudioContextLike, url: string) => Promise<AudioBufferLike | null>;
 
 const SAMPLE_URLS: Record<SampleName, string> = {
@@ -98,8 +98,7 @@ const SAMPLE_URLS: Record<SampleName, string> = {
   meadow: `${import.meta.env.BASE_URL}audio/nature-meadow.mp3`,
   walla: `${import.meta.env.BASE_URL}audio/village-walla-exterior.mp3`,
   terrace: `${import.meta.env.BASE_URL}audio/village-walla-terrace.mp3`,
-  pubA: `${import.meta.env.BASE_URL}audio/village-walla-pub-a.mp3`,
-  pubB: `${import.meta.env.BASE_URL}audio/village-walla-pub-b.mp3`,
+  rural: `${import.meta.env.BASE_URL}audio/village-rural-distant.mp3`,
 };
 
 const SAMPLE_OFFSETS: Record<SampleName, number> = {
@@ -107,8 +106,7 @@ const SAMPLE_OFFSETS: Record<SampleName, number> = {
   meadow: 19.1,
   walla: 13.7,
   terrace: 26.4,
-  pubA: 5.9,
-  pubB: 31.2,
+  rural: 9.5,
 };
 
 async function fetchSample(ctx: AudioContextLike, url: string): Promise<AudioBufferLike | null> {
@@ -117,19 +115,19 @@ async function fetchSample(ctx: AudioContextLike, url: string): Promise<AudioBuf
   return ctx.decodeAudioData(await response.arrayBuffer());
 }
 
-/** how long each crowd recording takes to swell and fade, in seconds: unrelated lengths, so the mix of the four never repeats within a play session */
-const WALLA_PERIOD: Record<WallaName, number> = { walla: 97, terrace: 131, pubA: 173, pubB: 211 };
-const WALLA_PHASE: Record<WallaName, number> = { walla: 0.0, terrace: 0.37, pubA: 0.71, pubB: 0.12 };
-const WALLA_NAMES: WallaName[] = ['walla', 'terrace', 'pubA', 'pubB'];
+/** how long each crowd recording takes to swell and fade, in seconds: unrelated lengths, so the mix never repeats within a play session */
+const WALLA_PERIOD: Record<WallaName, number> = { walla: 97, terrace: 131 };
+const WALLA_PHASE: Record<WallaName, number> = { walla: 0.0, terrace: 0.37 };
+const WALLA_NAMES: WallaName[] = ['walla', 'terrace'];
 
 /**
- * Gains for the four crowd recordings at a time on the audio clock. Each one swells and fades on its own slow cycle, so the chatter
- * rises and falls like separate conversations rather than one loop. A small group leans on the quieter terrace and pub recordings,
- * a big one on the dense exterior crowd. The total level is held steady, and the pub recordings stay in the background.
+ * Gains for the two crowd recordings at a time on the audio clock. Each swells and fades on its own slow cycle, so the voices rise and
+ * fall like separate conversations rather than one loop. A small group leans on the quieter terrace recording, a big one on the dense
+ * exterior crowd. The total level is held steady.
  */
 export function wallaMix(timeSec: number, people: number): Record<WallaName, number> {
   const p = Math.max(0, Math.min(1, people));
-  const lean: Record<WallaName, number> = { walla: 0.55 + 0.9 * p, terrace: 1.25 - 0.55 * p, pubA: 0.6 - 0.2 * p, pubB: 0.4 + 0.1 * p };
+  const lean: Record<WallaName, number> = { walla: 0.6 + 0.8 * p, terrace: 1.1 - 0.5 * p };
   const raw = {} as Record<WallaName, number>;
   let power = 0;
   for (const n of WALLA_NAMES) {
@@ -140,6 +138,12 @@ export function wallaMix(timeSec: number, people: number): Record<WallaName, num
   const norm = power > 1e-9 ? 1 / Math.sqrt(power) : 1;
   for (const n of WALLA_NAMES) raw[n] *= norm;
   return raw;
+}
+
+/** the distant rural bed (far hills, birds, a bell now and then): present by day, coming and going over a few minutes so a bell is not heard on every loop */
+export function ruralGain(timeSec: number, daylight: number): number {
+  const swell = 0.5 + 0.5 * Math.sin(2 * Math.PI * (timeSec / 149 + 0.21));
+  return daylight * (0.15 + 0.85 * swell * swell);
 }
 
 function smoothstep(edge0: number, edge1: number, value: number): number {
@@ -260,7 +264,7 @@ export class Soundscape {
       source.buffer = buffer;
       source.loop = true;
       source.connect(gain);
-      gain.connect(name === 'forest' || name === 'meadow' ? nature : settlement);
+      gain.connect(name === 'forest' || name === 'meadow' || name === 'rural' ? nature : settlement);
       this.samples[name] = gain;
       const offset = Math.min(SAMPLE_OFFSETS[name], Math.max(0, buffer.duration - 0.01));
       try {
@@ -285,7 +289,8 @@ export class Soundscape {
     setGain(this.samples.forest, 1 - daylight, time);
     setGain(this.samples.meadow, daylight, time);
 
-    // Four crowd recordings, each swelling on its own slow cycle (see wallaMix); the audio clock keeps it deterministic.
+    // The distant rural bed rides with the nature bus; the crowd recordings swell on their own cycles (see wallaMix). The audio clock keeps it deterministic.
+    setGain(this.samples.rural, ruralGain(this.ctx ? this.ctx.currentTime : 0, daylight), time);
     const mix = wallaMix(this.ctx ? this.ctx.currentTime : 0, this.clock.visiblePeople / 6);
     for (const n of WALLA_NAMES) setGain(this.samples[n], mix[n], time);
   }

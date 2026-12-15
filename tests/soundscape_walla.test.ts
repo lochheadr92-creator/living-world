@@ -1,8 +1,8 @@
-// The crowd layer is four recordings that swell and fade on their own cycles.
+// The crowd layer is two recordings that swell and fade on their own cycles; a distant rural bed rides with the nature layer by day.
 import { describe, expect, it } from 'vitest';
-import { wallaMix } from '../src/audio/soundscape';
+import { ruralGain, wallaMix } from '../src/audio/soundscape';
 
-const NAMES = ['walla', 'terrace', 'pubA', 'pubB'] as const;
+const NAMES = ['walla', 'terrace'] as const;
 const level = (m: Record<(typeof NAMES)[number], number>) => Math.sqrt(NAMES.reduce((s, n) => s + m[n] * m[n], 0));
 
 describe('wallaMix', () => {
@@ -20,7 +20,7 @@ describe('wallaMix', () => {
       const m = wallaMix(t, 0.5);
       lead.add(NAMES.reduce((a, b) => (m[a] >= m[b] ? a : b)));
     }
-    expect(lead.size).toBeGreaterThanOrEqual(3);
+    expect(lead.size).toBe(2);
   });
 
   it('leans on the dense exterior crowd for big groups and the terrace for small ones', () => {
@@ -31,14 +31,15 @@ describe('wallaMix', () => {
     }
     expect(big).toBeGreaterThan(small);
   });
+});
 
-  it('keeps the pub recordings in the background', () => {
-    let pub = 0, rest = 0;
-    for (let t = 0; t < 900; t += 5) {
-      const m = wallaMix(t, 0.5);
-      pub += m.pubA * m.pubA + m.pubB * m.pubB;
-      rest += m.walla * m.walla + m.terrace * m.terrace;
-    }
-    expect(pub).toBeLessThan(rest);
+describe('ruralGain', () => {
+  it('is silent at night and comes and goes by day', () => {
+    for (let t = 0; t < 600; t += 10) expect(ruralGain(t, 0)).toBe(0);
+    const day: number[] = [];
+    for (let t = 0; t < 600; t += 10) day.push(ruralGain(t, 1));
+    expect(Math.max(...day)).toBeGreaterThan(0.8);
+    expect(Math.min(...day)).toBeLessThan(0.3);
+    expect(Math.min(...day)).toBeGreaterThan(0);
   });
 });
