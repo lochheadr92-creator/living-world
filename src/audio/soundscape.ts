@@ -51,7 +51,8 @@ export function sampleSound(
   const z = Math.max(0.35, Math.min(camera.zoom, 4));
   let visiblePeople = 0;
   for (const person of world.persons) {
-    if (!person.alive || indoorHome(world, person)) continue;
+    // Sleepers lying outdoors make no crowd sound; only people who are awake count as chatter.
+    if (!person.alive || person.pose === 'sleep' || indoorHome(world, person)) continue;
     const sx = ((person.x - person.y) * 32 - camera.x) * z + viewport.w / 2;
     const sy = ((person.x + person.y) * 16 - camera.y) * z + viewport.h / 2;
     // Match the renderer's ground-point viewport test: off-screen inhabitants are silent.
