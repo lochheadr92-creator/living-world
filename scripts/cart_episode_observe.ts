@@ -28,14 +28,14 @@ const version = versionArg && versionArg !== 'current' ? Number(versionArg) : un
 const arm = armArg ?? '';
 const seed = seedArg ?? 'river';
 const days = Number(daysArg ?? 45);
-if (!out || existsSync(out) || !['meadow', 'river', 'forest'].includes(seed) || !Number.isInteger(days) || days < 1 || days > 60) throw new Error('Fresh output, registered seed and 1-60 days required');
+if (!out || existsSync(out) || !['meadow', 'river', 'forest'].includes(seed) || !Number.isInteger(days) || days < 1 || days > 100) throw new Error('Fresh output, registered seed and 1-100 days required');
 if (arm) parseIntervention(arm).install!();
 mkdirSync(out, { recursive: true });
 const paths = readdirSync('src', { recursive: true }).map(String).filter((p) => p.endsWith('.ts')).map((p) => 'src/' + p).concat(['scripts/cart_episode_observe.ts']).sort();
 const manifest = () => sourceManifest(paths);
 const source = manifest();
 const w = createWorld({ ...currentWorldSettings('normal', seed as 'river', { immigration: false }), ...(version ? { rulesVersion: version } : {}) });
-writeFileSync(`${out}/provenance.json`, JSON.stringify({ ...gitProvenance(), source, settings: w.settings, days, arm: arm || 'current', budgetSeconds: 400, observer: '240-tick samples of adults wanting a cart, traced through the batch planner; activity-start hook for yard batches' }, null, 2));
+writeFileSync(`${out}/provenance.json`, JSON.stringify({ ...gitProvenance(), source, settings: w.settings, days, arm: arm || 'current', budgetSeconds: 1800, observer: '240-tick samples of adults wanting a cart, traced through the batch planner; activity-start hook for yard batches' }, null, 2));
 
 const unitsOf = (n: number | undefined): number => n ?? 0;
 const cartish = /handcart|handles|planks|timber yard/i;
@@ -65,6 +65,7 @@ function whyNoCartBatch(ctx: Ctx): string {
 
 const rows: unknown[] = [];
 const yardStarts: Record<string, number> = {};
+const yardEvents: unknown[] = [];
 const cartPlans = new Set<number>();
 const cartPlanRows: unknown[] = [];
 const counts = { adultSamples: 0, cartDemand: 0, cartDemandWithHammer: 0, cartDemandNoHammer: 0, batchWantsCart: 0 };
@@ -75,7 +76,18 @@ const slotReasons: Record<string, number> = {};
 w.hooks = {
   onActivityStart(p, a) {
     const r = a.data.recipe as string | undefined;
-    if (a.kind === 'operate' && r && ['build_cart', 'split_handles', 'hew_planks', 'saw_planks'].includes(r)) yardStarts[`${r}${a.data.purpose && /cart/i.test(String(a.data.purpose)) ? ' (for the cart)' : ''}`] = (yardStarts[`${r}${a.data.purpose && /cart/i.test(String(a.data.purpose)) ? ' (for the cart)' : ''}`] ?? 0) + 1;
+    if (a.kind !== 'operate' || !r || !['build_cart', 'split_handles', 'hew_planks', 'saw_planks'].includes(r)) return;
+    const key = `${r}${a.data.purpose && /cart/i.test(String(a.data.purpose)) ? ' (for the cart)' : ''}`;
+    yardStarts[key] = (yardStarts[key] ?? 0) + 1;
+    if (r !== 'build_cart' && r !== 'split_handles') return;
+    const yard = w.buildings.find((b) => b.id === a.targetId);
+    yardEvents.push({ tick: w.tick, event: 'start', personId: p.id, name: p.name, hh: p.hhId, recipe: r, activity: structuredClone(a), needs: { ...p.needs }, inv: { ...p.inv }, cartPlans: p.intentions.filter((i) => i.makes === 'cart').map((i) => structuredClone(i)), yard: yard ? { items: { ...yard.store.items }, ops: structuredClone(yard.ops) } : null, carts: w.carts.length });
+  },
+  onActivityEnd(p, a, outcome, detail) {
+    const r = a.data.recipe as string | undefined;
+    if (a.kind !== 'operate' || (r !== 'build_cart' && r !== 'split_handles')) return;
+    const yard = w.buildings.find((b) => b.id === a.targetId);
+    yardEvents.push({ tick: w.tick, event: 'end', personId: p.id, name: p.name, hh: p.hhId, recipe: r, outcome, detail, activity: structuredClone(a), needs: { ...p.needs }, inv: { ...p.inv }, cartPlans: p.intentions.filter((i) => i.makes === 'cart').map((i) => structuredClone(i)), yard: yard ? { items: { ...yard.store.items }, ops: structuredClone(yard.ops) } : null, carts: w.carts.length });
   },
 };
 const began = Date.now();
@@ -140,7 +152,7 @@ while (w.tick < days * DAY) {
     stop = 'invariant';
     break;
   }
-  if (w.tick % 2400 === 0 && Date.now() - began > 400000) {
+  if (w.tick % 2400 === 0 && Date.now() - began > 1800000) {
     stop = 'budget';
     break;
   }
@@ -159,6 +171,7 @@ const report = {
   noCartBatchBecause: noBatchReasons,
   projectSlotWhenWanting: slotReasons,
   yardStarts,
+  yardEvents,
   cartPlans: cartPlanRows.map((r) => { const row = r as { name: string; id: number }; const p = w.persons.find((q) => q.name === row.name); const i = p?.intentions.find((x) => x.id === row.id); return { ...row, finalStatus: i?.status, finalReason: i?.reason, lastStep: i?.step }; }),
   cartsBuilt,
   carts: w.carts.length,
@@ -168,5 +181,6 @@ const report = {
 };
 writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2));
 writeFileSync(`${out}/samples.json`, JSON.stringify(rows, null, 1));
-console.log(JSON.stringify({ ...report, cartPlans: cartPlanRows.length }, null, 1));
+writeFileSync(`${out}/final.json`, serializeWorld(w));
+console.log(JSON.stringify({ ...report, cartPlans: cartPlanRows.length, yardEvents: yardEvents.length }, null, 1));
 if (stop !== 'horizon') process.exitCode = 1;
