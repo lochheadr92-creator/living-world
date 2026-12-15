@@ -151,7 +151,9 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
   const slow = new Every(0.25);
 
   const refresh = () => {
-    soundscape.sync(sampleSound(game.world, game.camera.zoom));
+    const canvas = ctx.root.ownerDocument.querySelector('canvas');
+    const rect = canvas?.getBoundingClientRect();
+    soundscape.sync(sampleSound(game.world, game.camera, { w: rect?.width ?? 1, h: rect?.height ?? 1 }));
     const world = game.world;
     const s = summarizeWorld(world);
     setText(clock, s.clock);

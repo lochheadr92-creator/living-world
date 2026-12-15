@@ -1,10 +1,16 @@
 import type { World } from '../sim/types';
+import { indoorHome } from '../sim/habitation';
 
 export interface SoundscapeClock {
   light: number;
   rain: number;
   zoom: number;
+  /** People actually visible in the current camera viewport; presentation-only. */
+  visiblePeople: number;
 }
+
+export interface SoundscapeCamera { x: number; y: number; zoom: number }
+export interface SoundscapeViewport { w: number; h: number }
 
 export interface LayerGains {
   nature: number;
@@ -28,19 +34,32 @@ export function layerGains(clock: SoundscapeClock, muted: boolean): LayerGains {
   if (muted) return { nature: 0, settlement: 0 };
   const near = zoomMix(clock.zoom);
   const rain = Math.max(0, Math.min(1, clock.rain));
+  const people = Math.max(0, Math.min(1, clock.visiblePeople / 6));
+  // Nature is the default soundscape; the village only takes space when people are on screen.
   return {
-    // Keep a faint natural bed at close range, but let the settlement become the focus.
-    nature: 0.42 * (1 - near * 0.82) * (1 - rain * 0.45),
-    settlement: 0.46 * near,
+    nature: 0.86 * (1 - people * 0.38) * (1 - rain * 0.24),
+    // Proximity controls clarity; visible group size adds crowd density.
+    settlement: 0.92 * near * (clock.visiblePeople > 0 ? 0.72 + people * 0.28 : 0),
   };
 }
 
-export function sampleSound(world: World, zoom: number): SoundscapeClock {
-  return {
-    light: world.light,
-    rain: world.weather.rain,
-    zoom,
-  };
+export function sampleSound(
+  world: World,
+  camera: SoundscapeCamera,
+  viewport: SoundscapeViewport,
+): SoundscapeClock {
+  const z = Math.max(0.35, Math.min(camera.zoom, 4));
+  let visiblePeople = 0;
+  for (const person of world.persons) {
+    if (!person.alive || indoorHome(world, person)) continue;
+    const sx = ((person.x - person.y) * 32 - camera.x) * z + viewport.w / 2;
+    const sy = ((person.x + person.y) * 16 - camera.y) * z + viewport.h / 2;
+    // Match the renderer's ground-point viewport test: off-screen inhabitants are silent.
+    if (sx >= -60 * z && sx <= viewport.w + 60 * z && sy >= -60 * z && sy <= viewport.h + 60 * z) {
+      visiblePeople++;
+    }
+  }
+  return { light: world.light, rain: world.weather.rain, zoom: camera.zoom, visiblePeople };
 }
 
 interface GainNodeLike {
@@ -110,7 +129,7 @@ export class Soundscape {
   private buses: Partial<Record<'nature' | 'settlement', GainNodeLike>> = {};
   private samples: Partial<Record<SampleName, GainNodeLike>> = {};
   private last: LayerGains = { nature: 0, settlement: 0 };
-  private clock: SoundscapeClock = { light: 1, rain: 0, zoom: 0.65 };
+  private clock: SoundscapeClock = { light: 1, rain: 0, zoom: 0.65, visiblePeople: 0 };
   private bound = false;
 
   constructor(
@@ -171,7 +190,7 @@ export class Soundscape {
 
     this.ctx = ctx;
     const master = ctx.createGain();
-    master.gain.value = 0.78;
+    master.gain.value = 0.9;
     master.connect(ctx.destination);
 
     const nature = ctx.createGain();

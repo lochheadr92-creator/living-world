@@ -322,9 +322,9 @@ describe('soundscape', () => {
   });
 
   it('crossfades emphasis from nature at distance to village voices up close', () => {
-    const far = layerGains({ light: 0.9, rain: 0, zoom: 0.35 }, false);
-    const middle = layerGains({ light: 0.9, rain: 0, zoom: 1.5 }, false);
-    const near = layerGains({ light: 0.9, rain: 0, zoom: 4 }, false);
+    const far = layerGains({ light: 0.9, rain: 0, zoom: 0.35, visiblePeople: 0 }, false);
+    const middle = layerGains({ light: 0.9, rain: 0, zoom: 1.5, visiblePeople: 1 }, false);
+    const near = layerGains({ light: 0.9, rain: 0, zoom: 4, visiblePeople: 6 }, false);
     expect(far.nature).toBeGreaterThan(far.settlement);
     expect(near.settlement).toBeGreaterThan(near.nature);
     expect(far.nature).toBeGreaterThan(middle.nature);
@@ -333,14 +333,38 @@ describe('soundscape', () => {
     expect(near.settlement).toBeGreaterThan(middle.settlement);
   });
 
+  it('keeps nature prominent with no visible people and only brings voices in for visible people', () => {
+    const empty = layerGains({ light: 0.8, rain: 0, zoom: 4, visiblePeople: 0 }, false);
+    const one = layerGains({ light: 0.8, rain: 0, zoom: 4, visiblePeople: 1 }, false);
+    const group = layerGains({ light: 0.8, rain: 0, zoom: 4, visiblePeople: 6 }, false);
+    expect(empty.settlement).toBe(0);
+    expect(empty.nature).toBeGreaterThan(0.8);
+    expect(one.settlement).toBeGreaterThan(0.6);
+    expect(group.settlement).toBeGreaterThan(one.settlement);
+    expect(group.nature).toBeLessThan(empty.nature);
+  });
+
   it('keeps the natural bed softer in heavy rain and zeros everything while muted', () => {
-    const dry = layerGains({ light: 0.9, rain: 0, zoom: 0.35 }, false);
-    const wet = layerGains({ light: 0.9, rain: 1, zoom: 0.35 }, false);
+    const dry = layerGains({ light: 0.9, rain: 0, zoom: 0.35, visiblePeople: 0 }, false);
+    const wet = layerGains({ light: 0.9, rain: 1, zoom: 0.35, visiblePeople: 0 }, false);
     expect(wet.nature).toBeLessThan(dry.nature);
-    expect(layerGains({ light: 1, rain: 0, zoom: 4 }, true)).toEqual({ nature: 0, settlement: 0 });
+    expect(layerGains({ light: 1, rain: 0, zoom: 4, visiblePeople: 1 }, true)).toEqual({ nature: 0, settlement: 0 });
     expect(zoomAttenuation(2.2, 0)).toBeCloseTo(1);
     expect(zoomAttenuation(2.2, 28)).toBe(0);
     expect(zoomAttenuation(0.1, 0)).toBeCloseTo(0.35 / 2.2);
+  });
+
+  it('counts only living people inside the current viewport for settlement ambience', () => {
+    const world = {
+      light: 0.8, weather: { rain: 0 }, settings: { dynamics: 'authored', rulesVersion: 322 },
+      persons: [
+        { id: 1, alive: true, x: 0, y: 0 },
+        { id: 2, alive: true, x: 1000, y: 1000 },
+        { id: 3, alive: false, x: 0, y: 0 },
+      ],
+    } as unknown as World;
+    const heard = sampleSound(world, { x: 0, y: 0, zoom: 1 }, { w: 800, h: 600 });
+    expect(heard.visiblePeople).toBe(1);
   });
 
   it('reads daylight and rain from the world and never writes simulation state', () => {
@@ -350,9 +374,10 @@ describe('soundscape', () => {
       buildings: [{ type: 'fire', fuel: 2 }],
       sources: [{ type: 'fish_spot' }],
       fx: [{ type: 'walk' }, { type: 'chop' }],
+      persons: [],
     } as unknown as World;
-    const heard = sampleSound(world, 1.5);
-    expect(heard).toEqual({ light: 0.8, rain: 0.1, zoom: 1.5 });
+    const heard = sampleSound(world, { x: 0, y: 0, zoom: 1.5 }, { w: 800, h: 600 });
+    expect(heard).toEqual({ light: 0.8, rain: 0.1, zoom: 1.5, visiblePeople: 0 });
     expect(world.light).toBe(0.8);
     expect(world.weather.rain).toBe(0.1);
   });
