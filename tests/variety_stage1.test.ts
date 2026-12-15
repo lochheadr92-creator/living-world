@@ -298,7 +298,7 @@ describe('soundscape', () => {
     expect(bed.suspended).toBe(false);
   });
 
-  it('loads and loops three real recordings, without synthesised noise or oscillators', async () => {
+  it('loads and loops its real recordings, without synthesised noise or oscillators', async () => {
     const audio = fakeAudio();
     const urls: string[] = [];
     const bed = new Soundscape(audio.factory, async (_ctx, url) => {
@@ -311,10 +311,10 @@ describe('soundscape', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(audio.calls.sources).toHaveLength(3);
+    expect(audio.calls.sources).toHaveLength(10);
     expect(audio.calls.sources.every((source) => source.loop)).toBe(true);
     expect(audio.calls.sources.every((source) => source.starts.length === 1)).toBe(true);
-    expect(urls).toHaveLength(3);
+    expect(urls).toHaveLength(10);
     expect(urls.some((url) => url.includes('nature-forest.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('nature-meadow.mp3'))).toBe(true);
     expect(urls.some((url) => url.includes('village-murmur-distant.mp3'))).toBe(true);
@@ -378,7 +378,7 @@ describe('soundscape', () => {
       persons: [],
     } as unknown as World;
     const heard = sampleSound(world, { x: 0, y: 0, zoom: 1.5 }, { w: 800, h: 600 });
-    expect(heard).toEqual({ light: 0.8, rain: 0.1, zoom: 1.5, visiblePeople: 0 });
+    expect(heard).toEqual({ light: 0.8, rain: 0.1, zoom: 1.5, visiblePeople: 0, farm: { chicken: 0, cow: 0, goat: 0 } });
     expect(world.light).toBe(0.8);
     expect(world.weather.rain).toBe(0.1);
   });
