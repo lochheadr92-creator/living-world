@@ -57,3 +57,9 @@ Only the processed game assets are in the repository. Do not package the origina
 | `village-walla-terrace.mp3` | 588843 | `FD5C41E0AD68B3663D08C442CBB9F2EDAAD2C9836E27A36B33EA7E542FA3AFAB` |
 
 These files were decoded for inspection after encoding; all are 42 seconds, 44.1 kHz stereo, with no decoded samples at or above full scale. Automated format and integrity checks do not replace listening tests on desktop and Android hardware.
+
+## Follow-up work (not part of the current audio increment)
+
+The zoom-responsive village soundscape is committed, but it should be treated as a first pass rather than finished audio polish. Revisit the mix in a later pass, including perceived loudness and balance across zoom levels, the transition between nature and village ambience, and listening checks on desktop and Android hardware. Hearth, water and work one-shots remain out of scope until suitable recordings are selected.
+
+A separate future presentation/UI increment is proposed: add small ambient wildlife to the visible world, such as squirrels, birds and rabbits. These are intended as visual atmosphere only, not inhabitants or simulation actors: they should not be addressable by the simulation engine, affect world state, consume simulation resources or imply gameplay interactions. Keep this as a parked idea; no implementation is authorised by this note.
