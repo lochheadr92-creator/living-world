@@ -323,7 +323,7 @@ describe('soundscape', () => {
 
   it('crossfades emphasis from nature at distance to village voices up close', () => {
     const far = layerGains({ light: 0.9, rain: 0, zoom: 0.35, visiblePeople: 0 }, false);
-    const middle = layerGains({ light: 0.9, rain: 0, zoom: 1.5, visiblePeople: 1 }, false);
+    const middle = layerGains({ light: 0.9, rain: 0, zoom: 1.5, visiblePeople: 2 }, false);
     const near = layerGains({ light: 0.9, rain: 0, zoom: 4, visiblePeople: 6 }, false);
     expect(far.nature).toBeGreaterThan(far.settlement);
     expect(near.settlement).toBeGreaterThan(near.nature);
@@ -339,9 +339,10 @@ describe('soundscape', () => {
     const group = layerGains({ light: 0.8, rain: 0, zoom: 4, visiblePeople: 6 }, false);
     expect(empty.settlement).toBe(0);
     expect(empty.nature).toBeGreaterThan(0.75);
-    expect(one.settlement).toBeGreaterThan(0.25);
-    expect(one.settlement).toBeLessThan(0.45);
-    expect(group.settlement).toBeGreaterThan(one.settlement);
+    expect(one.settlement).toBe(0);
+    const two = layerGains({ light: 0.8, rain: 0, zoom: 4, visiblePeople: 2 }, false);
+    expect(two.settlement).toBeGreaterThan(0.3);
+    expect(group.settlement).toBeGreaterThan(two.settlement);
     expect(group.nature).toBeLessThan(empty.nature);
   });
 
