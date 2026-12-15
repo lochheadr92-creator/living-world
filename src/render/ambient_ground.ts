@@ -382,7 +382,7 @@ function build(world: World, cx: number, cy: number): Chunk {
   for (let by = y0; by < y0 + CH; by += 4) {
     for (let bx = x0; bx < x0 + CH; bx += 4) {
       const k = bx * 7919 + by;
-      if (hashUnit(k, seed, 301) > 0.2) continue;
+      if (hashUnit(k, seed, 301) > 0.34) continue;
       const px = bx + Math.floor(hashUnit(k, seed, 302) * 4);
       const py = by + Math.floor(hashUnit(k, seed, 303) * 4);
       if (px >= world.W || py >= world.H || world.terrain[py * world.W + px] !== T.GRASS || !openGround(world, px, py) || world.waterDist[py * world.W + px] < 2 || nearBuilding(world, px, py)) continue;
@@ -415,7 +415,7 @@ function build(world: World, cx: number, cy: number): Chunk {
       if (!openGround(world, x, y) || nearBuilding(world, x, y)) continue;
       const beside = treeNext(world, x, y);
       // mushrooms: on forest floor beside trees, in small groups
-      if (t === T.FOREST && beside && hashUnit(key, seed, 441) < 0.2) {
+      if (t === T.FOREST && beside && hashUnit(key, seed, 441) < 0.3) {
         const c = 2 + Math.floor(hashUnit(key, seed, 442) * 3);
         const variant = Math.floor(hashUnit(key, seed, 443) * 4);
         for (let n = 0; n < c; n++) {
@@ -425,7 +425,7 @@ function build(world: World, cx: number, cy: number): Chunk {
       // fallen branches and the odd log, close to trees
       if (beside) {
         const r = hashUnit(key, seed, 480);
-        if (r < 0.1) wood.push(x + 0.3 + hashUnit(key, seed, 481) * 0.4, y + 0.3 + hashUnit(key, seed, 482) * 0.4, Math.floor(hashUnit(key, seed, 483) * 4), r < 0.03 ? 1 : 0);
+        if (r < 0.16) wood.push(x + 0.3 + hashUnit(key, seed, 481) * 0.4, y + 0.3 + hashUnit(key, seed, 482) * 0.4, Math.floor(hashUnit(key, seed, 483) * 4), r < 0.03 ? 1 : 0);
       }
     }
   }

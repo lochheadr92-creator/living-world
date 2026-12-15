@@ -7,7 +7,7 @@ import { createWorld } from '../src/sim/factory';
 import { currentWorldSettings } from '../src/sim/profiles';
 import { hashWorld } from '../src/sim/world';
 import type { World } from '../src/sim/types';
-import { AmbientLife, BIRD, BUTTERFLY, FROG, WILDLIFE_ZOOM } from '../src/render/ambient_life';
+import { AmbientLife, BIRD, BUTTERFLY, DRAGONFLY, FROG, WILDLIFE_ZOOM } from '../src/render/ambient_life';
 
 const VIEW = { w: 1280, h: 720 };
 
@@ -112,6 +112,43 @@ describe('ambient life limits', () => {
     }
     // 600 frames of panning would build hundreds of blocks if none were ever dropped
     expect(life.count).toBeLessThan(400);
+  });
+});
+
+describe('water life', () => {
+  it('puts frogs and dragonflies along the shore in daylight, without chance deciding it', () => {
+    const w = atLight(world('ambient-shore'), 1);
+    w.weather.rain = 0;
+    const life = new AmbientLife();
+    const seen = new Set<number>();
+    for (let gx = 0; gx < 8; gx++) {
+      for (let gy = 0; gy < 8; gy++) {
+        const cam = { x: ((gx * w.W) / 8 - (gy * w.H) / 8) * 32, y: ((gx * w.W) / 8 + (gy * w.H) / 8) * 16, zoom: 1.6 };
+        for (let f = 0; f < 12; f++) life.update(w, cam, VIEW, 1 / 60);
+        for (const c of life.visible) seen.add(c.kind);
+      }
+    }
+    expect(seen.has(FROG)).toBe(true);
+    expect(seen.has(DRAGONFLY)).toBe(true);
+  });
+
+  it('does not throw its creatures back to where they began when something is built', () => {
+    const w = atLight(world('ambient-built'), 1);
+    const life = new AmbientLife();
+    const cam = camOver(w, 2);
+    for (let f = 0; f < 300; f++) life.update(w, cam, VIEW, 1 / 60);
+    const before = life.visible.map((c) => `${c.key}:${c.x.toFixed(2)},${c.y.toFixed(2)}`).join('|');
+    w.sources.length > 0 && w.sources.pop();
+    life.update(w, cam, VIEW, 1 / 60);
+    const after = life.visible.map((c) => `${c.key}:${c.x.toFixed(2)},${c.y.toFixed(2)}`).join('|');
+    expect(after.length).toBeGreaterThan(0);
+    // one frame later every creature is within a hop of where it was: nothing snapped back to its start
+    const pos = (t: string) => new Map(t.split('|').map((e) => [e.split(':')[0], e.split(':')[1].split(',').map(Number)] as const));
+    const a = pos(before), b = pos(after);
+    for (const [k, v] of b) {
+      const o = a.get(k);
+      if (o) expect(Math.hypot(v[0] - o[0], v[1] - o[1])).toBeLessThan(0.5);
+    }
   });
 });
 

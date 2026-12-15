@@ -83,7 +83,6 @@ export class AmbientLife {
   readonly visible: Creature[] = [];
   private blocks = new Map<number, Creature[]>();
   private world: World | null = null;
-  private signature = '';
   private seed = 0;
   private clock = 0;
   private frame = 0;
@@ -103,7 +102,6 @@ export class AmbientLife {
     this.visible.length = 0;
     this.ground.reset();
     this.world = null;
-    this.signature = '';
   }
 
   /** the renderer tells it where each person it draws stands, so that a bird or rabbit can be startled; nothing is kept past the frame */
@@ -135,12 +133,6 @@ export class AmbientLife {
       this.world = world;
       this.seed = seedOf(world);
       this.clock = 0;
-    }
-    // What stands on the ground decides where an animal can be, so a block is rebuilt when something is built or felled.
-    const sig = `${world.sources.length}|${world.buildings.length}|${world.sites.length}`;
-    if (sig !== this.signature) {
-      this.signature = sig;
-      this.blocks.clear();
     }
     this.clock += Math.min(dSim, MAX_STEP);
     this.level = cam.zoom >= CLOSE_ZOOM ? 2 : cam.zoom >= WILDLIFE_ZOOM ? 1 : 0;
@@ -174,7 +166,7 @@ export class AmbientLife {
     if (this.frame % 30 === 0) {
       for (const key of this.blocks.keys()) {
         const bx = key % 4096, by = Math.floor(key / 4096);
-        if (bx < bx0 - 1 || bx > bx1 + 1 || by < by0 - 1 || by > by1 + 1) this.blocks.delete(key);
+        if (bx < bx0 - 2 || bx > bx1 + 2 || by < by0 - 2 || by > by1 + 2) this.blocks.delete(key);
       }
     }
   }
@@ -188,8 +180,8 @@ export class AmbientLife {
     a[BIRD] = smooth(0.3, 0.5, l) * (1 - smooth(0.35, 0.8, wet));
     a[RABBIT] = smooth(0.1, 0.28, l) * (1 - smooth(0.6, 1.1, wet));
     a[SQUIRREL] = smooth(0.42, 0.58, l) * (1 - smooth(0.3, 0.7, wet)) * (cold ? 0.55 : 1);
-    a[FROG] = cold ? 0 : Math.max(0.25 + 0.6 * (1 - smooth(0.5, 0.85, l)), smooth(0.1, 0.5, world.weather.rain));
-    a[DRAGONFLY] = sh.butterflies ? smooth(0.62, 0.82, l) * (1 - smooth(0.05, 0.2, world.weather.rain)) : 0;
+    a[FROG] = cold ? 0 : Math.max(0.6 + 0.4 * (1 - smooth(0.5, 0.85, l)), smooth(0.1, 0.5, world.weather.rain));
+    a[DRAGONFLY] = cold ? 0 : smooth(0.5, 0.7, l) * (1 - smooth(0.05, 0.2, world.weather.rain));
     a[BUTTERFLY] = sh.butterflies ? smooth(0.55, 0.75, l) * (1 - smooth(0.1, 0.2, world.weather.rain)) : 0;
     a[MIDGES] = cold ? 0 : smooth(0.25, 0.45, l) * (1 - smooth(0.1, 0.3, world.weather.rain));
   }
@@ -224,8 +216,42 @@ export class AmbientLife {
         }
       }
     }
+    this.water(world, bx, by, k0, out);
     for (const c of out) this.start(c, hashUnit(c.key, 5, seed));
     return out;
+  }
+
+  /** frogs on the shore and dragonflies over the water's edge: found from the block's own shore tiles, so they are not left to chance */
+  private water(world: World, bx: number, by: number, k0: number, out: Creature[]): void {
+    const seed = this.seed, W = world.W;
+    const shore: number[] = [], edge: number[] = [];
+    for (let ty = by * BLOCK; ty < by * BLOCK + BLOCK; ty++) {
+      for (let tx = bx * BLOCK; tx < bx * BLOCK + BLOCK; tx++) {
+        if (tx < 2 || ty < 2 || tx >= W - 2 || ty >= world.H - 2) continue;
+        const i = ty * W + tx;
+        if (world.occ[i] !== 0) continue;
+        const wd = world.waterDist[i], t: number = world.terrain[i];
+        if (wd === 1 && (t === T.SAND || t === T.GRASS)) shore.push(i);
+        if (wd <= 2 && (t === T.SHALLOW || t === T.SAND || t === T.GRASS)) edge.push(i);
+      }
+    }
+    if (shore.length > 0 && hashUnit(k0, 901, seed) < 0.8) {
+      const n = hashUnit(k0, 902, seed) < 0.45 ? 2 : 1;
+      for (let j = 0; j < n; j++) {
+        const i = shore[Math.floor(hashUnit(k0, 910 + j, seed) * shore.length)];
+        const x = (i % W) + 0.2 + hashUnit(k0, 920 + j, seed) * 0.6, y = Math.floor(i / W) + 0.2 + hashUnit(k0, 930 + j, seed) * 0.6;
+        if (this.crowded(out, x, y, 1.2)) continue;
+        out.push(fresh(FROG, k0 * 16 + 5000011 + j, j, 1, hashUnit(k0, 940 + j, seed) * 0.4, x, y, 0, GROUND, 0));
+      }
+    }
+    if (edge.length > 0 && hashUnit(k0, 903, seed) < 0.7) {
+      const n = hashUnit(k0, 904, seed) < 0.5 ? 2 : 1;
+      for (let j = 0; j < n; j++) {
+        const i = edge[Math.floor(hashUnit(k0, 950 + j, seed) * edge.length)];
+        const x = (i % W) + 0.5, y = Math.floor(i / W) + 0.5;
+        out.push(fresh(DRAGONFLY, k0 * 16 + 6000011 + j, j, 1, hashUnit(k0, 960 + j, seed) * 0.4, x, y, 15 + hashUnit(k0, 970 + j, seed) * 8, GROUND, 0));
+      }
+    }
   }
 
   private crowded(list: Creature[], x: number, y: number, r: number): boolean {
@@ -549,6 +575,12 @@ export class AmbientLife {
     const r = (n: number): number => hashUnit(c.key, c.step * 13 + n, this.seed);
     c.step++;
     c.ax = c.x; c.ay = c.y; c.az = c.z;
+    if (c.perch !== GROUND && c.perch !== TRUNK && c.kind === BIRD && !this.perchOk(world, c)) {
+      // the tree, roof or fence it sat on is gone: it drops to the ground where it is
+      c.perch = GROUND; c.perchId = 0; c.homeX = c.x; c.homeY = c.y; c.homeZ = 0;
+      this.go(c, now, 0.6, c.x, c.y, 0, HOP, 2, 1);
+      return;
+    }
     const rest = (min: number, span: number, act = REST): void => {
       c.bx = c.x; c.by = c.y; c.bz = c.z;
       c.act = act; c.t0 = now; c.t1 = now + min + r(1) * span;
@@ -668,13 +700,14 @@ export class AmbientLife {
       }
     }
     const spr = this.sprite(c);
+    const sc = c.kind === FROG ? 2 : c.kind === DRAGONFLY ? 1.8 : c.kind === BUTTERFLY ? 1.6 : SCALE;
     if (c.face < 0) {
       ctx.save();
       ctx.translate(sx, sy);
       ctx.scale(-1, 1);
-      blit(ctx, spr, 0, 0, SCALE);
+      blit(ctx, spr, 0, 0, sc);
       ctx.restore();
-    } else blit(ctx, spr, sx, sy, SCALE);
+    } else blit(ctx, spr, sx, sy, sc);
     ctx.globalAlpha = 1;
   }
 
