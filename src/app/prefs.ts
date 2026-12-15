@@ -19,7 +19,7 @@ export interface Prefs {
   hudFolded: boolean;
   /** the story director (src/ui/director.ts) is on: the camera follows noteworthy happenings until the viewer takes it. Off unless asked for */
   director: boolean;
-  /** the procedural soundscape. Off until the listener turns it on. */
+  /** recorded nature and village ambience. Off until the listener turns it on. */
   soundOn: boolean;
   /** display name for the settlement. Empty shows the ordinary title. Never written into the world. */
   settlementName: string;

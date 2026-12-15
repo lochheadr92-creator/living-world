@@ -63,8 +63,8 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     const on = ctx.prefs.soundOn;
     setIcon(soundBtn, on ? 'sound' : 'mute', 15);
     setBool(soundBtn, 'aria-pressed', on);
-    setAttr(soundBtn, 'aria-label', on ? 'Mute the village' : 'Play the village sounds');
-    setAttr(soundBtn, 'data-tip', on ? 'Mute wind, water, birds and work' : 'Play wind, water, birds and work');
+    setAttr(soundBtn, 'aria-label', on ? 'Mute nature and village voices' : 'Play nature and village voices');
+    setAttr(soundBtn, 'data-tip', on ? 'Mute nature and village voices' : 'Play nature and village voices');
   };
   const soundBtn = iconButton(ctx.prefs.soundOn ? 'sound' : 'mute', 'Village sounds', 'Village sounds are off until you turn them on', () => {
     ctx.prefs.soundOn = !ctx.prefs.soundOn;

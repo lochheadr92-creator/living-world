@@ -1,28 +1,23 @@
-// Procedural village bed. No samples. The context stays suspended, and the mix stays
-// silent, until a gesture arrives and the listener has asked for sound.
 import type { World } from '../sim/types';
 
 export interface SoundscapeClock {
   light: number;
   rain: number;
-  wind: number;
-  temp: number;
   zoom: number;
-  hearths: number;
-  taps: number;
-  water: number;
 }
 
 export interface LayerGains {
-  wind: number;
-  water: number;
-  birds: number;
-  crickets: number;
-  hearth: number;
-  taps: number;
+  nature: number;
+  settlement: number;
 }
 
-/** How much a nearby chop or hammer still reads after zoom and distance. */
+export function zoomMix(zoom: number): number {
+  const z = Math.max(0.35, Math.min(zoom, 4));
+  const t = Math.max(0, Math.min(1, (z - 0.65) / (2.4 - 0.65)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Retained for nearby one-shot activity sounds when real source recordings are added. */
 export function zoomAttenuation(zoom: number, distanceTiles: number): number {
   const z = Math.max(0.35, Math.min(zoom, 4));
   const dist = Math.max(0, distanceTiles);
@@ -30,126 +25,98 @@ export function zoomAttenuation(zoom: number, distanceTiles: number): number {
 }
 
 export function layerGains(clock: SoundscapeClock, muted: boolean): LayerGains {
-  if (muted) return { wind: 0, water: 0, birds: 0, crickets: 0, hearth: 0, taps: 0 };
-  const day = Math.max(0, Math.min(1, clock.light));
-  const wet = Math.max(0, Math.min(1, clock.rain));
-  const breeze = Math.max(0, Math.min(1, clock.wind));
+  if (muted) return { nature: 0, settlement: 0 };
+  const near = zoomMix(clock.zoom);
+  const rain = Math.max(0, Math.min(1, clock.rain));
   return {
-    wind: 0.035 + breeze * 0.07 + wet * 0.02,
-    water: Math.max(0, Math.min(1, clock.water)) * (0.04 + wet * 0.03),
-    birds: day > 0.55 && wet < 0.35 ? 0.045 * day * (1 - wet) : 0,
-    crickets: day < 0.38 ? 0.05 * (1 - day) * (1 - wet * 0.5) : 0,
-    hearth: Math.max(0, Math.min(1, clock.hearths)) * (0.03 + (1 - day) * 0.03) * (clock.temp < 14 ? 1 : 0.45),
-    taps: Math.max(0, Math.min(1, clock.taps)) * 0.08 * zoomAttenuation(clock.zoom, 0),
+    // Keep a faint natural bed at close range, but let the settlement become the focus.
+    nature: 0.42 * (1 - near * 0.82) * (1 - rain * 0.45),
+    settlement: 0.46 * near,
   };
 }
 
 export function sampleSound(world: World, zoom: number): SoundscapeClock {
-  let hearths = 0;
-  for (const b of world.buildings) if (b.type === 'fire' && b.fuel > 0) hearths++;
-  let water = 0;
-  for (const s of world.sources) if (s.type === 'fish_spot') water = 0.75;
-  if (water === 0) water = 0.2;
-  const recent = world.fx.slice(-16);
-  const taps = recent.some((e) => e.type === 'chop' || e.type === 'hammer') ? 0.85 : 0;
   return {
     light: world.light,
     rain: world.weather.rain,
-    wind: world.weather.wind,
-    temp: world.weather.temp,
     zoom,
-    hearths: Math.min(1, hearths / 2),
-    taps,
-    water,
   };
 }
 
 interface GainNodeLike {
-  gain: { value: number };
+  gain: { value: number; setTargetAtTime?(value: number, time: number, constant: number): void };
   connect(dest: unknown): void;
+}
+
+interface AudioBufferLike {
+  duration: number;
+}
+
+interface AudioBufferSourceLike {
+  buffer: AudioBufferLike | null;
+  loop: boolean;
+  connect(dest: unknown): void;
+  start(when?: number, offset?: number): void;
 }
 
 interface AudioContextLike {
   state: string;
   currentTime: number;
-  sampleRate: number;
   destination: unknown;
   resume(): Promise<void>;
   createGain(): GainNodeLike;
-  createBuffer(channels: number, length: number, rate: number): { getChannelData(ch: number): Float32Array };
-  createBufferSource(): { buffer: unknown; loop: boolean; connect(dest: unknown): void; start(): void };
-  createBiquadFilter(): { type: string; frequency: { value: number }; Q: { value: number }; connect(dest: unknown): void };
-  createOscillator(): { type: string; frequency: { value: number }; connect(dest: unknown): void; start(): void };
+  createBufferSource(): AudioBufferSourceLike;
+  decodeAudioData(data: ArrayBuffer): Promise<AudioBufferLike>;
 }
 
-function noise(ctx: AudioContextLike): ReturnType<AudioContextLike['createBuffer']> {
-  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let s = 1;
-  for (let i = 0; i < data.length; i++) {
-    s = (Math.imul(s, 16807) + 1) | 0;
-    data[i] = ((s >>> 0) % 1000) / 1000 * 2 - 1;
-  }
-  return buffer;
+type SampleName = 'forest' | 'meadow' | 'walla' | 'terrace';
+type SampleLoader = (ctx: AudioContextLike, url: string) => Promise<AudioBufferLike | null>;
+
+const SAMPLE_URLS: Record<SampleName, string> = {
+  forest: `${import.meta.env.BASE_URL}audio/nature-forest.mp3`,
+  meadow: `${import.meta.env.BASE_URL}audio/nature-meadow.mp3`,
+  walla: `${import.meta.env.BASE_URL}audio/village-walla-exterior.mp3`,
+  terrace: `${import.meta.env.BASE_URL}audio/village-walla-terrace.mp3`,
+};
+
+const SAMPLE_OFFSETS: Record<SampleName, number> = {
+  forest: 7.3,
+  meadow: 19.1,
+  walla: 13.7,
+  terrace: 26.4,
+};
+
+async function fetchSample(ctx: AudioContextLike, url: string): Promise<AudioBufferLike | null> {
+  const response = await fetch(url);
+  if (!response.ok) return null;
+  return ctx.decodeAudioData(await response.arrayBuffer());
 }
 
-function bed(ctx: AudioContextLike, master: GainNodeLike, kind: 'wind' | 'water' | 'hearth'): GainNodeLike {
-  const src = ctx.createBufferSource();
-  src.buffer = noise(ctx);
-  src.loop = true;
-  const filter = ctx.createBiquadFilter();
-  filter.type = kind === 'water' ? 'bandpass' : 'lowpass';
-  filter.frequency.value = kind === 'wind' ? 420 : kind === 'water' ? 700 : 900;
-  filter.Q.value = kind === 'water' ? 0.7 : 0.4;
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  src.connect(filter);
-  filter.connect(gain);
-  gain.connect(master);
-  src.start();
-  return gain;
+function smoothstep(edge0: number, edge1: number, value: number): number {
+  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
 }
 
-/** Filtered noise with a slow gain pulse: ambience, not a continuous pitched whistle. */
-function chirpBed(ctx: AudioContextLike, master: GainNodeLike, centre: number, q: number, rate: number): GainNodeLike {
-  const src = ctx.createBufferSource();
-  src.buffer = noise(ctx);
-  src.loop = true;
-  const filter = ctx.createBiquadFilter();
-  // Broad low-pass texture: narrow high-frequency bands were perceived as a steady electronic squeal.
-  filter.type = 'lowpass';
-  filter.frequency.value = centre;
-  filter.Q.value = q;
-  const pulse = ctx.createGain();
-  pulse.gain.value = 0.6;
-  const lfo = ctx.createOscillator();
-  lfo.type = 'sine';
-  lfo.frequency.value = rate;
-  const depth = ctx.createGain();
-  depth.gain.value = 0.4;
-  lfo.connect(depth);
-  depth.connect(pulse.gain);
-  const output = ctx.createGain();
-  output.gain.value = 0;
-  src.connect(filter);
-  filter.connect(pulse);
-  pulse.connect(output);
-  output.connect(master);
-  src.start();
-  lfo.start();
-  return output;
+function setGain(node: GainNodeLike | undefined, value: number, time: number): void {
+  if (!node) return;
+  if (node.gain.setTargetAtTime) node.gain.setTargetAtTime(value, time, 0.32);
+  else node.gain.value = value;
 }
 
 export class Soundscape {
   heardGesture = false;
   private want = false;
   private ctx: AudioContextLike | null = null;
-  private master: GainNodeLike | null = null;
-  private layers: Partial<Record<keyof LayerGains, GainNodeLike>> = {};
-  private last: LayerGains = layerGains({ light: 1, rain: 0, wind: 0.2, temp: 16, zoom: 1, hearths: 0, taps: 0, water: 0 }, true);
+  private buses: Partial<Record<'nature' | 'settlement', GainNodeLike>> = {};
+  private samples: Partial<Record<SampleName, GainNodeLike>> = {};
+  private last: LayerGains = { nature: 0, settlement: 0 };
+  private clock: SoundscapeClock = { light: 1, rain: 0, zoom: 0.65 };
   private bound = false;
 
-  constructor(private readonly factory: () => AudioContextLike | null = defaultFactory) {}
+  constructor(
+    private readonly factory: () => AudioContextLike | null = defaultFactory,
+    private readonly loader: SampleLoader = fetchSample,
+  ) {}
 
   get muted(): boolean {
     return !this.want;
@@ -182,6 +149,7 @@ export class Soundscape {
   }
 
   sync(clock: SoundscapeClock): void {
+    this.clock = clock;
     this.last = layerGains(clock, !this.want);
     if (this.want && this.heardGesture) this.ensure();
     this.push();
@@ -189,9 +157,10 @@ export class Soundscape {
 
   private ensure(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
       return;
     }
+
     let ctx: AudioContextLike | null = null;
     try {
       ctx = this.factory();
@@ -199,29 +168,81 @@ export class Soundscape {
       ctx = null;
     }
     if (!ctx) return;
+
     this.ctx = ctx;
     const master = ctx.createGain();
-    master.gain.value = 0.9;
+    master.gain.value = 0.78;
     master.connect(ctx.destination);
-    this.master = master;
-    this.layers.wind = bed(ctx, master, 'wind');
-    this.layers.water = bed(ctx, master, 'water');
-    this.layers.hearth = bed(ctx, master, 'hearth');
-    // Keep the day/night textures broad and low-passed; no narrow high-frequency band that can whistle.
-    // The oscillators below only pulse gain at sub-audible rates.
-    this.layers.birds = chirpBed(ctx, master, 850, 0.4, 5.2);
-    this.layers.crickets = chirpBed(ctx, master, 1100, 0.4, 7.4);
-    this.layers.taps = bed(ctx, master, 'hearth');
-    if (ctx.state === 'suspended') void ctx.resume();
+
+    const nature = ctx.createGain();
+    const settlement = ctx.createGain();
+    nature.gain.value = 0;
+    settlement.gain.value = 0;
+    nature.connect(master);
+    settlement.connect(master);
+    this.buses.nature = nature;
+    this.buses.settlement = settlement;
+
+    void this.loadSamples(ctx, nature, settlement);
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+  }
+
+  private async loadSamples(
+    ctx: AudioContextLike,
+    nature: GainNodeLike,
+    settlement: GainNodeLike,
+  ): Promise<void> {
+    const entries = await Promise.all(
+      (Object.entries(SAMPLE_URLS) as [SampleName, string][]).map(async ([name, url]) => {
+        try {
+          return [name, await this.loader(ctx, url)] as const;
+        } catch {
+          return [name, null] as const;
+        }
+      }),
+    );
+
+    if (this.ctx !== ctx) return;
+    for (const [name, buffer] of entries) {
+      if (!buffer || !Number.isFinite(buffer.duration) || buffer.duration <= 0) continue;
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(gain);
+      gain.connect(name === 'forest' || name === 'meadow' ? nature : settlement);
+      this.samples[name] = gain;
+      const offset = Math.min(SAMPLE_OFFSETS[name], Math.max(0, buffer.duration - 0.01));
+      try {
+        source.start(0, offset);
+      } catch {
+        delete this.samples[name];
+      }
+    }
+    this.push();
   }
 
   private push(): void {
-    const g = this.want ? this.last : layerGains({ light: 0, rain: 0, wind: 0, temp: 0, zoom: 1, hearths: 0, taps: 0, water: 0 }, true);
-    if (!this.want) this.last = g;
-    for (const key of Object.keys(this.layers) as (keyof LayerGains)[]) {
-      const node = this.layers[key];
-      if (node) node.gain.value = g[key];
-    }
+    if (!this.want) this.last = { nature: 0, settlement: 0 };
+    const gains = this.last;
+    const time = this.ctx?.currentTime ?? 0;
+    setGain(this.buses.nature, gains.nature, time);
+    setGain(this.buses.settlement, gains.settlement, time);
+
+    // The forest recording carries more insect/cricket character; the meadow recording
+    // carries more daytime bird calls. Crossfade them with the simulated light level.
+    const daylight = smoothstep(0.18, 0.72, this.clock.light);
+    setGain(this.samples.forest, 1 - daylight, time);
+    setGain(this.samples.meadow, daylight, time);
+
+    // Rotate two independent village walla recordings on a slow, deterministic audio clock.
+    // The transition wraps smoothly, so the crowd texture never hard-switches.
+    const phase = this.ctx ? (this.ctx.currentTime % 180) / 180 : 0;
+    const terraceMix = phase < 0.5
+      ? smoothstep(0.34, 0.5, phase)
+      : 1 - smoothstep(0.84, 1, phase);
+    setGain(this.samples.walla, 1 - terraceMix, time);
+    setGain(this.samples.terrace, terraceMix, time);
   }
 }
 

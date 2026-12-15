@@ -1,7 +1,7 @@
 // Display variety and the soundscape. These read ids, stock and the calendar.
 // They must not write a person, a speech line, or any hashed simulation state.
 import { describe, expect, it } from 'vitest';
-import { Soundscape, layerGains, sampleSound, zoomAttenuation, type SoundscapeClock } from '../src/audio/soundscape';
+import { Soundscape, layerGains, sampleSound, zoomAttenuation } from '../src/audio/soundscape';
 import { TICKS_PER_YEAR, DAY } from '../src/sim/constants';
 import { hashUnit } from '../src/sim/rng';
 import type { Items, Person, Stage, Traits, World } from '../src/sim/types';
@@ -49,18 +49,22 @@ function bluntId(): number {
 }
 
 interface GainLike {
-  gain: { value: number };
+  gain: { value: number; setTargetAtTime(value: number, time: number, constant: number): void };
   connect(dest: unknown): void;
 }
 
 function fakeAudio() {
-  const calls = { created: 0, resume: 0, oscillators: [] as { type: string; frequency: { value: number } }[], filters: [] as { type: string; frequency: { value: number }; Q: { value: number } }[] };
+  const calls = {
+    created: 0,
+    resume: 0,
+    sources: [] as { buffer: { duration: number } | null; loop: boolean; starts: { when: number; offset: number }[] }[],
+    gains: [] as GainLike[],
+  };
   const factory = () => {
     calls.created++;
     const ctx = {
       state: 'suspended',
       currentTime: 0,
-      sampleRate: 4000,
       destination: {},
       resume() {
         calls.resume++;
@@ -68,34 +72,28 @@ function fakeAudio() {
         return Promise.resolve();
       },
       createGain(): GainLike {
-        return { gain: { value: 0 }, connect() {} };
+        const gain = { value: 0, setTargetAtTime(value: number) { gain.value = value; } };
+        const node = { gain, connect() {} };
+        calls.gains.push(node);
+        return node;
       },
-      createBuffer(_channels: number, length: number) {
-        const data = new Float32Array(length);
-        return { getChannelData: () => data };
-      },
+      decodeAudioData() { return Promise.resolve({ duration: 42 }); },
       createBufferSource() {
-        return { buffer: null as unknown, loop: false, connect() {}, start() {} };
-      },
-      createBiquadFilter() {
-        const filter = { type: 'lowpass', frequency: { value: 0 }, Q: { value: 0 }, connect() {} };
-        calls.filters.push(filter);
-        return filter;
-      },
-      createOscillator() {
-        const oscillator = { type: 'sine', frequency: { value: 0 }, connect() {}, start() {} };
-        calls.oscillators.push(oscillator);
-        return oscillator;
+        const source = {
+          buffer: null as { duration: number } | null,
+          loop: false,
+          starts: [] as { when: number; offset: number }[],
+          connect() {},
+          start(when = 0, offset = 0) { source.starts.push({ when, offset }); },
+        };
+        calls.sources.push(source);
+        return source;
       },
     };
     return ctx;
   };
   return { calls, factory };
 }
-
-const loud: SoundscapeClock = {
-  light: 0.9, rain: 0, wind: 0.4, temp: 8, zoom: 2.2, hearths: 1, taps: 1, water: 0.75,
-};
 
 describe('silhouettes and attire', () => {
   it('keeps height and build in a narrow band and repeats an id', () => {
@@ -287,69 +285,75 @@ describe('soundscape', () => {
     expect(audio.calls.resume).toBe(0);
   });
 
-  it('stays suspended until sound is wanted and a gesture has arrived', () => {
-    const early = fakeAudio();
-    const waiting = new Soundscape(early.factory);
-    waiting.setMuted(false);
-    expect(waiting.muted).toBe(false);
-    expect(waiting.suspended).toBe(true);
-    expect(early.calls.created).toBe(0);
+  it('waits for sound preference and a user gesture before creating the audio context', () => {
     const audio = fakeAudio();
-    const bed = new Soundscape(audio.factory);
+    const bed = new Soundscape(audio.factory, async () => ({ duration: 42 }));
     bed.setMuted(false);
+    expect(bed.muted).toBe(false);
+    expect(bed.suspended).toBe(true);
+    expect(audio.calls.created).toBe(0);
     bed.gesture();
     expect(audio.calls.created).toBe(1);
     expect(audio.calls.resume).toBe(1);
     expect(bed.suspended).toBe(false);
   });
 
-  it('keeps birds and crickets as broad low-pass ambience, not narrow high-frequency whistles', () => {
+  it('loads and loops four real recordings, without synthesised noise or oscillators', async () => {
     const audio = fakeAudio();
-    const bed = new Soundscape(audio.factory);
+    const urls: string[] = [];
+    const bed = new Soundscape(audio.factory, async (_ctx, url) => {
+      urls.push(url);
+      return { duration: 42 };
+    });
     bed.setMuted(false);
     bed.gesture();
-    expect(audio.calls.oscillators.length).toBe(2);
-    expect(audio.calls.oscillators.every((oscillator) => oscillator.frequency.value < 10)).toBe(true);
-    expect(audio.calls.filters.filter((filter) => filter.type === 'bandpass').map((filter) => filter.frequency.value)).toEqual([700]);
-    const lowPass = audio.calls.filters.filter((filter) => filter.type === 'lowpass').map((filter) => filter.frequency.value).sort((a, b) => a - b);
-    expect(lowPass).toEqual([420, 850, 900, 900, 1100]);
-    expect(Math.max(...audio.calls.filters.map((filter) => filter.frequency.value))).toBeLessThanOrEqual(1100);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(audio.calls.sources).toHaveLength(4);
+    expect(audio.calls.sources.every((source) => source.loop)).toBe(true);
+    expect(audio.calls.sources.every((source) => source.starts.length === 1)).toBe(true);
+    expect(urls).toHaveLength(4);
+    expect(urls.some((url) => url.includes('nature-forest.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('nature-meadow.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('village-walla-exterior.mp3'))).toBe(true);
+    expect(urls.some((url) => url.includes('village-walla-terrace.mp3'))).toBe(true);
   });
 
-  it('zeros the mix while muted, and keeps birds to the day and crickets to the night', () => {
-    const bed = new Soundscape(() => null);
-    bed.sync(loud);
-    expect(bed.gains).toEqual({ wind: 0, water: 0, birds: 0, crickets: 0, hearth: 0, taps: 0 });
-    const dayMix = layerGains(loud, false);
-    expect(dayMix.birds).toBeGreaterThan(0);
-    expect(dayMix.crickets).toBe(0);
-    const night = layerGains({ ...loud, light: 0.2 }, false);
-    expect(night.birds).toBe(0);
-    expect(night.crickets).toBeGreaterThan(0);
+  it('crossfades emphasis from nature at distance to village voices up close', () => {
+    const far = layerGains({ light: 0.9, rain: 0, zoom: 0.35 }, false);
+    const middle = layerGains({ light: 0.9, rain: 0, zoom: 1.5 }, false);
+    const near = layerGains({ light: 0.9, rain: 0, zoom: 4 }, false);
+    expect(far.nature).toBeGreaterThan(far.settlement);
+    expect(near.settlement).toBeGreaterThan(near.nature);
+    expect(far.nature).toBeGreaterThan(middle.nature);
+    expect(middle.nature).toBeGreaterThan(near.nature);
+    expect(middle.settlement).toBeGreaterThan(far.settlement);
+    expect(near.settlement).toBeGreaterThan(middle.settlement);
+  });
+
+  it('keeps the natural bed softer in heavy rain and zeros everything while muted', () => {
+    const dry = layerGains({ light: 0.9, rain: 0, zoom: 0.35 }, false);
+    const wet = layerGains({ light: 0.9, rain: 1, zoom: 0.35 }, false);
+    expect(wet.nature).toBeLessThan(dry.nature);
+    expect(layerGains({ light: 1, rain: 0, zoom: 4 }, true)).toEqual({ nature: 0, settlement: 0 });
     expect(zoomAttenuation(2.2, 0)).toBeCloseTo(1);
     expect(zoomAttenuation(2.2, 28)).toBe(0);
     expect(zoomAttenuation(0.1, 0)).toBeCloseTo(0.35 / 2.2);
   });
 
-  it('reads hearths, water and recent taps off the world', () => {
+  it('reads daylight and rain from the world and never writes simulation state', () => {
     const world = {
       light: 0.8,
       weather: { rain: 0.1, wind: 0.3, temp: 11 },
-      buildings: [
-        { type: 'fire', fuel: 2 },
-        { type: 'fire', fuel: 0 },
-        { type: 'hut', fuel: 3 },
-      ],
+      buildings: [{ type: 'fire', fuel: 2 }],
       sources: [{ type: 'fish_spot' }],
       fx: [{ type: 'walk' }, { type: 'chop' }],
     } as unknown as World;
     const heard = sampleSound(world, 1.5);
-    expect(heard.hearths).toBe(0.5);
-    expect(heard.water).toBe(0.75);
-    expect(heard.taps).toBe(0.85);
-    expect(heard.light).toBe(0.8);
-    const dry = sampleSound({ ...world, sources: [], fx: [] } as unknown as World, 1);
-    expect(dry.water).toBe(0.2);
-    expect(dry.taps).toBe(0);
+    expect(heard).toEqual({ light: 0.8, rain: 0.1, zoom: 1.5 });
+    expect(world.light).toBe(0.8);
+    expect(world.weather.rain).toBe(0.1);
   });
 });
