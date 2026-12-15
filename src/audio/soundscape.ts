@@ -89,7 +89,8 @@ interface AudioContextLike {
   decodeAudioData(data: ArrayBuffer): Promise<AudioBufferLike>;
 }
 
-type SampleName = 'forest' | 'meadow' | 'walla' | 'terrace';
+type WallaName = 'walla' | 'terrace' | 'pubA' | 'pubB';
+type SampleName = 'forest' | 'meadow' | WallaName;
 type SampleLoader = (ctx: AudioContextLike, url: string) => Promise<AudioBufferLike | null>;
 
 const SAMPLE_URLS: Record<SampleName, string> = {
@@ -97,6 +98,8 @@ const SAMPLE_URLS: Record<SampleName, string> = {
   meadow: `${import.meta.env.BASE_URL}audio/nature-meadow.mp3`,
   walla: `${import.meta.env.BASE_URL}audio/village-walla-exterior.mp3`,
   terrace: `${import.meta.env.BASE_URL}audio/village-walla-terrace.mp3`,
+  pubA: `${import.meta.env.BASE_URL}audio/village-walla-pub-a.mp3`,
+  pubB: `${import.meta.env.BASE_URL}audio/village-walla-pub-b.mp3`,
 };
 
 const SAMPLE_OFFSETS: Record<SampleName, number> = {
@@ -104,12 +107,39 @@ const SAMPLE_OFFSETS: Record<SampleName, number> = {
   meadow: 19.1,
   walla: 13.7,
   terrace: 26.4,
+  pubA: 5.9,
+  pubB: 31.2,
 };
 
 async function fetchSample(ctx: AudioContextLike, url: string): Promise<AudioBufferLike | null> {
   const response = await fetch(url);
   if (!response.ok) return null;
   return ctx.decodeAudioData(await response.arrayBuffer());
+}
+
+/** how long each crowd recording takes to swell and fade, in seconds: unrelated lengths, so the mix of the four never repeats within a play session */
+const WALLA_PERIOD: Record<WallaName, number> = { walla: 97, terrace: 131, pubA: 173, pubB: 211 };
+const WALLA_PHASE: Record<WallaName, number> = { walla: 0.0, terrace: 0.37, pubA: 0.71, pubB: 0.12 };
+const WALLA_NAMES: WallaName[] = ['walla', 'terrace', 'pubA', 'pubB'];
+
+/**
+ * Gains for the four crowd recordings at a time on the audio clock. Each one swells and fades on its own slow cycle, so the chatter
+ * rises and falls like separate conversations rather than one loop. A small group leans on the quieter terrace and pub recordings,
+ * a big one on the dense exterior crowd. The total level is held steady, and the pub recordings stay in the background.
+ */
+export function wallaMix(timeSec: number, people: number): Record<WallaName, number> {
+  const p = Math.max(0, Math.min(1, people));
+  const lean: Record<WallaName, number> = { walla: 0.55 + 0.9 * p, terrace: 1.25 - 0.55 * p, pubA: 0.6 - 0.2 * p, pubB: 0.4 + 0.1 * p };
+  const raw = {} as Record<WallaName, number>;
+  let power = 0;
+  for (const n of WALLA_NAMES) {
+    const swell = 0.5 + 0.5 * Math.sin(2 * Math.PI * (timeSec / WALLA_PERIOD[n] + WALLA_PHASE[n]));
+    raw[n] = lean[n] * (0.12 + 0.88 * swell * swell);
+    power += raw[n] * raw[n];
+  }
+  const norm = power > 1e-9 ? 1 / Math.sqrt(power) : 1;
+  for (const n of WALLA_NAMES) raw[n] *= norm;
+  return raw;
 }
 
 function smoothstep(edge0: number, edge1: number, value: number): number {
@@ -255,14 +285,9 @@ export class Soundscape {
     setGain(this.samples.forest, 1 - daylight, time);
     setGain(this.samples.meadow, daylight, time);
 
-    // Rotate two independent village walla recordings on a slow, deterministic audio clock.
-    // The transition wraps smoothly, so the crowd texture never hard-switches.
-    const phase = this.ctx ? (this.ctx.currentTime % 180) / 180 : 0;
-    const terraceMix = phase < 0.5
-      ? smoothstep(0.34, 0.5, phase)
-      : 1 - smoothstep(0.84, 1, phase);
-    setGain(this.samples.walla, 1 - terraceMix, time);
-    setGain(this.samples.terrace, terraceMix, time);
+    // Four crowd recordings, each swelling on its own slow cycle (see wallaMix); the audio clock keeps it deterministic.
+    const mix = wallaMix(this.ctx ? this.ctx.currentTime : 0, this.clock.visiblePeople / 6);
+    for (const n of WALLA_NAMES) setGain(this.samples[n], mix[n], time);
   }
 }
 
