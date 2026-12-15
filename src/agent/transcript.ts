@@ -14,14 +14,16 @@
 import { createWorld, defaultSettings } from '../sim/factory';
 import type { ExternalChoice, ExternalController, ExternalNote } from '../sim/external';
 import type { Ctx, Option } from '../sim/optutil';
-import type { InhabitantNotes, Person, Settings, World } from '../sim/types';
+import type { InhabitantExperience, InhabitantNotes, InhabitantProfile, Person, Settings, World } from '../sim/types';
 import { hashWorld, stepWorld } from '../sim/world';
+import { DEFAULT_EXPERIENCE_LIMITS, experiencesForPrompt, rememberObserved, rememberRejected } from './experience';
+import type { ExperienceLimits } from './experience';
 import { LIMITS, MEMORY_VERSION, applyNoteUpdate, notesHash } from './memory';
 import type { RevisionRecord } from './memory';
 import { OBSERVATION_VERSION, observeInhabitant, observationHash } from './observe';
 import type { InhabitantObservation, ObserveOptions } from './observe';
 import type { Budget } from './model';
-import { PROTOCOL_VERSIONS, observationVersionFor, protocolHasMemory } from './protocol';
+import { PROTOCOL_VERSIONS, observationVersionFor, protocolHasMemory, protocolHasProfile } from './protocol';
 import type { Proposal } from './protocol';
 
 export const TRANSCRIPT_VERSION = 1;
@@ -35,6 +37,8 @@ export interface Ask {
   observation: InhabitantObservation;
   /** with memory: the notes as they stood when asked (what the model was shown, before the journal was cut for the prompt) */
   notes: InhabitantNotes | null;
+  /** profile protocols: the bounded factual experiences exactly as shown */
+  experiences?: InhabitantExperience[];
   /** picks refused earlier in this decision, as the model was told */
   rejected: { key: string; reason: string }[];
   /** the exchange; null while the ask is open (no answer yet) */
@@ -112,6 +116,9 @@ export interface TranscriptHeader {
   observationVersion?: number;
   /** with memory: the schema version and limits the notes were kept under */
   memory?: { version: number; limits: Record<string, number> };
+  /** experimental identity and factual-memory contract, present for protocols 37/38 */
+  profile?: InhabitantProfile;
+  experience?: { version: 1; limits: ExperienceLimits };
 }
 
 export interface Transcript {
@@ -214,8 +221,12 @@ export class TranscriptController implements ExternalController {
     const header = this.transcript.header;
     const observation = observeInhabitant(world, p, ctx, ranked, { ...header.observe, version: header.observationVersion ?? observationVersionFor(header.protocol) });
     const oh = observationHash(observation);
-    const wh = hashWorld(world);
     const state = world.inhabitants?.[p.id];
+    const profiled = protocolHasProfile(header.protocol);
+    const experienceLimits = header.experience?.limits ?? DEFAULT_EXPERIENCE_LIMITS;
+    // Profile experiments learn only from their own actual records. This is identical in live and replay, and precedes the hash.
+    if (profiled && state) rememberObserved(state, observation, world.tick, experienceLimits);
+    const wh = hashWorld(world);
 
     let call: Call;
     if (this.mode === 'replay') {
@@ -245,6 +256,7 @@ export class TranscriptController implements ExternalController {
           observationHash: oh,
           observation,
           notes: this.memory ? copyNotes(state?.notes) : null,
+          ...(profiled && state ? { experiences: experiencesForPrompt(state, experienceLimits) } : {}),
           rejected: this.rejectedNow.slice(),
           model: null,
           proposal: null,
@@ -335,7 +347,12 @@ export class TranscriptController implements ExternalController {
       const r = c.result;
       if (!r || r.status !== result.status || r.key !== result.key || r.activityId !== result.activityId || r.planId !== result.planId) throw new ReplayDiverged(`call #${c.seq} at tick ${c.tick}: the engine ${describe(result)} where the transcript recorded ${r ? describe(r) : 'nothing'}`);
     } else c.result = result;
-    if (note.kind === 'rejected') this.rejectedNow.push({ key: note.key, reason: note.reason });
+    if (note.kind === 'rejected') {
+      this.rejectedNow.push({ key: note.key, reason: note.reason });
+      if (state && protocolHasProfile(this.transcript.header.protocol)) {
+        rememberRejected(state, world.tick, c.seq, note.key, note.reason, this.transcript.header.experience?.limits ?? DEFAULT_EXPERIENCE_LIMITS);
+      }
+    }
     if (note.kind === 'applied' || note.kind === 'proposed' || note.kind === 'revised') {
       this.lastApplied = c;
       if (state) state.turns++;
@@ -373,6 +390,9 @@ export function verifyHeader(t: Transcript, world: World, opts: { sources?: stri
   if (protocolHasMemory(h.protocol)) {
     if (!h.memory || h.memory.version !== MEMORY_VERSION) throw new ReplayDiverged(`the transcript kept notes under memory version ${h.memory?.version ?? 'none'}; this build keeps version ${MEMORY_VERSION}`);
     if (JSON.stringify(h.memory.limits) !== JSON.stringify(LIMITS)) throw new ReplayDiverged('the transcript kept notes under different limits from this build');
+  }
+  if (protocolHasProfile(h.protocol) && (!h.profile || h.experience?.version !== 1)) {
+    throw new ReplayDiverged('the profile transcript does not carry its identity and experience contract');
   }
   const ov = h.observationVersion ?? observationVersionFor(h.protocol);
   if (ov > OBSERVATION_VERSION) throw new ReplayDiverged(`the transcript's observations are of version ${ov}; this build makes up to ${OBSERVATION_VERSION}`);

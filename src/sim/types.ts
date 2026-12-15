@@ -1638,6 +1638,35 @@ export interface MemoryCounters {
   nextId: number;
 }
 
+/** Experimental persistent identity for an outside mind. Self-concept, not an authoritative history of events. */
+export interface InhabitantProfile {
+  version: 1;
+  name: string;
+  identity: string;
+  personality: string[];
+  temperament: string;
+  preferences: { likes: string[]; dislikes: string[] };
+  motivations: string[];
+  aspirations: string[];
+  goals: { shortTerm: string[]; longTerm: string[] };
+  riskTolerance: number;
+  socialTendencies: string[];
+  habits: string[];
+  /** Empty unless actual personal history has been supplied; the experiment never invents a past. */
+  personalHistory: string[];
+}
+
+/** One factual event in an experimental inhabitant's actor-local history. Never supplied by model prose. */
+export interface InhabitantExperience {
+  id: string;
+  tick: number;
+  kind: 'result' | 'interaction' | 'event' | 'rejection';
+  label: string;
+  outcome: string;
+  detail: string;
+  expires: number;
+}
+
 /** A person driven from outside: the mark that survives a save, the counts, and their notes. Never read by the simulation. */
 export interface InhabitantState {
   /** the tick at which outside control began */
@@ -1648,4 +1677,8 @@ export interface InhabitantState {
   /** only when the run keeps memory (protocol inhabitant/2); absent in a run without it */
   notes?: InhabitantNotes;
   memory?: MemoryCounters;
+  /** experimental persistent self-concept; present only in profile protocols 37/38 */
+  profile?: InhabitantProfile;
+  /** engine-derived personal history, bounded and expired by src/agent/experience.ts */
+  experiences?: InhabitantExperience[];
 }

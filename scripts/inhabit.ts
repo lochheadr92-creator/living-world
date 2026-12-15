@@ -11,17 +11,24 @@ import { ageYears } from '../src/sim/people';
 //   npx vite-node scripts/inhabit.ts -- --mode standard --seed meadow --person Mira --from-day 1 --days 1 --out inhabit_out
 //
 // Other flags: --api anthropic|openai (keys: ANTHROPIC_API_KEY / OPENAI_API_KEY)  --effort low|medium|high (OpenAI: only sent when given)
-//              --memory (the inhabitant keeps notes between decisions: protocol inhabitant/2)  --stub first|last|cycle|garbage|goal|goal-blind
-//              --profile normal|large|huge  --harsh  --dynamics rich  --show-scores  --overwrite (an existing transcript in --out is otherwise kept)
-//              --max-calls-per-day N  --timeout-ms N  --max-output-tokens N  --max-failures N  --max-retry-ms N  --probe-every N
+//              --memory (the inhabitant keeps notes between decisions)  --stub first|last|cycle|garbage|goal|goal-blind|mind
+//              --mind-profile neighbourly|self-reliant (experimental identity; --stub mind requires it; protocol 37/38)
+//              --profile normal|large|huge (world size, unchanged)  --harsh  --dynamics rich  --show-scores  --overwrite
+//              --max-calls-per-day N  --max-input-chars N  --max-output-tokens N  --timeout-ms N  --max-failures N
+//              --max-retry-ms N  --probe-every N  --max-experiences N  --experience-days N
+//              --input-cost-per-million N  --output-cost-per-million N (non-secret rates; cost needs both and complete provider usage)
 //              --allow-source-drift
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DEFAULT_EXPERIENCE_LIMITS } from '../src/agent/experience';
+import { renderExperience } from '../src/agent/experience_report';
 import { DEFAULT_BUDGET, stubModel } from '../src/agent/model';
 import type { Budget, ModelClient } from '../src/agent/model';
+import { mindProfile } from '../src/agent/profile';
+import type { MindPreset } from '../src/agent/profile';
 import { observationFromPrompt } from '../src/agent/protocol';
 import { runLive, runReplay, runStandard } from '../src/agent/run';
-import { goalKeeperModel } from '../src/agent/stubs';
+import { goalKeeperModel, mindModel } from '../src/agent/stubs';
 import { ReplayDiverged } from '../src/agent/transcript';
 import type { Transcript } from '../src/agent/transcript';
 import { DAY } from '../src/sim/constants';
@@ -69,6 +76,7 @@ function modelFrom(): ModelClient {
   const manual = opt('manual', '');
   if (manual) return manualModel(manual, opt('model', 'manual'));
   const stub = opt('stub', '');
+  if (stub === 'mind') return mindModel();
   if (stub === 'goal') return goalKeeperModel();
   if (stub === 'goal-blind') return goalKeeperModel({ readNotes: false });
   if (stub) {
@@ -78,7 +86,7 @@ function modelFrom(): ModelClient {
       if (stub === 'last') return o.options[o.options.length - 1].key;
       if (stub === 'cycle') return o.options[n % o.options.length].key;
       if (stub === 'garbage') return 'teleport:anywhere';
-      throw new Error(`unknown stub "${stub}" (first, last, cycle, garbage, goal, goal-blind)`);
+      throw new Error(`unknown stub "${stub}" (first, last, cycle, garbage, goal, goal-blind, mind)`);
     };
     return stubModel(`stub:${stub}`, (req, n) => JSON.stringify({ choose: pick(observationFromPrompt(req.user), n), why: `scripted: ${stub}` }));
   }
@@ -94,13 +102,32 @@ function modelFrom(): ModelClient {
 function budgetFrom(): Budget {
   return {
     maxCallsPerDay: Number(opt('max-calls-per-day', String(DEFAULT_BUDGET.maxCallsPerDay))),
-    maxInputChars: DEFAULT_BUDGET.maxInputChars,
+    maxInputChars: Number(opt('max-input-chars', String(DEFAULT_BUDGET.maxInputChars))),
     maxOutputTokens: Number(opt('max-output-tokens', String(DEFAULT_BUDGET.maxOutputTokens))),
     timeoutMs: Number(opt('timeout-ms', String(DEFAULT_BUDGET.timeoutMs))),
     maxConsecutiveFailures: Number(opt('max-failures', String(DEFAULT_BUDGET.maxConsecutiveFailures))),
     maxRetryMs: Number(opt('max-retry-ms', String(DEFAULT_BUDGET.maxRetryMs))),
     probeEvery: Number(opt('probe-every', String(DEFAULT_BUDGET.probeEvery))),
   };
+}
+
+function experienceLimitsFrom() {
+  const maxEntries = Number(opt('max-experiences', String(DEFAULT_EXPERIENCE_LIMITS.maxEntries)));
+  const ttlTicks = Math.round(Number(opt('experience-days', String(DEFAULT_EXPERIENCE_LIMITS.ttlTicks / DAY))) * DAY);
+  return { maxEntries, ttlTicks, shown: Math.min(DEFAULT_EXPERIENCE_LIMITS.shown, maxEntries) };
+}
+
+/** Optional non-secret provider prices. One missing rate is retained as configuration but never yields a cost estimate. */
+function costRatesFrom(): Record<string, number> | undefined {
+  const rates: Record<string, number> = {};
+  for (const [flagName, key] of [['input-cost-per-million', 'input'], ['output-cost-per-million', 'output']] as const) {
+    const raw = opt(flagName, '');
+    if (!raw) continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0) throw new Error(`--${flagName} must be a finite nonnegative number`);
+    rates[key] = value;
+  }
+  return Object.keys(rates).length ? rates : undefined;
 }
 
 /** the person at the end of a window, the same line for a live and a standard run so the two can be set side by side */
@@ -172,6 +199,7 @@ async function main(): Promise<void> {
       const r = runReplay(w, t, { sources, allowSourceDrift: flag('allow-source-drift') });
       const text = `replay of ${path}: OK\nended at tick ${r.world.tick} in state ${hashWorld(r.world)} (recorded ${t.end?.hash}); ${t.calls.length} decisions consumed, ${t.overrides.length} overrides matched\n${r.warnings.map((x) => 'warning: ' + x + '\n').join('')}`;
       writeFileSync(join(out, 'replay.txt'), text);
+      if (t.header.profile) writeFileSync(join(out, 'experience.txt'), renderExperience(t));
       console.log(text);
     } catch (e) {
       const text = `replay of ${path}: DIVERGED\n${e instanceof ReplayDiverged ? e.message : String(e)}\n`;
@@ -182,9 +210,13 @@ async function main(): Promise<void> {
     return;
   }
 
-  const profile = opt('profile', 'normal') as ProfileName;
+  const worldProfile = opt('profile', 'normal') as ProfileName;
+  const mind = opt('mind-profile', '');
+  if (mind && mind !== 'neighbourly' && mind !== 'self-reliant') throw new Error(`unknown --mind-profile "${mind}" (neighbourly, self-reliant)`);
+  if (mind && mode !== 'live') throw new Error('--mind-profile applies to live runs only');
+  const selectedMind = mind ? mind as MindPreset : undefined;
   // a fresh world for a live or standard run; a replay uses the settings recorded in its transcript
-  const settings = freshRunSettings(parseRunRules(opt('dynamics', 'rich')), profile, opt('seed', 'meadow'), { harsh: flag('harsh'), immigration: !flag('no-arrivals') });
+  const settings = freshRunSettings(parseRunRules(opt('dynamics', 'rich')), worldProfile, opt('seed', 'meadow'), { harsh: flag('harsh'), immigration: !flag('no-arrivals') });
   const from = Math.round(Number(opt('from-day', '1')) * DAY);
   const until = from + Math.round(Number(opt('days', '1')) * DAY);
   const w = worldFor(settings, from);
@@ -202,9 +234,12 @@ async function main(): Promise<void> {
 
   const transcriptPath = join(out, 'transcript.json');
   if (existsSync(transcriptPath) && !flag('overwrite')) throw new Error(`${transcriptPath} exists; choose another --out or pass --overwrite (a recorded run is kept unless you say so)`);
+  if (opt('stub', '') === 'mind' && !selectedMind) throw new Error('--stub mind requires --mind-profile neighbourly|self-reliant');
   const model = modelFrom();
+  const rates = costRatesFrom();
+  if (rates) model.config.costPerMillion = rates;
   const budget = budgetFrom();
-  console.log(`${person.name} (#${personId}) is driven by ${model.id} from tick ${from} to ${until} (${((until - from) / DAY).toFixed(2)} days)${flag('memory') ? ', keeping notes' : ''}…`);
+  console.log(`${person.name} (#${personId}) is driven by ${model.id} from tick ${from} to ${until} (${((until - from) / DAY).toFixed(2)} days)${flag('memory') ? ', keeping notes' : ''}${selectedMind ? `, identity ${selectedMind}` : ''}…`);
   let lastSaid = Date.now();
   const r = await runLive(w, personId, model, {
     until,
@@ -212,6 +247,7 @@ async function main(): Promise<void> {
     sources,
     memory: flag('memory'),
     observe: { showScores: flag('show-scores') },
+    ...(selectedMind ? { profile: mindProfile(person.name, selectedMind), experienceLimits: experienceLimitsFrom() } : {}),
     onTick: (world) => {
       if (Date.now() - lastSaid > 5000) {
         lastSaid = Date.now();
@@ -222,6 +258,7 @@ async function main(): Promise<void> {
   writeFileSync(transcriptPath, JSON.stringify(r.transcript));
   const text = report(r.transcript, r.world);
   writeFileSync(join(out, 'report.txt'), text);
+  if (selectedMind) writeFileSync(join(out, 'experience.txt'), renderExperience(r.transcript));
   console.log(text);
   console.log(`transcript saved in ${transcriptPath} (${(readFileSync(transcriptPath).length / 1024).toFixed(0)} KB); report in ${join(out, 'report.txt')}`);
   if (!existsSync(transcriptPath)) process.exitCode = 1;

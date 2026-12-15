@@ -1,11 +1,66 @@
 // Scripted models: deterministic stand-ins for a language model, for tests and smoke runs. No network. Each reads the observation
 // (and, with memory, the notes) back out of the prompt and answers the same JSON a model would.
-import { observationFromPrompt, notesFromPrompt } from './protocol';
+import { experiencesFromPrompt, observationFromPrompt, notesFromPrompt, profileFromPrompt } from './protocol';
 import type { InhabitantObservation, ObservedOption } from './observe';
-import type { InhabitantNotes } from '../sim/types';
+import type { InhabitantExperience, InhabitantNotes } from '../sim/types';
 import { stubModel } from './model';
 import type { ModelClient } from './model';
+import { observationRefs } from './memory';
 import type { NoteUpdate } from './memory';
+
+function short(text: string, max = 180): string {
+  return text.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, max);
+}
+
+/**
+ * A deterministic test instrument for protocols 37/38, not a claim about language-model quality. It reads only the supplied
+ * observation, profile, factual experiences and notes, then returns one offered key. Critical needs outrank personality; a failed
+ * label or rejected key is avoided while another offered action remains. The engine still validates and executes the choice.
+ */
+export function mindModel(): ModelClient {
+  return stubModel('stub:mind', (req) => {
+    const o = observationFromPrompt(req.user);
+    const profile = profileFromPrompt(req.user);
+    if (!o || !profile) throw new Error('the mind stub requires an observation and profile');
+    if (!o.options.length) throw new Error('the observation offers no options');
+    const experiences = experiencesFromPrompt(req.user) ?? [];
+    const notes = notesFromPrompt(req.user);
+    const rejected = new Set(experiences.filter((x) => x.outcome === 'rejected').map((x) => x.label));
+    const failures = experiences.filter((x) => x.outcome === 'failed');
+    const failedLabels = new Set(failures.map((x) => x.label));
+    const notRejected = o.options.filter((x) => !rejected.has(x.key));
+    const usable = (notRejected.length ? notRejected : o.options).filter((x) => !failedLabels.has(x.label));
+    const candidates = usable.length ? usable : notRejected.length ? notRejected : o.options;
+    const critical = candidates.find((x) => x.need !== null && o.self.needs[x.need as keyof typeof o.self.needs]?.state === 'critical');
+    const socialFirst = profile.preferences.likes.some((x) => /company|conversation|shared work/i.test(x));
+    const preferred = (x: ObservedOption): boolean => socialFirst
+      ? /social|visit|attend|mediate|chat/i.test(x.kind)
+      : /gather|build|craft|farm|haul|fish|explore|work/i.test(x.kind);
+    const choice = critical ?? candidates.find(preferred) ?? candidates[0];
+    const failedPreferred = !critical && failures.find((x) => x.label !== choice.label && o.options.some((option) => option.label === x.label && preferred(option)));
+    const why = critical
+      ? `My ${critical.need} is critical, so I choose ${short(critical.label, 100)}.`
+      : failedPreferred
+        ? `I remember that ${short(failedPreferred.label, 80)} failed${failedPreferred.detail ? `: ${short(failedPreferred.detail, 80)}` : ''}. I choose ${short(choice.label, 100)} instead.`
+        : socialFirst
+          ? `I value company and shared obligations, so I choose ${short(choice.label, 100)}.`
+          : `I value practical self-reliance, so I choose ${short(choice.label, 100)}.`;
+    let update: NoteUpdate | undefined;
+    if (notes) {
+      // Existing inferences survive only while every citation is supported by this current observation.
+      const refs = observationRefs(o);
+      const uncertainty = 'Whether this choice will succeed is not yet known.';
+      update = {
+        goals: notes.goals.map((x) => ({ id: x.id, text: x.text })),
+        intentions: [{ text: `Now: ${short(choice.label, 160)}` }],
+        inferences: notes.inferences.filter((x) => x.basis.every((b) => refs.has(b))).map((x) => ({ id: x.id, text: x.text, confidence: x.confidence, basis: x.basis })),
+        uncertainties: [...notes.uncertainties.filter((x) => x.text !== uncertainty).map((x) => ({ id: x.id, text: x.text })), { text: uncertainty }].slice(-8),
+        journal: `${o.time.clock}: I chose ${short(choice.label, 120)}; the outcome is not yet known.`,
+      };
+    }
+    return JSON.stringify({ choose: choice.key, why, ...(update ? { notes: update } : {}) });
+  }, { policy: 'profile-experience-v1' });
+}
 
 /** picks by a fixed rule over the offered options */
 export function pickerModel(rule: 'first' | 'last' | 'cycle'): ModelClient {

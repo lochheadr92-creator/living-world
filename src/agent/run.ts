@@ -13,12 +13,15 @@
 import { deserializeWorld, serializeWorld } from '../app/save';
 import { DAY } from '../sim/constants';
 import { setExternalController } from '../sim/external';
-import type { Person, World } from '../sim/types';
+import type { InhabitantProfile, Person, World } from '../sim/types';
 import { hashWorld, stepWorld } from '../sim/world';
+import { DEFAULT_EXPERIENCE_LIMITS, validateExperienceLimits } from './experience';
+import type { ExperienceLimits } from './experience';
 import { LIMITS, MEMORY_VERSION, emptyCounters, emptyNotes, notesForPrompt, notesHash } from './memory';
 import { DEFAULT_BUDGET, ModelGate } from './model';
 import type { Budget, ModelClient } from './model';
 import type { ObserveOptions } from './observe';
+import { validateProfile } from './profile';
 import { buildPrompt, parseProposal, protocolFor, protocolHasMemory, observationVersionFor } from './protocol';
 import { TranscriptController, newTranscript, simBehaviourFingerprint, verifyHeader } from './transcript';
 import type { Ask, Transcript } from './transcript';
@@ -28,6 +31,10 @@ export interface SessionOptions {
   budget?: Budget;
   /** keep the inhabitant's own notes between decisions (protocol inhabitant/4); off, the run speaks inhabitant/3 */
   memory?: boolean;
+  /** experimental persistent identity; selecting it moves new runs to protocol 37/38 */
+  profile?: InhabitantProfile;
+  /** bounds for the separate, engine-derived factual experience log */
+  experienceLimits?: ExperienceLimits;
   /** a fingerprint of src/sim, when the caller can read the files (scripts do; tests and the app do not) */
   sources?: string;
 }
@@ -47,13 +54,30 @@ export interface RunResult {
 
 /**
  * Mark a person as driven from outside: the mark is saved with the world and folded into its hash. With `memory`, their notes start
- * empty (and are kept if the mark already carries some). Idempotent.
+ * empty (and are kept if the mark already carries some). A supplied profile is validated, must belong to this person, and cannot
+ * overwrite a different identity. Existing three-argument callers retain their historical behaviour. Idempotent.
  */
-export function markInhabitant(world: World, personId: number, memory = false): void {
+export function markInhabitant(
+  world: World,
+  personId: number,
+  memory = false,
+  profile?: InhabitantProfile,
+  experienceLimits?: ExperienceLimits,
+): void {
+  const checkedProfile = profile === undefined ? undefined : validateProfile(profile);
+  if (experienceLimits !== undefined) validateExperienceLimits(experienceLimits);
   const p = world.byId.get(personId);
   if (!p || p.ent !== 'person') throw new Error(`no person #${personId}`);
+  if (checkedProfile && checkedProfile.name !== p.name) throw new Error(`profile name "${checkedProfile.name}" does not match person #${personId} "${p.name}"`);
   world.inhabitants ??= {};
   const state = (world.inhabitants[personId] ??= { since: world.tick, turns: 0, fallbacks: 0 });
+  if (checkedProfile) {
+    if (state.profile && JSON.stringify(validateProfile(state.profile)) !== JSON.stringify(checkedProfile)) {
+      throw new Error(`person #${personId} already has a different inhabitant profile`);
+    }
+    state.profile = checkedProfile;
+    state.experiences ??= [];
+  }
   if (memory) {
     state.notes ??= emptyNotes();
     state.memory ??= emptyCounters();
@@ -95,13 +119,17 @@ export class LiveSession {
   constructor(world: World, personId: number, model: ModelClient, opts: SessionOptions = {}) {
     this.memory = opts.memory === true;
     this.personId = personId;
-    markInhabitant(world, personId, this.memory);
+    // Validate the complete experimental contract before a model can be called or a partial header can be written.
+    const profile = opts.profile === undefined ? undefined : validateProfile(opts.profile);
+    const experienceLimits = validateExperienceLimits(opts.experienceLimits ?? DEFAULT_EXPERIENCE_LIMITS);
+    markInhabitant(world, personId, this.memory, profile, experienceLimits);
+    const protocol = protocolFor(this.memory, profile !== undefined);
     const budget = opts.budget ?? DEFAULT_BUDGET;
     this.gate = new ModelGate(model, budget);
     const person = livingPerson(world, personId);
     if (!person) throw new Error(`no living person #${personId}`);
     this.transcript = newTranscript({
-      protocol: protocolFor(this.memory),
+      protocol,
       mode: 'live',
       seed: world.settings.seed,
       settings: { ...world.settings },
@@ -113,8 +141,9 @@ export class LiveSession {
       model: { id: model.id, kind: model.kind, config: { ...model.config } },
       budget: { ...budget },
       observe: { ...(opts.observe ?? {}) },
-      observationVersion: observationVersionFor(protocolFor(this.memory)),
+      observationVersion: observationVersionFor(protocol),
       ...(this.memory ? { memory: { version: MEMORY_VERSION, limits: { ...LIMITS } } } : {}),
+      ...(profile ? { profile, experience: { version: 1 as const, limits: { ...experienceLimits } } } : {}),
     });
     this.ctrl = new TranscriptController(this.transcript, 'live');
     this.restore = setExternalController(this.ctrl);
@@ -144,7 +173,15 @@ export class LiveSession {
 
   /** ask the model (through the gate) and keep its answer, or why there is none, on the ask */
   async answer(ask: Ask): Promise<void> {
-    const prompt = buildPrompt({ observation: ask.observation, rejected: ask.rejected, notes: ask.notes ? notesForPrompt(ask.notes) : null, memory: this.memory, protocol: protocolFor(this.memory) });
+    const prompt = buildPrompt({
+      observation: ask.observation,
+      rejected: ask.rejected,
+      notes: ask.notes ? notesForPrompt(ask.notes) : null,
+      memory: this.memory,
+      profile: this.transcript.header.profile,
+      experiences: ask.experiences,
+      protocol: this.transcript.header.protocol,
+    });
     const r = await this.gate.call(prompt, Math.floor(ask.tick / DAY));
     if (!r.ok) {
       ask.model = { ok: false, text: null, reason: r.reason, latencyMs: r.latencyMs, ...(r.retries ? { retries: r.retries } : {}) };
@@ -285,7 +322,13 @@ export interface ReplayOptions {
 
 /** Replay: the recorded choices (and with memory the recorded notes updates) are supplied at their ticks; the first difference stops the run with ReplayDiverged. */
 export function runReplay(world: World, transcript: Transcript, opts: ReplayOptions = {}): RunResult & { warnings: string[] } {
-  markInhabitant(world, transcript.header.personId, protocolHasMemory(transcript.header.protocol));
+  markInhabitant(
+    world,
+    transcript.header.personId,
+    protocolHasMemory(transcript.header.protocol),
+    transcript.header.profile,
+    transcript.header.experience?.limits,
+  );
   const warnings = verifyHeader(transcript, world, { sources: opts.sources, allowSourceDrift: opts.allowSourceDrift });
   const endTick = transcript.end?.tick;
   const until = opts.until === undefined ? endTick ?? world.tick : Math.min(opts.until, endTick ?? opts.until);
