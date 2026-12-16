@@ -8,7 +8,7 @@ every session, so it stays short.
 - What each rules version changed and what was measured: `docs/RULES_LOG.md`, newest first. Search it for "Rules N checkpoint".
   Do not read it whole.
 - Where work stopped: the newest `docs/HANDOFF_*.md`, then the last section of the brain note `projects/claude-living-world`
-  (`basic-memory-local`, project `brain`).
+  (read it with the `brain` MCP server; `basic-memory-local` is only for authorised note writes, see the brain README).
 - Branch, HEAD and uncommitted work: check git live. Notes are dated evidence, not the present state.
 
 ## Recording a rules version
