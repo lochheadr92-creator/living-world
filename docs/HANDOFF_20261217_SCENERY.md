@@ -6,12 +6,12 @@ Repo `C:\dev\Claude Experiment\living-world-integrate`, branch `main`. Master pr
 
 | Phase | Status |
 |---|---|
-| 0 Baseline and audit | committed locally (hash in the git log, subject "Scenery 0") |
+| 0 Baseline and audit | committed locally, 8f4b59ad |
 | 1 Yards and doorsteps | not started |
 | 2 Homes after dark | not started |
 | 3 Workshops | not started |
 | 4 Gatherings | not started |
-| 5 History | not started, item 4 (stumps) needs Ryan's decision first |
+| 5 History | not started, item 4 (stumps) approved by Ryan, see decision 1 |
 | 6 Farm and animals | not started |
 | 7 Weather | not started |
 | 8 People | not started |
@@ -41,7 +41,7 @@ Two seeds (`scenery-a`, `scenery-b`), normal profile, 600 ticks drawn every tick
 
 ## Conflicts and open decisions for Ryan
 
-1. Stumps. `renderer.ts` 226 says stumps are not drawn (Ryan's request, 2 December 2026). Phase 5 item 4 asks to weather them. Needs a yes before it is built. Nothing else in Phase 5 depends on it.
+1. Stumps. DECIDED by Ryan, 17 December 2026: yes, but only a few, not many. enderer.ts line 226 says stumps are not drawn (Ryan's request of 2 December), so this partly reverses it, in a small way. Phase 5 builds it as a sparse subset: each stump is shown only if hashUnit of its tile and a fixed salt falls under a low share (assumption: about 1 in 5, an assumption of this handoff, not Ryan's number), with a per view cap. Measure the share on two seeds, record it in docs/SCENERY.md, and tell Ryan the number. Remove the comment at enderer.ts 226 only if it becomes false.
 2. Decorative detail versus the AGENTS.md rule on dressing up absent state. Still open in the brain. Tier 2 and 3 rely on Ryan's 17 December instruction.
 3. Hall chimney smoke. Treated as covered by "all". The simulation has no hall fire state.
 4. Far zoom noise (see above).
