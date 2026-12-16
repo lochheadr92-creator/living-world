@@ -8,7 +8,7 @@ Repo `C:\dev\Claude Experiment\living-world-integrate`, branch `main`. Master pr
 |---|---|
 | 0 Baseline and audit | committed locally, 8f4b59ad |
 | 1 Yards and doorsteps | committed locally (session 2), see `git log --grep "Scenery 1"` |
-| 2 Homes after dark | not started |
+| 2 Homes after dark | committed locally (session 2, after Ryan's "Keep Phase 1, start Phase 2"), see `git log --grep "Scenery 2"` |
 | 3 Workshops | not started |
 | 4 Gatherings | not started |
 | 5 History | not started, item 4 (stumps) approved by Ryan, see decision 1 |
@@ -53,6 +53,23 @@ decorative detail is `loops.md` line 463 (2026-12-16).
 The machine ran 5 to 7 percent faster than in the Phase 0 run, with the flags on and off alike, so the cumulative figure against the
 baseline is under budget. Compare later phases with on against off in the same run, as well as with the baseline. Evidence:
 `viewer_evidence/scenery-20261217/phase-1/REPORT.md`, `phase-1-perf2/`, `phase-1-perf3/`.
+
+## Phase 2 result (session 2)
+
+Ryan kept Phase 1 and asked for Phase 2 on 17 December 2026.
+- Built: window states (lit, banked, dark), smoke whenever the hearth burns (thicker with heat), and roof decay stages below 40 and 25.
+  Code in `src/render/home_after_dark.ts`; the catalogue is `docs/SCENERY.md`, Phase 2.
+- Found to exist already and not duplicated: hall smoke from the louvre, and upgrade scaffolding with delivered materials.
+- Differs from the brief: huts have a stone chimney, so their smoke comes from it, not the thatch. The ember wisp after the fuel runs out
+  was dropped, because an existing test requires a burning hearth for any home smoke.
+- VERIFIED:
+  - Typecheck exit 0, and build exit 0.
+  - `tests/scenery_homes.test.ts` 12 tests pass. With the Phase 1, variety and ambient life tests: 5 files, 112 tests.
+  - `npm run test:quick`: 466 files, 4,172 tests passed.
+  - phase-2 check: drawn and never drawn identical on both seeds, before and after a save and load.
+  - Frame cost on against off within 0.14 ms. Cumulative against the baseline at most +1.7%.
+- Seen in the captures: one camp hut's full window glow became a faint one (LIKELY banked). Smoke and roof stages were not in view
+  (tests only).
 
 ## Phase 0 frame cost baseline (VERIFIED)
 

@@ -157,7 +157,33 @@ people's hands) was not checked. All 87 toy rows are the plain ball for a child 
 checkpoints, so the named toy (stick doll, ball, carved animal) is proven by the test only, not yet seen in a run.
 
 ### Phase 2: homes after dark
-Not started.
+
+Built 17 December 2026 (session 2), all Tier 1, flag `homeLights`. Code: `src/render/home_after_dark.ts`, wired in `effects.ts`
+(`emitAmbient` smoke, `drawGlows` windows) and `buildings.ts` (`BuildingPainter.wear`). Test: `tests/scenery_homes.test.ts`.
+With the flag off every element draws exactly as before.
+
+| Element | Status | Exact state behind it | File |
+|---|---|---|---|
+| Windows lit | built | dark enough for glows (as before), and a living member of the building's household (`p.hhId === b.hhId`) in `b.inside` or within 3.6 tiles (the older radius) with pose not 'sleep' | home_after_dark.ts `windowState` |
+| Windows banked (dim, warmer, 0.3 strength) | built | as above, but every such member sleeps | same |
+| Windows dark | built | no living member in or at the home | same |
+| Hearth smoke, thicker when stoked | built | `b.hearth.fuel` above 0 (the fire burns, hearth.ts spends 1 fuel a tick). Puff interval 0.95 s down to 0.35 s, size and density rising with `b.hearth.heat` / 18 | `hearthSmoke` |
+| Roof decay stages | built | condition below 55: the older marks; below 40: three fresher thatch patches and a sagging line; below 25: also two gaps showing rafters (the rules 321 roof wake is at 25). Placement `hashUnit(b.id, i, 61..73)`, the same patches at every stage | `roofStage`, `roofDecay` |
+| Hall smoke from the louvre | exists, not duplicated | `effects.ts` already emits it from `HALL.louvre` while `hallOccupied` | effects.ts hall case |
+| Upgrade scaffolding with delivered materials | exists, not duplicated | `construction.ts` draws the scaffold round the old home from the upgrade site (`site.upgradeOf`), with heaps of `site.delivered` (line 252) | construction.ts |
+
+Render-only behaviour changes, against the older rules in `workstate.ts homeOccupied` and `effects.ts`:
+- Windows: the older rule lit a home's windows for any household member near it, alive or not, asleep or not. Now they are lit only for
+  someone awake, dim while everyone there sleeps, and dark when only the dead or other households are near.
+- Smoke: the older rule smoked only in the evening (light up to 0.6) with the household near. Now the chimney smokes whenever the hearth
+  burns, day or night, because hearth.ts burns fuel whatever the hour. A home with no hearth, or one with no fuel left, still never
+  smokes; an existing test (`render_ambient_life.test.ts`, "chimney smoke needs a real fire") holds that, so warm embers with no fuel
+  give no wisp.
+- Huts: the brief assumed huts have no chimney and would smoke through the thatch. Both hut sprites draw a stone chimney
+  (`sprites.ts` 459, `building_models.ts` 220, anchor `structures.ts` 82), so hut smoke comes from that chimney.
+- Roof decay applies to every building `wear` already treats (quarry and kiln still return early), not only homes.
+
+The window state is cached once per simulation tick per home (same WeakMap pattern as Phase 1).
 
 ### Phase 3: workshops
 Not started.

@@ -10,6 +10,7 @@ import { homeTint, yardOffset, yardProps, type YardKind } from './variety';
 import { SCENERY_FLAGS } from './scenery_flags';
 import { cachedYardLayout } from './yard_props';
 import { drawYardProp } from './yard_sprites';
+import { roofDecay } from './home_after_dark';
 import { GRANARY } from './bld_food';
 import { stackSprite } from './goods';
 import type { StackKind } from './goods';
@@ -303,6 +304,47 @@ export class BuildingPainter {
       ctx.ellipse(x + rx, y + ry, 3 + hashUnit(b.id, i, 3) * 4, 1.8 + hashUnit(b.id, i, 4) * 2, hashUnit(b.id, i, 5) - 0.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (SCENERY_FLAGS.homeLights) this.roofDecay(ctx, b, kind, x, y, spread, mid);
+  }
+
+  /** Scenery Phase 2: below 40 a sagging line and patches of fresher thatch, below 25 gaps showing the rafters (home_after_dark.ts). */
+  private roofDecay(ctx: CanvasRenderingContext2D, b: Building, kind: BuildKind, x: number, y: number, spread: number, mid: number): void {
+    const d = roofDecay(b);
+    if (d.stage < 2) return;
+    const band = kind === 'lean_to' ? 14 : 20;
+    ctx.save();
+    if (d.sag) {
+      ctx.strokeStyle = 'rgba(40,28,16,0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x - spread * 0.36, y + mid - band * 0.35);
+      ctx.quadraticCurveTo(x, y + mid - band * 0.35 + 5, x + spread * 0.36, y + mid - band * 0.35 - 2);
+      ctx.stroke();
+    }
+    for (const m of d.patches) {
+      ctx.fillStyle = 'rgba(214,186,118,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(x + m.u * spread * 0.8, y + mid + m.v * band, 4 * m.r + 2, 2 * m.r + 1.2, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const m of d.gaps) {
+      const gx = x + m.u * spread * 0.7;
+      const gy = y + mid + m.v * band;
+      const w = 5 + 4 * m.r;
+      ctx.fillStyle = 'rgba(22,16,10,0.85)';
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, w, w * 0.45, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(120,84,50,0.9)';
+      ctx.lineWidth = 1;
+      for (const o of [-0.4, 0.15]) {
+        ctx.beginPath();
+        ctx.moveTo(gx + o * w - 2, gy - w * 0.4);
+        ctx.lineTo(gx + o * w + 2, gy + w * 0.4);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 }
 

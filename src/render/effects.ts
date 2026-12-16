@@ -12,6 +12,8 @@ import { SpriteCache } from './sprites';
 import { STRUCT } from './structures';
 import type { BuildKind } from './structures';
 import { hallOccupied, homeOccupied, workState } from './workstate';
+import { cachedWindowState, hearthSmoke, windowGlow } from './home_after_dark';
+import { SCENERY_FLAGS } from './scenery_flags';
 import { birdLift, terrainShift } from './variety';
 
 interface Particle {
@@ -187,11 +189,18 @@ export class Effects {
       switch (b.type) {
         case 'hut':
         case 'house': {
-          // a chimney that smokes while the household is home on a cold evening
-          if (b.condition <= 0 || world.light > 0.6 || !meta.chimney) break;
-          if (!homeOccupied(world, b)) break;
           // smoke only where a fire is really burning: an installed hearth with fuel in it
-          if (!b.hearth || b.hearth.fuel <= 0) break;
+          if (b.condition <= 0 || !meta.chimney || !b.hearth || b.hearth.fuel <= 0) break;
+          if (SCENERY_FLAGS.homeLights) {
+            // Scenery Phase 2: whenever that fire burns, day or night, thicker as it is stoked (home_after_dark.ts)
+            const s = hearthSmoke(b);
+            if (s && this.due(b.id * 8, simT, s.every, 0.4)) {
+              this.add({ x: b.x + meta.chimney.x, y: b.y + meta.chimney.y, z: meta.chimney.z, vx: 0.08 + wind * 0.3, vy: -0.04, vz: 10, max: 2.6, size: s.size, grow: 5 + s.size, color: `rgba(170,170,170,${s.alpha.toFixed(2)})`, kind: 'smoke' });
+            }
+            break;
+          }
+          // the older rule: a chimney that smokes while the household is home on a cold evening
+          if (world.light > 0.6 || !homeOccupied(world, b)) break;
           if (this.due(b.id * 8, simT, 0.5, 0.4)) this.add({ x: b.x + meta.chimney.x, y: b.y + meta.chimney.y, z: meta.chimney.z, vx: 0.08 + wind * 0.3, vy: -0.04, vz: 10, max: 2.6, size: 2.2, grow: 5, color: 'rgba(170,170,170,0.3)', kind: 'smoke' });
           break;
         }
@@ -613,15 +622,15 @@ export function drawGlows(ctx: CanvasRenderingContext2D, world: World, simT: num
   const dark = 1 - Math.min(1, world.light * 1.15);
   const prev = ctx.globalCompositeOperation;
   ctx.globalCompositeOperation = 'lighter';
-  const window = (wx: number, wy: number, z: number, pane: number): void => {
+  const window = (wx: number, wy: number, z: number, pane: number, k = 1): void => {
     const cx = (wx - wy) * 32;
     const cy = (wx + wy) * 16 - z;
     const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, 26);
-    g.addColorStop(0, `rgba(255,205,120,${0.85 * dark})`);
+    g.addColorStop(0, `rgba(255,${k < 1 ? 150 : 205},${k < 1 ? 70 : 120},${0.85 * dark * k})`);
     g.addColorStop(1, 'rgba(255,170,70,0)');
     ctx.fillStyle = g;
     ctx.fillRect(cx - 28, cy - 28, 56, 56);
-    ctx.fillStyle = `rgba(255,214,130,${0.9 * dark})`;
+    ctx.fillStyle = `rgba(255,${k < 1 ? 160 : 214},${k < 1 ? 80 : 130},${0.9 * dark * k})`;
     ctx.beginPath();
     ctx.moveTo(cx - pane, cy - 4);
     ctx.lineTo(cx + pane - 1, cy - 4 + pane * 0.5);
@@ -661,14 +670,17 @@ export function drawGlows(ctx: CanvasRenderingContext2D, world: World, simT: num
       ctx.restore();
       continue;
     }
-    if (b.type === 'hut' && dark > 0.25) {
-      if (!homeOccupied(world, b)) continue;
-      // the window on the left-front face
-      window(b.x + 1.425, b.y + 1.88, 17, 5);
-    } else if (b.type === 'house' && dark > 0.25) {
-      if (!homeOccupied(world, b)) continue;
-      window(b.x + 1.19, b.y + 1.9, 29, 4.5);
-      window(b.x + 1.66, b.y + 1.9, 29, 4.5);
+    if ((b.type === 'hut' || b.type === 'house') && dark > 0.25) {
+      // Scenery Phase 2: lit while someone at home is awake, banked while they all sleep, dark when nobody is home
+      const k = SCENERY_FLAGS.homeLights ? windowGlow(cachedWindowState(world, b), world.light) : homeOccupied(world, b) ? 1 : 0;
+      if (k <= 0) continue;
+      if (b.type === 'hut') {
+        // the window on the left-front face
+        window(b.x + 1.425, b.y + 1.88, 17, 5, k);
+      } else {
+        window(b.x + 1.19, b.y + 1.9, 29, 4.5, k);
+        window(b.x + 1.66, b.y + 1.9, 29, 4.5, k);
+      }
     } else if (b.type === 'hall' && dark > 0.2) {
       if (!hallOccupied(world, b)) continue;
       window(b.x + 0.48, b.y + 2.9, 31, 4);
