@@ -1,10 +1,14 @@
-// Particles, weather, lighting and ambient creatures. All motion is a function of simulation time
-// (frozen while paused). Particles are spawned from world.fx, a cosmetic event log the simulation writes to.
+// Particles, weather, lighting and the atmosphere (cloud shadows, morning mist). All motion is a function of simulation time
+// (frozen while paused). Particles are spawned from world.fx, a cosmetic event log the simulation writes to. Wildlife, fireflies
+// included, is in ambient_life.ts.
 import { hashUnit } from '../sim/rng';
 import type { FxEvent, Source, World } from '../sim/types';
 import { T } from '../sim/types';
 import type { CameraState } from '../app/game';
+import { dayFraction, dayNumber } from '../sim/environment';
 import { lerp } from '../sim/util';
+import { seedOf, viewBox, type TileBox } from './ambient_ground';
+import { SpriteCache } from './sprites';
 import { STRUCT } from './structures';
 import type { BuildKind } from './structures';
 import { hallOccupied, homeOccupied, workState } from './workstate';
@@ -254,12 +258,16 @@ export class Effects {
   }
 
   /**
-   * Autumn leaves drifting from trees that are on screen. Cosmetic: one leaf at a time from a tree picked from the visible list, a slow rate,
-   * and the shared particle cap, so it can never pile up.
+   * Leaves drifting from trees that are on screen. Autumn sheds steadily; in spring and summer a leaf tears loose only in a real wind,
+   * and seldom; bare winter trees have none. Cosmetic: one leaf at a time from a tree picked from the visible list, a slow rate, and the
+   * shared particle cap, so it can never pile up.
    */
   emitTreeLeaves(trees: readonly Source[], simT: number, world: World): void {
-    if (trees.length === 0 || !terrainShift(world.tick).leaves || world.weather.rain > 0.5) return;
-    if (this.parts.length > 300 || !this.due(902, simT, 0.28, 0.3)) return;
+    if (trees.length === 0 || world.weather.rain > 0.5) return;
+    const season = terrainShift(world.tick);
+    const autumn = season.leaves;
+    if (!autumn && (season.name === 'winter' || world.weather.wind < 0.35)) return;
+    if (this.parts.length > 300 || !(autumn ? this.due(902, simT, 0.28, 0.3) : this.due(903, simT, 2.2, 2.6))) return;
     const s = trees[Math.floor(rnd() * trees.length)];
     if ((s.type !== 'tree' && s.type !== 'fruit_tree') || s.growth < 0.55) return;
     this.add({
@@ -272,7 +280,7 @@ export class Effects {
       g: 6,
       max: 3.4,
       size: 2.1,
-      color: terrainShift(world.tick).foliage,
+      color: season.foliage,
       kind: 'leaf',
       rot: rnd() * 6,
       vr: 2,
@@ -414,53 +422,167 @@ export class Effects {
   }
 }
 
-// ───────────────────────── ambient creatures ─────────────────────────
-export class Critters {
-  private fireflies: { x: number; y: number }[] = [];
-  private world: World | null = null;
+// ───────────────────────── atmosphere: cloud shadows and morning mist ─────────────────────────
+// Fireflies used to be drawn here, 44 of them near the camp whatever the season; they are wildlife now, in ambient_life.ts.
 
-  private init(world: World): void {
-    this.world = world;
-    this.fireflies = [];
-    const cx = world.camp.x;
-    const cy = world.camp.y;
-    for (let i = 0; i < 400 && this.fireflies.length < 44; i++) {
-      const x = Math.floor(3 + hashUnit(i, 7, 73) * (world.W - 6));
-      const y = Math.floor(3 + hashUnit(i, 8, 74) * (world.H - 6));
-      const t = world.terrain[y * world.W + x];
-      const near = world.waterDist[y * world.W + x] <= 5;
-      if ((t === T.GRASS || t === T.FOREST || t === T.SAND) && (near || t === T.FOREST) && Math.hypot(x - cx, y - cy) < 34) this.fireflies.push({ x: x + 0.5, y: y + 0.5 });
+const smooth = (a: number, b: number, x: number): number => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** how strongly cloud shadows show, 0..1: broken cloud on a bright day; none under a clear or a closed sky, in rain or at night */
+export function cloudShadeStrength(world: World): number {
+  const w = world.weather;
+  const broken = smooth(0.18, 0.4, w.cloud) * (1 - smooth(0.72, 0.92, w.cloud));
+  return broken * smooth(0.55, 0.85, world.light) * (1 - smooth(0.04, 0.18, w.rain));
+}
+
+/** cloud cells are this many tiles across; a cell holds one cloud or none */
+const CLOUD_CELL = 14;
+/** how fast the clouds' shadows cross the land, in tiles per second of simulation time (with the smoke, toward +x) */
+const CLOUD_DRIFT = 0.16;
+
+/**
+ * The cloud shadows over a box of tiles at a moment, as x, y (tile centre) and rx, ry (in tiles) per shadow; returns how many. A pure
+ * function of the world seed, the time and the cloud cover: which cells hold a cloud is a hash of the seed, and the whole field drifts at
+ * one steady speed, so the same world at the same moment shows the same sky. Allocates nothing beyond growing `out`.
+ */
+export function cloudShadows(seed: number, simT: number, cloud: number, box: TileBox, out: number[]): number {
+  out.length = 0;
+  const cover = Math.min(0.7, Math.max(0, (cloud - 0.15) * 1.3));
+  if (cover <= 0) return 0;
+  const ox = simT * CLOUD_DRIFT, oy = simT * CLOUD_DRIFT * 0.4;
+  const reach = 9;
+  const cx0 = Math.floor((box.x0 - reach - ox) / CLOUD_CELL), cx1 = Math.floor((box.x1 + reach - ox) / CLOUD_CELL);
+  const cy0 = Math.floor((box.y0 - reach - oy) / CLOUD_CELL), cy1 = Math.floor((box.y1 + reach - oy) / CLOUD_CELL);
+  for (let cy = cy0; cy <= cy1; cy++) {
+    for (let cx = cx0; cx <= cx1; cx++) {
+      if (hashUnit(cx * 7919 + cy, seed, 601) > cover) continue;
+      const rx = 3.2 + hashUnit(cx, cy * 31 + 7, seed + 604) * 4.6;
+      out.push(
+        (cx + 0.25 + hashUnit(cx, cy * 31, seed + 602) * 0.5) * CLOUD_CELL + ox,
+        (cy + 0.25 + hashUnit(cx * 13, cy, seed + 603) * 0.5) * CLOUD_CELL + oy,
+        rx,
+        rx * (0.55 + hashUnit(cy, cx * 17, seed + 605) * 0.35),
+      );
     }
   }
+  return out.length / 4;
+}
 
-  draw(ctx: CanvasRenderingContext2D, world: World, simT: number, cam: CameraState, view: { w: number; h: number }): void {
-    if (this.world !== world) this.init(world);
-    const night = world.light < 0.28 && world.weather.rain < 0.3;
-    const vis = (wx: number, wy: number) => {
-      const sx = ((wx - wy) * 32 - cam.x) * cam.zoom + view.w / 2;
-      const sy = ((wx + wy) * 16 - cam.y) * cam.zoom + view.h / 2;
-      return sx > -40 && sx < view.w + 40 && sy > -80 && sy < view.h + 40;
-    };
-    if (night) {
-      const prev = ctx.globalCompositeOperation;
-      ctx.globalCompositeOperation = 'lighter';
-      this.fireflies.forEach((a, i) => {
-        const t = simT * 0.25 + i * 5.3;
-        const wx = a.x + Math.sin(t * 1.7) * 1.2;
-        const wy = a.y + Math.cos(t * 1.3) * 1.2;
-        if (!vis(wx, wy)) return;
-        const blink = Math.max(0, Math.sin(simT * 1.6 + i * 2.1));
-        if (blink < 0.15) return;
-        const sx = (wx - wy) * 32;
-        const sy = (wx + wy) * 16 - 10 - Math.sin(t * 2) * 5;
-        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 7);
-        g.addColorStop(0, `rgba(210,255,140,${0.9 * blink})`);
-        g.addColorStop(1, 'rgba(210,255,140,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(sx - 7, sy - 7, 14, 14);
-      });
-      ctx.globalCompositeOperation = prev;
+/**
+ * How thick the morning mist is, 0..1. It lies over still water from first light until the sun is well up, on calm, dry, cool mornings;
+ * some mornings are clear (a hash of the day number and the seed). Read only from the world's clock, light, wind, rain and temperature.
+ */
+export function mistStrength(world: World, seed: number): number {
+  const f = dayFraction(world.tick);
+  const dawn = smooth(0.17, 0.23, f) * (1 - smooth(0.29, 0.36, f));
+  if (dawn <= 0) return 0;
+  const w = world.weather;
+  const misty = hashUnit(dayNumber(world.tick), seed, 611) < 0.55 ? 1 : 0.3;
+  return dawn * misty * (1 - smooth(0.3, 0.5, w.wind)) * (1 - smooth(0.08, 0.3, w.rain)) * (1 - smooth(9, 14, w.temp));
+}
+
+/** below this zoom there is no mist: a patch would be a few pixels and a lake would need hundreds of them */
+const MIST_ZOOM = 0.65;
+
+/**
+ * The atmosphere over the land: shadows of passing clouds and mist on water at dawn. Presentation only: it reads the world's weather,
+ * light, clock, terrain and seed and keeps nothing the simulation could see; each is drawn from a soft sprite painted once.
+ */
+export class Atmosphere {
+  private sprites = new SpriteCache();
+  private box: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  private shadows: number[] = [];
+  /** how many cloud shadows and mist patches were drawn last frame (read by the tests and the measurement) */
+  lastShadows = 0;
+  lastMist = 0;
+
+  /** a soft, flat oval with no edge, 2:1 like a patch of ground seen from the camera */
+  private soft() {
+    return this.sprites.get('soft-oval', 64, 32, 32, 16, (g) => {
+      g.save();
+      g.scale(1, 0.5);
+      const r = g.createRadialGradient(0, 0, 0, 0, 0, 32);
+      r.addColorStop(0, 'rgba(255,255,255,1)');
+      r.addColorStop(0.55, 'rgba(255,255,255,0.62)');
+      r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r;
+      g.fillRect(-32, -32, 64, 64);
+      g.restore();
+    }, 1);
+  }
+
+  /**
+   * Mist on the water at dawn, drawn on the ground layer (after the ground, before anything standing on it) so a person on the shore
+   * stands in it rather than behind it. In world pixels.
+   */
+  drawMist(ctx: CanvasRenderingContext2D, world: World, cam: CameraState, view: { w: number; h: number }, simT: number): void {
+    this.lastMist = 0;
+    if (cam.zoom < MIST_ZOOM) return;
+    const seed = seedOf(world);
+    const k = mistStrength(world, seed);
+    if (k < 0.02) return;
+    const b = viewBox(world, cam, view, 2, this.box);
+    const W = world.W;
+    const soft = this.soft();
+    // many wide, faint patches overlapping, so the mist reads as one veil rather than as separate puffs
+    ctx.globalAlpha = 0.13 * k;
+    for (let y = b.y0; y <= b.y1; y++) {
+      for (let x = b.x0; x <= b.x1; x++) {
+        const i = y * W + x, t = world.terrain[i];
+        if (t !== T.SHALLOW && t !== T.DEEP && world.waterDist[i] > 1) continue;
+        if (hashUnit(x, y, seed + 621) > 0.32) continue;
+        // each patch sways a little way and back, slowly; nothing accumulates, so a revisit finds the same mist
+        const ph = hashUnit(x, y, seed + 622) * 6.283;
+        const wx = x + 0.5 + Math.sin(simT * 0.05 + ph) * 0.45, wy = y + 0.5 + Math.cos(simT * 0.04 + ph) * 0.2;
+        const s = 2.3 + hashUnit(x, y, seed + 623) * 1.5;
+        ctx.drawImage(soft.canvas, (wx - wy) * 32 - 32 * s, (wx + wy) * 16 - 16 * s - 4, 64 * s, 32 * s);
+        this.lastMist++;
+      }
     }
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * Shadows of passing clouds, drawn after the things standing in the world and before the light tint, so a cloud dims the people, trees
+   * and roofs under it as well as the grass (lightly: never enough to hide anyone). Names, speech and marks are drawn later and stay
+   * clear. In world pixels.
+   */
+  drawCloudShade(ctx: CanvasRenderingContext2D, world: World, cam: CameraState, view: { w: number; h: number }, simT: number): void {
+    this.lastShadows = 0;
+    const k = cloudShadeStrength(world);
+    if (k < 0.02) return;
+    const n = cloudShadows(seedOf(world), simT, world.weather.cloud, viewBox(world, cam, view, 2, this.box), this.shadows);
+    if (n === 0) return;
+    const shade = this.shade();
+    const prev = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.24 * k;
+    const s = this.shadows;
+    for (let j = 0; j < n * 4; j += 4) {
+      // laid flat on the ground: one tile of radius is about 45 pixels across and 23 down at zoom 1 (a circle of tiles seen from the camera)
+      const x = s[j], y = s[j + 1], rx = s[j + 2] * 46, ry = s[j + 3] * 23;
+      ctx.drawImage(shade, (x - y) * 32 - rx, (x + y) * 16 - ry, rx * 2, ry * 2);
+      this.lastShadows++;
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = prev;
+  }
+
+  /** the soft oval in a cool shadow colour, for the multiply pass (white would leave the land unchanged) */
+  private shade(): HTMLCanvasElement {
+    return this.sprites.get('shade-oval', 64, 32, 32, 16, (g) => {
+      g.save();
+      g.scale(1, 0.5);
+      const r = g.createRadialGradient(0, 0, 0, 0, 0, 32);
+      r.addColorStop(0, 'rgba(70,86,110,1)');
+      r.addColorStop(0.6, 'rgba(70,86,110,0.7)');
+      r.addColorStop(1, 'rgba(70,86,110,0)');
+      g.fillStyle = r;
+      g.fillRect(-32, -32, 64, 64);
+      g.restore();
+    }, 1).canvas;
   }
 }
 

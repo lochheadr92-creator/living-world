@@ -28,6 +28,8 @@ const PAL = {
 
 const TUFT_LIGHT = 'rgba(151,190,102,0.85)';
 const TUFT_DARK = 'rgba(69,118,62,0.78)';
+/** water rings, from newly made to nearly gone */
+const RING_COLOURS = ['rgba(255,255,255,0.34)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.09)'];
 
 export interface View {
   w: number;
@@ -36,6 +38,8 @@ export interface View {
 
 export class TerrainPainter {
   private readonly details = new SpriteCache();
+  /** this frame's water rings, reused from frame to frame so drawing them allocates nothing */
+  private readonly rings: number[] = [];
   private tint: Float32Array;
   private world: World;
   private seedNum: number;
@@ -231,6 +235,10 @@ export class TerrainPainter {
     const tuftD = new Path2D();
     const reeds: { x: number; y: number; h: number; s: number }[] = [];
     const flowers: { x: number; y: number; c: string }[] = [];
+    // rings on open water (x, y, radius and age band per ring), stroked after the tiles in three bands; young rings are the brightest
+    const rings = z >= 0.8 ? this.rings : null;
+    if (rings) rings.length = 0;
+    const rain = world.weather.rain;
     for (let y = b.y0; y <= b.y1; y++) {
       for (let x = b.x0; x <= b.x1; x++) {
         const sx = (x - y) * 32;
@@ -292,6 +300,7 @@ export class TerrainPainter {
               ctx.stroke();
             }
           }
+          if (rings) this.addRipples(rings, x, y, sx, sy, t, type === T.DEEP, rain);
           continue;
         }
         if (!detail) continue;
@@ -350,6 +359,20 @@ export class TerrainPainter {
         }
       }
     }
+    if (rings && rings.length > 0) {
+      ctx.lineWidth = 0.9;
+      for (let band = 0; band < 3; band++) {
+        ctx.strokeStyle = RING_COLOURS[band];
+        ctx.beginPath();
+        for (let j = 0; j < rings.length; j += 4) {
+          if (rings[j + 3] !== band) continue;
+          const cx = rings[j], cy = rings[j + 1], r = rings[j + 2];
+          ctx.moveTo(cx + r, cy);
+          ctx.ellipse(cx, cy, r, r * 0.45, 0, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      }
+    }
     if (detail) {
       ctx.fillStyle = TUFT_DARK;
       ctx.fill(tuftD);
@@ -378,6 +401,32 @@ export class TerrainPainter {
       }
     }
     paintShoreFoam(ctx,foam,t);
+  }
+
+  /**
+   * Rings spreading on open water. On a still surface a ring is rare (something touched the water: a fly, a fish rising) and slow, with
+   * an inner echo; in rain the drops ring the whole surface, small and quick, more as the rain gets heavier. Each ring's place and moment
+   * is a hash of the tile, the world seed and its time slot, so the water looks the same on a revisit and nothing is kept between frames.
+   */
+  private addRipples(rings: number[], x: number, y: number, sx: number, sy: number, t: number, deep: boolean, rain: number): void {
+    const wet = rain > 0.08;
+    const n = wet && rain > 0.45 ? 2 : 1;
+    const seed = this.seedNum;
+    for (let k = 0; k < n; k++) {
+      const period = wet ? 0.9 + hashUnit(x, y, 140 + k) * 0.7 : 4 + hashUnit(x, y, 140 + k) * 5;
+      const cyc = t / period + hashUnit(x, y, 150 + k);
+      const slot = Math.floor(cyc);
+      const chance = wet ? 0.12 + rain * 0.4 : deep ? 0.012 : 0.03;
+      if (hashUnit(x * 131 + slot, y * 71 + k * 17, seed + 160) > chance) continue;
+      const u = cyc - slot;
+      const fx = 0.2 + hashUnit(x * 7 + slot, y, seed + 170 + k) * 0.6;
+      const fy = 0.2 + hashUnit(x, y * 7 + slot, seed + 180 + k) * 0.6;
+      const cx = sx + (fx - fy) * 32, cy = sy + (fx + fy) * 16;
+      const band = u < 0.34 ? 0 : u < 0.67 ? 1 : 2;
+      const r = wet ? 1 + u * 5.5 : 1.5 + u * 10;
+      rings.push(cx, cy, r, band);
+      if (!wet && u > 0.25) rings.push(cx, cy, r * 0.55, band);
+    }
   }
 
   /** Dim the tiles a person has never seen (for the knowledge overlay). */

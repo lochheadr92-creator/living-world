@@ -1,20 +1,27 @@
-// Presentation only. Ambient wildlife: birds, rabbits, squirrels, frogs, dragonflies, butterflies and midges. They live on the screen and
-// nowhere else. They are not simulation actors: no ids from the world's counters, no entry in any registry, no draw from the simulation's
-// random generator, no write to the world; the world is only read (its terrain, what stands on it, the light, the weather, the season, and
-// where people are drawn, so that a bird can be startled). Where they stand, and what each one is, is a pure hash of the world seed and the
-// block of ground they belong to, so the same world shows the same wildlife on every visit; how they move is cosmetic and runs on a clock
-// of its own that stops when the game is paused. Everything is built per 8x8 block of ground that comes into view and dropped when it
-// leaves, so the cost follows what is on the screen, not the size of the world.
+// Presentation only. Ambient wildlife: birds, rabbits, squirrels, frogs, dragonflies, butterflies, midges, bees and fireflies. They live on
+// the screen and nowhere else. They are not simulation actors: no ids from the world's counters, no entry in any registry, no draw from the
+// simulation's random generator, no write to the world; the world is only read (its terrain, what stands on it, the light, the weather, the
+// season, and where people and wild animals are drawn, so that a bird can be startled). Where they stand, and what each one is, is a pure
+// hash of the world seed and the block of ground they belong to, so the same world shows the same wildlife on every visit; how they move is
+// cosmetic and runs on a clock of its own that stops when the game is paused. Everything is built per 8x8 block of ground that comes into
+// view and dropped when it leaves, so the cost follows what is on the screen, not the size of the world.
 import type { CameraState } from '../app/game';
 import { hashUnit } from '../sim/rng';
 import type { Building, Source, World } from '../sim/types';
 import { T } from '../sim/types';
 import { AmbientGround, GROUND_DETAIL_ZOOM, openGround, seedOf, viewBox, type TileBox } from './ambient_ground';
+import { PADDOCK_NEAR_PIECES } from './building_models';
 import { SpriteCache, blit, type Sprite } from './sprites';
 import { terrainShift } from './variety';
 
-export const BIRD = 0, RABBIT = 1, SQUIRREL = 2, FROG = 3, DRAGONFLY = 4, BUTTERFLY = 5, MIDGES = 6;
-const KINDS = 7;
+export const BIRD = 0, RABBIT = 1, SQUIRREL = 2, FROG = 3, DRAGONFLY = 4, BUTTERFLY = 5, MIDGES = 6, FIREFLY = 7, BEE = 8;
+const KINDS = 9;
+/** dragonflies, butterflies, midges, bees and fireflies; the kinds before DRAGONFLY are the animals */
+const isInsect = (kind: number): boolean => kind >= DRAGONFLY;
+/** kinds that hover over one spot for good and are animated in the drawing alone */
+const isSwarm = (kind: number): boolean => kind === MIDGES || kind === BEE;
+/** a perched bird is drawn just after the thing it sits on, so the tree, roof or fence never covers it */
+const PERCH_EPS = 0.005;
 /** actions */
 const REST = 0, LOOK = 1, HOP = 2, FLY = 3, CLIMB = 4, FEED = 5;
 /** what a creature is standing on */
@@ -24,8 +31,10 @@ const GROUND = 0, TREE = 1, ROOF = 2, FENCE = 3, TRUNK = 4;
 export const WILDLIFE_ZOOM = Math.max(0.65, GROUND_DETAIL_ZOOM - 0.05);
 /** from this zoom on every kind is shown and the fuller population is realised; between the two zooms, only the larger animals and a thinner scatter */
 const CLOSE_ZOOM = 1.4;
-/** the most creatures updated and drawn in one frame, at each level of detail */
-const CAP = [0, 36, 80];
+/** the most animals (birds, rabbits, squirrels, frogs) updated and drawn in one frame, at each level of detail */
+const CAP = [0, 26, 56];
+/** insects have a cap of their own, so a long shore of dragonflies never crowds the animals off the screen (together about the old 36 / 80) */
+const INSECT_CAP = [0, 14, 30];
 /** the most blocks built in one frame, so scrolling onto new ground never costs a spike */
 const BUILD_PER_FRAME = 5;
 const BLOCK = 8;
@@ -42,6 +51,10 @@ export interface Creature {
   th: number;
   perch: number;
   perchId: number;
+  /** draw depth while sitting on a tree, roof or fence: just after that thing's own depth in the renderer's list */
+  perchDepth: number;
+  /** used to people (a ground bird that lives beside the settlement): it lets them come closer before it flies */
+  bold: boolean;
   /** where it lives: the point it returns to, and the height of its perch */
   homeX: number; homeY: number; homeZ: number;
   /** the movement under way: from a to b between t0 and t1 */
@@ -71,7 +84,7 @@ const smooth = (a: number, b: number, x: number): number => {
 
 function fresh(kind: number, key: number, variant: number, lod: number, th: number, x: number, y: number, z: number, perch: number, perchId: number): Creature {
   return {
-    kind, key, variant, lod, th, perch, perchId, homeX: x, homeY: y, homeZ: z,
+    kind, key, variant, lod, th, perch, perchId, perchDepth: 0, bold: false, homeX: x, homeY: y, homeZ: z,
     ax: x, ay: y, az: z, bx: x, by: y, bz: z, t0: 0, t1: 0, act: REST, arc: 0, hops: 1, step: 0,
     x, y, z, face: key % 2 ? 1 : -1, alpha: 0, pose: 0, depth: 0, seenAt: -99, calmUntil: 0, awayUntil: 0, fleeing: false,
   };
@@ -81,6 +94,8 @@ export class AmbientLife {
   readonly ground = new AmbientGround();
   /** what is drawn this frame, in no order (the renderer sorts it with everything else) */
   readonly visible: Creature[] = [];
+  /** fireflies on the screen this frame: only their light shows, drawn after the night tint by drawLights */
+  readonly lights: Creature[] = [];
   private blocks = new Map<number, Creature[]>();
   private world: World | null = null;
   private seed = 0;
@@ -100,12 +115,16 @@ export class AmbientLife {
   reset(): void {
     this.blocks.clear();
     this.visible.length = 0;
+    this.lights.length = 0;
     this.ground.reset();
     this.world = null;
   }
 
-  /** the renderer tells it where each person it draws stands, so that a bird or rabbit can be startled; nothing is kept past the frame */
-  notePerson(x: number, y: number): void {
+  /**
+   * The renderer tells it where each person, wolf and deer it draws stands, so that a bird or rabbit can be startled; nothing is kept past
+   * the frame and nothing flows back to the world.
+   */
+  noteMover(x: number, y: number): void {
     if (this.np < this.px.length) {
       this.px[this.np] = x;
       this.py[this.np] = y;
@@ -119,13 +138,14 @@ export class AmbientLife {
     return n;
   }
 
-  /** advance the wildlife and list what is on the screen; call once a frame, after the people have been noted */
+  /** advance the wildlife and list what is on the screen; call once a frame, after the people and wild animals have been noted */
   update(world: World, cam: CameraState, view: { w: number; h: number }, dSim: number): void {
     const people = this.np;
     this.kx.set(this.px.subarray(0, people));
     this.ky.set(this.py.subarray(0, people));
     this.np = 0;
     this.visible.length = 0;
+    this.lights.length = 0;
     this.lastBuilt = 0;
     this.frame++;
     if (this.world !== world) {
@@ -143,8 +163,8 @@ export class AmbientLife {
     this.activity(world);
     const b = viewBox(world, cam, view, 3, this.box);
     const bx0 = Math.floor(b.x0 / BLOCK), bx1 = Math.floor(b.x1 / BLOCK), by0 = Math.floor(b.y0 / BLOCK), by1 = Math.floor(b.y1 / BLOCK);
-    let built = 0;
-    const cap = CAP[this.level];
+    let built = 0, animals = 0, insects = 0;
+    const cap = CAP[this.level], insectCap = INSECT_CAP[this.level];
     for (let by = by0; by <= by1; by++) {
       for (let bx = bx0; bx <= bx1; bx++) {
         const key = bx + by * 4096;
@@ -156,8 +176,14 @@ export class AmbientLife {
           built++;
         }
         for (const c of list) {
-          if (c.lod > this.level || this.visible.length >= cap) continue;
-          if (this.step(world, c, people)) this.visible.push(c);
+          if (c.lod > this.level) continue;
+          const insect = isInsect(c.kind);
+          if (insect ? insects >= insectCap : animals >= cap) continue;
+          if (!this.step(world, c, people)) continue;
+          if (c.kind === FIREFLY) this.lights.push(c);
+          else this.visible.push(c);
+          if (insect) insects++;
+          else animals++;
         }
       }
     }
@@ -184,6 +210,13 @@ export class AmbientLife {
     a[DRAGONFLY] = cold ? 0 : smooth(0.5, 0.7, l) * (1 - smooth(0.05, 0.2, world.weather.rain));
     a[BUTTERFLY] = sh.butterflies ? smooth(0.55, 0.75, l) * (1 - smooth(0.1, 0.2, world.weather.rain)) : 0;
     a[MIDGES] = cold ? 0 : smooth(0.25, 0.45, l) * (1 - smooth(0.1, 0.3, world.weather.rain));
+    // the warm part of the year: all of summer, the end of spring, the start of autumn; nothing once frost or winter comes
+    const warm = cold ? 0 : sh.name === 'summer' ? 1 : sh.name === 'spring' ? 0.35 + 0.65 * sh.blend : sh.name === 'autumn' ? 0.6 * (1 - sh.blend) : 0;
+    const calm = 1 - smooth(0.55, 0.85, world.weather.wind);
+    // fireflies light up as dusk falls and glow through warm nights; rain and a strong wind keep them down
+    a[FIREFLY] = warm * calm * (1 - smooth(0.22, 0.45, l)) * (1 - smooth(0.12, 0.35, world.weather.rain));
+    // bees work the flowers on bright, dry days
+    a[BEE] = warm * calm * smooth(0.55, 0.8, l) * (1 - smooth(0.08, 0.25, world.weather.rain));
   }
 
   // ───────────────────────── where wildlife is ─────────────────────────
@@ -217,8 +250,36 @@ export class AmbientLife {
       }
     }
     this.water(world, bx, by, k0, out);
+    this.bees(k0, patches, out);
+    this.fireflies(world, bx, by, k0, out);
     for (const c of out) this.start(c, hashUnit(c.key, 5, seed));
     return out;
+  }
+
+  /** bees at some of the block's flower patches (the patch centres this block holds; only drawn close up: they are a few dots) */
+  private bees(k0: number, patches: number[], out: Creature[]): void {
+    const seed = this.seed;
+    for (let p = 0; p < patches.length && p < 4; p += 2) {
+      if (hashUnit(k0, 1201 + p, seed) > 0.55) continue;
+      out.push(fresh(BEE, k0 * 16 + 7000011 + p, p >> 1, 2, hashUnit(k0, 1211 + p, seed) * 0.5, patches[p], patches[p + 1], 6, GROUND, 0));
+    }
+  }
+
+  /** fireflies over damp ground and the wood's edge: near water, or on forest floor; a few per block, in some blocks */
+  private fireflies(world: World, bx: number, by: number, k0: number, out: Creature[]): void {
+    const seed = this.seed, W = world.W;
+    if (hashUnit(k0, 1301, seed) > 0.65) return;
+    const n = 1 + Math.floor(hashUnit(k0, 1302, seed) * 4);
+    for (let j = 0; j < n; j++) {
+      const tx = bx * BLOCK + Math.floor(hashUnit(k0, 1310 + j, seed) * BLOCK);
+      const ty = by * BLOCK + Math.floor(hashUnit(k0, 1320 + j, seed) * BLOCK);
+      if (tx < 2 || ty < 2 || tx >= W - 2 || ty >= world.H - 2) continue;
+      const i = ty * W + tx, t = world.terrain[i];
+      if (world.occ[i] !== 0 || !(t === T.GRASS || t === T.FOREST || t === T.SAND)) continue;
+      if (world.waterDist[i] > 4 && t !== T.FOREST) continue;
+      const x = tx + 0.2 + hashUnit(k0, 1330 + j, seed) * 0.6, y = ty + 0.2 + hashUnit(k0, 1340 + j, seed) * 0.6;
+      out.push(fresh(FIREFLY, k0 * 16 + 8000011 + j, 0, 1, hashUnit(k0, 1350 + j, seed) * 0.7, x, y, 8 + hashUnit(k0, 1360 + j, seed) * 12, GROUND, 0));
+    }
   }
 
   /** frogs on the shore and dragonflies over the water's edge: found from the block's own shore tiles, so they are not left to chance */
@@ -241,7 +302,8 @@ export class AmbientLife {
         const i = shore[Math.floor(hashUnit(k0, 910 + j, seed) * shore.length)];
         const x = (i % W) + 0.2 + hashUnit(k0, 920 + j, seed) * 0.6, y = Math.floor(i / W) + 0.2 + hashUnit(k0, 930 + j, seed) * 0.6;
         if (this.crowded(out, x, y, 1.2)) continue;
-        out.push(fresh(FROG, k0 * 16 + 5000011 + j, j, 1, hashUnit(k0, 940 + j, seed) * 0.4, x, y, 0, GROUND, 0));
+        // the first frog of a block shows at every wildlife zoom, a second only close up
+        out.push(fresh(FROG, k0 * 16 + 5000011 + j, j, j === 0 ? 1 : 2, hashUnit(k0, 940 + j, seed) * 0.4, x, y, 0, GROUND, 0));
       }
     }
     if (edge.length > 0 && hashUnit(k0, 903, seed) < 0.7) {
@@ -249,7 +311,8 @@ export class AmbientLife {
       for (let j = 0; j < n; j++) {
         const i = edge[Math.floor(hashUnit(k0, 950 + j, seed) * edge.length)];
         const x = (i % W) + 0.5, y = Math.floor(i / W) + 0.5;
-        out.push(fresh(DRAGONFLY, k0 * 16 + 6000011 + j, j, 1, hashUnit(k0, 960 + j, seed) * 0.4, x, y, 15 + hashUnit(k0, 970 + j, seed) * 8, GROUND, 0));
+        // drawn at a quarter of their old size, dragonflies only read close up
+        out.push(fresh(DRAGONFLY, k0 * 16 + 6000011 + j, j, 2, hashUnit(k0, 960 + j, seed) * 0.4, x, y, 15 + hashUnit(k0, 970 + j, seed) * 8, GROUND, 0));
       }
     }
   }
@@ -267,6 +330,7 @@ export class AmbientLife {
     const terr: number = world.terrain[i];
     const wd = world.waterDist[i];
     let tree: Source | null = null, bush: Source | null = null, roof: Building | null = null, fence: Building | null = null;
+    let built = false;
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         const xx = tx + dx, yy = ty + dy;
@@ -278,7 +342,9 @@ export class AmbientLife {
         if (e.ent === 'source') {
           if ((e.type === 'tree' || e.type === 'fruit_tree') && e.growth >= 0.55 && !tree) tree = e;
           else if (e.type === 'berry_bush' && !bush) bush = e;
-        } else if (e.ent === 'building' && e.condition > 0) {
+        } else if (e.ent === 'building' || e.ent === 'site') {
+          built = true;
+          if (e.ent !== 'building' || e.condition <= 0) continue;
           if ((e.type === 'hut' || e.type === 'house' || e.type === 'hall' || e.type === 'barn' || e.type === 'storehouse') && !roof) roof = e;
           else if (e.type === 'paddock' && !fence) fence = e;
         }
@@ -289,9 +355,10 @@ export class AmbientLife {
     if (tree) w[BIRD] += 1.5;
     if (roof) w[BIRD] += 1.1;
     if (fence) w[BIRD] += 0.9;
-    if (landOpen) w[BIRD] += 0.4;
+    // beside the settlement's shelters and fires the open ground belongs to the birds that live off it; rabbits keep to quieter grass
+    if (landOpen) w[BIRD] += built ? 1.8 : 0.9;
     if (tree) w[SQUIRREL] += 2.2;
-    if (landOpen && !fence) w[RABBIT] += 3 + (tree || world.terrain[i] === T.FOREST ? 1.2 : 0);
+    if (landOpen && !fence) w[RABBIT] += built ? 1 : 3 + (tree || world.terrain[i] === T.FOREST ? 1.2 : 0);
     if ((terr === T.SAND || terr === T.GRASS) && wd <= 1 && wd >= 1 && world.occ[i] === 0 && !roof) w[FROG] += 3;
     if (wd <= 2 && (terr === T.SHALLOW || terr === T.SAND || terr === T.GRASS)) w[DRAGONFLY] += 2.5;
     if (patches.length > nBut * 2) w[BUTTERFLY] += 4;
@@ -316,18 +383,30 @@ export class AmbientLife {
         if (fence) options.push(FENCE);
         if (landOpen) options.push(GROUND);
         const where = options[Math.floor(u(2) * options.length)];
-        if (where === TREE && tree) return fresh(BIRD, key, variant, lod, th, tree.x + 0.5 + (u(3) - 0.5) * 0.5, tree.y + 0.5 + (u(4) - 0.5) * 0.5, treeTop(tree, u(5)), TREE, tree.id);
+        if (where === TREE && tree) {
+          const c = fresh(BIRD, key, variant, lod, th, tree.x + 0.5 + (u(3) - 0.5) * 0.5, tree.y + 0.5 + (u(4) - 0.5) * 0.5, treeTop(tree, u(5)), TREE, tree.id);
+          c.perchDepth = treeDepth(tree);
+          return c;
+        }
         if (where === ROOF && roof) {
           const z = roofZ(roof);
-          return fresh(BIRD, key, variant, lod, th, roof.x + roof.w / 2 + (u(3) - 0.5) * roof.w * 0.5, roof.y + roof.h / 2 + (u(4) - 0.5) * roof.h * 0.3, z, ROOF, roof.id);
+          const c = fresh(BIRD, key, variant, lod, th, roof.x + roof.w / 2 + (u(3) - 0.5) * roof.w * 0.5, roof.y + roof.h / 2 + (u(4) - 0.5) * roof.h * 0.3, z, ROOF, roof.id);
+          c.perchDepth = roofDepth(roof);
+          return c;
         }
         if (where === FENCE && fence) {
           const along = u(3), side = u(4);
           const fx = side < 0.5 ? fence.x + along * fence.w : fence.x + (side < 0.75 ? 0 : fence.w);
           const fy = side < 0.5 ? fence.y + (side < 0.25 ? 0 : fence.h) : fence.y + along * fence.h;
-          return fresh(BIRD, key, variant, lod, th, fx, fy, 10, FENCE, fence.id);
+          const c = fresh(BIRD, key, variant, lod, th, fx, fy, 10, FENCE, fence.id);
+          c.perchDepth = fenceDepth(fence, side, along);
+          return c;
         }
-        if (where === GROUND) return fresh(BIRD, key, variant, lod, th, tx + 0.2 + u(3) * 0.6, ty + 0.2 + u(4) * 0.6, 0, GROUND, 0);
+        if (where === GROUND) {
+          const c = fresh(BIRD, key, variant, lod, th, tx + 0.2 + u(3) * 0.6, ty + 0.2 + u(4) * 0.6, 0, GROUND, 0);
+          c.bold = built;
+          return c;
+        }
         return null;
       }
       case RABBIT:
@@ -353,7 +432,7 @@ export class AmbientLife {
   // ───────────────────────── how wildlife moves ─────────────────────────
   private start(c: Creature, r: number): void {
     c.t0 = this.clock - r * 3;
-    c.t1 = c.kind === MIDGES ? 1e12 : this.clock + 0.4 + r * 4;
+    c.t1 = isSwarm(c.kind) ? 1e12 : this.clock + 0.4 + r * 4;
     c.act = REST;
   }
 
@@ -392,7 +471,7 @@ export class AmbientLife {
       c.fleeing = false;
       c.act = REST;
       c.t0 = now;
-      c.t1 = c.kind === MIDGES ? 1e12 : now + 0.3 + hashUnit(c.key, c.step, this.seed) * 3;
+      c.t1 = isSwarm(c.kind) ? 1e12 : now + 0.3 + hashUnit(c.key, c.step, this.seed) * 3;
     }
     c.seenAt = now;
     if (c.lod === 9) return false;
@@ -411,8 +490,10 @@ export class AmbientLife {
     this.pose(c, now);
     if (!c.fleeing && now >= c.calmUntil && people > 0 && (this.frame + c.key) % 6 === 0) this.startle(world, c, now, people);
     c.alpha = al;
+    // sitting on a tree, roof or fence it is drawn just after that thing (perchDepth, set where the perch is chosen); in the air or on the
+    // ground it sorts by where it is
     c.depth = c.perch === TREE || c.perch === ROOF || c.perch === FENCE
-      ? (c.act === FLY ? c.x + c.y + c.z * 0.02 + 0.02 : c.depth)
+      ? (c.act === FLY ? c.x + c.y + c.z * 0.02 + 0.02 : c.perchDepth)
       : c.x + c.y + 0.02 + (c.act === FLY || c.kind === DRAGONFLY || c.kind === BUTTERFLY ? c.z * 0.02 : 0);
     return true;
   }
@@ -441,6 +522,11 @@ export class AmbientLife {
           c.x += Math.sin(now * 2.7 + c.key) * 0.16 * w;
           c.y += Math.cos(now * 2.1 + c.key * 1.3) * 0.14 * w;
           c.z += Math.sin(now * 3.3 + c.key) * 2 * w;
+        } else if (c.kind === FIREFLY) {
+          // a slow, looping drift, a little off the straight line
+          const w = Math.sin(Math.PI * u);
+          c.x += Math.sin(now * 1.3 + c.key) * 0.09 * w;
+          c.y += Math.cos(now * 1.1 + c.key * 0.7) * 0.09 * w;
         }
         c.pose = 4 + (Math.floor(now * 14 + c.key) & 3);
         break;
@@ -458,6 +544,7 @@ export class AmbientLife {
         c.pose = c.act === FEED ? (c.kind === BIRD ? 1 : c.kind === SQUIRREL ? 3 : 0) : c.act === LOOK && c.kind === RABBIT ? 1 : 0;
         if (c.kind === DRAGONFLY) c.z += Math.sin(now * 5 + c.key) * 1.4;
         if (c.kind === BUTTERFLY) c.z += c.hops === 2 || c.hops === 3 ? 0 : Math.sin(now * 3.3 + c.key) * 1.6;
+        if (c.kind === FIREFLY) c.z += Math.sin(now * 1.7 + c.key) * 1.2;
       }
     }
   }
@@ -466,9 +553,10 @@ export class AmbientLife {
   private ky = new Float32Array(512);
   private keep = 0;
 
-  /** a person comes near: birds fly, rabbits run or freeze, squirrels go up the tree, frogs hop away */
+  /** a person, wolf or deer comes near: birds fly, rabbits run or freeze, squirrels go up the tree, frogs hop away */
   private startle(world: World, c: Creature, now: number, people: number): void {
-    const R = c.kind === BIRD ? (c.perch === GROUND ? 3 : c.perch === TREE ? 1.6 : 2.4) : c.kind === RABBIT ? 3.4 : c.kind === SQUIRREL ? 2.4 : c.kind === FROG ? 1.5 : 0;
+    const R = (c.kind === BIRD ? (c.perch === GROUND ? 3 : c.perch === TREE ? 1.6 : 2.4) : c.kind === RABBIT ? 3.4 : c.kind === SQUIRREL ? 2.4 : c.kind === FROG ? 1.5 : 0)
+      * (c.bold ? 0.6 : 1);
     if (R === 0 || c.act === FLY || c.act === CLIMB) return;
     let near = -1, nd = R * R;
     for (let i = 0; i < people; i++) {
@@ -537,20 +625,22 @@ export class AmbientLife {
       const tx = c.x + Math.cos(a) * d, ty = c.y + Math.sin(a) * d;
       const xi = Math.floor(tx), yi = Math.floor(ty);
       if (xi < 2 || yi < 2 || xi >= world.W - 2 || yi >= world.H - 2) continue;
-      let perch = -1, pid = 0, px = tx, py = ty, pz = 0;
+      let perch = -1, pid = 0, px = tx, py = ty, pz = 0, pd = 0;
       const id = world.occ[yi * world.W + xi];
       const e = id ? world.byId.get(id) : undefined;
       if (e && e.ent === 'source' && (e.type === 'tree' || e.type === 'fruit_tree') && e.growth >= 0.55) {
         perch = TREE; pid = e.id; px = e.x + 0.5 + (r(30 + k) - 0.5) * 0.5; py = e.y + 0.5 + (r(40 + k) - 0.5) * 0.5; pz = treeTop(e, r(50 + k));
+        pd = treeDepth(e);
       } else if (e && e.ent === 'building' && e.condition > 0 && e.type !== 'paddock' && roofZ(e) > 0 && ROOFED.has(e.type)) {
         perch = ROOF; pid = e.id; px = e.x + e.w / 2 + (r(30 + k) - 0.5) * e.w * 0.4; py = e.y + e.h / 2; pz = roofZ(e);
+        pd = roofDepth(e);
       } else if (!id && world.terrain[yi * world.W + xi] === T.GRASS && openGround(world, xi, yi, 0.2)) {
         perch = GROUND; px = xi + 0.25 + r(30 + k) * 0.5; py = yi + 0.25 + r(40 + k) * 0.5;
       }
       if (perch < 0) continue;
       const dist = Math.hypot(px - c.x, py - c.y);
       this.go(c, now, 0.45 + dist * 0.26, px, py, pz, FLY, zFly * 0.35 + dist, 1);
-      c.perch = perch; c.perchId = pid; c.homeX = px; c.homeY = py; c.homeZ = pz;
+      c.perch = perch; c.perchId = pid; c.perchDepth = pd; c.homeX = px; c.homeY = py; c.homeZ = pz;
       return true;
     }
     return false;
@@ -599,8 +689,11 @@ export class AmbientLife {
     switch (c.kind) {
       case BIRD: {
         const u = r(2);
-        if (u < 0.62) rest(1.5, 4, r(3) < 0.3 ? LOOK : REST);
-        else if (u < 0.8 && c.perch === GROUND && near(1.4, 3)) this.go(c, now, 0.5, c.bx, c.by, 0, HOP, 1.6, 2);
+        if (u < 0.62) {
+          rest(1.5, 4, r(3) < 0.3 ? LOOK : REST);
+          // a look round: it turns on its perch to face the other way
+          if (c.act === LOOK) c.face = -c.face;
+        } else if (u < 0.8 && c.perch === GROUND && near(1.4, 3)) this.go(c, now, 0.5, c.bx, c.by, 0, HOP, 1.6, 2);
         else if (u < 0.9 && c.perch === GROUND) rest(1.2, 2, FEED);
         else if (!this.flyToPerch(world, c, now, r, r(4) * 6.28, 2, 6, 14, false)) rest(2, 4);
         break;
@@ -666,6 +759,13 @@ export class AmbientLife {
         }
         break;
       }
+      case FIREFLY: {
+        // hangs in the air a moment, then drifts a little way about the spot it lives at, low over the grass
+        if (r(2) < 0.3) { rest(0.8, 1.6); break; }
+        const a = r(3) * 6.28, d = 0.3 + r(4) * 1.3;
+        this.go(c, now, 1.8 + r(5) * 2.4, c.homeX + Math.cos(a) * d, c.homeY + Math.sin(a) * d, 6 + r(6) * 16, FLY, 1.2, 1);
+        break;
+      }
       default:
         c.act = REST; c.t0 = now; c.t1 = now + 1e9;
     }
@@ -684,6 +784,26 @@ export class AmbientLife {
         const a = simT * (2.1 + k * 0.7) + k * 1.9 + c.key;
         ctx.fillRect(sx + Math.cos(a) * (1.8 + k * 0.5), sy + Math.sin(a * 1.3) * (1 + k * 0.25) - 2, 0.7, 0.7);
       }
+      ctx.globalAlpha = 1;
+      return;
+    }
+    if (c.kind === BEE) {
+      // two bees working the patch: looping from flower to flower at the height of the blooms, a pause on one now and then
+      for (let k = 0; k < 2; k++) {
+        const a = simT * (0.9 + k * 0.35) + k * 2.6 + (c.key % 97);
+        const hold = Math.sin(a * 0.5) > 0.82 ? 0.15 : 1;
+        const bx = sx + Math.sin(a) * (7 + k * 3) * hold + (1 - hold) * (k ? 4 : -4);
+        const by = gy - 5 + Math.sin(a * 2) * 2.4 * hold;
+        ctx.fillStyle = '#e8b830';
+        ctx.fillRect(bx - 0.9, by - 0.55, 1.8, 1.1);
+        ctx.fillStyle = 'rgba(40,30,20,0.9)';
+        ctx.fillRect(bx - 0.2, by - 0.55, 0.45, 1.1);
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+    if (c.kind === FIREFLY) {
+      // only its light shows, in drawLights; nothing to draw in the sorted pass
       ctx.globalAlpha = 1;
       return;
     }
@@ -711,6 +831,26 @@ export class AmbientLife {
     ctx.globalAlpha = 1;
   }
 
+  /**
+   * Fireflies: their light alone, drawn after the night tint so that it is not darkened with everything else (lit windows and fires keep
+   * their warmth before it; a firefly is only ever a point of light). The context is in world pixels. Each one blinks on its own slow
+   * rhythm, from its key; the glow is one sprite painted once, so a frame allocates nothing.
+   */
+  drawLights(ctx: CanvasRenderingContext2D, simT: number): void {
+    if (this.lights.length === 0) return;
+    const glow = this.sprites.get('firefly', 20, 20, 10, 10, paintGlow);
+    const prev = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const c of this.lights) {
+      const b = blink(simT, c.key) * c.alpha;
+      if (b < 0.04) continue;
+      ctx.globalAlpha = b;
+      blit(ctx, glow, (c.x - c.y) * 32, (c.x + c.y) * 16 - c.z);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = prev;
+  }
+
   private sprite(c: Creature): Sprite {
     const key = `${c.kind}|${c.variant}|${c.pose}`;
     return this.sprites.get(key, 28, 26, 14, 20, (g) => paint(g, c.kind, c.variant, c.pose));
@@ -725,6 +865,36 @@ const ROOFED = new Set(['hut', 'house', 'hall', 'barn', 'storehouse']);
 const ROOF_Z: Record<string, number> = { hut: 57, house: 60, hall: 70, barn: 70, storehouse: 52 };
 function roofZ(b: { type: string }): number { return ROOF_Z[b.type] ?? 0; }
 function treeTop(t: Source, u: number): number { return 34 + u * 16 + Math.min(1, t.growth) * 6; }
+
+// The renderer's own depth keys (renderer.ts draw()): a source at x + y + 1, a building at x + y + w + h - 1.5, a paddock's base at x + y
+// and each piece of a near side at the point of the fence it stands on. A perched bird goes just after the thing it sits on.
+function treeDepth(t: Source): number { return t.x + t.y + 1 + PERCH_EPS; }
+function roofDepth(b: Building): number { return b.x + b.y + b.w + b.h - 1.5 + PERCH_EPS; }
+function fenceDepth(b: Building, side: number, along: number): number {
+  const piece = (Math.min(PADDOCK_NEAR_PIECES - 1, Math.floor(along * PADDOCK_NEAR_PIECES)) + 0.5) / PADDOCK_NEAR_PIECES;
+  // the two back sides are drawn with the paddock itself; the near sides are drawn piece by piece, after what stands inside
+  if (side < 0.25 || (side >= 0.5 && side < 0.75)) return b.x + b.y + PERCH_EPS;
+  if (side < 0.5) return b.x + piece * b.w + b.y + b.h + PERCH_EPS;
+  return b.x + b.w + b.y + piece * b.h + PERCH_EPS;
+}
+
+/** a firefly's light, 0..1: a soft swell and fade about a second long, every 2.4 to 5 seconds, each on its own beat */
+function blink(simT: number, key: number): number {
+  const period = 2.4 + ((key % 97) / 97) * 2.6;
+  const ph = (((simT / period + (key % 389) / 389) % 1) + 1) % 1;
+  return ph < 0.3 ? Math.sin((ph / 0.3) * Math.PI) : 0;
+}
+
+/** a firefly's glow: a warm yellow-green point with a soft halo (painted once into the sprite cache) */
+function paintGlow(g: CanvasRenderingContext2D): void {
+  const halo = g.createRadialGradient(0, 0, 0, 0, 0, 9);
+  halo.addColorStop(0, 'rgba(236,255,170,0.95)');
+  halo.addColorStop(0.18, 'rgba(206,250,120,0.6)');
+  halo.addColorStop(0.5, 'rgba(170,230,90,0.16)');
+  halo.addColorStop(1, 'rgba(150,220,80,0)');
+  g.fillStyle = halo;
+  g.fillRect(-10, -10, 20, 20);
+}
 
 const BIRD_COLOURS: Array<[string, string]> = [['#6b5238', '#d8c4a0'], ['#59626c', '#c9ced3'], ['#3f5f86', '#e9e3d0'], ['#7a3a2c', '#e8a07a'], ['#2e2c2c', '#9a9288']];
 const BUT_COLOURS = ['#e8a23c', '#f0e8c8', '#6aa0d8', '#d85a7a', '#e8d048'];

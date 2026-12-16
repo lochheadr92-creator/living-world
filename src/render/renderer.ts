@@ -6,7 +6,7 @@ import { clampCamera, updateCamera } from './camera';
 import { CartRenderer } from './carts';
 import { CharacterRenderer, isDrawnPerson } from './characters';
 import { AmbientLife, type Creature } from './ambient_life';
-import { Critters, Effects, ambientColor, drawGlows, drawWeather } from './effects';
+import { Atmosphere, Effects, ambientColor, drawGlows, drawWeather } from './effects';
 import { CanvasInput } from './input';
 import { project } from './iso';
 import { watchMarks } from '../app/prefs';
@@ -21,7 +21,7 @@ import { voicedLine } from './variety';
 
 interface Drawable {
   d: number;
-  k: number; // 0 source 1 building 2 site 3 plot 4 pile 5 grave 6 stump 7 person 8 animal 9 cart 10 paddock near 11 lean-to front
+  k: number; // 0 source 1 building 2 site 3 plot 4 pile 5 grave 6 stump 7 person 8 animal 9 cart 10 paddock near 11 lean-to front 12 wildlife
   o: unknown;
   id: number;
 }
@@ -40,7 +40,7 @@ export class Renderer {
   private cues = new SocialCues();
   private carts = new CartRenderer();
   private fx = new Effects();
-  private critters = new Critters();
+  private atmosphere = new Atmosphere();
   private life = new AmbientLife();
   private worldRef: World | null = null;
   private lastSim = 0;
@@ -179,6 +179,7 @@ export class Renderer {
     terrain.drawBlockEdges(ctx);
     terrain.draw(ctx, cam, { w, h }, simT, wind);
     this.life.ground.draw(ctx, world, cam, { w, h }, simT);
+    this.atmosphere.drawMist(ctx, world, cam, { w, h }, simT);
     // Collect visible sources once; the same visibility result feeds the depth list.
     const visibleSources: Source[] = [];
     for (const source of world.sources) {
@@ -242,17 +243,21 @@ export class Renderer {
       const at = this.chars.visualOrigin(world, p, alphaT);
       if (this.visible(cam, at.x, at.y, 60, 60)) {
         push(at.x + at.y, 7, p, p.id);
-        this.life.notePerson(at.x, at.y);
+        this.life.noteMover(at.x, at.y);
+      }
+    }
+    for (const a of world.animals) {
+      const x = a.px + (a.x - a.px) * alphaT;
+      const y = a.py + (a.y - a.py) * alphaT;
+      if (this.visible(cam, x, y, 40, 60)) {
+        push(x + y, 8, a, a.id);
+        // a wolf or a deer passing startles birds and rabbits as a person does; penned farm animals do not
+        if (a.type === 'wolf' || a.type === 'deer') this.life.noteMover(x, y);
       }
     }
     // ambient wildlife: presentation only, read-only on the world (see ambient_life.ts)
     this.life.update(world, cam, { w, h }, dSim);
     for (const c of this.life.visible) push(c.depth, 12, c, -1 - (c.key % 1000003));
-    for (const a of world.animals) {
-      const x = a.px + (a.x - a.px) * alphaT;
-      const y = a.py + (a.y - a.py) * alphaT;
-      if (this.visible(cam, x, y, 40, 60)) push(x + y, 8, a, a.id);
-    }
     for (const c of world.carts) {
       const x = c.px + (c.x - c.px) * alphaT;
       const y = c.py + (c.y - c.py) * alphaT;
@@ -326,6 +331,8 @@ export class Renderer {
         }
       }
     }
+    // shadows of passing clouds, over the land and everything standing on it (names and marks come later and stay clear)
+    this.atmosphere.drawCloudShade(ctx, world, cam, { w, h }, simT);
     // sleepers who are indoors: "z" over the roof
     for (const p of world.persons) {
       if (!hidden.has(p.id)) continue;
@@ -356,13 +363,12 @@ export class Renderer {
       if (p.id === game.selectedId) this.heads.set(p.id, { x: hasHabitation(world) ? hx - (n - 0.5) * 14 : hx, y: hy - 14 });
     }
 
-    // ── particles, creatures and light ──
+    // ── particles and light ──
     this.fx.consume(world);
     this.fx.emitAmbient(world, simT, cam, { w, h });
     this.fx.emitTreeLeaves(visibleSources, simT, world);
     this.fx.update(dSim);
     this.fx.draw(ctx);
-    this.critters.draw(ctx, world, simT, cam, { w, h });
     drawGlows(ctx, world, simT);
 
     // overlays that should sit above the scenery but below the tint? keep them crisp: draw after tint
@@ -372,6 +378,8 @@ export class Renderer {
 
     // ── overlays in world space ──
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (w / 2 - cam.x * z), dpr * (h / 2 - cam.y * z));
+    // fireflies are points of light: drawn after the night tint so the dark does not dim them (see ambient_life.ts drawLights)
+    this.life.drawLights(ctx, simT);
     this.drawWorldOverlays(world, alphaT, simT, hoverId);
 
     // ── overlays in screen space ──

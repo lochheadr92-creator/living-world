@@ -1,0 +1,2132 @@
+{
+  "generatedAt": "2026-12-16T09:36:26.258Z",
+  "url": "http://127.0.0.1:5273/",
+  "label": "final",
+  "seed": "ambient-check",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "dpr": 1
+  },
+  "phases": [
+    {
+      "phase": "midday",
+      "tick": 7680,
+      "light": 1,
+      "weather": {
+        "kind": "clear",
+        "rain": 0,
+        "cloud": 0.08,
+        "wind": 0.22,
+        "temp": 18
+      },
+      "people": 28,
+      "animals": 17,
+      "buildings": {
+        "fire": 1,
+        "lean_to": 10,
+        "chicken_cage": 1,
+        "well": 1,
+        "hut": 2
+      },
+      "advanceMs": 6752,
+      "targets": {
+        "camp": {
+          "x": 37.5,
+          "y": 42.5
+        },
+        "shore": {
+          "x": 44.5,
+          "y": 38.5
+        },
+        "wood": {
+          "x": 28.5,
+          "y": 36.5
+        },
+        "home": {
+          "x": 47,
+          "y": 51,
+          "type": "hut"
+        },
+        "paddock": null
+      }
+    },
+    {
+      "phase": "dusk",
+      "tick": 8362,
+      "light": 0.355,
+      "weather": {
+        "kind": "cloudy",
+        "rain": 0,
+        "cloud": 0.55,
+        "wind": 0.4,
+        "temp": 13.2
+      },
+      "people": 28,
+      "animals": 18,
+      "buildings": {
+        "fire": 1,
+        "lean_to": 10,
+        "chicken_cage": 1,
+        "well": 2,
+        "hut": 2
+      },
+      "advanceMs": 419,
+      "targets": {
+        "camp": {
+          "x": 37.5,
+          "y": 42.5
+        },
+        "shore": {
+          "x": 44.5,
+          "y": 38.5
+        },
+        "wood": {
+          "x": 28.5,
+          "y": 36.5
+        },
+        "home": {
+          "x": 47,
+          "y": 51,
+          "type": "hut"
+        },
+        "paddock": null
+      }
+    },
+    {
+      "phase": "night",
+      "tick": 8640,
+      "light": 0,
+      "weather": {
+        "kind": "cloudy",
+        "rain": 0,
+        "cloud": 0.55,
+        "wind": 0.4,
+        "temp": 8.2
+      },
+      "people": 28,
+      "animals": 18,
+      "buildings": {
+        "fire": 1,
+        "lean_to": 10,
+        "chicken_cage": 1,
+        "well": 2,
+        "hut": 2
+      },
+      "advanceMs": 225,
+      "targets": {
+        "camp": {
+          "x": 37.5,
+          "y": 42.5
+        },
+        "shore": {
+          "x": 44.5,
+          "y": 38.5
+        },
+        "wood": {
+          "x": 28.5,
+          "y": 36.5
+        },
+        "home": {
+          "x": 47,
+          "y": 51,
+          "type": "hut"
+        },
+        "paddock": null
+      }
+    },
+    {
+      "phase": "dawn",
+      "tick": 9437,
+      "light": 0.308,
+      "weather": {
+        "kind": "clear",
+        "rain": 0,
+        "cloud": 0.08,
+        "wind": 0.22,
+        "temp": 7.8
+      },
+      "people": 28,
+      "animals": 18,
+      "buildings": {
+        "fire": 1,
+        "lean_to": 10,
+        "chicken_cage": 1,
+        "well": 2,
+        "hut": 2
+      },
+      "advanceMs": 295,
+      "targets": {
+        "camp": {
+          "x": 37.5,
+          "y": 42.5
+        },
+        "shore": {
+          "x": 44.5,
+          "y": 38.5
+        },
+        "wood": {
+          "x": 28.5,
+          "y": 36.5
+        },
+        "home": {
+          "x": 47,
+          "y": 51,
+          "type": "hut"
+        },
+        "paddock": null
+      }
+    }
+  ],
+  "perf": [
+    {
+      "phase": "midday",
+      "view": "close",
+      "zoom": 2.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 352,
+            "median": 4.5,
+            "p95": 5.7,
+            "max": 9.7,
+            "mean": 4.697
+          },
+          "creaturesDrawn": 54,
+          "blocksHeld": 107,
+          "particles": 8,
+          "drawables": 134
+        },
+        {
+          "frame": {
+            "n": 355,
+            "median": 4.4,
+            "p95": 5.6,
+            "max": 7.3,
+            "mean": 4.621
+          },
+          "creaturesDrawn": 54,
+          "blocksHeld": 107,
+          "particles": 8,
+          "drawables": 134
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 345,
+            "median": 4.7,
+            "p95": 5.9,
+            "max": 6.8,
+            "mean": 4.723
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 107,
+          "particles": 8,
+          "drawables": 80
+        },
+        {
+          "frame": {
+            "n": 352,
+            "median": 4.7,
+            "p95": 5.4,
+            "max": 6.9,
+            "mean": 4.603
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 107,
+          "particles": 8,
+          "drawables": 80
+        }
+      ],
+      "playingOn": [
+        {
+          "frame": {
+            "n": 355,
+            "median": 4.4,
+            "p95": 5.8,
+            "max": 9.4,
+            "mean": 4.614
+          },
+          "creaturesDrawn": 54,
+          "blocksHeld": 107,
+          "particles": 12,
+          "drawables": 135
+        },
+        {
+          "frame": {
+            "n": 337,
+            "median": 4.5,
+            "p95": 6.7,
+            "max": 12.7,
+            "mean": 4.935
+          },
+          "creaturesDrawn": 54,
+          "blocksHeld": 107,
+          "particles": 11,
+          "drawables": 136
+        }
+      ],
+      "playingOff": [
+        {
+          "frame": {
+            "n": 354,
+            "median": 4.3,
+            "p95": 5.9,
+            "max": 9.2,
+            "mean": 4.632
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 107,
+          "particles": 14,
+          "drawables": 83
+        },
+        {
+          "frame": {
+            "n": 349,
+            "median": 4.4,
+            "p95": 5.9,
+            "max": 10,
+            "mean": 4.69
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 107,
+          "particles": 12,
+          "drawables": 82
+        }
+      ]
+    },
+    {
+      "phase": "midday",
+      "view": "normal",
+      "zoom": 1.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 148,
+            "median": 11,
+            "p95": 15.4,
+            "max": 18.6,
+            "mean": 11.71
+          },
+          "creaturesDrawn": 27,
+          "blocksHeld": 139,
+          "particles": 12,
+          "drawables": 189
+        },
+        {
+          "frame": {
+            "n": 146,
+            "median": 11,
+            "p95": 14.8,
+            "max": 18,
+            "mean": 11.804
+          },
+          "creaturesDrawn": 27,
+          "blocksHeld": 139,
+          "particles": 12,
+          "drawables": 189
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 149,
+            "median": 10.9,
+            "p95": 15.5,
+            "max": 20.8,
+            "mean": 11.521
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 12,
+          "drawables": 162
+        },
+        {
+          "frame": {
+            "n": 152,
+            "median": 10.9,
+            "p95": 15.3,
+            "max": 17.4,
+            "mean": 11.491
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 12,
+          "drawables": 162
+        }
+      ],
+      "playingOn": [
+        {
+          "frame": {
+            "n": 141,
+            "median": 11.1,
+            "p95": 14.9,
+            "max": 17.1,
+            "mean": 11.781
+          },
+          "creaturesDrawn": 27,
+          "blocksHeld": 139,
+          "particles": 12,
+          "drawables": 189
+        },
+        {
+          "frame": {
+            "n": 146,
+            "median": 11,
+            "p95": 15.7,
+            "max": 17.8,
+            "mean": 11.642
+          },
+          "creaturesDrawn": 27,
+          "blocksHeld": 139,
+          "particles": 13,
+          "drawables": 188
+        }
+      ],
+      "playingOff": [
+        {
+          "frame": {
+            "n": 145,
+            "median": 10.9,
+            "p95": 15.8,
+            "max": 18.9,
+            "mean": 11.697
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 12,
+          "drawables": 161
+        },
+        {
+          "frame": {
+            "n": 140,
+            "median": 11.1,
+            "p95": 15,
+            "max": 18.4,
+            "mean": 11.942
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 12,
+          "drawables": 162
+        }
+      ]
+    },
+    {
+      "phase": "midday",
+      "view": "far",
+      "zoom": 0.55,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 62,
+            "p95": 68.1,
+            "max": 68.9,
+            "mean": 63.171
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 11,
+          "drawables": 667
+        },
+        {
+          "frame": {
+            "n": 28,
+            "median": 62.1,
+            "p95": 69.2,
+            "max": 69.7,
+            "mean": 63.279
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 11,
+          "drawables": 667
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 61.7,
+            "p95": 72.2,
+            "max": 75,
+            "mean": 63.257
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 11,
+          "drawables": 667
+        },
+        {
+          "frame": {
+            "n": 27,
+            "median": 63.6,
+            "p95": 73.8,
+            "max": 85.3,
+            "mean": 65.211
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 11,
+          "drawables": 667
+        }
+      ],
+      "playingOn": [
+        {
+          "frame": {
+            "n": 27,
+            "median": 64,
+            "p95": 69,
+            "max": 69.9,
+            "mean": 64.352
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 668
+        },
+        {
+          "frame": {
+            "n": 27,
+            "median": 62.2,
+            "p95": 67.8,
+            "max": 69.4,
+            "mean": 63.193
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 10,
+          "drawables": 668
+        }
+      ],
+      "playingOff": [
+        {
+          "frame": {
+            "n": 27,
+            "median": 61.8,
+            "p95": 71.3,
+            "max": 73.8,
+            "mean": 63.407
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 668
+        },
+        {
+          "frame": {
+            "n": 27,
+            "median": 63.8,
+            "p95": 74.3,
+            "max": 74.8,
+            "mean": 64.641
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 11,
+          "drawables": 668
+        }
+      ]
+    },
+    {
+      "phase": "night",
+      "view": "close",
+      "zoom": 2.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 346,
+            "median": 4.5,
+            "p95": 6.5,
+            "max": 12,
+            "mean": 4.93
+          },
+          "creaturesDrawn": 13,
+          "blocksHeld": 117,
+          "particles": 7,
+          "drawables": 102
+        },
+        {
+          "frame": {
+            "n": 344,
+            "median": 4.5,
+            "p95": 6.3,
+            "max": 9.6,
+            "mean": 4.952
+          },
+          "creaturesDrawn": 13,
+          "blocksHeld": 117,
+          "particles": 7,
+          "drawables": 102
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 337,
+            "median": 4.6,
+            "p95": 6.1,
+            "max": 13.1,
+            "mean": 4.946
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 117,
+          "particles": 7,
+          "drawables": 89
+        },
+        {
+          "frame": {
+            "n": 341,
+            "median": 4.5,
+            "p95": 6.2,
+            "max": 11.6,
+            "mean": 4.909
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 117,
+          "particles": 7,
+          "drawables": 89
+        }
+      ],
+      "playingOn": [
+        {
+          "frame": {
+            "n": 264,
+            "median": 5,
+            "p95": 7.1,
+            "max": 17.3,
+            "mean": 5.436
+          },
+          "creaturesDrawn": 13,
+          "blocksHeld": 117,
+          "particles": 14,
+          "drawables": 102
+        },
+        {
+          "frame": {
+            "n": 260,
+            "median": 5,
+            "p95": 6.7,
+            "max": 14.7,
+            "mean": 5.325
+          },
+          "creaturesDrawn": 13,
+          "blocksHeld": 117,
+          "particles": 12,
+          "drawables": 99
+        }
+      ],
+      "playingOff": [
+        {
+          "frame": {
+            "n": 266,
+            "median": 4.9,
+            "p95": 7.1,
+            "max": 14.3,
+            "mean": 5.326
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 117,
+          "particles": 14,
+          "drawables": 87
+        },
+        {
+          "frame": {
+            "n": 272,
+            "median": 4.8,
+            "p95": 6.6,
+            "max": 13.9,
+            "mean": 5.172
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 117,
+          "particles": 13,
+          "drawables": 88
+        }
+      ]
+    },
+    {
+      "phase": "night",
+      "view": "normal",
+      "zoom": 1.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 146,
+            "median": 11.2,
+            "p95": 14.1,
+            "max": 18.1,
+            "mean": 11.785
+          },
+          "creaturesDrawn": 16,
+          "blocksHeld": 139,
+          "particles": 13,
+          "drawables": 176
+        },
+        {
+          "frame": {
+            "n": 146,
+            "median": 11.2,
+            "p95": 14.7,
+            "max": 16.9,
+            "mean": 11.727
+          },
+          "creaturesDrawn": 16,
+          "blocksHeld": 139,
+          "particles": 13,
+          "drawables": 176
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 143,
+            "median": 11,
+            "p95": 14.8,
+            "max": 19.2,
+            "mean": 11.957
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 13,
+          "drawables": 160
+        },
+        {
+          "frame": {
+            "n": 148,
+            "median": 11,
+            "p95": 14.1,
+            "max": 23.8,
+            "mean": 11.559
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 13,
+          "drawables": 160
+        }
+      ],
+      "playingOn": [
+        {
+          "frame": {
+            "n": 122,
+            "median": 11.9,
+            "p95": 15.3,
+            "max": 20.3,
+            "mean": 12.509
+          },
+          "creaturesDrawn": 16,
+          "blocksHeld": 139,
+          "particles": 15,
+          "drawables": 176
+        },
+        {
+          "frame": {
+            "n": 122,
+            "median": 11.8,
+            "p95": 15.5,
+            "max": 21.7,
+            "mean": 12.766
+          },
+          "creaturesDrawn": 16,
+          "blocksHeld": 139,
+          "particles": 13,
+          "drawables": 176
+        }
+      ],
+      "playingOff": [
+        {
+          "frame": {
+            "n": 124,
+            "median": 11.7,
+            "p95": 17.6,
+            "max": 20.8,
+            "mean": 12.419
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 15,
+          "drawables": 160
+        },
+        {
+          "frame": {
+            "n": 125,
+            "median": 11.6,
+            "p95": 16.1,
+            "max": 21,
+            "mean": 12.378
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 13,
+          "drawables": 160
+        }
+      ]
+    },
+    {
+      "phase": "night",
+      "view": "far",
+      "zoom": 0.55,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 62.5,
+            "p95": 68,
+            "max": 69.6,
+            "mean": 62.729
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 663
+        },
+        {
+          "frame": {
+            "n": 28,
+            "median": 61.4,
+            "p95": 70.5,
+            "max": 70.8,
+            "mean": 63.125
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 663
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 61.5,
+            "p95": 67.4,
+            "max": 68,
+            "mean": 62.736
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 663
+        },
+        {
+          "frame": {
+            "n": 28,
+            "median": 61.3,
+            "p95": 69,
+            "max": 74.1,
+            "mean": 62.586
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 663
+        }
+      ],
+      "playingOn": [
+        {
+          "frame": {
+            "n": 26,
+            "median": 62.6,
+            "p95": 71.9,
+            "max": 78.2,
+            "mean": 64.404
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 11,
+          "drawables": 663
+        },
+        {
+          "frame": {
+            "n": 26,
+            "median": 62.5,
+            "p95": 75.2,
+            "max": 75.9,
+            "mean": 65.285
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 663
+        }
+      ],
+      "playingOff": [
+        {
+          "frame": {
+            "n": 27,
+            "median": 62.2,
+            "p95": 65.8,
+            "max": 67.3,
+            "mean": 62.619
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 13,
+          "drawables": 663
+        },
+        {
+          "frame": {
+            "n": 27,
+            "median": 61.9,
+            "p95": 67.4,
+            "max": 67.7,
+            "mean": 62.53
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 12,
+          "drawables": 664
+        }
+      ]
+    },
+    {
+      "phase": "cloudy-day",
+      "view": "close",
+      "zoom": 2.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 351,
+            "median": 4.3,
+            "p95": 5.6,
+            "max": 7.2,
+            "mean": 4.568
+          },
+          "creaturesDrawn": 52,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 125
+        },
+        {
+          "frame": {
+            "n": 356,
+            "median": 4.5,
+            "p95": 5.4,
+            "max": 6.3,
+            "mean": 4.522
+          },
+          "creaturesDrawn": 52,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 125
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 358,
+            "median": 4.2,
+            "p95": 5.3,
+            "max": 8.7,
+            "mean": 4.455
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 73
+        },
+        {
+          "frame": {
+            "n": 348,
+            "median": 4.6,
+            "p95": 5.6,
+            "max": 11.7,
+            "mean": 4.603
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 73
+        }
+      ]
+    },
+    {
+      "phase": "cloudy-day",
+      "view": "normal",
+      "zoom": 1.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 149,
+            "median": 10.9,
+            "p95": 15.6,
+            "max": 16.9,
+            "mean": 11.598
+          },
+          "creaturesDrawn": 27,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 188
+        },
+        {
+          "frame": {
+            "n": 147,
+            "median": 10.9,
+            "p95": 15.7,
+            "max": 18.5,
+            "mean": 11.633
+          },
+          "creaturesDrawn": 27,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 188
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 150,
+            "median": 10.7,
+            "p95": 15.1,
+            "max": 22.3,
+            "mean": 11.445
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 161
+        },
+        {
+          "frame": {
+            "n": 146,
+            "median": 10.8,
+            "p95": 14.9,
+            "max": 18.8,
+            "mean": 11.915
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 139,
+          "particles": 14,
+          "drawables": 161
+        }
+      ]
+    },
+    {
+      "phase": "cloudy-day",
+      "view": "far",
+      "zoom": 0.55,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 27,
+            "median": 63.1,
+            "p95": 69.6,
+            "max": 71,
+            "mean": 64.274
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 668
+        },
+        {
+          "frame": {
+            "n": 28,
+            "median": 62.2,
+            "p95": 68.4,
+            "max": 69,
+            "mean": 62.775
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 668
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 61.3,
+            "p95": 67.9,
+            "max": 69.2,
+            "mean": 62.314
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 668
+        },
+        {
+          "frame": {
+            "n": 28,
+            "median": 62.2,
+            "p95": 70.4,
+            "max": 73.9,
+            "mean": 63.636
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 668
+        }
+      ]
+    },
+    {
+      "phase": "cloudy-day",
+      "view": "shore",
+      "zoom": 1.9,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 358,
+            "median": 4.1,
+            "p95": 4.8,
+            "max": 6,
+            "mean": 4.054
+          },
+          "creaturesDrawn": 62,
+          "blocksHeld": 83,
+          "particles": 14,
+          "drawables": 132
+        },
+        {
+          "frame": {
+            "n": 356,
+            "median": 4.1,
+            "p95": 4.9,
+            "max": 5.8,
+            "mean": 3.992
+          },
+          "creaturesDrawn": 62,
+          "blocksHeld": 83,
+          "particles": 14,
+          "drawables": 132
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 356,
+            "median": 3.8,
+            "p95": 4.5,
+            "max": 7,
+            "mean": 3.779
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 83,
+          "particles": 14,
+          "drawables": 70
+        },
+        {
+          "frame": {
+            "n": 352,
+            "median": 3.9,
+            "p95": 4.8,
+            "max": 5.4,
+            "mean": 3.938
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 83,
+          "particles": 14,
+          "drawables": 70
+        }
+      ]
+    },
+    {
+      "phase": "rain",
+      "view": "close",
+      "zoom": 2.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 350,
+            "median": 4.4,
+            "p95": 5.7,
+            "max": 7.6,
+            "mean": 4.66
+          },
+          "creaturesDrawn": 18,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 96
+        },
+        {
+          "frame": {
+            "n": 351,
+            "median": 4.4,
+            "p95": 5.8,
+            "max": 11,
+            "mean": 4.679
+          },
+          "creaturesDrawn": 18,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 96
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 344,
+            "median": 4.9,
+            "p95": 5.9,
+            "max": 8.7,
+            "mean": 4.893
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 78
+        },
+        {
+          "frame": {
+            "n": 352,
+            "median": 4.6,
+            "p95": 5.6,
+            "max": 7.4,
+            "mean": 4.633
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 78
+        }
+      ]
+    },
+    {
+      "phase": "rain",
+      "view": "normal",
+      "zoom": 1.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 144,
+            "median": 11.2,
+            "p95": 15.6,
+            "max": 19.5,
+            "mean": 12.047
+          },
+          "creaturesDrawn": 22,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 189
+        },
+        {
+          "frame": {
+            "n": 140,
+            "median": 11.3,
+            "p95": 15.9,
+            "max": 17.6,
+            "mean": 12.124
+          },
+          "creaturesDrawn": 22,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 189
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 148,
+            "median": 11,
+            "p95": 15.9,
+            "max": 19,
+            "mean": 11.659
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 149,
+            "median": 11.1,
+            "p95": 14.4,
+            "max": 17,
+            "mean": 11.597
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 140,
+          "particles": 17,
+          "drawables": 167
+        }
+      ]
+    },
+    {
+      "phase": "rain",
+      "view": "far",
+      "zoom": 0.55,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 64.2,
+            "p95": 69.3,
+            "max": 69.7,
+            "mean": 65.121
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 17,
+          "drawables": 670
+        },
+        {
+          "frame": {
+            "n": 27,
+            "median": 64.6,
+            "p95": 76.3,
+            "max": 76.5,
+            "mean": 66.633
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 17,
+          "drawables": 670
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 64.4,
+            "p95": 69.7,
+            "max": 70.3,
+            "mean": 65.089
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 17,
+          "drawables": 670
+        },
+        {
+          "frame": {
+            "n": 28,
+            "median": 64.5,
+            "p95": 70.7,
+            "max": 72.6,
+            "mean": 65.154
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 17,
+          "drawables": 670
+        }
+      ]
+    },
+    {
+      "phase": "rain",
+      "view": "shore",
+      "zoom": 1.9,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 354,
+            "median": 4.3,
+            "p95": 5.3,
+            "max": 10.5,
+            "mean": 4.315
+          },
+          "creaturesDrawn": 19,
+          "blocksHeld": 84,
+          "particles": 17,
+          "drawables": 95
+        },
+        {
+          "frame": {
+            "n": 351,
+            "median": 4.4,
+            "p95": 5.4,
+            "max": 8.3,
+            "mean": 4.372
+          },
+          "creaturesDrawn": 19,
+          "blocksHeld": 84,
+          "particles": 17,
+          "drawables": 95
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 358,
+            "median": 4.2,
+            "p95": 4.8,
+            "max": 7.1,
+            "mean": 4.153
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 84,
+          "particles": 17,
+          "drawables": 76
+        },
+        {
+          "frame": {
+            "n": 356,
+            "median": 4.3,
+            "p95": 5.1,
+            "max": 7.6,
+            "mean": 4.217
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 84,
+          "particles": 17,
+          "drawables": 76
+        }
+      ]
+    },
+    {
+      "phase": "misty-dawn",
+      "view": "close",
+      "zoom": 2.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 355,
+            "median": 4.4,
+            "p95": 5.9,
+            "max": 8.7,
+            "mean": 4.739
+          },
+          "creaturesDrawn": 2,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 75
+        },
+        {
+          "frame": {
+            "n": 353,
+            "median": 4.4,
+            "p95": 6.1,
+            "max": 12.4,
+            "mean": 4.789
+          },
+          "creaturesDrawn": 2,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 75
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 352,
+            "median": 4.4,
+            "p95": 6.4,
+            "max": 10.2,
+            "mean": 4.786
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 73
+        },
+        {
+          "frame": {
+            "n": 336,
+            "median": 4.4,
+            "p95": 6.1,
+            "max": 8.5,
+            "mean": 4.769
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 73
+        }
+      ]
+    },
+    {
+      "phase": "misty-dawn",
+      "view": "normal",
+      "zoom": 1.3,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 141,
+            "median": 11.2,
+            "p95": 16.2,
+            "max": 21,
+            "mean": 11.917
+          },
+          "creaturesDrawn": 1,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 144
+        },
+        {
+          "frame": {
+            "n": 142,
+            "median": 11.2,
+            "p95": 15.2,
+            "max": 20.6,
+            "mean": 11.975
+          },
+          "creaturesDrawn": 1,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 144
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 142,
+            "median": 11.1,
+            "p95": 15.5,
+            "max": 19.1,
+            "mean": 11.796
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 143
+        },
+        {
+          "frame": {
+            "n": 139,
+            "median": 11.1,
+            "p95": 15.9,
+            "max": 19.1,
+            "mean": 11.968
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 141,
+          "particles": 14,
+          "drawables": 143
+        }
+      ]
+    },
+    {
+      "phase": "misty-dawn",
+      "view": "far",
+      "zoom": 0.55,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 28,
+            "median": 62,
+            "p95": 67.8,
+            "max": 68.6,
+            "mean": 63.143
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 644
+        },
+        {
+          "frame": {
+            "n": 27,
+            "median": 61.5,
+            "p95": 70.9,
+            "max": 71.1,
+            "mean": 63.83
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 644
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 27,
+            "median": 61.7,
+            "p95": 69.2,
+            "max": 69.7,
+            "mean": 62.615
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 644
+        },
+        {
+          "frame": {
+            "n": 27,
+            "median": 61.4,
+            "p95": 74.5,
+            "max": 74.5,
+            "mean": 64.37
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 0,
+          "particles": 14,
+          "drawables": 644
+        }
+      ]
+    },
+    {
+      "phase": "misty-dawn",
+      "view": "shore",
+      "zoom": 1.9,
+      "pausedOn": [
+        {
+          "frame": {
+            "n": 357,
+            "median": 4.2,
+            "p95": 5.2,
+            "max": 7.6,
+            "mean": 4.248
+          },
+          "creaturesDrawn": 1,
+          "blocksHeld": 82,
+          "particles": 14,
+          "drawables": 72
+        },
+        {
+          "frame": {
+            "n": 354,
+            "median": 4.4,
+            "p95": 5.1,
+            "max": 6,
+            "mean": 4.27
+          },
+          "creaturesDrawn": 1,
+          "blocksHeld": 82,
+          "particles": 14,
+          "drawables": 72
+        }
+      ],
+      "pausedOff": [
+        {
+          "frame": {
+            "n": 355,
+            "median": 4.2,
+            "p95": 5,
+            "max": 7.1,
+            "mean": 4.144
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 82,
+          "particles": 14,
+          "drawables": 71
+        },
+        {
+          "frame": {
+            "n": 356,
+            "median": 4.2,
+            "p95": 5.1,
+            "max": 7.6,
+            "mean": 4.146
+          },
+          "creaturesDrawn": 0,
+          "blocksHeld": 82,
+          "particles": 14,
+          "drawables": 71
+        }
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "midday-camp-normal.jpg",
+      "kinds": {
+        "bird": 10,
+        "squirrel": 4,
+        "frog": 10,
+        "rabbit": 2,
+        "butterfly": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 5,
+      "particles": 9
+    },
+    {
+      "file": "midday-camp-close.jpg",
+      "kinds": {
+        "bird": 11,
+        "frog": 13,
+        "dragonfly": 18,
+        "squirrel": 5,
+        "midges": 1,
+        "rabbit": 3,
+        "butterfly": 2,
+        "bee": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 12
+    },
+    {
+      "file": "midday-camp-far.jpg",
+      "kinds": {},
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 14
+    },
+    {
+      "file": "midday-shore.jpg",
+      "kinds": {
+        "bird": 16,
+        "squirrel": 7,
+        "dragonfly": 19,
+        "frog": 13,
+        "rabbit": 3,
+        "butterfly": 2,
+        "bee": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 13
+    },
+    {
+      "file": "midday-wood.jpg",
+      "kinds": {
+        "squirrel": 5,
+        "bird": 13,
+        "frog": 9,
+        "dragonfly": 12,
+        "midges": 2,
+        "rabbit": 2,
+        "butterfly": 2,
+        "bee": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 3,
+      "particles": 14
+    },
+    {
+      "file": "midday-home.jpg",
+      "kinds": {
+        "bird": 9,
+        "dragonfly": 12,
+        "frog": 10,
+        "squirrel": 5,
+        "bee": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 7
+    },
+    {
+      "file": "dusk-camp-normal.jpg",
+      "kinds": {
+        "frog": 16,
+        "rabbit": 2
+      },
+      "fireflies": 14,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 3,
+      "particles": 20
+    },
+    {
+      "file": "dusk-shore.jpg",
+      "kinds": {
+        "frog": 13,
+        "rabbit": 3
+      },
+      "fireflies": 21,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 12
+    },
+    {
+      "file": "dusk-wood.jpg",
+      "kinds": {
+        "frog": 9,
+        "rabbit": 2
+      },
+      "fireflies": 27,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 1,
+      "particles": 15
+    },
+    {
+      "file": "dusk-home.jpg",
+      "kinds": {
+        "frog": 10
+      },
+      "fireflies": 4,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 7
+    },
+    {
+      "file": "night-camp-normal.jpg",
+      "kinds": {
+        "frog": 16
+      },
+      "fireflies": 14,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 3,
+      "particles": 32
+    },
+    {
+      "file": "night-shore.jpg",
+      "kinds": {
+        "frog": 13
+      },
+      "fireflies": 21,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 13
+    },
+    {
+      "file": "night-wood.jpg",
+      "kinds": {
+        "frog": 9
+      },
+      "fireflies": 27,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 1,
+      "particles": 13
+    },
+    {
+      "file": "night-home.jpg",
+      "kinds": {
+        "frog": 10
+      },
+      "fireflies": 4,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 6
+    },
+    {
+      "file": "dawn-camp-normal.jpg",
+      "kinds": {
+        "bird": 6,
+        "frog": 16,
+        "rabbit": 2
+      },
+      "fireflies": 14,
+      "cloudShadows": 0,
+      "mistPatches": 140,
+      "blooms": 3,
+      "particles": 16
+    },
+    {
+      "file": "dawn-shore.jpg",
+      "kinds": {
+        "bird": 10,
+        "frog": 13,
+        "rabbit": 3
+      },
+      "fireflies": 5,
+      "cloudShadows": 0,
+      "mistPatches": 130,
+      "blooms": 0,
+      "particles": 15
+    },
+    {
+      "file": "dawn-wood.jpg",
+      "kinds": {
+        "bird": 13,
+        "frog": 9,
+        "midges": 2,
+        "rabbit": 2
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 9,
+      "blooms": 1,
+      "particles": 12
+    },
+    {
+      "file": "cloudy-day-camp-normal.jpg",
+      "kinds": {
+        "bird": 10,
+        "squirrel": 4,
+        "frog": 10,
+        "rabbit": 2,
+        "butterfly": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 11,
+      "mistPatches": 140,
+      "blooms": 0,
+      "particles": 30
+    },
+    {
+      "file": "cloudy-day-camp-close.jpg",
+      "kinds": {
+        "bird": 10,
+        "frog": 13,
+        "dragonfly": 18,
+        "squirrel": 5,
+        "midges": 1,
+        "rabbit": 3,
+        "butterfly": 2,
+        "bee": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 7,
+      "mistPatches": 44,
+      "blooms": 0,
+      "particles": 13
+    },
+    {
+      "file": "cloudy-day-shore.jpg",
+      "kinds": {
+        "bird": 14,
+        "squirrel": 7,
+        "dragonfly": 19,
+        "frog": 13,
+        "rabbit": 3,
+        "butterfly": 2,
+        "bee": 1
+      },
+      "fireflies": 0,
+      "cloudShadows": 10,
+      "mistPatches": 130,
+      "blooms": 0,
+      "particles": 14
+    },
+    {
+      "file": "rain-camp-normal.jpg",
+      "kinds": {
+        "bird": 4,
+        "frog": 16,
+        "rabbit": 2
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 63
+    },
+    {
+      "file": "rain-camp-close.jpg",
+      "kinds": {
+        "frog": 13,
+        "bird": 3,
+        "rabbit": 3
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 16
+    },
+    {
+      "file": "rain-shore.jpg",
+      "kinds": {
+        "bird": 2,
+        "frog": 13,
+        "rabbit": 3
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 0,
+      "blooms": 0,
+      "particles": 17
+    },
+    {
+      "file": "misty-dawn-camp-normal.jpg",
+      "kinds": {},
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 140,
+      "blooms": 0,
+      "particles": 64
+    },
+    {
+      "file": "misty-dawn-camp-close.jpg",
+      "kinds": {
+        "rabbit": 2
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 44,
+      "blooms": 0,
+      "particles": 17
+    },
+    {
+      "file": "misty-dawn-shore.jpg",
+      "kinds": {
+        "rabbit": 2
+      },
+      "fireflies": 0,
+      "cloudShadows": 0,
+      "mistPatches": 130,
+      "blooms": 0,
+      "particles": 14
+    }
+  ],
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "ambientHooks": [
+    "update",
+    "drawLights",
+    "draw",
+    "drawRockMoss",
+    "drawMist",
+    "drawCloudShade",
+    "addRipples"
+  ],
+  "start": {
+    "tick": 0,
+    "light": 1,
+    "weather": {
+      "kind": "clear",
+      "rain": 0,
+      "cloud": 0.08,
+      "wind": 0.22,
+      "temp": 16
+    },
+    "people": 28,
+    "animals": 13,
+    "buildings": {
+      "fire": 1,
+      "lean_to": 7,
+      "chicken_cage": 1
+    }
+  },
+  "panMidday": {
+    "frame": {
+      "n": 1697,
+      "median": 3.3,
+      "p95": 7.4,
+      "max": 16.6,
+      "mean": 3.637
+    },
+    "heapBeforeMB": 47.4,
+    "heapAfterMB": 59.3,
+    "mostBlocksHeldCreatures": 176,
+    "creaturesHeldAfter": 116,
+    "particles": 11
+  },
+  "weatherPhases": [
+    {
+      "phase": "cloudy-day",
+      "found": true,
+      "tick": 11987,
+      "light": 0.91,
+      "weather": {
+        "kind": "cloudy",
+        "rain": 0,
+        "cloud": 0.55,
+        "wind": 0.4,
+        "temp": 9.6
+      },
+      "people": 28,
+      "animals": 18,
+      "buildings": {
+        "fire": 1,
+        "lean_to": 7,
+        "chicken_cage": 1,
+        "well": 2,
+        "hut": 5
+      }
+    },
+    {
+      "phase": "rain",
+      "found": true,
+      "tick": 14327,
+      "light": 0.7,
+      "weather": {
+        "kind": "rain",
+        "rain": 0.7,
+        "cloud": 0.8,
+        "wind": 0.6,
+        "temp": 5.4
+      },
+      "people": 28,
+      "animals": 19,
+      "buildings": {
+        "fire": 1,
+        "lean_to": 6,
+        "chicken_cage": 1,
+        "well": 2,
+        "hut": 7,
+        "cellar": 1
+      }
+    },
+    {
+      "phase": "misty-dawn",
+      "found": true,
+      "tick": 21377,
+      "light": 0.095,
+      "weather": {
+        "kind": "clear",
+        "rain": 0,
+        "cloud": 0.08,
+        "wind": 0.22,
+        "temp": -0.9
+      },
+      "people": 28,
+      "animals": 22,
+      "buildings": {
+        "fire": 1,
+        "lean_to": 3,
+        "chicken_cage": 1,
+        "well": 2,
+        "hut": 9,
+        "cellar": 3,
+        "timber_yard": 1
+      }
+    }
+  ],
+  "revisit": {
+    "creatures": 89,
+    "sameOnRevisit": true,
+    "otherSeedDiffers": true
+  },
+  "isolation": {
+    "seed": "ambient-isolation",
+    "ticksDrawn": 600,
+    "continuedAfterLoad": 300,
+    "startSame": true,
+    "hashDrawn": "b35da1c6",
+    "hashPlain": "b35da1c6",
+    "sameHash": true,
+    "sameSave": true,
+    "saveChars": 1853563,
+    "continuedHashDrawn": "0e2579c3",
+    "continuedHashPlain": "0e2579c3",
+    "sameAfterLoad": true,
+    "sameSaveAfterLoad": true,
+    "mostCreaturesDrawnInAFrame": 74,
+    "kindsDrawn": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8
+    ],
+    "ms": 8042
+  },
+  "isolationSecondSeed": {
+    "seed": "ambient-isolation-b",
+    "ticksDrawn": 400,
+    "continuedAfterLoad": 200,
+    "startSame": true,
+    "hashDrawn": "583090bb",
+    "hashPlain": "583090bb",
+    "sameHash": true,
+    "sameSave": true,
+    "saveChars": 1739248,
+    "continuedHashDrawn": "e6c97e24",
+    "continuedHashPlain": "e6c97e24",
+    "sameAfterLoad": true,
+    "sameSaveAfterLoad": true,
+    "mostCreaturesDrawnInAFrame": 61,
+    "kindsDrawn": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8
+    ],
+    "ms": 7039
+  }
+}
