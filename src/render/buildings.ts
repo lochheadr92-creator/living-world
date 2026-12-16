@@ -1,11 +1,15 @@
 // Draws finished buildings: the sprite layers, and the things that change with the real state of the place — what is stacked
 // outside it (in proportion to what its store holds), how full the granary's bins are, wear on the roof, a sack by a home's door.
-// Everything here is a pure function of the presented world; nothing is stored between frames.
+// Everything here is a pure function of the presented world; nothing is stored between frames except the yard layout, which
+// yard_props.ts keeps for one simulation tick.
 import { hashUnit } from '../sim/rng';
 import { weightOf } from '../sim/economy';
 import { stageOf } from '../sim/people';
 import type { Building, ItemKind, World } from '../sim/types';
 import { homeTint, yardOffset, yardProps, type YardKind } from './variety';
+import { SCENERY_FLAGS } from './scenery_flags';
+import { cachedYardLayout } from './yard_props';
+import { drawYardProp } from './yard_sprites';
 import { GRANARY } from './bld_food';
 import { stackSprite } from './goods';
 import type { StackKind } from './goods';
@@ -174,6 +178,11 @@ export class BuildingPainter {
     ctx.restore();
     }
     if (!world) return;
+    if (SCENERY_FLAGS.yards) {
+      // Scenery Phase 1: the layout is worked out once per tick (yard_props.ts); with the flag off the older three props below draw
+      for (const prop of cachedYardLayout(world, b)) drawYardProp(ctx, this.cache, b, prop);
+      return;
+    }
     const hh = world.households.find((h) => h.homeId === b.id);
     const stages = hh ? world.persons.filter((p) => p.alive && hh.members.includes(p.id)).map((p) => stageOf(world, p)) : [];
     const props = yardProps(b.type, b.store.items, stages);

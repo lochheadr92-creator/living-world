@@ -1,0 +1,512 @@
+{
+  "generatedAt": "2026-12-16T19:38:08.816Z",
+  "url": "http://127.0.0.1:5273/",
+  "label": "phase-1-perf3",
+  "mode": "perf",
+  "seeds": [
+    "scenery-a",
+    "scenery-b"
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "dpr": 1
+  },
+  "captures": [],
+  "perf": [
+    {
+      "moment": "day",
+      "view": "far",
+      "zoom": 0.55,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 24,
+            "median": 71.1,
+            "p95": 71.7,
+            "max": 71.9,
+            "mean": 71.029
+          },
+          "particles": 4,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 70.7,
+            "p95": 71.6,
+            "max": 72,
+            "mean": 70.752
+          },
+          "particles": 4,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 24,
+            "median": 70.7,
+            "p95": 71.7,
+            "max": 85.8,
+            "mean": 71.275
+          },
+          "particles": 4,
+          "drawables": 782
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 24,
+            "median": 70.9,
+            "p95": 71.8,
+            "max": 72.4,
+            "mean": 71.05
+          },
+          "particles": 4,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 70.7,
+            "p95": 71.8,
+            "max": 72.3,
+            "mean": 70.84
+          },
+          "particles": 4,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 70.4,
+            "p95": 71.1,
+            "max": 71.3,
+            "mean": 70.412
+          },
+          "particles": 4,
+          "drawables": 782
+        }
+      ]
+    },
+    {
+      "moment": "day",
+      "view": "mid",
+      "zoom": 1.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 122,
+            "median": 14.2,
+            "p95": 14.8,
+            "max": 23.3,
+            "mean": 14.286
+          },
+          "particles": 4,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 122,
+            "median": 14.1,
+            "p95": 15,
+            "max": 15.8,
+            "mean": 14.222
+          },
+          "particles": 4,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 125,
+            "median": 13.9,
+            "p95": 14.4,
+            "max": 15.1,
+            "mean": 13.97
+          },
+          "particles": 4,
+          "drawables": 167
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 126,
+            "median": 14,
+            "p95": 14.5,
+            "max": 15.2,
+            "mean": 14.071
+          },
+          "particles": 4,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 125,
+            "median": 14.1,
+            "p95": 14.6,
+            "max": 21.5,
+            "mean": 14.146
+          },
+          "particles": 4,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 125,
+            "median": 14,
+            "p95": 14.7,
+            "max": 20.1,
+            "mean": 14.09
+          },
+          "particles": 4,
+          "drawables": 167
+        }
+      ]
+    },
+    {
+      "moment": "day",
+      "view": "close",
+      "zoom": 2.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 298,
+            "median": 5.8,
+            "p95": 6.4,
+            "max": 14,
+            "mean": 5.862
+          },
+          "particles": 4,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 293,
+            "median": 5.9,
+            "p95": 6.5,
+            "max": 13.3,
+            "mean": 5.938
+          },
+          "particles": 4,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 298,
+            "median": 5.9,
+            "p95": 6.4,
+            "max": 7.4,
+            "mean": 5.9
+          },
+          "particles": 4,
+          "drawables": 90
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 297,
+            "median": 5.9,
+            "p95": 6.6,
+            "max": 7.3,
+            "mean": 5.956
+          },
+          "particles": 4,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 301,
+            "median": 5.7,
+            "p95": 6.3,
+            "max": 13,
+            "mean": 5.802
+          },
+          "particles": 4,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 290,
+            "median": 5.9,
+            "p95": 6.6,
+            "max": 14.1,
+            "mean": 5.983
+          },
+          "particles": 4,
+          "drawables": 90
+        }
+      ]
+    },
+    {
+      "moment": "night",
+      "view": "far",
+      "zoom": 0.55,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 24,
+            "median": 70.4,
+            "p95": 71.4,
+            "max": 79.5,
+            "mean": 70.754
+          },
+          "particles": 162,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 70.2,
+            "p95": 70.6,
+            "max": 72,
+            "mean": 70.172
+          },
+          "particles": 162,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 70,
+            "p95": 71.4,
+            "max": 71.5,
+            "mean": 70.124
+          },
+          "particles": 162,
+          "drawables": 774
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 24,
+            "median": 70.8,
+            "p95": 71.8,
+            "max": 72.5,
+            "mean": 70.854
+          },
+          "particles": 162,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 70,
+            "p95": 71.5,
+            "max": 72.2,
+            "mean": 70.22
+          },
+          "particles": 162,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 24,
+            "median": 70.7,
+            "p95": 71.5,
+            "max": 71.8,
+            "mean": 70.6
+          },
+          "particles": 162,
+          "drawables": 774
+        }
+      ]
+    },
+    {
+      "moment": "night",
+      "view": "mid",
+      "zoom": 1.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 123,
+            "median": 13.9,
+            "p95": 14.5,
+            "max": 20.4,
+            "mean": 13.966
+          },
+          "particles": 162,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 124,
+            "median": 13.8,
+            "p95": 14.2,
+            "max": 21.9,
+            "mean": 13.891
+          },
+          "particles": 162,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 123,
+            "median": 13.9,
+            "p95": 14.3,
+            "max": 16.2,
+            "mean": 13.918
+          },
+          "particles": 162,
+          "drawables": 165
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 125,
+            "median": 13.8,
+            "p95": 14.3,
+            "max": 14.8,
+            "mean": 13.892
+          },
+          "particles": 162,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 126,
+            "median": 13.9,
+            "p95": 14.3,
+            "max": 15,
+            "mean": 13.869
+          },
+          "particles": 162,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 125,
+            "median": 13.9,
+            "p95": 14.3,
+            "max": 14.7,
+            "mean": 13.899
+          },
+          "particles": 162,
+          "drawables": 165
+        }
+      ]
+    },
+    {
+      "moment": "night",
+      "view": "close",
+      "zoom": 2.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 293,
+            "median": 5.8,
+            "p95": 6.5,
+            "max": 13.2,
+            "mean": 5.914
+          },
+          "particles": 162,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 295,
+            "median": 5.9,
+            "p95": 6.4,
+            "max": 7,
+            "mean": 5.921
+          },
+          "particles": 162,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 292,
+            "median": 5.8,
+            "p95": 6.5,
+            "max": 7.4,
+            "mean": 5.907
+          },
+          "particles": 162,
+          "drawables": 91
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 292,
+            "median": 5.8,
+            "p95": 6.6,
+            "max": 12.9,
+            "mean": 5.942
+          },
+          "particles": 162,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 295,
+            "median": 5.8,
+            "p95": 6.5,
+            "max": 7.6,
+            "mean": 5.886
+          },
+          "particles": 162,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 295,
+            "median": 5.8,
+            "p95": 6.5,
+            "max": 7.7,
+            "mean": 5.91
+          },
+          "particles": 162,
+          "drawables": 91
+        }
+      ]
+    }
+  ],
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "flagNames": [
+    "yards",
+    "homeLights",
+    "workshops",
+    "gatherings",
+    "history",
+    "farm",
+    "weather",
+    "people",
+    "characterTier",
+    "decorationTier"
+  ],
+  "flagsPresent": true,
+  "perfStart": {
+    "tick": 0,
+    "light": 1,
+    "weather": {
+      "kind": "clear",
+      "rain": 0,
+      "wind": 0.22,
+      "temp": 16
+    },
+    "people": 100,
+    "animals": 22,
+    "size": "160x160",
+    "buildings": {
+      "fire": 4,
+      "lean_to": 24,
+      "chicken_cage": 1
+    }
+  }
+}

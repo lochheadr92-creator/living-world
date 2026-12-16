@@ -7,7 +7,7 @@ Repo `C:\dev\Claude Experiment\living-world-integrate`, branch `main`. Master pr
 | Phase | Status |
 |---|---|
 | 0 Baseline and audit | committed locally, 8f4b59ad |
-| 1 Yards and doorsteps | not started |
+| 1 Yards and doorsteps | committed locally (session 2), see `git log --grep "Scenery 1"` |
 | 2 Homes after dark | not started |
 | 3 Workshops | not started |
 | 4 Gatherings | not started |
@@ -19,6 +19,40 @@ Repo `C:\dev\Claude Experiment\living-world-integrate`, branch `main`. Master pr
 ## Live base (VERIFIED 17 December 2026)
 
 HEAD `cf60559f`, branch `main`, one commit ahead of origin/main, rules version 323. `git diff` of the base range is empty because HEAD has not moved. Untracked files left alone: `LIVING WORLD — RULES.txt`, `LIVING_WORLD_INV.txt`, `assessment_out/`, `inhabit_out_pilot_20261215/`, and the two `viewer_evidence/ambient-life-20261216/after*` folders.
+
+Session 2 (17 December 2026) started at HEAD `6b3db317`, three commits ahead of origin/main, with the same untracked files, so the base
+diff check did not apply. Brain briefing given from the brain MCP server, read only, and no brain write was made. Ryan's open decision on
+decorative detail is `loops.md` line 463 (2026-12-16).
+
+## Phase 1 result (session 2)
+
+- Built: the yard layout (`src/render/yard_props.ts`), the prop sprites (`src/render/yard_sprites.ts`) and `src/render/scenery_flags.ts`,
+  wired into `BuildingPainter.homeVariety`. Catalogue, thresholds and measured shares are in `docs/SCENERY.md`, Phase 1.
+- VERIFIED:
+  - `npm run typecheck` exit 0, and `npm run build` exit 0 (the large chunk warning only).
+  - `tests/scenery_yards.test.ts` 53 tests pass. With the two variety tests and the ambient life test: 4 files, 100 tests.
+  - `npm run test:quick`: 465 files, 4,160 tests passed (155.6 s, on the committed tree).
+  - `scenery_check.mjs` phase-1: drawn and never drawn are identical on both seeds, before and after a save and load.
+  - Captures looked at. Frame cost below.
+- Changed behaviour, render only: a home where no living person's household names it as home now shows no yard props (the sack is
+  unchanged). This was 4 of 161 home rows measured.
+- Seen in the data: at days 10 and 30 no home store held a tool, basket, fishing gear, shoes, gloves, blanket, bedding, garment or toy
+  record. Those Tier 1 props and the named toy are covered by tests but were not seen in a run.
+
+## Phase 1 frame cost (VERIFIED, mean of 3 runs x 3 samples)
+
+| Moment, zoom | Phase 0 baseline | Phase 1 on | Phase 1 off | on - off |
+|---|---|---|---|---|
+| day far 0.55 | 75.1 | 70.68 | 70.52 | 0.16 |
+| day mid 1.3 | 14.8 | 13.99 | 13.99 | 0.00 |
+| day close 2.3 | 6.13 | 5.82 | 5.79 | 0.03 |
+| night far 0.55 | 75.4 | 70.30 | 70.41 | -0.11 |
+| night mid 1.3 | 14.87 | 13.88 | 13.89 | -0.01 |
+| night close 2.3 | 6.2 | 5.81 | 5.81 | 0.00 |
+
+The machine ran 5 to 7 percent faster than in the Phase 0 run, with the flags on and off alike, so the cumulative figure against the
+baseline is under budget. Compare later phases with on against off in the same run, as well as with the baseline. Evidence:
+`viewer_evidence/scenery-20261217/phase-1/REPORT.md`, `phase-1-perf2/`, `phase-1-perf3/`.
 
 ## Phase 0 frame cost baseline (VERIFIED)
 
@@ -41,7 +75,7 @@ Two seeds (`scenery-a`, `scenery-b`), normal profile, 600 ticks drawn every tick
 
 ## Conflicts and open decisions for Ryan
 
-1. Stumps. DECIDED by Ryan, 17 December 2026: yes, but only a few, not many. enderer.ts line 226 says stumps are not drawn (Ryan's request of 2 December), so this partly reverses it, in a small way. Phase 5 builds it as a sparse subset: each stump is shown only if hashUnit of its tile and a fixed salt falls under a low share (assumption: about 1 in 5, an assumption of this handoff, not Ryan's number), with a per view cap. Measure the share on two seeds, record it in docs/SCENERY.md, and tell Ryan the number. Remove the comment at enderer.ts 226 only if it becomes false.
+1. Stumps. DECIDED by Ryan, 17 December 2026: yes, but only a few, not many. `renderer.ts` line 226 says stumps are not drawn (Ryan's request of 2 December), so this partly reverses it, in a small way. Phase 5 builds it as a sparse subset: each stump is shown only if hashUnit of its tile and a fixed salt falls under a low share (assumption: about 1 in 5, an assumption of this handoff, not Ryan's number), with a per view cap. Measure the share on two seeds, record it in docs/SCENERY.md, and tell Ryan the number. Remove the comment at `renderer.ts` 226 only if it becomes false.
 2. Decorative detail versus the AGENTS.md rule on dressing up absent state. Still open in the brain. Tier 2 and 3 rely on Ryan's 17 December instruction.
 3. Hall chimney smoke. Treated as covered by "all". The simulation has no hall fire state.
 4. Far zoom noise (see above).
@@ -57,4 +91,5 @@ Two seeds (`scenery-a`, `scenery-b`), normal profile, 600 ticks drawn every tick
 ## Noticed, out of scope
 
 - `WORKFLOW.md` and `AGENTS.md` still say "owner" in places. Not changed.
+- Session 2 fixed two stray carriage returns that session 1 wrote into this file (a backtick before "renderer.ts" read as an escape).
 - `scenery.ts` line 350 has a mis-encoded comment (a text encoding fault in a section header).

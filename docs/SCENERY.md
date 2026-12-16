@@ -57,7 +57,104 @@ Evidence level: reading code and grep output, so every row is LIKELY. The baseli
 Each phase fills its own table here in the same commit: element, tier, exact state or attribute, file, flag.
 
 ### Phase 1: yards and doorsteps
-Not started.
+
+Built 17 December 2026 (session 2). Code: `src/render/yard_props.ts` (which props and where), `src/render/yard_sprites.ts` (their
+look, one cached sprite per kind and variant), `src/render/scenery_flags.ts`, wired in `BuildingPainter.homeVariety`
+(`src/render/buildings.ts`). Test: `tests/scenery_yards.test.ts`. Share measurement: `scripts/scenery_yard_shares.ts`.
+`yardProps` and `yardOffset` in `variety.ts` are unchanged and still exported; with `SCENERY_FLAGS.yards` false the painter draws them
+exactly as before.
+
+Homes only (lean_to, hut, house). A home where no living person's household names it as home shows no yard props at all (the
+sack by the door is older and unchanged). Previously such a home could still show stock props. On the two measured seeds this was 4
+of 161 home rows.
+
+Tier 1, State (flag `yards`). Read from the home's own store `b.store.items` and its living members.
+
+| Element | Kind / variant | Exact state behind it | File |
+|---|---|---|---|
+| Firewood | firewood | wood at least 2 (older trigger) | yard_props.ts `stateCandidates` |
+| Jugs | jugs | water at least 1, or jar at least 1 (older trigger) | same |
+| Drying herbs | herbs | berries + grain + hay at least 2 (older trigger) | same |
+| Hide on a frame | hides | hide + leather at least 1 (older trigger) | same |
+| Toy, named | toy / `toyName(record)` | the home holds a toy record (`toolsHeldBy(world, b.id, 'toy')`, items.toy at least 1); drawn as a stick doll, a ball or a carved animal | same |
+| Toy, plain ball | toy / '' | a living child of the household, or items.toy with no record found (older behaviour); names no toy | same |
+| Tool by the door | tool / axe, pick, hoe, hammer, saw, spear | the first of those six the store holds | same |
+| Basket | basket | basket at least 1 | same |
+| Fishing gear | fishing / net (hung), rod (leaning), trap (on the ground) | the first of net, rod, trap held | same |
+| Shoes or gloves | footwear / shoes, gloves | shoes first, else gloves | same |
+| Airing on a rail | airing / blanket, bedding | blanket first, else bedding | same |
+| Washing line | washing | garment at least 1 | same |
+| Hay bundle | hay | hay at least 1 | same |
+| Small stack | stack / planks, bricks, stone | the first of those held | same |
+
+Tier 2, Character (flags `yards` and `characterTier`). Traits are the mean over the household's living adults and elders; farm is the
+best farm skill among the living members. Thresholds are `YARD_TELL` in yard_props.ts.
+
+| Element | Means | Rule |
+|---|---|---|
+| Broom against the wall | the adults are diligent | mean diligence at least 0.60 |
+| Bench beside the door | the adults are sociable | mean sociability at least 0.60 |
+| Stout staff by the door | the adults are cautious | mean caution at least 0.62 |
+| Stool | an elder lives here | a living member at the elder stage |
+| Spade stuck in the ground | someone farms well | best farm skill at least 1.5 |
+| Cairn of found stones | the adults are curious | mean curiosity at least 0.62 |
+
+Measured share of lived-in homes that meet each rule (Large profile, 100 founders, immigration off, current rules 323;
+`npx vite-node scripts/scenery_yard_shares.ts -- <seed> large <out.json> 10,30`; VERIFIED 17 December 2026). The
+first pass used 0.62 for every trait and 1.2 for farm: the spade then showed on 61 percent of homes at day 30 on scenery-a (farm skill
+grows) and the broom on 13 percent, so those two were moved.
+
+| Seed, day | Lived-in homes | Broom | Bench | Staff | Stool | Spade | Cairn |
+|---|---|---|---|---|---|---|---|
+| scenery-a, 10 | 39 | 21% | 18% | 21% | 15% | 23% | 23% |
+| scenery-a, 30 | 38 | 24% | 21% | 16% | 16% | 32% | 21% |
+| scenery-b, 10 | 40 | 25% | 28% | 33% | 15% | 15% | 23% |
+| scenery-b, 30 | 40 | 25% | 25% | 33% | 15% | 30% | 23% |
+
+Tier 3, Decoration (flags `yards` and `decorationTier`). No simulation meaning. Each home ranks the unlocked items by
+`hashUnit(building id, 700 + item, 29)` and shows those whose draw is under 0.7 (`DECOR_SHARE`), up to its decoration cap. Gated by
+buildings finished anywhere in `world.buildings` (construction sites live in `world.sites` and do not count). Never clickable, no
+tooltip, not in the inspector, the feed, event cards or any report; drawn only in the scenery pass, with no picking.
+
+| Element | Gate |
+|---|---|
+| Wooden bucket, reed bundle, chopping block, stepping stones | from the start |
+| Clay pots, a pot with a plant | the first finished kiln |
+| Plank shelf, wooden tub | the first finished timber yard |
+| Iron pot, iron-hooped bucket | the first finished smithy |
+
+Caps, order and slots.
+- At most lean_to 2, hut 4, house 5 props; decoration at most lean_to 1 (start-era items only), hut 1, house 2 (`YARD_CAP`).
+- Fill order: State, then Character, then Decoration, each in the order of the tables above.
+- Slots (`yardSlots`), in tiles from the door tile corner (doorX, doorY): for hut and house four at the foot of the front wall
+  (ox -0.27, 1.12, 1.48, 1.84) and four on the ground in front (-0.28/0.48, 1.75/0.5, 1.3/0.62, -0.24/0.86); for a lean_to two and two.
+  None is in the column ox 0 to 1 (the door tile and the straight path out) or near the sack spot (0.25, 0.15).
+- Each kind has one slot per home, `slotOf(id, type, kind)`, from `hashUnit(id, 500 + kind, 13)` over the slots its shape allows
+  (leaning things on the wall, line, rail, toy, stones, spade and cairn on the ground, the rest either). When two kinds want one slot, the
+  earlier in the fill order keeps it and the later is not drawn. So a prop coming or going never moves another prop: it can only uncover
+  or cover one.
+- Depth: drawn inside the home's own draw call, after its sprite, so a prop takes the home's depth. In the captures a person walking in
+  front of a home is drawn over its props. On a lean-to the props are drawn in the back pass; the front posts cover the base of a
+  chopping block in one capture, and nothing else is hidden. No fix proposed.
+- Cache: the layout is worked out at most once per simulation tick per home, in a map keyed by building id inside a `WeakMap` keyed by
+  the World object (a new world or a loaded save starts empty). The older per frame `households.find` and `persons.filter` run only when
+  the flag is off.
+
+Phase 1 drawn shares. These are the share of lived-in homes drawing at least one prop of each tier, after the caps and slot collisions,
+with the final thresholds. Same runs as above; data and script in `viewer_evidence/scenery-20261217/phase-1-shares/`.
+
+| Seed, day | Homes (lived in) | Any prop | State | Character | Decoration |
+|---|---|---|---|---|---|
+| scenery-a, 10 | 41 (39) | 100% | 87% | 49% | 72% |
+| scenery-a, 30 | 39 (38) | 100% | 87% | 63% | 79% |
+| scenery-b, 10 | 41 (40) | 100% | 83% | 65% | 70% |
+| scenery-b, 30 | 40 (40) | 100% | 90% | 73% | 68% |
+
+The homes are almost all huts: 143 lived-in hut rows, 13 lean-to rows and 1 house row. Over the four checkpoints, the State props drawn
+were the toy (87 home rows), herbs (75), firewood (60) and a stack (9). No home store held a tool, a basket, fishing gear, shoes, gloves, a
+blanket, bedding or a garment at these checkpoints, so those props are honest and rare. Where those items sit instead (likely in
+people's hands) was not checked. All 87 toy rows are the plain ball for a child at home: no home store held a toy record at these
+checkpoints, so the named toy (stick doll, ball, carved animal) is proven by the test only, not yet seen in a run.
 
 ### Phase 2: homes after dark
 Not started.

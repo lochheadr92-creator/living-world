@@ -1,0 +1,2175 @@
+[
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 3986,
+  "type": "lean_to",
+  "living": 0,
+  "adults": 0,
+  "traits": null,
+  "farm": 0,
+  "elder": false,
+  "child": false,
+  "stages": [],
+  "layout": []
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 4009,
+  "type": "lean_to",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.7339761875802143,
+   "sociability": 0.549718034352476,
+   "caution": 0.6381296519955475,
+   "diligence": 0.4514155393028654,
+   "curiosity": 0.8334540913368276
+  },
+  "farm": 0.6715409127278849,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "1:toy@3"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 4097,
+  "type": "lean_to",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.4202424484000437,
+   "sociability": 0.6795522883728157,
+   "caution": 0.3907942266655104,
+   "diligence": 0.6129531177688519,
+   "curiosity": 0.6561298092580208
+  },
+  "farm": 0.48108516121283174,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "1:toy@3"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 4156,
+  "type": "lean_to",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.36604836863732304,
+   "sociability": 0.5460069215915435,
+   "caution": 0.5280919416708458,
+   "diligence": 0.5783324514115933,
+   "curiosity": 0.36693364557649866
+  },
+  "farm": 1.6820711378706619,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "1:toy@2"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 9018,
+  "type": "lean_to",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.5286852302470395,
+   "sociability": 0.34063490483319403,
+   "caution": 0.3942908601808971,
+   "diligence": 0.7175655098310227,
+   "curiosity": 0.757866439469773
+  },
+  "farm": 0.8329501394927502,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "2:stool@3"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 9996,
+  "type": "lean_to",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.6525630903442068,
+   "sociability": 0.24835136198659197,
+   "caution": 0.8285945271966211,
+   "diligence": 0.7265113744158114,
+   "curiosity": 0.6048171466253786
+  },
+  "farm": 0.9657238876679912,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "1:toy@3"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 10097,
+  "type": "lean_to",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5008538544754993,
+   "sociability": 0.2862448705214967,
+   "caution": 0.5973891491968675,
+   "diligence": 0.498254120149471,
+   "curiosity": 0.600220010464166
+  },
+  "farm": 1.6280280491388404,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "1:toy@2"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 10230,
+  "type": "lean_to",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.4908540911788489,
+   "sociability": 0.672779827601587,
+   "caution": 0.4423425750963651,
+   "diligence": 0.5114813282467878,
+   "curiosity": 0.3905684298839959
+  },
+  "farm": 0.9325981207657605,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult"
+  ],
+  "layout": [
+   "2:bench@0",
+   "1:firewood@1"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 12524,
+  "type": "hut",
+  "living": 0,
+  "adults": 0,
+  "traits": null,
+  "farm": 0,
+  "elder": false,
+  "child": false,
+  "stages": [],
+  "layout": []
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 12947,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3862671394063827,
+   "sociability": 0.516160510484573,
+   "caution": 0.3137518101812832,
+   "diligence": 0.6967243194278168,
+   "curiosity": 0.4142211590196552
+  },
+  "farm": 1.7138455412806943,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "2:broom@2",
+   "1:herbs@3",
+   "2:spade@4",
+   "3:bucket@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 13240,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.48587921476769497,
+   "sociability": 0.5016202342350365,
+   "caution": 0.6625773811208842,
+   "diligence": 0.28205487388604983,
+   "curiosity": 0.4914115960792578
+  },
+  "farm": 0.850544933591038,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "2:staff@2",
+   "1:firewood@4",
+   "3:block@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 13336,
+  "type": "hut",
+  "living": 3,
+  "adults": 3,
+  "traits": {
+   "generosity": 0.6542916181800926,
+   "sociability": 0.6513645707013541,
+   "caution": 0.49951365640750633,
+   "diligence": 0.3737234683501356,
+   "curiosity": 0.4852565279238633
+  },
+  "farm": 0.753543462138623,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "2:bench@0",
+   "3:stones@5",
+   "1:firewood@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 13443,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3258276901003343,
+   "sociability": 0.6166118444056745,
+   "caution": 0.6518490275068749,
+   "diligence": 0.5450723792679963,
+   "curiosity": 0.773075917949607
+  },
+  "farm": 1.2892569833993912,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@2",
+   "2:bench@3",
+   "1:toy@4",
+   "2:cairn@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 13766,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3219138464076481,
+   "sociability": 0.2505122277942289,
+   "caution": 0.5905655493876008,
+   "diligence": 0.48623969277189744,
+   "curiosity": 0.465882523516767
+  },
+  "farm": 1.5666730053536593,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult",
+   "youth"
+  ],
+  "layout": [
+   "3:reeds@3",
+   "2:spade@5"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 14285,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3735858670302167,
+   "sociability": 0.4857744471571318,
+   "caution": 0.4102741535403629,
+   "diligence": 0.5810598315946469,
+   "curiosity": 0.6612640559214964
+  },
+  "farm": 1.611583102080971,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "1:herbs@3",
+   "2:cairn@4",
+   "3:tub@6",
+   "1:firewood@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 14381,
+  "type": "hut",
+  "living": 3,
+  "adults": 3,
+  "traits": {
+   "generosity": 0.19717396082143457,
+   "sociability": 0.46311461274064336,
+   "caution": 0.3962604400543766,
+   "diligence": 0.527949075091481,
+   "curiosity": 0.46388739250686445
+  },
+  "farm": 1.2970900930576028,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder",
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "3:tub@2",
+   "1:stack/stone@6",
+   "2:stool@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 16123,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.4891063195273007,
+   "sociability": 0.44119528321194107,
+   "caution": 0.6203856577620153,
+   "diligence": 0.4211168047463437,
+   "curiosity": 0.17456090495677
+  },
+  "farm": 0.8281472209515051,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult",
+   "youth"
+  ],
+  "layout": [
+   "1:firewood@1",
+   "2:staff@2",
+   "3:stones@4"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 16642,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5934787394672258,
+   "sociability": 0.5874080058502238,
+   "caution": 0.5186297110242079,
+   "diligence": 0.7360165581926688,
+   "curiosity": 0.5495541717431776
+  },
+  "farm": 0.9828975781193003,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "3:block@5",
+   "1:firewood@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 16659,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.45040041353903904,
+   "sociability": 0.7071316130232257,
+   "caution": 0.32989787041289653,
+   "diligence": 0.4553007656689879,
+   "curiosity": 0.42471257051439415
+  },
+  "farm": 1.7340820856625212,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder",
+   "adult"
+  ],
+  "layout": [
+   "1:firewood@0",
+   "1:herbs@1",
+   "2:bench@3",
+   "2:spade@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 17330,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3173231722364104,
+   "sociability": 0.3444619163875106,
+   "caution": 0.6886028015215344,
+   "diligence": 0.5014861536090653,
+   "curiosity": 0.5673599738030242
+  },
+  "farm": 1.6950206054886803,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@2",
+   "2:staff@3",
+   "1:firewood@5",
+   "1:toy@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 17342,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5391772436289735,
+   "sociability": 0.21102571101348983,
+   "caution": 0.33620037826707294,
+   "diligence": 0.41936444387128335,
+   "curiosity": 0.43727894687955426
+  },
+  "farm": 0.7367108755884693,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "1:firewood@3",
+   "3:stones@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 18863,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.584378950408671,
+   "sociability": 0.3305316680338593,
+   "caution": 0.6576052222556209,
+   "diligence": 0.42389771796619274,
+   "curiosity": 0.45303622182780057
+  },
+  "farm": 1.1674991625361144,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "3:reeds@2",
+   "1:herbs@3",
+   "1:firewood@5"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 19903,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5107256938573548,
+   "sociability": 0.5776863983591514,
+   "caution": 0.5283646250010958,
+   "diligence": 0.559366765503271,
+   "curiosity": 0.7965526945367619
+  },
+  "farm": 1.2746960979886353,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "3:reeds@3",
+   "1:toy@4"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 20383,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.6581504514801706,
+   "sociability": 0.47203693199573016,
+   "caution": 0.54140972739913,
+   "diligence": 0.33968707780065455,
+   "curiosity": 0.5614007659110275
+  },
+  "farm": 1.142885026615113,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "3:block@6",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 21349,
+  "type": "hut",
+  "living": 3,
+  "adults": 3,
+  "traits": {
+   "generosity": 0.3885767295437295,
+   "sociability": 0.3922037435071012,
+   "caution": 0.4521539862136522,
+   "diligence": 0.34266161521408034,
+   "curiosity": 0.5589367942017085
+  },
+  "farm": 1.0892942456851211,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "1:stack/planks@4",
+   "3:bucket@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 21831,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3966137785002275,
+   "sociability": 0.5604118046372576,
+   "caution": 0.5157068707873728,
+   "diligence": 0.8003239499229327,
+   "curiosity": 0.583152708224721
+  },
+  "farm": 0.7738041894044727,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@0",
+   "2:broom@1",
+   "1:toy@4",
+   "3:stones@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 21838,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.4739116410316575,
+   "sociability": 0.3121876869556274,
+   "caution": 0.5506852231181425,
+   "diligence": 0.5028855231500816,
+   "curiosity": 0.3866673450303506
+  },
+  "farm": 0.6792851597070694,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@3",
+   "1:toy@5",
+   "3:tub@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 22117,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5559943355744104,
+   "sociability": 0.37229565692040667,
+   "caution": 0.5466975638185346,
+   "diligence": 0.41447476302991254,
+   "curiosity": 0.48530430954035736
+  },
+  "farm": 0.8354653728211445,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "3:block@6",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 22866,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5852535088474068,
+   "sociability": 0.31327633038717284,
+   "caution": 0.3559203630003304,
+   "diligence": 0.4627789247191252,
+   "curiosity": 0.44902735560261764
+  },
+  "farm": 1.2420048633404055,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "3:shelf@1"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 23292,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3992783748923431,
+   "sociability": 0.5645952829452816,
+   "caution": 0.4016625476243879,
+   "diligence": 0.34652450477340846,
+   "curiosity": 0.29267570419383726
+  },
+  "farm": 0.857608761289157,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "3:reeds@1",
+   "1:toy@4",
+   "1:firewood@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 23332,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.6138487635407287,
+   "sociability": 0.38417099992263554,
+   "caution": 0.6055865701395517,
+   "diligence": 0.5209274169845824,
+   "curiosity": 0.6054386995419638
+  },
+  "farm": 0.6787447022497655,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@2",
+   "1:toy@5",
+   "3:bucket@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 24476,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.40469412502369767,
+   "sociability": 0.28344941010149755,
+   "caution": 0.3341496972967201,
+   "diligence": 0.6092528812809271,
+   "curiosity": 0.3660876236193713
+  },
+  "farm": 1.7106186037939042,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "2:broom@1",
+   "1:toy@6",
+   "2:spade@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 26081,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5749319970906701,
+   "sociability": 0.5220089197554927,
+   "caution": 0.37410249856767097,
+   "diligence": 0.5865586210676742,
+   "curiosity": 0.4957772910273802
+  },
+  "farm": 0.9790952646983788,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "1:herbs@2",
+   "3:tub@4"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 26392,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.7145282547299907,
+   "sociability": 0.5152412548053039,
+   "caution": 0.3517309902708665,
+   "diligence": 0.1385973218833442,
+   "curiosity": 0.4368186438777475
+  },
+  "farm": 0.8074219659529627,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder",
+   "adult"
+  ],
+  "layout": [
+   "2:stool@2",
+   "3:bucket@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 28062,
+  "type": "hut",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.14648494690952518,
+   "sociability": 0.11091443404200046,
+   "caution": 0.4352207542360238,
+   "diligence": 0.3172610489284527,
+   "curiosity": 0.6680394957621307
+  },
+  "farm": 1.1125812355987728,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder"
+  ],
+  "layout": [
+   "3:shelf@0",
+   "2:stool@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 28436,
+  "type": "hut",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.6518419364893309,
+   "sociability": 0.63855974909187,
+   "caution": 0.12365844258238584,
+   "diligence": 0.3925756647613772,
+   "curiosity": 0.728129305590491
+  },
+  "farm": 0.8840398807981984,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "3:stones@4",
+   "2:cairn@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 33450,
+  "type": "hut",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.3045377971686811,
+   "sociability": 0.3862457775930327,
+   "caution": 0.42806252962502256,
+   "diligence": 0.23175822647947691,
+   "curiosity": 0.2713221845468806
+  },
+  "farm": 0.4934961029328406,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "3:stones@4",
+   "1:toy@5"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 33530,
+  "type": "hut",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.3664399681011131,
+   "sociability": 0.44747992294076583,
+   "caution": 0.8023213589364031,
+   "diligence": 0.6059984539478758,
+   "curiosity": 0.3046286480584515
+  },
+  "farm": 0.8768131274729967,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "3:bucket@0",
+   "2:staff@2",
+   "1:herbs@3",
+   "1:toy@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 33997,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.39977965526159875,
+   "sociability": 0.45578067486892515,
+   "caution": 0.36837833518677277,
+   "diligence": 0.4024066898599927,
+   "curiosity": 0.6532281284713903
+  },
+  "farm": 1.5846356007549909,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder",
+   "adult"
+  ],
+  "layout": [
+   "2:stool@2",
+   "3:bucket@3",
+   "2:spade@4"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 34256,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.6575376562859037,
+   "sociability": 0.6651062816113357,
+   "caution": 0.6002180378469366,
+   "diligence": 0.4163518605397365,
+   "curiosity": 0.5424266596714182
+  },
+  "farm": 0.7116739703342319,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "3:tub@5",
+   "1:toy@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 10,
+  "id": 34345,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.4262873620847242,
+   "sociability": 0.3867226556204985,
+   "caution": 0.5694649146721358,
+   "diligence": 0.4999713918277675,
+   "curiosity": 0.4507147197179069
+  },
+  "farm": 1.2746746110962703,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "3:bucket@6",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 4097,
+  "type": "lean_to",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.4202424484000437,
+   "sociability": 0.6795522883728157,
+   "caution": 0.3907942266655104,
+   "diligence": 0.6129531177688519,
+   "curiosity": 0.6561298092580208
+  },
+  "farm": 0.48108516121283174,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "1:toy@3"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 12947,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3862671394063827,
+   "sociability": 0.516160510484573,
+   "caution": 0.3137518101812832,
+   "diligence": 0.6967243194278168,
+   "curiosity": 0.4142211590196552
+  },
+  "farm": 1.8,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "2:broom@2",
+   "2:spade@4",
+   "3:bucket@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 13240,
+  "type": "house",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.48587921476769497,
+   "sociability": 0.5016202342350365,
+   "caution": 0.6625773811208842,
+   "diligence": 0.28205487388604983,
+   "curiosity": 0.4914115960792578
+  },
+  "farm": 1.2187922778660432,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "2:staff@2",
+   "1:toy@5",
+   "3:stones@6",
+   "3:hoopbucket@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 13336,
+  "type": "hut",
+  "living": 4,
+  "adults": 3,
+  "traits": {
+   "generosity": 0.6542916181800926,
+   "sociability": 0.6513645707013541,
+   "caution": 0.49951365640750633,
+   "diligence": 0.3737234683501356,
+   "curiosity": 0.4852565279238633
+  },
+  "farm": 1.003995269175619,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "2:bench@0",
+   "1:herbs@2",
+   "1:stack/planks@3",
+   "1:toy@5"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 13443,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3258276901003343,
+   "sociability": 0.6166118444056745,
+   "caution": 0.6518490275068749,
+   "diligence": 0.5450723792679963,
+   "curiosity": 0.773075917949607
+  },
+  "farm": 1.7162569833993913,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@2",
+   "2:bench@3",
+   "1:toy@4",
+   "2:spade@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 13766,
+  "type": "hut",
+  "living": 3,
+  "adults": 3,
+  "traits": {
+   "generosity": 0.452355497670195,
+   "sociability": 0.4073983094891581,
+   "caution": 0.4887834828694368,
+   "diligence": 0.6117935285796128,
+   "curiosity": 0.42405666066688685
+  },
+  "farm": 1.7896730053536591,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "2:broom@2",
+   "3:reeds@3",
+   "2:spade@5"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 14285,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3735858670302167,
+   "sociability": 0.4857744471571318,
+   "caution": 0.4102741535403629,
+   "diligence": 0.5810598315946469,
+   "curiosity": 0.6612640559214964
+  },
+  "farm": 1.7335831020809709,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "3:bucket@3",
+   "2:cairn@4",
+   "1:firewood@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 14381,
+  "type": "hut",
+  "living": 4,
+  "adults": 3,
+  "traits": {
+   "generosity": 0.19717396082143457,
+   "sociability": 0.46311461274064336,
+   "caution": 0.3962604400543766,
+   "diligence": 0.527949075091481,
+   "curiosity": 0.46388739250686445
+  },
+  "farm": 1.7490900930576032,
+  "elder": true,
+  "child": true,
+  "stages": [
+   "elder",
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@2",
+   "2:spade@4",
+   "1:toy@6",
+   "2:stool@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 16123,
+  "type": "hut",
+  "living": 4,
+  "adults": 3,
+  "traits": {
+   "generosity": 0.44901294644332973,
+   "sociability": 0.48413285207660395,
+   "caution": 0.4806916269454322,
+   "diligence": 0.44278234185494114,
+   "curiosity": 0.28599021165268046
+  },
+  "farm": 1.4021472209515045,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@3",
+   "3:stones@4",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 16642,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5934787394672258,
+   "sociability": 0.5874080058502238,
+   "caution": 0.5186297110242079,
+   "diligence": 0.7360165581926688,
+   "curiosity": 0.5495541717431776
+  },
+  "farm": 1.4368975781192996,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "2:broom@0",
+   "3:block@5",
+   "1:firewood@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 16659,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.45040041353903904,
+   "sociability": 0.7071316130232257,
+   "caution": 0.32989787041289653,
+   "diligence": 0.4553007656689879,
+   "curiosity": 0.42471257051439415
+  },
+  "farm": 1.8,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder",
+   "adult"
+  ],
+  "layout": [
+   "3:hoopbucket@2",
+   "2:bench@3",
+   "2:spade@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 17330,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3173231722364104,
+   "sociability": 0.3444619163875106,
+   "caution": 0.6886028015215344,
+   "diligence": 0.5014861536090653,
+   "curiosity": 0.5673599738030242
+  },
+  "farm": 1.7390206054886803,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "2:staff@3",
+   "1:firewood@5",
+   "1:toy@6",
+   "2:spade@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 17342,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5391772436289735,
+   "sociability": 0.21102571101348983,
+   "caution": 0.33620037826707294,
+   "diligence": 0.41936444387128335,
+   "curiosity": 0.43727894687955426
+  },
+  "farm": 1.2453975029960278,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:toy@5",
+   "3:stones@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 18863,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.584378950408671,
+   "sociability": 0.3305316680338593,
+   "caution": 0.6576052222556209,
+   "diligence": 0.42389771796619274,
+   "curiosity": 0.45303622182780057
+  },
+  "farm": 1.2554991625361145,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "youth",
+   "child"
+  ],
+  "layout": [
+   "3:reeds@2",
+   "2:staff@3",
+   "1:firewood@5"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 19903,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5107256938573548,
+   "sociability": 0.5776863983591514,
+   "caution": 0.5283646250010958,
+   "diligence": 0.559366765503271,
+   "curiosity": 0.7965526945367619
+  },
+  "farm": 1.344696097988635,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@3",
+   "1:toy@4",
+   "3:pots@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 20383,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.6581504514801706,
+   "sociability": 0.47203693199573016,
+   "caution": 0.54140972739913,
+   "diligence": 0.33968707780065455,
+   "curiosity": 0.5614007659110275
+  },
+  "farm": 1.142885026615113,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "3:hoopbucket@6",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 21349,
+  "type": "hut",
+  "living": 5,
+  "adults": 4,
+  "traits": {
+   "generosity": 0.3675669964499674,
+   "sociability": 0.3907142520285841,
+   "caution": 0.44613112206649486,
+   "diligence": 0.3149357680304295,
+   "curiosity": 0.4870331417880015
+  },
+  "farm": 1.2662942456851212,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:toy@4",
+   "3:bucket@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 21831,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3966137785002275,
+   "sociability": 0.5604118046372576,
+   "caution": 0.5157068707873728,
+   "diligence": 0.8003239499229327,
+   "curiosity": 0.583152708224721
+  },
+  "farm": 0.7738041894044727,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "2:broom@1",
+   "1:toy@4",
+   "3:stones@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 21838,
+  "type": "hut",
+  "living": 5,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.4739116410316575,
+   "sociability": 0.3121876869556274,
+   "caution": 0.5506852231181425,
+   "diligence": 0.5028855231500816,
+   "curiosity": 0.3866673450303506
+  },
+  "farm": 0.6792851597070694,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:toy@5",
+   "3:tub@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 22117,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5559943355744104,
+   "sociability": 0.37229565692040667,
+   "caution": 0.5466975638185346,
+   "diligence": 0.41447476302991254,
+   "curiosity": 0.48530430954035736
+  },
+  "farm": 0.8354653728211445,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@5",
+   "3:block@6",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 22866,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5852535088474068,
+   "sociability": 0.31327633038717284,
+   "caution": 0.3559203630003304,
+   "diligence": 0.4627789247191252,
+   "curiosity": 0.44902735560261764
+  },
+  "farm": 1.8,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "3:shelf@1",
+   "1:herbs@2",
+   "2:spade@4"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 23292,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.3992783748923431,
+   "sociability": 0.5645952829452816,
+   "caution": 0.4016625476243879,
+   "diligence": 0.34652450477340846,
+   "curiosity": 0.29267570419383726
+  },
+  "farm": 0.9746087612891571,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "1:toy@4",
+   "3:hoopbucket@5",
+   "1:firewood@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 23332,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.6138487635407287,
+   "sociability": 0.38417099992263554,
+   "caution": 0.6055865701395517,
+   "diligence": 0.5209274169845824,
+   "curiosity": 0.6054386995419638
+  },
+  "farm": 0.9997447022497657,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:firewood@2",
+   "1:toy@5",
+   "3:bucket@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 24476,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.40469412502369767,
+   "sociability": 0.28344941010149755,
+   "caution": 0.3341496972967201,
+   "diligence": 0.6092528812809271,
+   "curiosity": 0.3660876236193713
+  },
+  "farm": 1.7946186037939043,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "2:broom@1",
+   "1:firewood@2",
+   "1:toy@6",
+   "2:spade@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 26081,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5749319970906701,
+   "sociability": 0.5220089197554927,
+   "caution": 0.37410249856767097,
+   "diligence": 0.5865586210676742,
+   "curiosity": 0.4957772910273802
+  },
+  "farm": 1.4060952646983784,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "adult"
+  ],
+  "layout": [
+   "3:pots@0",
+   "1:firewood@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 26392,
+  "type": "hut",
+  "living": 2,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.7145282547299907,
+   "sociability": 0.5152412548053039,
+   "caution": 0.3517309902708665,
+   "diligence": 0.1385973218833442,
+   "curiosity": 0.4368186438777475
+  },
+  "farm": 1.4054219659529605,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder",
+   "adult"
+  ],
+  "layout": [
+   "2:stool@2",
+   "1:firewood@4",
+   "3:bucket@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 28062,
+  "type": "hut",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.14648494690952518,
+   "sociability": 0.11091443404200046,
+   "caution": 0.4352207542360238,
+   "diligence": 0.3172610489284527,
+   "curiosity": 0.6680394957621307
+  },
+  "farm": 1.376581235598773,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder"
+  ],
+  "layout": [
+   "3:pots@3",
+   "1:firewood@4",
+   "2:stool@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 28436,
+  "type": "hut",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.6518419364893309,
+   "sociability": 0.63855974909187,
+   "caution": 0.12365844258238584,
+   "diligence": 0.3925756647613772,
+   "curiosity": 0.728129305590491
+  },
+  "farm": 0.9942898807981985,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult"
+  ],
+  "layout": [
+   "1:herbs@1",
+   "1:stack/stone@2",
+   "1:firewood@4",
+   "2:cairn@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 33450,
+  "type": "hut",
+  "living": 0,
+  "adults": 0,
+  "traits": null,
+  "farm": 0,
+  "elder": false,
+  "child": false,
+  "stages": [],
+  "layout": []
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 33530,
+  "type": "hut",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.3664399681011131,
+   "sociability": 0.44747992294076583,
+   "caution": 0.8023213589364031,
+   "diligence": 0.6059984539478758,
+   "curiosity": 0.3046286480584515
+  },
+  "farm": 1.180813127472997,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult",
+   "youth"
+  ],
+  "layout": [
+   "3:bucket@0",
+   "2:staff@2",
+   "1:herbs@3"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 33997,
+  "type": "hut",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.3618176899523454,
+   "sociability": 0.6500191817108486,
+   "caution": 0.521007964896378,
+   "diligence": 0.31481695275086186,
+   "curiosity": 0.5473980463869913
+  },
+  "farm": 1.8,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder"
+  ],
+  "layout": [
+   "2:bench@1",
+   "2:stool@2",
+   "3:bucket@3",
+   "2:spade@4"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 34256,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.6575376562859037,
+   "sociability": 0.6651062816113357,
+   "caution": 0.6002180378469366,
+   "diligence": 0.4163518605397365,
+   "curiosity": 0.5424266596714182
+  },
+  "farm": 0.8036739703342319,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "2:bench@0",
+   "3:pots@3",
+   "1:toy@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 34345,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.4262873620847242,
+   "sociability": 0.3867226556204985,
+   "caution": 0.5694649146721358,
+   "diligence": 0.4999713918277675,
+   "curiosity": 0.4507147197179069
+  },
+  "farm": 1.3506746110962704,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "3:reeds@1",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 40537,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.36604836863732304,
+   "sociability": 0.5460069215915435,
+   "caution": 0.5280919416708458,
+   "diligence": 0.5783324514115933,
+   "curiosity": 0.36693364557649866
+  },
+  "farm": 1.6820711378706619,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "child"
+  ],
+  "layout": [
+   "3:reeds@2",
+   "1:toy@7"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 40866,
+  "type": "hut",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.5286852302470395,
+   "sociability": 0.34063490483319403,
+   "caution": 0.3942908601808971,
+   "diligence": 0.7175655098310227,
+   "curiosity": 0.757866439469773
+  },
+  "farm": 1.16595013949275,
+  "elder": true,
+  "child": false,
+  "stages": [
+   "elder"
+  ],
+  "layout": [
+   "2:broom@1",
+   "2:stool@2",
+   "3:pots@3",
+   "2:cairn@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 43086,
+  "type": "hut",
+  "living": 3,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5858589040755332,
+   "sociability": 0.40563010118973886,
+   "caution": 0.42693917873635745,
+   "diligence": 0.47070598313599443,
+   "curiosity": 0.7962561509463084
+  },
+  "farm": 0.8532076270272957,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child",
+   "adult"
+  ],
+  "layout": [
+   "3:shelf@0",
+   "1:toy@5"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 53103,
+  "type": "hut",
+  "living": 1,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.4908540911788489,
+   "sociability": 0.672779827601587,
+   "caution": 0.4423425750963651,
+   "diligence": 0.5114813282467878,
+   "curiosity": 0.3905684298839959
+  },
+  "farm": 0.9525981207657606,
+  "elder": false,
+  "child": false,
+  "stages": [
+   "adult"
+  ],
+  "layout": [
+   "2:bench@1",
+   "1:firewood@2",
+   "3:ironpot@4"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 63726,
+  "type": "hut",
+  "living": 2,
+  "adults": 1,
+  "traits": {
+   "generosity": 0.6525630903442068,
+   "sociability": 0.24835136198659197,
+   "caution": 0.8285945271966211,
+   "diligence": 0.7265113744158114,
+   "curiosity": 0.6048171466253786
+  },
+  "farm": 0.9657238876679912,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "child"
+  ],
+  "layout": [
+   "1:herbs@0",
+   "2:staff@3",
+   "1:toy@5",
+   "3:pots@6"
+  ]
+ },
+ {
+  "seed": "scenery-a",
+  "day": 30,
+  "id": 76186,
+  "type": "hut",
+  "living": 4,
+  "adults": 2,
+  "traits": {
+   "generosity": 0.5008538544754993,
+   "sociability": 0.2862448705214967,
+   "caution": 0.5973891491968675,
+   "diligence": 0.498254120149471,
+   "curiosity": 0.600220010464166
+  },
+  "farm": 1.6600280491388404,
+  "elder": false,
+  "child": true,
+  "stages": [
+   "adult",
+   "adult",
+   "child",
+   "youth"
+  ],
+  "layout": [
+   "1:herbs@3",
+   "1:firewood@4",
+   "1:toy@5",
+   "2:spade@7"
+  ]
+ }
+]
