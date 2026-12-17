@@ -186,7 +186,43 @@ Render-only behaviour changes, against the older rules in `workstate.ts homeOccu
 The window state is cached once per simulation tick per home (same WeakMap pattern as Phase 1).
 
 ### Phase 3: workshops
-Not started.
+
+Built 17 December 2026 (session 3), all Tier 1, flag `workshops`. Code: `src/render/workshop_looks.ts` (which state shows what),
+`src/render/workshop_sprites.ts` (the look), wired in `BuildingPainter.draw` (`buildings.ts`, which now takes `simT` from
+`Scenery.drawBuilding`) and `effects.ts` (`emitAmbient`). Test: `tests/scenery_workshops.test.ts`. Staged capture:
+`scripts/browser/workshops_check.mjs`. With the flag off every element draws exactly as before.
+
+The audit found most of the brief already drawn from real state, so those were not drawn a second time:
+
+| Element | Status | Exact state behind it | File |
+|---|---|---|---|
+| Kiln smoke column and mouth glow | exists, not duplicated | `workState` burning (or working, thinner) | effects.ts `emitAmbient`, `drawGlows` |
+| Kiln brick stacks (and charcoal, wood) | exists | `b.store.items.bricks` etc., STOCK slots | buildings.ts STOCK |
+| Smithy sparks | exists | `workState` working, from the forge mouth | effects.ts |
+| Smithy charcoal heap, iron bars (and ore) | exists | STOCK slots | buildings.ts STOCK |
+| Timber yard offcut pile (and planks, handles, wood) | exists | STOCK slots | buildings.ts STOCK |
+| Sawdust flying from the trestle | exists | `workState` working on `saw_planks` | effects.ts |
+| Bakery loaves | exists, not duplicated | bread stack from `bread` in store (STOCK slot in front of the bakery, not on a sill) | buildings.ts STOCK |
+| Bakery chimney smoke | exists | `workState` burning or working | effects.ts |
+| Brewery barrels | built | `b.store.items.beer`: one barrel per 3, at most 4 (`BARRELS`), the fourth stacked | workshop_looks.ts `breweryBarrels` |
+| Barn hay stacks | built | `b.store.items.hay`: one stack per 4, at most 3 (`HAY`), the third on top | `barnHay` |
+| Quarry face deepening | built | the outcrop `b.ops.depositId` names: `amount / max` at least 0.75 nothing new, then a hollow at the face's foot reaching further out and 2 fresh pale cuts per stage below 0.75, 0.5 and 0.25. An outcrop gone from `world.byId` (worked out and unregistered) shows the deepest stage; no deposit recorded shows nothing | `quarryDepth` |
+| Mill turning | built | `workState` working. The mill is a hand mill (no sails, no wheel), so the runner stone's handle peg goes round with simulation time; idle it rests at an angle from `hashUnit(b.id, 0, 83)` and jumps there when the work stops. A little flour dust while turned | `millTurning`, `millAngle`; effects.ts mill case |
+| Bakery oven steam | built | `workState` burning (the bake), white puffs from the oven mouth, besides the older chimney smoke | `ovenSteam`; effects.ts |
+| Sawdust lying under the trestle | built | `workState` working, any timber yard recipe | `sawdustBed` |
+
+No stock means no pile, and piles grow in steps and are capped. A pile growing never moves the pieces already there (spots are taken
+in a fixed order). No spot is in the door column: the door tile is (doorX, doorY), one tile in front of the footprint's front-left
+corner (`sim/buildings.ts doorFor`), and `onDoorway` is tested against every spot. The barn's hay is right of its big door.
+
+Not cached per tick: every rule here is one or two field reads (`workState` loops over `ops.present`, as the older code already did
+every frame), so a cache would cost more than it saves.
+
+Seen in a run: the staged capture (`viewer_evidence/scenery-20261217/phase-3-staged/`) places the six buildings beside a fresh camp
+with stock and batches set by hand, never steps the world, and shows barrels, hay, the sawdust bed, the quarry hollow and cuts with
+the flag on; none with the flag off or with the stores empty and batches idle; the mill handle peg in both. The capture is paused,
+so particles (steam, flour dust) and the handle turning were not seen (tests only). In ordinary runs these buildings are rare (no mill,
+brewery or bakery stood at a year's end in the 24 generation traces of November), so this phase will seldom show in an early village.
 
 ### Phase 4: gatherings
 Not started.

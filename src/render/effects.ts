@@ -14,6 +14,7 @@ import type { BuildKind } from './structures';
 import { hallOccupied, homeOccupied, workState } from './workstate';
 import { cachedWindowState, hearthSmoke, windowGlow } from './home_after_dark';
 import { SCENERY_FLAGS } from './scenery_flags';
+import { millTurning, ovenSteam } from './workshop_looks';
 import { birdLift, terrainShift } from './variety';
 
 interface Particle {
@@ -219,6 +220,17 @@ export class Effects {
           if (m && (st.working || (st.burning && b.type !== 'bakery')) && this.due(b.id * 8 + 1, simT, b.type === 'smithy' && st.working ? 0.22 : 0.7, 0.4)) {
             // a spark or two from the fire mouth
             this.add({ x: b.x + m.x + (rnd() - 0.5) * 0.2, y: b.y + m.y, z: m.z + 4, vx: (rnd() - 0.5) * 0.3, vy: 0.1 + rnd() * 0.2, vz: 14 + rnd() * 16, g: 40, max: 0.7, size: 1.2, color: rnd() > 0.5 ? '#ffd27a' : '#ff8a3a', kind: 'spark' });
+          }
+          // Scenery Phase 3: steam from the oven mouth while a batch bakes (workshop_looks.ts)
+          if (SCENERY_FLAGS.workshops && m && ovenSteam(world, b) && this.due(b.id * 8 + 2, simT, 0.5, 0.3)) {
+            this.add({ x: b.x + m.x + (rnd() - 0.5) * 0.15, y: b.y + m.y + 0.1, z: m.z + 2, vx: wind * 0.2, vy: 0.04, vz: 9 + rnd() * 4, max: 1.3, size: 1.6, grow: 4, color: 'rgba(246,246,242,0.4)', kind: 'smoke' });
+          }
+          break;
+        }
+        case 'mill': {
+          // Scenery Phase 3: a little flour dust off the stone while it is turned
+          if (SCENERY_FLAGS.workshops && millTurning(world, b) && this.due(b.id * 8, simT, 0.45, 0.3)) {
+            this.add({ x: b.x + 1 + (rnd() - 0.5) * 0.5, y: b.y + 1.1 + (rnd() - 0.5) * 0.3, z: 18, vx: (rnd() - 0.5) * 0.2, vy: 0.05, vz: 4 + rnd() * 4, g: 10, max: 0.9, size: 1.3, color: 'rgba(244,238,222,0.75)', kind: 'dot' });
           }
           break;
         }

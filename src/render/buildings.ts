@@ -11,6 +11,7 @@ import { SCENERY_FLAGS } from './scenery_flags';
 import { cachedYardLayout } from './yard_props';
 import { drawYardProp } from './yard_sprites';
 import { roofDecay } from './home_after_dark';
+import { drawWorkshopFront, drawWorkshopGround } from './workshop_sprites';
 import { GRANARY } from './bld_food';
 import { stackSprite } from './goods';
 import type { StackKind } from './goods';
@@ -67,7 +68,7 @@ const STOCK: Partial<Record<BuildKind, Slot[]>> = {
 export class BuildingPainter {
   constructor(private cache: SpriteCache) {}
 
-  draw(ctx: CanvasRenderingContext2D, b: Building, world?: World, part: 'all' | 'back' | 'front' = 'all'): void {
+  draw(ctx: CanvasRenderingContext2D, b: Building, world?: World, part: 'all' | 'back' | 'front' = 'all', simT = 0): void {
     const kind = b.type as BuildKind;
     if (kind === 'lean_to' && part !== 'all') {
       this.drawLeanTo(ctx, b, world, part);
@@ -76,6 +77,9 @@ export class BuildingPainter {
     const [x, y] = iso(b.x + b.w / 2, b.y + b.h / 2);
     const layers = buildingLayers(this.cache, kind, b.variant);
     blit(ctx, layers[0], x, y);
+    // Scenery Phase 3: a quarry's deepening pit, sawdust under the trestle (workshop_looks.ts)
+    const shop = SCENERY_FLAGS.workshops && world;
+    if (shop) drawWorkshopGround(ctx, b, world);
     const slots = STOCK[kind];
     if (layers.length > 1) {
       if (slots) this.stock(ctx, b, slots, 0);
@@ -83,6 +87,8 @@ export class BuildingPainter {
       blit(ctx, layers[1], x, y);
       if (slots) this.stock(ctx, b, slots, 1);
     } else if (slots) this.stock(ctx, b, slots, -1);
+    // Scenery Phase 3: barrels from beer, hay from hay, the mill turning only while worked
+    if (shop) drawWorkshopFront(ctx, this.cache, b, world, simT);
 
     this.wear(ctx, b, kind, x, y);
     if(kind==='well'&&(b.store.items.water??0)>0){

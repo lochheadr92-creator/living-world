@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2026-12-17T12:28:39.638Z",
+  "url": "http://127.0.0.1:5273/",
+  "label": "phase-3-staged",
+  "staged": true,
+  "captures": [
+    {
+      "file": "stocked-on-mid.jpg",
+      "full": true,
+      "on": true,
+      "zoom": 1.6
+    },
+    {
+      "file": "stocked-on-close.jpg",
+      "full": true,
+      "on": true,
+      "zoom": 3.2
+    },
+    {
+      "file": "stocked-off-mid.jpg",
+      "full": true,
+      "on": false,
+      "zoom": 1.6
+    },
+    {
+      "file": "stocked-off-close.jpg",
+      "full": true,
+      "on": false,
+      "zoom": 3.2
+    },
+    {
+      "file": "empty-on-mid.jpg",
+      "full": false,
+      "on": true,
+      "zoom": 1.6
+    },
+    {
+      "file": "empty-on-close.jpg",
+      "full": false,
+      "on": true,
+      "zoom": 3.2
+    }
+  ],
+  "stocked": {
+    "tick": 0,
+    "deposit": {
+      "amount": 1,
+      "max": 10
+    }
+  },
+  "empty": {
+    "tick": 0,
+    "deposit": {
+      "amount": 10,
+      "max": 10
+    }
+  }
+}

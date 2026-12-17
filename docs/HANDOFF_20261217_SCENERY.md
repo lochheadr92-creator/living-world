@@ -9,7 +9,7 @@ Repo `C:\dev\Claude Experiment\living-world-integrate`, branch `main`. Master pr
 | 0 Baseline and audit | committed locally, 8f4b59ad |
 | 1 Yards and doorsteps | committed locally (session 2), see `git log --grep "Scenery 1"` |
 | 2 Homes after dark | committed locally (session 2, after Ryan's "Keep Phase 1, start Phase 2"), see `git log --grep "Scenery 2"` |
-| 3 Workshops | not started |
+| 3 Workshops | committed locally (session 3, after Ryan's "begin phase 3"), see `git log --grep "Scenery 3"` |
 | 4 Gatherings | not started |
 | 5 History | not started, item 4 (stumps) approved by Ryan, see decision 1 |
 | 6 Farm and animals | not started |
@@ -70,6 +70,28 @@ Ryan kept Phase 1 and asked for Phase 2 on 17 December 2026.
   - Frame cost on against off within 0.14 ms. Cumulative against the baseline at most +1.7%.
 - Seen in the captures: one camp hut's full window glow became a faint one (LIKELY banked). Smoke and roof stages were not in view
   (tests only).
+
+## Phase 3 result (session 3)
+
+Ryan asked for Phase 3 on 17 December 2026 ("begin phase 3"). Session 3 started at HEAD `0450d5cb`, same untracked files. Brief read
+from the session 1 and 2 transcript (the master prompt is not in the repo).
+- Audit: kiln smoke, glow and bricks, smithy sparks, charcoal and iron, timber yard offcuts and flying sawdust, bakery bread and
+  chimney smoke all existed and were not duplicated.
+- Built: brewery barrels from beer, barn hay from hay, the quarry face deepening against its outcrop's `amount / max`, the hand mill's
+  handle turning only while worked (plus flour dust), bakery oven steam while baking, sawdust lying under the trestle while worked. Code
+  in `src/render/workshop_looks.ts` and `workshop_sprites.ts`; catalogue in `docs/SCENERY.md`, Phase 3.
+- Differs from the brief: the mill is a hand mill, so no sails or wheel; its runner stone handle turns. The bakery's bread stack stands
+  in front of the bakery, not on a sill (existing, left as is).
+- VERIFIED:
+  - `npx tsc --noEmit` exit 0, `npm run build` exit 0 (before the last two-line mill handle size change; typecheck after it).
+  - `tests/scenery_workshops.test.ts` 13 tests pass. With Phases 1 and 2, the variety and ambient life tests: 6 files, 125 tests.
+  - `npm run test:quick`: 467 files, 4,185 tests passed. A first run while a browser capture shared the CPU failed
+    `lab_experiment.test.ts` once; it passes alone (3 tests) and in the clean rerun, so it was load, not this change.
+  - phase-3 check: drawn and never drawn identical on both seeds, before and after a save and load. Frame cost on against off within
+    0.17 ms, all below the Phase 0 baseline. `viewer_evidence/scenery-20261217/phase-3/REPORT.md`.
+  - Staged captures looked at (`phase-3-staged/`).
+- UNKNOWN visually: steam, flour dust, the handle turning (paused captures). In real early runs these buildings are rare, so the phase
+  is seldom on screen.
 
 ## Phase 0 frame cost baseline (VERIFIED)
 

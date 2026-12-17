@@ -1,0 +1,807 @@
+{
+  "generatedAt": "2026-12-17T12:31:08.608Z",
+  "url": "http://127.0.0.1:5273/",
+  "label": "phase-3",
+  "mode": "full",
+  "seeds": [
+    "scenery-a",
+    "scenery-b"
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "dpr": 1
+  },
+  "captures": [
+    {
+      "seed": "scenery-a",
+      "moment": "day",
+      "conditions": {
+        "tick": 7680,
+        "light": 1,
+        "weather": {
+          "kind": "rain",
+          "rain": 0.7,
+          "wind": 0.6,
+          "temp": 14.1
+        },
+        "people": 28,
+        "animals": 17,
+        "size": "80x80",
+        "buildings": {
+          "fire": 1,
+          "lean_to": 15,
+          "chicken_cage": 1,
+          "well": 3,
+          "hut": 1
+        },
+        "advanceMs": 6375
+      },
+      "targets": {
+        "camp": {
+          "x": 37.5,
+          "y": 40.5
+        },
+        "home": {
+          "x": 42.5,
+          "y": 41.5,
+          "type": "lean_to"
+        },
+        "paddock": null
+      }
+    },
+    {
+      "file": "scenery-a-day-camp-far.jpg",
+      "seed": "scenery-a",
+      "moment": "day",
+      "view": "camp-far",
+      "zoom": 0.55
+    },
+    {
+      "file": "scenery-a-day-camp-mid.jpg",
+      "seed": "scenery-a",
+      "moment": "day",
+      "view": "camp-mid",
+      "zoom": 1.3
+    },
+    {
+      "file": "scenery-a-day-camp-close.jpg",
+      "seed": "scenery-a",
+      "moment": "day",
+      "view": "camp-close",
+      "zoom": 2.3
+    },
+    {
+      "file": "scenery-a-day-home.jpg",
+      "seed": "scenery-a",
+      "moment": "day",
+      "view": "home",
+      "zoom": 2.4,
+      "home": "lean_to"
+    },
+    {
+      "seed": "scenery-a",
+      "moment": "night",
+      "conditions": {
+        "tick": 8640,
+        "light": 0,
+        "weather": {
+          "kind": "rain",
+          "rain": 0.7,
+          "wind": 0.6,
+          "temp": 5
+        },
+        "people": 28,
+        "animals": 18,
+        "size": "80x80",
+        "buildings": {
+          "fire": 1,
+          "lean_to": 14,
+          "chicken_cage": 1,
+          "well": 3,
+          "hut": 4
+        },
+        "advanceMs": 1000
+      },
+      "targets": {
+        "camp": {
+          "x": 37.5,
+          "y": 40.5
+        },
+        "home": {
+          "x": 42.5,
+          "y": 41.5,
+          "type": "lean_to"
+        },
+        "paddock": null
+      }
+    },
+    {
+      "file": "scenery-a-night-camp-far.jpg",
+      "seed": "scenery-a",
+      "moment": "night",
+      "view": "camp-far",
+      "zoom": 0.55
+    },
+    {
+      "file": "scenery-a-night-camp-mid.jpg",
+      "seed": "scenery-a",
+      "moment": "night",
+      "view": "camp-mid",
+      "zoom": 1.3
+    },
+    {
+      "file": "scenery-a-night-camp-close.jpg",
+      "seed": "scenery-a",
+      "moment": "night",
+      "view": "camp-close",
+      "zoom": 2.3
+    },
+    {
+      "file": "scenery-a-night-home.jpg",
+      "seed": "scenery-a",
+      "moment": "night",
+      "view": "home",
+      "zoom": 2.4,
+      "home": "lean_to"
+    },
+    {
+      "seed": "scenery-b",
+      "moment": "day",
+      "conditions": {
+        "tick": 7680,
+        "light": 1,
+        "weather": {
+          "kind": "cloudy",
+          "rain": 0,
+          "wind": 0.4,
+          "temp": 17.3
+        },
+        "people": 28,
+        "animals": 17,
+        "size": "80x80",
+        "buildings": {
+          "fire": 1,
+          "lean_to": 10,
+          "chicken_cage": 1
+        },
+        "advanceMs": 6572
+      },
+      "targets": {
+        "camp": {
+          "x": 38.5,
+          "y": 43.5
+        },
+        "home": {
+          "x": 43.5,
+          "y": 43.5,
+          "type": "lean_to"
+        },
+        "paddock": null
+      }
+    },
+    {
+      "file": "scenery-b-day-camp-far.jpg",
+      "seed": "scenery-b",
+      "moment": "day",
+      "view": "camp-far",
+      "zoom": 0.55
+    },
+    {
+      "file": "scenery-b-day-camp-mid.jpg",
+      "seed": "scenery-b",
+      "moment": "day",
+      "view": "camp-mid",
+      "zoom": 1.3
+    },
+    {
+      "file": "scenery-b-day-camp-close.jpg",
+      "seed": "scenery-b",
+      "moment": "day",
+      "view": "camp-close",
+      "zoom": 2.3
+    },
+    {
+      "file": "scenery-b-day-home.jpg",
+      "seed": "scenery-b",
+      "moment": "day",
+      "view": "home",
+      "zoom": 2.4,
+      "home": "lean_to"
+    },
+    {
+      "seed": "scenery-b",
+      "moment": "night",
+      "conditions": {
+        "tick": 8640,
+        "light": 0,
+        "weather": {
+          "kind": "clear",
+          "rain": 0,
+          "wind": 0.22,
+          "temp": 8.9
+        },
+        "people": 28,
+        "animals": 18,
+        "size": "80x80",
+        "buildings": {
+          "fire": 1,
+          "lean_to": 10,
+          "chicken_cage": 1
+        },
+        "advanceMs": 991
+      },
+      "targets": {
+        "camp": {
+          "x": 38.5,
+          "y": 43.5
+        },
+        "home": {
+          "x": 43.5,
+          "y": 43.5,
+          "type": "lean_to"
+        },
+        "paddock": null
+      }
+    },
+    {
+      "file": "scenery-b-night-camp-far.jpg",
+      "seed": "scenery-b",
+      "moment": "night",
+      "view": "camp-far",
+      "zoom": 0.55
+    },
+    {
+      "file": "scenery-b-night-camp-mid.jpg",
+      "seed": "scenery-b",
+      "moment": "night",
+      "view": "camp-mid",
+      "zoom": 1.3
+    },
+    {
+      "file": "scenery-b-night-camp-close.jpg",
+      "seed": "scenery-b",
+      "moment": "night",
+      "view": "camp-close",
+      "zoom": 2.3
+    },
+    {
+      "file": "scenery-b-night-home.jpg",
+      "seed": "scenery-b",
+      "moment": "night",
+      "view": "home",
+      "zoom": 2.4,
+      "home": "lean_to"
+    }
+  ],
+  "perf": [
+    {
+      "moment": "day",
+      "view": "far",
+      "zoom": 0.55,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.2,
+            "p95": 70,
+            "max": 70.1,
+            "mean": 69.304
+          },
+          "particles": 219,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.3,
+            "p95": 71.4,
+            "max": 71.7,
+            "mean": 69.516
+          },
+          "particles": 219,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.6,
+            "p95": 70.5,
+            "max": 70.7,
+            "mean": 69.7
+          },
+          "particles": 219,
+          "drawables": 782
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.3,
+            "p95": 69.8,
+            "max": 69.9,
+            "mean": 69.32
+          },
+          "particles": 219,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.4,
+            "p95": 70.3,
+            "max": 70.9,
+            "mean": 69.508
+          },
+          "particles": 219,
+          "drawables": 782
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.6,
+            "p95": 70.7,
+            "max": 79.7,
+            "mean": 70.096
+          },
+          "particles": 219,
+          "drawables": 782
+        }
+      ]
+    },
+    {
+      "moment": "day",
+      "view": "mid",
+      "zoom": 1.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 130,
+            "median": 13.3,
+            "p95": 14.1,
+            "max": 21.3,
+            "mean": 13.475
+          },
+          "particles": 219,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 132,
+            "median": 13.2,
+            "p95": 13.7,
+            "max": 21.8,
+            "mean": 13.281
+          },
+          "particles": 219,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 132,
+            "median": 13.2,
+            "p95": 13.9,
+            "max": 14.9,
+            "mean": 13.232
+          },
+          "particles": 219,
+          "drawables": 167
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 133,
+            "median": 13.2,
+            "p95": 13.8,
+            "max": 14,
+            "mean": 13.283
+          },
+          "particles": 219,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 134,
+            "median": 13.2,
+            "p95": 13.8,
+            "max": 14.1,
+            "mean": 13.228
+          },
+          "particles": 219,
+          "drawables": 167
+        },
+        {
+          "frame": {
+            "n": 134,
+            "median": 13.1,
+            "p95": 13.4,
+            "max": 13.6,
+            "mean": 13.16
+          },
+          "particles": 219,
+          "drawables": 167
+        }
+      ]
+    },
+    {
+      "moment": "day",
+      "view": "close",
+      "zoom": 2.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 338,
+            "median": 5.2,
+            "p95": 5.6,
+            "max": 7,
+            "mean": 5.281
+          },
+          "particles": 219,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 330,
+            "median": 5.2,
+            "p95": 6,
+            "max": 13.8,
+            "mean": 5.341
+          },
+          "particles": 219,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 339,
+            "median": 5.2,
+            "p95": 5.8,
+            "max": 6.3,
+            "mean": 5.264
+          },
+          "particles": 219,
+          "drawables": 90
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 333,
+            "median": 5.2,
+            "p95": 5.6,
+            "max": 8.4,
+            "mean": 5.301
+          },
+          "particles": 219,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 337,
+            "median": 5.3,
+            "p95": 5.6,
+            "max": 6.3,
+            "mean": 5.303
+          },
+          "particles": 219,
+          "drawables": 90
+        },
+        {
+          "frame": {
+            "n": 333,
+            "median": 5.2,
+            "p95": 5.8,
+            "max": 7.6,
+            "mean": 5.303
+          },
+          "particles": 219,
+          "drawables": 90
+        }
+      ]
+    },
+    {
+      "moment": "night",
+      "view": "far",
+      "zoom": 0.55,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.1,
+            "p95": 70,
+            "max": 80.2,
+            "mean": 69.684
+          },
+          "particles": 376,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69,
+            "p95": 70.2,
+            "max": 70.6,
+            "mean": 69.132
+          },
+          "particles": 376,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69,
+            "p95": 69.8,
+            "max": 70.1,
+            "mean": 69.084
+          },
+          "particles": 376,
+          "drawables": 774
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.2,
+            "p95": 70.4,
+            "max": 70.9,
+            "mean": 69.34
+          },
+          "particles": 376,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69,
+            "p95": 69.6,
+            "max": 70.1,
+            "mean": 68.928
+          },
+          "particles": 376,
+          "drawables": 774
+        },
+        {
+          "frame": {
+            "n": 25,
+            "median": 69.4,
+            "p95": 69.9,
+            "max": 70.5,
+            "mean": 69.34
+          },
+          "particles": 376,
+          "drawables": 774
+        }
+      ]
+    },
+    {
+      "moment": "night",
+      "view": "mid",
+      "zoom": 1.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 131,
+            "median": 13.2,
+            "p95": 13.7,
+            "max": 20.2,
+            "mean": 13.281
+          },
+          "particles": 376,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 130,
+            "median": 13.2,
+            "p95": 13.9,
+            "max": 14.7,
+            "mean": 13.277
+          },
+          "particles": 376,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 133,
+            "median": 13.2,
+            "p95": 13.7,
+            "max": 14.2,
+            "mean": 13.195
+          },
+          "particles": 376,
+          "drawables": 165
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 133,
+            "median": 13.2,
+            "p95": 13.6,
+            "max": 14,
+            "mean": 13.245
+          },
+          "particles": 376,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 133,
+            "median": 13.2,
+            "p95": 13.5,
+            "max": 13.9,
+            "mean": 13.18
+          },
+          "particles": 376,
+          "drawables": 165
+        },
+        {
+          "frame": {
+            "n": 130,
+            "median": 13.2,
+            "p95": 13.8,
+            "max": 14.6,
+            "mean": 13.251
+          },
+          "particles": 376,
+          "drawables": 165
+        }
+      ]
+    },
+    {
+      "moment": "night",
+      "view": "close",
+      "zoom": 2.3,
+      "people": 100,
+      "size": "160x160",
+      "on": [
+        {
+          "frame": {
+            "n": 322,
+            "median": 5.4,
+            "p95": 6,
+            "max": 12.8,
+            "mean": 5.451
+          },
+          "particles": 376,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 324,
+            "median": 5.3,
+            "p95": 5.6,
+            "max": 14.2,
+            "mean": 5.392
+          },
+          "particles": 376,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 323,
+            "median": 5.3,
+            "p95": 5.9,
+            "max": 13.7,
+            "mean": 5.409
+          },
+          "particles": 376,
+          "drawables": 91
+        }
+      ],
+      "off": [
+        {
+          "frame": {
+            "n": 329,
+            "median": 5.3,
+            "p95": 5.9,
+            "max": 6.9,
+            "mean": 5.405
+          },
+          "particles": 376,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 324,
+            "median": 5.3,
+            "p95": 5.7,
+            "max": 13.7,
+            "mean": 5.413
+          },
+          "particles": 376,
+          "drawables": 91
+        },
+        {
+          "frame": {
+            "n": 327,
+            "median": 5.4,
+            "p95": 5.7,
+            "max": 7.1,
+            "mean": 5.402
+          },
+          "particles": 376,
+          "drawables": 91
+        }
+      ]
+    }
+  ],
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "flagNames": [
+    "yards",
+    "homeLights",
+    "workshops",
+    "gatherings",
+    "history",
+    "farm",
+    "weather",
+    "people",
+    "characterTier",
+    "decorationTier"
+  ],
+  "flagsPresent": true,
+  "perfStart": {
+    "tick": 0,
+    "light": 1,
+    "weather": {
+      "kind": "clear",
+      "rain": 0,
+      "wind": 0.22,
+      "temp": 16
+    },
+    "people": 100,
+    "animals": 22,
+    "size": "160x160",
+    "buildings": {
+      "fire": 4,
+      "lean_to": 24,
+      "chicken_cage": 1
+    }
+  },
+  "isolation": [
+    {
+      "seed": "scenery-a",
+      "ticksDrawn": 600,
+      "continuedAfterLoad": 300,
+      "startSame": true,
+      "hashDrawn": "71e36a5e",
+      "hashPlain": "71e36a5e",
+      "sameHash": true,
+      "sameSave": true,
+      "saveChars": 1626335,
+      "continuedHashDrawn": "9d559b48",
+      "continuedHashPlain": "9d559b48",
+      "sameAfterLoad": true,
+      "sameSaveAfterLoad": true,
+      "ms": 10275
+    },
+    {
+      "seed": "scenery-b",
+      "ticksDrawn": 600,
+      "continuedAfterLoad": 300,
+      "startSame": true,
+      "hashDrawn": "7ef52832",
+      "hashPlain": "7ef52832",
+      "sameHash": true,
+      "sameSave": true,
+      "saveChars": 1750396,
+      "continuedHashDrawn": "de329c0d",
+      "continuedHashPlain": "de329c0d",
+      "sameAfterLoad": true,
+      "sameSaveAfterLoad": true,
+      "ms": 8353
+    }
+  ]
+}

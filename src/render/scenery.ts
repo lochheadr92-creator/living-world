@@ -223,7 +223,7 @@ export class Scenery {
       this.buildings.draw(ctx, b, world, 'back');
       return;
     }
-    this.buildings.draw(ctx, b, world);
+    this.buildings.draw(ctx, b, world, 'all', simT);
   }
 
   /** Tall posts and the front eave, drawn after a sleeper on the straw. The lip fades when the shelter is occupied. */
