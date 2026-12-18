@@ -102,6 +102,7 @@ import { validateTownships } from '../sim/townships';
 import { RNG } from '../sim/rng';
 import { validateRulesVersion, runsRulesVersion, RULES_LINEAGE, STORE_INTEGRITY_FROM, validateSaveLineage, saveRulesGeneration } from '../sim/rulesversion';
 import { recoverLostMeal } from '../sim/meals';
+import { loadRepairsOf, reconcileCarts, validateQuantities } from './save_integrity';
 import { hasHabitation, indoorHome, doorPoint } from '../sim/habitation';
 import { gridInsert, makeGrid, rebuildMobileGrid } from '../sim/registry';
 import { setExternalController } from '../sim/external';
@@ -563,6 +564,7 @@ export function deserializeWorld(json: string): World {
   validateWorkshopErrands(w);
   validateOccupations(w);
   validateHeld(w); // rules 257 (bench_access.ts): last, so a world of another version fails on its own first-order reason first
+  validateQuantities(w); // save_integrity.ts: a count that is negative, not a number or under an unknown item name is refused
   w.byId = new Map();
   w.grid = makeGrid(w.W, w.H);
   w.pgrid = makeGrid(w.W, w.H);
@@ -624,6 +626,7 @@ export function deserializeWorld(json: string): World {
     if (Math.hypot(p.x - d.x, p.y - d.y) > 0.35) throw new Error('indoor location does not match home entrance');
   }
   if (!(w.reservations instanceof Map)) throw new Error('invalid save: reservations');
+  reconcileCarts(w); // save_integrity.ts: a link to a cart that is gone is cleared and recorded; disputed links are refused
   validateRules320(w);
   reconcileLoadedRefs(w);
   return w;
@@ -877,6 +880,8 @@ function runsOneTick(text: string): boolean {
 function restoreChecked(game: SaveTarget, got: { settings: Settings; text: string }): boolean {
   const world = deserializeWorld(got.text);
   if (!runsOneTick(got.text)) return false;
+  // the stored save is not written by a load; a repair shows only in the world that is now running, and is told here once
+  for (const r of loadRepairsOf(world)) console.info(`living-world: load repair: ${r.detail}`);
   game.restoreWorld(world, got.settings);
   return true;
 }
