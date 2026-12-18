@@ -2,6 +2,7 @@
 import type { ProfileName } from '../sim/profiles';
 import type { Overlays } from './game';
 import { viewerPreferences, type ViewerPreferences } from './viewer';
+import { cleanMixer, freshMixer, type MixerLevels } from '../audio/mixer';
 
 export interface Prefs {
   seed: string;
@@ -21,6 +22,8 @@ export interface Prefs {
   director: boolean;
   /** recorded nature and village ambience. Off until the listener turns it on. */
   soundOn: boolean;
+  /** the listener's level for each kind of sound, 0 to 1 (src/audio/mixer.ts). All full is the soundscape as mixed. Never written into the world. */
+  mixer: MixerLevels;
   /** display name for the settlement. Empty shows the ordinary title. Never written into the world. */
   settlementName: string;
   /** villagers the viewer is following, at most three together with the households below */
@@ -45,6 +48,7 @@ export const DEFAULT_PREFS: Prefs = {
   hudFolded: false,
   director: false,
   soundOn: false,
+  mixer: freshMixer(),
   settlementName: '',
   starredPeople: [],
   starredHouseholds: [],
@@ -79,6 +83,7 @@ function freshPrefs(): Prefs {
     ...DEFAULT_PREFS,
     overlays: { ...DEFAULT_PREFS.overlays },
     viewer: viewerPreferences(),
+    mixer: freshMixer(),
     starredPeople: [],
     starredHouseholds: [],
   };
@@ -179,6 +184,7 @@ export function loadPrefs(): Prefs {
       hudFolded: bool(p.hudFolded, d.hudFolded),
       director: bool(p.director, d.director),
       soundOn: bool(p.soundOn, d.soundOn),
+      mixer: cleanMixer(p.mixer, d.mixer),
       settlementName: cleanName(p.settlementName),
       starredPeople: stars.people,
       starredHouseholds: stars.households,

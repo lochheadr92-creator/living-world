@@ -2,6 +2,7 @@ import type { World } from '../sim/types';
 import { indoorHome } from '../sim/habitation';
 import { stageOf } from '../sim/people';
 import { visibleWork } from '../sim/trade';
+import { DEFAULT_MIXER, TRIM_KEYS, cleanMixer, trimGains, type MixerLevels, type TrimKey } from './mixer';
 
 export interface SoundscapeClock {
   light: number;
@@ -125,7 +126,7 @@ interface AudioContextLike {
   decodeAudioData(data: ArrayBuffer): Promise<AudioBufferLike>;
 }
 
-type SampleName =
+export type SampleName =
   | 'forest' | 'meadow'
   | 'murmur' | 'hamlet' | 'market'
   | 'hens' | 'rooster' | 'cow' | 'pasture' | 'goat'
@@ -185,6 +186,21 @@ const FARM_SAMPLES: readonly SampleName[] = ['hens', 'rooster', 'cow', 'pasture'
 const ACTIVITY_SAMPLES: readonly SampleName[] = ['chop', 'hammer', 'stone', 'smith', 'dig', 'crackle', 'fireside', 'playA', 'playB', 'playC'];
 /** Loaded with the audio graph; every other recording is fetched the first time it is about to be heard. */
 const CORE_SAMPLES: readonly SampleName[] = ['forest', 'meadow'];
+const WORK_SAMPLES: readonly SampleName[] = ['chop', 'hammer', 'stone', 'smith', 'dig'];
+const CHILD_SAMPLES: readonly SampleName[] = ['playA', 'playB', 'playC'];
+
+/** The overall level the master gain sits at with the mixer full; unchanged from before the mixer. */
+export const MASTER_LEVEL = 0.9;
+
+/** Which mixer slider each recording answers to (src/audio/mixer.ts). Talk round a fire is a voice; its crackle is fire. */
+export function mixerGroup(name: SampleName): TrimKey {
+  if (CORE_SAMPLES.includes(name)) return 'nature';
+  if (SETTLEMENT_SAMPLES.includes(name) || name === 'fireside') return 'voices';
+  if (FARM_SAMPLES.includes(name)) return 'animals';
+  if (WORK_SAMPLES.includes(name)) return 'work';
+  if (CHILD_SAMPLES.includes(name)) return 'children';
+  return 'fire';
+}
 
 /** How close the camera must be for sounds that belong to one spot (animals, work, a fire, children at play). */
 export function localMix(zoom: number): number {
@@ -271,6 +287,10 @@ export class Soundscape {
   private want = false;
   private ctx: AudioContextLike | null = null;
   private buses: Partial<Record<'nature' | 'settlement' | 'farm', GainNodeLike>> = {};
+  /** One gain per mixer slider, between the buses and the master. */
+  private trims: Partial<Record<TrimKey, GainNodeLike>> = {};
+  private master?: GainNodeLike;
+  private mix: MixerLevels = { ...DEFAULT_MIXER };
   private requested = new Set<SampleName>();
   private samples: Partial<Record<SampleName, GainNodeLike>> = {};
   private last: LayerGains = { nature: 0, settlement: 0 };
@@ -293,6 +313,22 @@ export class Soundscape {
   /** The mix the graph is aiming at. Tests read this without a real device. */
   get gains(): LayerGains {
     return this.last;
+  }
+
+  /** The listener's mixer levels, as last set. */
+  get mixer(): MixerLevels {
+    return { ...this.mix };
+  }
+
+  /** The gain each mixer slider is aiming at (all zero while muted). Tests read this without a real device. */
+  get trimTargets(): MixerLevels {
+    return trimGains(this.mix, !this.want);
+  }
+
+  /** Set some or all mixer levels (0 to 1). A missing or damaged level keeps its current value. */
+  setMixer(levels: Partial<MixerLevels>): void {
+    this.mix = cleanMixer(levels, this.mix);
+    this.push();
   }
 
   bindGestureTarget(target: { addEventListener(type: string, fn: () => void, opts?: { passive?: boolean }): void } | null): void {
@@ -335,8 +371,17 @@ export class Soundscape {
 
     this.ctx = ctx;
     const master = ctx.createGain();
-    master.gain.value = 0.9;
+    master.gain.value = MASTER_LEVEL;
     master.connect(ctx.destination);
+    this.master = master;
+    // each slider's gain starts where it is aiming, so turning sound on fades in exactly as it did before the mixer
+    const start = trimGains(this.mix, !this.want);
+    for (const key of TRIM_KEYS) {
+      const trim = ctx.createGain();
+      trim.gain.value = start[key];
+      trim.connect(master);
+      this.trims[key] = trim;
+    }
 
     const nature = ctx.createGain();
     const settlement = ctx.createGain();
@@ -344,9 +389,9 @@ export class Soundscape {
     settlement.gain.value = 0;
     const farm = ctx.createGain();
     farm.gain.value = 0;
-    nature.connect(master);
-    settlement.connect(master);
-    farm.connect(master);
+    nature.connect(this.trims.nature);
+    settlement.connect(this.trims.voices);
+    farm.connect(this.trims.animals);
     this.buses.farm = farm;
     this.buses.nature = nature;
     this.buses.settlement = settlement;
@@ -369,7 +414,14 @@ export class Soundscape {
         buffer = null;
       }
       if (this.ctx !== ctx || !buffer || !Number.isFinite(buffer.duration) || buffer.duration <= 0) return;
-      const bus = SETTLEMENT_SAMPLES.includes(name) ? this.buses.settlement : CORE_SAMPLES.includes(name) ? this.buses.nature : this.buses.farm;
+      // nature, distant voices and animals go through their buses; work, fire, fireside talk and children go straight to their slider
+      const bus = SETTLEMENT_SAMPLES.includes(name)
+        ? this.buses.settlement
+        : CORE_SAMPLES.includes(name)
+          ? this.buses.nature
+          : FARM_SAMPLES.includes(name)
+            ? this.buses.farm
+            : this.trims[mixerGroup(name)];
       if (!bus) return;
       const source = ctx.createBufferSource();
       const gain = ctx.createGain();
@@ -402,6 +454,11 @@ export class Soundscape {
     setGain(this.buses.nature, gains.nature, time);
     setGain(this.buses.settlement, gains.settlement, time);
     setGain(this.buses.farm, this.want ? 1 : 0, time);
+    const trim = trimGains(this.mix, !this.want);
+    setGain(this.master, MASTER_LEVEL * trim.master, time);
+    for (const key of TRIM_KEYS) setGain(this.trims[key], trim[key], time);
+    // how loud a slider lets its recordings through; a recording turned all the way down is never fetched
+    const heard = (key: TrimKey) => trim[key] * trim.master;
 
     // The forest recording carries more insect/cricket character; the meadow recording
     // carries more daytime bird calls. Crossfade them with the simulated light level.
@@ -409,13 +466,12 @@ export class Soundscape {
     setGain(this.samples.forest, 1 - daylight, time);
     setGain(this.samples.meadow, daylight, time);
 
-    const on = this.want ? 1 : 0;
     const voices = settlementMix(time);
-    for (const name of SETTLEMENT_SAMPLES) this.level(name, voices[name as keyof typeof voices], gains.settlement, time);
+    for (const name of SETTLEMENT_SAMPLES) this.level(name, voices[name as keyof typeof voices], gains.settlement * heard('voices'), time);
     const animals = farmMix(this.clock, time);
-    for (const name of FARM_SAMPLES) this.level(name, animals[name as keyof typeof animals], on, time);
+    for (const name of FARM_SAMPLES) this.level(name, animals[name as keyof typeof animals], heard('animals'), time);
     const doings = activityMix(this.clock, time);
-    for (const name of ACTIVITY_SAMPLES) this.level(name, doings[name as keyof typeof doings], on, time);
+    for (const name of ACTIVITY_SAMPLES) this.level(name, doings[name as keyof typeof doings], heard(mixerGroup(name)), time);
 
   }
 }

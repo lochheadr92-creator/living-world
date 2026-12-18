@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-18T15:43:16.516Z",
+  "url": "http://127.0.0.1:5291/",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "checks": [
+    {
+      "name": "the mixer button opens the panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "the button says it is expanded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "the panel says the sound is off",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "seven sliders, all at 100%",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "arrow keys set the work slider to 30%",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "the soundscape has work at 0.3",
+      "ok": true,
+      "detail": {
+        "master": 1,
+        "nature": 1,
+        "voices": 1,
+        "children": 1,
+        "animals": 1,
+        "work": 0.3,
+        "fire": 1
+      }
+    },
+    {
+      "name": "the level is saved",
+      "ok": true,
+      "detail": {
+        "master": 1,
+        "nature": 1,
+        "voices": 1,
+        "children": 1,
+        "animals": 1,
+        "work": 0.3,
+        "fire": 1
+      }
+    },
+    {
+      "name": "the map did not move under the arrow keys",
+      "ok": true,
+      "detail": {
+        "cam0": {
+          "x": 236.80307057211877,
+          "y": 1309.3934493656732
+        },
+        "cam1": {
+          "x": 236.80307057211877,
+          "y": 1309.3934493656732
+        }
+      }
+    },
+    {
+      "name": "Esc closes the panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "focus goes back to the mixer button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Esc did not also change the selection",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "with sound on the off note is hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "work aims at 0.3 squared with sound on",
+      "ok": true,
+      "detail": {
+        "mixer": {
+          "master": 1,
+          "nature": 1,
+          "voices": 1,
+          "children": 1,
+          "animals": 1,
+          "work": 0.3,
+          "fire": 1
+        },
+        "trims": {
+          "master": 1,
+          "nature": 1,
+          "voices": 1,
+          "children": 1,
+          "animals": 1,
+          "work": 0.09,
+          "fire": 1
+        },
+        "muted": false
+      }
+    },
+    {
+      "name": "after a reload the work slider still shows 30%",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "after a reload the soundscape still has work at 0.3",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "a press on the map closes the panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "on a phone the panel opens and fits the screen",
+      "ok": true,
+      "detail": {
+        "left": 8,
+        "top": 186,
+        "right": 328,
+        "bottom": 821.0625
+      }
+    }
+  ],
+  "passed": true
+}

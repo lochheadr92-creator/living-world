@@ -62,6 +62,7 @@ it('good stored values are kept as they were', () => {
     hudFolded: true,
     director: true,
     soundOn: false,
+    mixer: { ...DEFAULT_PREFS.mixer },
     settlementName: '',
     starredPeople: [],
     starredHouseholds: [],

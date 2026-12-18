@@ -9,6 +9,7 @@ import type { Part, UICtx } from './context';
 import type { Slots } from './layout';
 import type { WorldMenu } from './worldmenu';
 import { sampleSound, soundscape } from '../audio/soundscape';
+import { createMixerPanel } from './mixer_panel';
 
 function weatherIcon(s: WorldSummary): IconName {
   if (s.weather === 'Storm') return 'storm';
@@ -72,7 +73,15 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     soundscape.setMuted(!ctx.prefs.soundOn);
     soundscape.gesture();
     paintSound();
+    mixer.sync();
   }, { size: 15 });
+  // the mixer: a slider for each kind of sound (src/ui/mixer_panel.ts); its levels are kept in preferences
+  const mixerBtn = iconButton('sliders', 'Sound mixer', 'Sound mixer\nSet how loud nature, voices, children, animals, work and fire are.', () => mixer.toggle(), { size: 15 });
+  setAttr(mixerBtn, 'aria-haspopup', 'dialog');
+  setAttr(mixerBtn, 'aria-controls', 'lw-sound-mixer');
+  setBool(mixerBtn, 'aria-expanded', false);
+  const mixer = createMixerPanel(ctx, mixerBtn, (open) => setBool(mixerBtn, 'aria-expanded', open));
+  soundscape.setMixer(ctx.prefs.mixer);
   soundscape.setMuted(!ctx.prefs.soundOn);
   soundscape.bindGestureTarget(typeof document !== 'undefined' ? document : null);
   paintSound();
@@ -109,6 +118,7 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     copyBtn,
     helpBtn,
     soundBtn,
+    mixerBtn,
     foldBtn,
   );
   slots.topLeft.prepend(brand);
@@ -217,6 +227,7 @@ export function createTopbar(ctx: UICtx, slots: Slots, menu: WorldMenu): Part {
     dispose() {
       ctx.root.classList.remove('has-banner', 'hud-folded');
       narrow.removeEventListener('change', onNarrow);
+      mixer.dispose();
       brand.remove();
       stats.remove();
       banner.remove();

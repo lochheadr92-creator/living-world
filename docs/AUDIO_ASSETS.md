@@ -55,6 +55,30 @@ The crowd (walla) recordings used earlier were removed: they sounded like a pub 
 
 The distant murmur is the exterior crowd recording filtered down to its low voice body with short echoes, so it reads as far-off mumbling rather than a pub or street. It plays only when two or more awake people are on screen. The sheet of 348 Sonniss GDC 2026 tracks has no farm animals, woodwork, cart or footstep recordings, so those are not in the game; church bells were removed.
 
+## Sound mixer
+
+Ryan asked on 18 and 19 December 2026 for a mixer so the watcher can set each kind of sound separately. The sliders button beside the speaker in the top bar opens it (`src/ui/mixer_panel.ts`). It has seven sliders, 0 to 100% in steps of 5:
+
+| Slider | Recordings |
+|---|---|
+| All sound | everything, through the master gain |
+| Nature | `nature-forest`, `nature-meadow` |
+| Village voices | `village-murmur-distant`, `village-hamlet`, `village-market`, and the talk round a fire (`fire-circle`) |
+| Children at play | `children-courtyard`, `children-park`, `children-garden` |
+| Farm animals | `farm-hens`, `farm-rooster`, `farm-cow`, `farm-pasture`, `farm-goat` |
+| Work | `work-chop`, `work-hammer`, `work-stone`, `work-smith`, `work-dig` |
+| Fire | `fire-crackle` (fires, kilns and ovens) |
+
+- Each slider is one gain node between its recordings and the master (`TRIM_KEYS` in `src/audio/mixer.ts`, `mixerGroup` in `src/audio/soundscape.ts`). Nature, distant voices and animals keep their existing buses in front of the slider. Work, fire, fireside talk and children used to share the farm bus; they now go straight to their own slider, so the animals slider does not move them.
+- Slider position is squared to a gain, so halfway is about -12 dB. At 100% every gain is exactly 1, so with all sliders full every recording reaches the speakers through the same gain as before the mixer (`tests/soundscape_mixer.test.ts`).
+- The automatic mix is unchanged. Zoom, rain, daylight and what is on screen still set each recording's own level. The sliders scale the result.
+- A recording whose slider, or the master, is at 0 is not fetched until it is raised.
+- The levels are kept in preferences (`Prefs.mixer`, `living-world:prefs:v1`), clamped to 0 to 1, and fall back to full one by one when a stored value is damaged or missing. An install from before the mixer starts at full.
+- Dragging changes the sound at once and the level is saved on release. With the sound off the panel says so. Esc or a press outside closes it. "Reset all to full" puts every slider back.
+- Presentation only. Nothing reads or writes the world, the seeded random draws or saves.
+
+Browser check: `scripts/browser/sound_mixer_check.mjs` (start `npx vite` first). Evidence: `viewer_evidence/sound-mixer-20261219/`.
+
 ## Source and licence
 
 Source bundle: [Sonniss GDC 2026 Game Audio Bundle](https://gdc.sonniss.com/)
