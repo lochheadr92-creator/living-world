@@ -1103,7 +1103,7 @@ function offerLowFireFetch(ctx: Ctx, fire: Belief): void {
           data: { items: { [fetched.item]: fetched.amount } },
         });
       }
-      return newActivity(world, p, {
+      const activity = newActivity(world, p, {
         kind: 'gather',
         label: 'Chopping a log for the fire',
         goal: LOW_FIRE_REASON,
@@ -1119,6 +1119,9 @@ function offerLowFireFetch(ctx: Ctx, fire: Belief): void {
         maxTicks: 700,
         data: { purpose: 'fire', stype: 'tree', eta: e + 40 },
       });
+      // unsaved observer measurement only (off by default), the same fields gatherMaterial records: one log asked for, the tree believed to hold at least one
+      recordGatherDiagnostic(activity, { item: 'wood', requestedUnits: 1, believedSourceUnits: Math.floor(src.amount), wantedUnits: Math.min(1, Math.floor(src.amount)), roomUnits: invRoom(world, p, 'wood'), plannedUnits: 1 });
+      return activity;
     },
   });
 }
