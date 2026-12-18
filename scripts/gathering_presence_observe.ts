@@ -10,6 +10,7 @@ import { DAY } from '../src/sim/constants';
 import { presentAt } from '../src/sim/market_contact';
 import { gitProvenance, sourceManifest } from './observers/provenance';
 import type { Occasion, Person } from '../src/sim/types';
+import { gatheringKnowledgeStats } from '../src/sim/gathering_knowledge';
 
 const [out, seed, daysArg] = process.argv.slice(2);
 const days = Number(daysArg ?? 45);
@@ -28,7 +29,7 @@ interface Rec {
   calledWindow?: { nearby8: number; nearby20: number; nearby40: number; awakeOutdoor: number; knowVenue: number; adults: number };
   openNear?: { present8: number; awakeIndoorsNear8: number; within20: number; within40: number; adults: number; knowVenue: number };
   firstPresentTick?: number | null; peakPresent: number; presentTicks: number;
-  attendees: { pid: number; tick: number; distAtWindow: number | null; distAtOpen: number | null; distAtArrival: number; presentBefore: boolean }[];
+  attendees: { route?: string | null; pid: number; tick: number; distAtWindow: number | null; distAtOpen: number | null; distAtArrival: number; presentBefore: boolean }[];
   distAtWindow: Record<number, number>; distAtOpen: Record<number, number>; sawWindow: boolean; sawOpen: boolean; seenPresent: Set<number>;
 }
 const recs = new Map<number, Rec>();
@@ -74,7 +75,7 @@ while (w.tick < days * DAY) {
     if (o.attended.length > r.attendees.length) {
       for (const pid of o.attended.slice(r.attendees.length)) {
         const p = w.persons.find((q) => q.id === pid);
-        r.attendees.push({ pid, tick: w.tick - 0, distAtWindow: r.distAtWindow[pid] ?? null, distAtOpen: r.distAtOpen[pid] ?? null, distAtArrival: p ? r1(dist(p, o)) : -1, presentBefore: r.seenPresent.size > 0 && !r.seenPresent.has(pid) || false });
+        r.attendees.push({ route: p?.knownGatherings?.find((e) => e.id === o.id)?.route ?? null, pid, tick: w.tick - 0, distAtWindow: r.distAtWindow[pid] ?? null, distAtOpen: r.distAtOpen[pid] ?? null, distAtArrival: p ? r1(dist(p, o)) : -1, presentBefore: r.seenPresent.size > 0 && !r.seenPresent.has(pid) || false });
       }
     }
     if (o.status === 'done') finish(r, o, 'done');
@@ -84,6 +85,6 @@ while (w.tick < days * DAY) {
 }
 for (const r of [...recs.values()]) { const o = (w.occasions ?? []).find((x) => x.id === r.id); if (o) finish(r, o, 'horizon'); }
 const sameSource = JSON.stringify(source) === JSON.stringify(sourceManifest(paths));
-writeFileSync(`${out}/final.json`, JSON.stringify({ stop, sameSource, tick: w.tick, hash: hashWorld(w), seconds: (Date.now() - began) / 1000 }));
+writeFileSync(`${out}/final.json`, JSON.stringify({ stop, sameSource, tick: w.tick, rules: w.settings.rulesVersion, knowledge: gatheringKnowledgeStats(w), hash: hashWorld(w), seconds: (Date.now() - began) / 1000 }));
 console.log(JSON.stringify({ seed, stop, sameSource, tick: w.tick }));
 if (!sameSource) process.exitCode = 1;
