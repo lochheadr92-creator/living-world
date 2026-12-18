@@ -5,6 +5,7 @@ import {PRESERVED_FOODS} from './constants';
 import { continuingOccasion } from './occasion_participation';
 import { hasLocalMarket, presentAt, togetherAt } from './market_contact';
 import { hasLocalDeath, knowsDeath } from './death_knowledge';
+import { gatheringKnowledgeTick, hasGatheringKnowledge, knowsGathering } from './gathering_knowledge'; // rules 324
 // Occasions (rich worlds only): a place and a time at which many people gather at once - a funeral, a wedding, a feast for a birth or
 // the first harvest, and a market day. An occasion is called by something that happened (a death, a wedding, a birth, a harvest) or
 // by the calendar (the market, every sixth day once a hall stands), is held at the hall or, failing that, at the camp fire, and
@@ -225,6 +226,7 @@ export function occasionsTick(world: World): void {
       noteOccasionOver(world, o);
     }
   }
+  gatheringKnowledgeTick(world); // rules 324 (gathering_knowledge.ts): who now knows which gathering is on
   // the record keeps the last few, so the card and the chronicle can say what was held
   while (list.length > 12 && list[0].status === 'done') list.shift();
 }
@@ -254,13 +256,17 @@ export function attendOptions(ctx: Ctx): void {
   for (const o of list) {
     // worth setting out for a little before it opens, so that people arrive as it begins rather than as it ends
     const continuing=continuingOccasion(ctx,o);
+    // rules 324 (gathering_knowledge.ts): beyond a funeral, a person is offered only a gathering they know is on, by their own record of it
+    const knows = hasGatheringKnowledge(world) && o.kind !== 'funeral' ? knowsGathering(p, o.id, world.tick) : undefined;
+    if (hasGatheringKnowledge(world) && o.kind !== 'funeral' && !knows) continue;
     if (o.status === 'done' || (o.attended.includes(p.id) && !continuing) || (o.about.includes(p.id) && !isNamingMother(world, o, p) && !isComingOfAge(world, o, p))) continue;
     if (hasLocalDeath(world) && o.kind==='funeral' && (!o.about.some(id=>knowsDeath(p,id)) || !p.beliefs[o.placeId] || o.status!=='gathering' || p.indoors || hyp(o.x-p.x,o.y-p.y)>10)) continue;
-    if (o.status === 'called' && world.tick < o.at - 200) continue;
+    if (knows ? world.tick < knows.at - 200 : o.status === 'called' && world.tick < o.at - 200) continue; // rules 324: the time as this person understands it
     if(hasLocalMarket(world)&&!p.beliefs[o.placeId])continue;
-    const d = hyp(o.x - p.x, o.y - p.y);
+    const ox = knows ? knows.x : o.x, oy = knows ? knows.y : o.y; // rules 324: the place as this person understands it
+    const d = hyp(ox - p.x, oy - p.y);
     if (d > 60) continue;
-    const e = eta(ctx, o.x, o.y);
+    const e = eta(ctx, ox, oy);
     const close = closeness(world, p, o);
     const place = world.byId.get(o.placeId);
     if (!place || place.ent !== 'building') continue;

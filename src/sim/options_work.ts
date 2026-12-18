@@ -1,3 +1,4 @@
+import { hasGatheringKnowledge } from './gathering_knowledge'; // rules 324
 import { hasHouseholdLoans } from './loan_history';
 import { hasMending, heldForMending } from './mending';
 import { remembersRetiredShelter } from './retire_lean_to';
@@ -1053,6 +1054,17 @@ function optPlanBuild(ctx: Ctx): void {
  */
 function gatheringCalledAt(ctx: Ctx, fireId: number): boolean {
   const { world, p } = ctx;
+  if (hasGatheringKnowledge(world)) {
+    // rules 324 (gathering_knowledge.ts): only a gathering this person knows is on, by their own record of it; a funeral still asks for the death
+    for (const e of p.knownGatherings ?? []) if (e.placeId === fireId && e.learned <= world.tick && world.tick >= e.at - GATHERING_LEAD && world.tick <= e.until) return true;
+    for (const o of world.occasions ?? []) {
+      if (o.kind !== 'funeral' || o.status === 'done' || o.placeId !== fireId || world.tick < o.at - GATHERING_LEAD || world.tick > o.until) continue;
+      if (hasLocalDeath(world) && !o.about.some((id) => knowsDeath(p, id))) continue;
+      return true;
+    }
+    const m2 = mealOf(world, p);
+    return !!m2 && m2.placeId === fireId && (m2.status === 'inviting' || m2.status === 'gathering');
+  }
   for (const o of world.occasions ?? []) {
     if (o.status === 'done' || o.placeId !== fireId || world.tick < o.at - GATHERING_LEAD || world.tick > o.until) continue;
     if (o.kind === 'funeral' && hasLocalDeath(world) && !o.about.some((id) => knowsDeath(p, id))) continue;

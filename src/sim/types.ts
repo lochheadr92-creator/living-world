@@ -677,6 +677,8 @@ export interface Trade {
 }
 
 export interface Person {
+  /** rules 324 (gathering_knowledge.ts): the gatherings this person knows are on, at most four, each with how they came to know */
+  knownGatherings?: import('./gathering_knowledge').KnownGathering[];
   gatheringAdvice?: import('./gathering_advice').GatheringAdvice;
   lodging?: { home: number; household: number; host: number; until: number; slept?: true };
   foodLoan?: { lender: number; at: number };

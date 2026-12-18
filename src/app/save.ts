@@ -103,6 +103,7 @@ import { RNG } from '../sim/rng';
 import { validateRulesVersion, runsRulesVersion, RULES_LINEAGE, STORE_INTEGRITY_FROM, validateSaveLineage, saveRulesGeneration } from '../sim/rulesversion';
 import { recoverLostMeal } from '../sim/meals';
 import { loadRepairsOf, reconcileCarts, validateQuantities } from './save_integrity';
+import { badKnownGatherings } from '../sim/gathering_knowledge';
 import { hasHabitation, indoorHome, doorPoint } from '../sim/habitation';
 import { gridInsert, makeGrid, rebuildMobileGrid } from '../sim/registry';
 import { setExternalController } from '../sim/external';
@@ -564,6 +565,7 @@ export function deserializeWorld(json: string): World {
   validateWorkshopErrands(w);
   validateOccupations(w);
   validateHeld(w); // rules 257 (bench_access.ts): last, so a world of another version fails on its own first-order reason first
+  for (const p of w.persons) { const bad = badKnownGatherings((p as { knownGatherings?: unknown }).knownGatherings, w.settings.rulesVersion ?? 0); if (bad) throw new Error('invalid save: ' + p.name + ' has ' + bad); } // rules 324 (gathering_knowledge.ts)
   validateQuantities(w); // save_integrity.ts: a count that is negative, not a number or under an unknown item name is refused
   w.byId = new Map();
   w.grid = makeGrid(w.W, w.H);

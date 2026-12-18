@@ -549,6 +549,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
     for (const p of world.persons) if (p.civicOutcomes) push(`CivicMemory${p.id}:${JSON.stringify(p.civicOutcomes)}`);
   }
   for (const p of world.persons) if (p.gatheringAdvice) push('GatheringAdvice'+p.id+':'+JSON.stringify(p.gatheringAdvice));
+  for (const p of world.persons) if (p.knownGatherings) push('KnownGatherings'+p.id+':'+JSON.stringify(p.knownGatherings)); // rules 324 (gathering_knowledge.ts)
   for (const p of world.persons) if (p.lodging) push('Lodging'+p.id+':'+JSON.stringify(p.lodging));
   for (const p of world.persons) if (p.foodLoan) push('FoodLoan'+p.id+':'+JSON.stringify(p.foodLoan));
   for (const p of world.persons) if (p.kindness) push('Kindness'+p.id+':'+JSON.stringify(p.kindness));
