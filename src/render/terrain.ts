@@ -10,7 +10,12 @@ import { SpriteCache, blit, mix } from './sprites';
 import { swayGain, terrainShift } from './variety';
 import { paintWornPaths } from './worn_paths';
 
-const STEPS = 8;
+const STEPS = 24; // was 8: eight flat shades read as hard-edged patches on large meadows
+const RELIEF_LEVELS = 6;
+const RELIEF_LIGHT = Array.from({ length: RELIEF_LEVELS }, (_, k) => `rgba(255,247,205,${((k + 1) * 0.02).toFixed(3)})`);
+const RELIEF_DARK = Array.from({ length: RELIEF_LEVELS }, (_, k) => `rgba(10,28,18,${((k + 1) * 0.026).toFixed(3)})`);
+const EDGE_TO_FOREST = ['rgba(60,118,58,0.14)', 'rgba(60,118,58,0.24)'];
+const EDGE_TO_GRASS = ['rgba(120,186,86,0.14)', 'rgba(120,186,86,0.24)'];
 function ramp(a: string, b: string): string[] {
   const out: string[] = [];
   for (let i = 0; i < STEPS; i++) out.push(mix(a, b, i / (STEPS - 1)));
@@ -37,6 +42,10 @@ export interface View {
 export class TerrainPainter {
   private readonly details = new SpriteCache();
   private tint: Float32Array;
+  /** signed relief shade level per tile, -5 (dark) to 5 (lit); light comes from the upper left of the screen */
+  private shadeIdx: Int8Array;
+  /** forest and meadow edge blend: +1/+2 meadow tile beside forest, -1/-2 forest tile beside meadow */
+  private blendIdx: Int8Array;
   private world: World;
   private seedNum: number;
 
@@ -50,6 +59,54 @@ export class TerrainPainter {
         const big = fbm(x / 9, y / 9, this.seedNum + 41, 3);
         const small = hashUnit(x, y, this.seedNum) * 0.22;
         this.tint[y * W + x] = Math.min(0.999, Math.max(0, big * 0.85 + small * 0.4));
+      }
+    }
+    this.shadeIdx = new Int8Array(W * H);
+    this.blendIdx = new Int8Array(W * H);
+    this.buildRelief();
+  }
+
+  /**
+   * Render-only depth. The simulation has no elevation, so a smooth height field is derived from the seed
+   * and used purely for shading: slopes that face the light (upper left) brighten, the others darken, and
+   * land beside water reads as a bank. Forest and meadow also blend across their shared edge. Nothing here
+   * moves a tile, a person or a building, and the result is deterministic per seed.
+   */
+  private buildRelief(): void {
+    const { W, H } = this.world;
+    const terrain = this.world.terrain;
+    const elev = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const t = terrain[y * W + x];
+        let e = fbm(x / 22, y / 22, this.seedNum + 77, 2);
+        if (t === T.STONY) e += 0.12;
+        else if (t === T.DEEP) e = -0.2;
+        else if (t === T.SHALLOW) e = -0.1;
+        elev[y * W + x] = e;
+      }
+    }
+    const at = (x: number, y: number): number => elev[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+    const kindAt = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : terrain[y * W + x]);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const t = terrain[i];
+        if (t === T.DEEP || t === T.SHALLOW) continue;
+        const lit = (at(x + 1, y) - at(x - 1, y)) + 0.45 * (at(x, y + 1) - at(x, y - 1));
+        const r = Math.max(-0.09, Math.min(0.075, lit * 1.1));
+        const n = Math.min(RELIEF_LEVELS, Math.round(Math.abs(r) / 0.0125));
+        this.shadeIdx[i] = r < 0 ? -n : n;
+        if (t === T.GRASS || t === T.FOREST) {
+          const want = t === T.GRASS ? T.FOREST : T.GRASS;
+          let c = 0;
+          if (kindAt(x + 1, y) === want) c++;
+          if (kindAt(x - 1, y) === want) c++;
+          if (kindAt(x, y + 1) === want) c++;
+          if (kindAt(x, y - 1) === want) c++;
+          const lvl = c === 0 ? 0 : c === 1 ? 1 : 2;
+          this.blendIdx[i] = t === T.GRASS ? lvl : -lvl;
+        }
       }
     }
   }
@@ -182,6 +239,18 @@ export class TerrainPainter {
     const offY = view.h / 2 - cam.y * z;
 
     // pass 1: ground tiles
+    const lightP: (Path2D | undefined)[] = [];
+    const darkP: (Path2D | undefined)[] = [];
+    const toForestP: (Path2D | undefined)[] = [];
+    const toGrassP: (Path2D | undefined)[] = [];
+    const addTo = (arr: (Path2D | undefined)[], k: number, sx: number, sy: number): void => {
+      const path = arr[k] ?? (arr[k] = new Path2D());
+      path.moveTo(sx, sy);
+      path.lineTo(sx + 32.2, sy + 16);
+      path.lineTo(sx, sy + 32);
+      path.lineTo(sx - 32.2, sy + 16);
+      path.closePath();
+    };
     for (let y = b.y0; y <= b.y1; y++) {
       for (let x = b.x0; x <= b.x1; x++) {
         const sx = (x - y) * 32;
@@ -194,7 +263,7 @@ export class TerrainPainter {
         let k = Math.floor(this.tint[i] * STEPS);
         if (type === T.DEEP || type === T.SHALLOW) {
           const wave = Math.sin(t * 0.85 + x * 0.52 + y * 0.37) + 0.6 * Math.sin(t * 1.4 - x * 0.31 + y * 0.6);
-          k = Math.max(0, Math.min(STEPS - 1, k + Math.round(wave * 0.9)));
+          k = Math.max(0, Math.min(STEPS - 1, k + Math.round(wave * 0.9 * (STEPS / 8))));
         }
         const waterBody=waterBodyAt(world,x,y),supply=waterBody?waterSign(waterBody):undefined;
         const flood=floodAt(world,x,y);
@@ -218,7 +287,28 @@ export class TerrainPainter {
         if (z >= 1.15 && type !== T.DEEP && type !== T.SHALLOW && flood !== 'flooded') {
           this.drawGroundTexture(ctx, sx, sy, (x + y * 3) % 7);
         }
+        if (type !== T.DEEP && type !== T.SHALLOW && flood !== 'flooded') {
+          const bl = this.blendIdx[i];
+          if (bl > 0) addTo(toForestP, bl - 1, sx, sy);
+          else if (bl < 0) addTo(toGrassP, -bl - 1, sx, sy);
+          const sh = this.shadeIdx[i];
+          if (sh > 0) addTo(lightP, sh - 1, sx, sy);
+          else if (sh < 0) addTo(darkP, -sh - 1, sx, sy);
+        }
       }
+    }
+
+    for (let k = 0; k < 2; k++) {
+      const a = toForestP[k];
+      if (a) { ctx.fillStyle = EDGE_TO_FOREST[k]; ctx.fill(a); }
+      const g = toGrassP[k];
+      if (g) { ctx.fillStyle = EDGE_TO_GRASS[k]; ctx.fill(g); }
+    }
+    for (let k = 0; k < RELIEF_LEVELS; k++) {
+      const l = lightP[k];
+      if (l) { ctx.fillStyle = RELIEF_LIGHT[k]; ctx.fill(l); }
+      const d = darkP[k];
+      if (d) { ctx.fillStyle = RELIEF_DARK[k]; ctx.fill(d); }
     }
 
     // pass 2: wear (desire paths, one soft connected shape: worn_paths.ts), shore foam, water glints, decor
