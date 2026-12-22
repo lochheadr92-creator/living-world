@@ -75,6 +75,7 @@ import { hasKnownHands, knownHands } from './known_hands';
 import { rememberedMaterialStores, usesMaterialStock } from './material_stock';
 import { noteWedding } from './occasions';
 import { noteDeed, noteDeedNear, reputationOf, shareRumour } from './reputation';
+import { noteHomeUse, speakMissing } from './found_missing';
 import { expose } from './illness';
 import { leanOn, onMovedHousehold } from './lifechanges';
 import { hears, mediate } from './mediation';
@@ -1647,6 +1648,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
           settle(world, req, 'failed', 'could not carry the portion');
         } else {
           req.delivered = req.offered = moved;
+          noteHomeUse(world, B, resp.home, moved, 'gave', A.id); noteHomeUse(world, A, resp.home, moved, 'given', B.id); // rules 360
           // A real pantry loan or gift has the same direct-receipt evidence, without the same social reward.
           if (hasRelationshipContinuity(world)) noteHelperReceipt(world,req,B,A,resp.item,moved,'conversation',c.id);
           const line = B.name + (resp.loan ? ' lent ' : ' gave ') + A.name + ' one portion of ' + resp.item + ' from home.';
@@ -2111,6 +2113,12 @@ export function flushDelayedBubbles(world: World): void {
 
 // ── phase 3: news travels by word of mouth ──
 function phaseNews(world: World, S: Person, L: Person): void {
+  // rules 360 (found_missing.ts): food gone from the speaker's own store, asked about before anything else
+  const lost = speakMissing(world, S, L);
+  if (lost) {
+    bubble(world, S, lost.ask, 'ask', 60);
+    bubbleLater(world, L, lost.reply, 14, S);
+  }
   shareDoorDelivery(world, S, L, S.convId);
   shareDoorMeal(world, S, L, S.convId);
   if(hasExchangeJourneys(world)){

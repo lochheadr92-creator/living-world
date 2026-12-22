@@ -73,4 +73,5 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Domestic heat correction | 355 | 355 | 2026-12-21 | open | Repair of the approved 349 objective under Ryan’s instruction to fix failures along the way. See LIFE_PHASES.md. No integration approval. |
 | Winter preparation correction | 356 | 356 | 2026-12-21 | open | Repair the repeated withdrawal and return of household fuel observed at 350 under Ryan’s instruction to fix failures in LIFE_PHASES.md. No integration approval. |
 | Cost of remembered stock | 357 | 357 | 2026-12-21 | open | Repair the measured save and step cost of the approved stock work. Keep all remembered evidence, prior bytes and behaviour. See LIFE_PHASES.md. No integration approval. |
+| Food found missing | 360 | 360 | 2026-12-22 | open | Built on 358, branch `claude/found-missing-360`. 359 is held by another branch and refused here. Re-record the 360 pin if 359 lands first. See FOUND_MISSING_360.md. No integration approval. |
 | Checking a remembered fire | 358 | 358 | 2026-12-21 | open | Critical warmth fallback from remembered evidence. See FIRE_CHECK_358.md. No integration approval. |

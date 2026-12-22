@@ -11,6 +11,7 @@
 //
 // An authored world has no option to steal, no market, and reads no debt: its fingerprints are untouched.
 import { addEvent, addLog } from './events';
+import { hasFoundMissing, noteHomeUse } from './found_missing';
 import { openGrievance } from './grievance';
 import { householdById, membersOf } from './households';
 import { isRich, think } from './mood';
@@ -38,6 +39,8 @@ export function onTheft(world: World, thief: Person, b: Building, units: number)
     if (hasWitnessSight(world) && !couldWitness(world, w, thief, b.x + b.w / 2, b.y + b.h / 2, SEEN_FROM)) continue; // rules 183
     seen++;
     noteDeed(world, w, thief, 'thief', story, true);
+    // rules 360 (found_missing.ts): the story says which store it was, so that whoever keeps that store can be told
+    if (hasFoundMissing(world)) { const told = w.heard?.find((r) => r.kind === 'thief' && r.about === thief.id && r.tick === world.tick); if (told) told.store = b.id; }
     const owner = owners.includes(w);
     adjustRel(w, thief.id, world.tick, { aff: owner ? -12 : -5, trust: owner ? -18 : -8, note: owner ? `caught ${thief.name} at our store` : `saw ${thief.name} steal` });
     if (owner) {
@@ -45,6 +48,7 @@ export function onTheft(world: World, thief: Person, b: Building, units: number)
       if (!caughtBy) caughtBy = w;
     }
   }
+  noteHomeUse(world, thief, b, units, 'uninvited'); // rules 360: they know what they did
   thief.stats.received += units;
   if (caughtBy) {
     addEvent(world, 'conflict', `${caughtBy.name} caught ${thief.name} taking food from the ${hhName}'s store.`, [thief.id, caughtBy.id], b.x + b.w / 2, b.y + b.h / 2);

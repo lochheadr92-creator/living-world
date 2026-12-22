@@ -60,8 +60,9 @@ afterEach(() => {
 
 describe('rules 321 stays supported in the current version', () => {
   it('is registered, supported, and removable in the lab', () => {
-    expect(CURRENT_RULES_VERSION).toBe(358);
-    expect(SUPPORTED_RULES_VERSIONS).toEqual(expect.arrayContaining([321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358]));
+    expect(CURRENT_RULES_VERSION).toBe(360);
+    expect(SUPPORTED_RULES_VERSIONS).toEqual(expect.arrayContaining([321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 360]));
+    expect(SUPPORTED_RULES_VERSIONS).not.toContain(359); // held by another branch
     expect(SUPPORTED_RULES_VERSIONS).toContain(320);
     expect(SUPPORTED_RULES_VERSIONS).toContain(319);
     expect(RULES_321_PARTS).toEqual(['travel', 'leak', 'excuse']);

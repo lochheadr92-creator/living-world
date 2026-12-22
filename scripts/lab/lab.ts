@@ -79,6 +79,7 @@ import { fulfilmentOn, setFulfilment } from '../../src/sim/rules_330';
 import { homeProtectionOn, setHomeProtection } from '../../src/sim/rules_340';
 import { winterPickupOn, setWinterPickup } from '../../src/sim/winter_pickup';
 import { fireCheckOn, setFireCheck } from '../../src/sim/fire_check';
+import { foundMissingOn, setFoundMissing } from '../../src/sim/found_missing';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -1045,6 +1046,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = fireCheckOn();
       setFireCheck(false);
       return () => setFireCheck(was);
+    },
+  };
+  if (kind === 'rich-no-found-missing') return {
+    spec: label, summary: 'remove noticing food gone between two counts of an own store (rules 360), as before rules 360; no effect below rules 360', apply: () => 'foundMissing off',
+    install() {
+      const was = foundMissingOn();
+      setFoundMissing(false);
+      return () => setFoundMissing(was);
     },
   };
   if (kind === 'rich-no-357') return {

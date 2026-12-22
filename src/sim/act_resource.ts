@@ -41,6 +41,7 @@ import { DAY, LOAN_TERM, NUTRITION, SOURCE_SKILL, SKILL_MAX, WATER_VALUE, WORK, 
 import { notePractice } from './apprentice';
 import { riskOfHarm } from './life';
 import { onTheft } from './misdeeds';
+import { noteHomeUse } from './found_missing';
 import {
   addItem,
   claimUnits,
@@ -437,6 +438,7 @@ registerHandler('eat_store', {
       return 'there is no food there';
     }
     observe(world, p, e);
+    if (e.ent === 'building') noteHomeUse(world, p, e, a.cycle, 'ate'); // rules 360
     // taken from another household's store (rich only): who saw decides what it costs
     if (a.data.steal && e.ent === 'building') onTheft(world, p, e, a.cycle);
     if (hasCivicFoodBenefit(world)) a.data.took = a.cycle; // rules 49: what left the store for the pack (the meal's own count restarts at the first bite)
@@ -468,6 +470,7 @@ registerHandler('eat_store', {
       const e = world.byId.get(a.targetId);
       if (e && (e.ent === 'building' || e.ent === 'pile') && !pileAccessBlocker(p,e)) {
         observe(world, p, e);
+        if (e.ent === 'building') noteHomeUse(world, p, e, a.cycle, 'ate'); // rules 360
         if (a.data.steal && e.ent === 'building') onTheft(world, p, e, a.cycle);
         if (outcome === 'failed' && foodUnits(e.ent === 'building' ? e.store.items : e.items) <= 0) noteFailure(world, p, a.targetId, 'no food there');
       }
@@ -1031,6 +1034,7 @@ registerHandler('withdraw', {
       return 'fail:there was nothing to take';
     }
     a.cycle = moved;
+    if (e?.ent === 'building') noteHomeUse(world, p, e, foodUnits(took), 'took'); // rules 360
     noteTaken(world, p, e, took, a.id);
     return 'done';
   },

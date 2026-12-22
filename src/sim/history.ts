@@ -13,6 +13,7 @@ import { supperHistory } from './household_practices';
 import { choreLines } from './chore_handover';
 import { keeperAdviceLines } from './keeper_advice';
 import { makeUpLines } from './make_up';
+import { missingLines } from './found_missing';
 import { factionHistory } from './political_alignment';
 import { exchangeHistory, exchangeTownHistory } from './exchange_journeys';
 import { economicHistory } from './settlement_economy';
@@ -70,6 +71,7 @@ export function householdHistory(w: World, p: Person): string[] {
   ...supperHistory(w,p),
   ...choreLines(w,p), // rules 296 (chore_handover.ts): who keeps the animals, who handed the round over, and refusals this person remembers
   ...keeperAdviceLines(w,p), // rules 312 (keeper_advice.ts): a water place the former keeper told this keeper
+  ...missingLines(w,p), // rules 360 (found_missing.ts): food found gone from their own store, who was asked, and any name they were given
   ...makeUpLines(w,p), // rules 313 (make_up.ts): a closed kindness, a late tool, or a failed mend this person can still make up
   ...(p.careJourney?[`Care journey for ${p.careJourney.name}: ${p.careJourney.phase}; observed at tick ${p.careJourney.seen}, started ${p.careJourney.since}, ends by ${p.careJourney.until}. ${p.careJourney.reason}.`]:[]),
   ...describeUnfinished(w,h),

@@ -634,6 +634,8 @@ export interface Rumour {
   weight: number;
   /** the story, in words that fit after "told me" */
   text: string;
+  /** rules 360 (found_missing.ts): the building food was seen taken from, on a story of a taking */
+  store?: number;
 }
 
 /** a gathering at a place and a time (occasions.ts; rich worlds only) */
@@ -687,6 +689,10 @@ export interface Person {
   /** rules 324 (gathering_knowledge.ts): the gatherings this person knows are on, at most four, each with how they came to know */
   knownGatherings?: import('./gathering_knowledge').KnownGathering[];
   gatheringAdvice?: import('./gathering_advice').GatheringAdvice;
+  /** rules 360 (found_missing.ts): food this person found gone from their own store and has not accounted for; the last such matter closed; and their own memory of food they moved out of a household's building */
+  missing?: import('./found_missing').MissingFood;
+  missingPast?: import('./found_missing').MissingPast;
+  homeUse?: import('./found_missing').HomeUse[];
   lodging?: { home: number; household: number; host: number; until: number; slept?: true };
   foodLoan?: { lender: number; at: number };
   kindness?: import('./kindness').Kindness;

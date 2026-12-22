@@ -63,6 +63,7 @@ import { perceive, refreshBeliefs } from './perception';
 import { fetchTick } from './fetch_home';
 import { gridCellChanged, rebuildMobileGrid } from './registry';
 import { decayGrievances } from './grievance';
+import { tendMissing } from './found_missing';
 import { driftRelations } from './relations';
 import { bondWorkers, checkCommitments, excuseInPassing, flushDelayedBubbles, passingGreetings, updateConversations, updateRequests } from './social';
 import { resumeSuspended } from './activities';
@@ -200,6 +201,7 @@ function stepPerson(world: World, p: Person): void {
     retainOperationalMemory(world,p);
     driftRelations(p);
     decayGrievances(world, p);
+    if (p.missing || p.homeUse) tendMissing(world, p); // rules 360
   }
 
   // someone is handing something over: stand still for a moment
@@ -581,6 +583,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) if (p.knownGatherings) push('KnownGatherings'+p.id+':'+JSON.stringify(p.knownGatherings)); // rules 324 (gathering_knowledge.ts)
   for (const p of world.persons) if (p.lodging) push('Lodging'+p.id+':'+JSON.stringify(p.lodging));
   for (const p of world.persons) if (p.foodLoan) push('FoodLoan'+p.id+':'+JSON.stringify(p.foodLoan));
+  for (const p of world.persons) if (p.missing || p.missingPast || p.homeUse) push('Missing'+p.id+':'+JSON.stringify([p.missing,p.missingPast,p.homeUse])); // rules 360 (found_missing.ts)
   for (const p of world.persons) if (p.kindness) push('Kindness'+p.id+':'+JSON.stringify(p.kindness));
   for (const p of world.persons) if (p.heard?.some(r => r.relationshipApplied)) push(`CountedStories${p.id}:${JSON.stringify(p.heard)}`);
   if (world.birthCount !== undefined) push(`Births${world.birthCount}`);

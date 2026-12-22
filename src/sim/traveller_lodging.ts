@@ -1,3 +1,4 @@
+import { noteHomeUse } from './found_missing';
 import { DAY, SUNRISE, SUNSET, isSolidHome } from './constants';
 import { dayFraction } from './environment';
 import { foodUnits, transfer } from './economy';
@@ -45,6 +46,7 @@ export function answerLodging(w: World, host: Person, guest: Person, homeId: num
   const item = (Object.keys(home.store.items) as ItemKind[]).find(k=>isFoodKind(k) && (home.store.items[k]??0)>=1);
   if (!item || !transfer(w,home.store.items,guest.inv,carryCap(w,guest),item,1,'building:'+home.id,'person:'+guest.id,'guest supper'))
     return refuse('You cannot carry the supper portion.');
+  noteHomeUse(w,host,home,1,'gave',guest.id);noteHomeUse(w,guest,home,1,'given',host.id); // rules 360
   guest.foodLoan={lender:host.id,at:w.tick};
   guest.lodging={home:home.id,household:host.hhId,host:host.id,until:w.tick+Math.ceil((1-frac+SUNRISE)*DAY)};
   return {accepted:true,item,text:host.name+' offered '+guest.name+' a bed and one portion of '+item+' for the night.'};
