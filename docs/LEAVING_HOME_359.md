@@ -77,4 +77,28 @@ Removal arm: `rich-no-leaving-home`. Tests: `tests/leaving_home_359.test.ts` (al
 
 ## Ordinary worlds
 
-Not yet recorded.
+VERIFIED, 22 and 23 December 2026. Normal worlds, arrivals on, 60 days, one draw each, counted by
+`scripts/leaving_home_observe.ts`, which only reads. The first three seeds were fixed beforehand. The other three were picked
+because a founder's child in them is within two years of sixteen, so their counts are not a rate.
+
+| Seed | Grown in a parent's home | Considered | Said aloud | Laid out a lean-to | Moved | Gave up |
+|---|---|---|---|---|---|---|
+| gen-2 | 2 | 1 | 1 | 0 (empty hut) | 1 | 0 |
+| river | 0 | 0 | 0 | 0 | 0 | 0 |
+| forest | 0 | 0 | 0 | 0 | 0 | 0 |
+| odette (picked) | 2 | 2 | 1 | 1 | 1 | 0 |
+| fern (picked) | 2 | 2 | 1 | 1 | 1 | 0 |
+| harbour (picked) | 2 | 1 | 1 | 1 | 1 | 0 |
+
+- **What limits it first is age.** Sixty days are five years. Nobody in river or forest turned sixteen, and only eight people did in
+  the six worlds.
+- **What holds somebody back most is winter**, then the moment. The two who never said it by day 60 (Zora in odette, Wes in fern)
+  were both a partner's case. In fern, of 91 samples in which nothing held the person back, the listener was not in sight and awake in
+  50, a need pressed in 23 and other work ranked higher in 18. Nobody goes looking for the partner or parent. That gate
+  was left as it is.
+- **Help was real.** Another person carried or built for all three lean-tos. In odette one was the leaver's mother.
+- **The look-in is rare.** One visit in the four worlds with a move. They live near enough to have seen the parents within
+  half a day in most samples.
+- **Removal arm.** Run on gen-2, river, forest and odette, nobody considered it. River and forest ended with the same
+  fingerprint as at 359. In gen-2 and odette the histories part, with 1 and 0 deaths on both sides. No benefit or harm is claimed.
+- Conservation held and the final save reloaded to the same bytes in every run. Giving up was never seen outside the staged tests.
