@@ -76,3 +76,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Food found missing | 360 | 360 | 2026-12-22 | open | Built on 358, branch `claude/found-missing-360`. 359 is held by another branch and refused here. Re-record the 360 pin if 359 lands first. See FOUND_MISSING_360.md. No integration approval. |
 | Checking a remembered fire | 358 | 358 | 2026-12-21 | open | Critical warmth fallback from remembered evidence. See FIRE_CHECK_358.md. No integration approval. |
 | A home of one's own | 359 | 359 | 2026-12-22 | open | Branch `claude/leaving-home-359`. A grown person leaves a parent's household for a home of their own. See LEAVING_HOME_359.md. No integration approval. |
+| Cart plan counts the bench | 361 | 361 | 2026-12-23 | open | Work list item 1. See SHELF_COUNT_361.md. |

@@ -1,5 +1,6 @@
 import { beliefsOf } from './belief_reads';
 import {currentHandInputs} from './project_hand_inputs';
+import {shelfCount} from './shelf_count';
 import {knownTextileStock} from './textile_stock';
 // Pure interpretation of a saved prerequisite graph. It describes a next ordinary action; it never executes one.
 import {runsRulesVersion} from './rulesversion';
@@ -43,7 +44,7 @@ export function nextProjectStep(ctx:Ctx,graph:ProjectGraph,plan:Pick<Intention,'
   if(n.destination&&(!dest||dest.kind!=='building'))return answer(n,'blocked',n.destination,0,'the receiving workshop is no longer known');
   const held=n.item==='cart'?beliefsOf(p,'cart').filter(b=>b.hh===p.hhId).length:
    n.tier===1?toolsHeldBy(world,p.id,n.item as ToolKind).filter(t=>t.tier===1).length:projectAvailable(world,p,plan,n.item);
-  const stock=knownTextileStock(world,p,dest??undefined,n.item as ItemKind);
+  const stock=shelfCount(world,p,dest??undefined,n.item as ItemKind);
   if((n.destination?stock:held)>=n.quantity){completed.push(id);return null;}
   const remaining=n.quantity-(n.destination?stock:held);
   if(n.destination&&held>0)return answer(n,'deposit',n.destination,Math.min(held,remaining));
