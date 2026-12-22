@@ -24,6 +24,7 @@ import { runsRulesVersion } from './rulesversion';
 import { interiorHidden, keepUnseenInterior } from './home_interior';
 import { confirmedFood } from './wellbeing';
 import { ownStoreItems } from './own_stores';
+import { compareCounts } from './found_missing';
 import { cullsAtAll } from './culling_parts';
 import type { SheepMemory } from './livestock';
 import type { Belief, BeliefKind, Building, Entity, Items, Person, Plot, Source, Tool, World } from './types';
@@ -335,6 +336,7 @@ export function observe(world: World, p: Person, e: Entity, look?: Look): boolea
     : snapshotEntity(world, e, world.tick, held);
   if (!b) return false;
   if (own) {
+    if (e.ent === 'building') compareCounts(world, p, e, p.beliefs[e.id], own); // rules 360
     b.items = own;
     if(p.wellbeing?.scarcity!==undefined)confirmedFood(world,p,e.id,(own.bread??0)+(own.fish??0)+(own.berries??0)+(own.fruit??0));
   }

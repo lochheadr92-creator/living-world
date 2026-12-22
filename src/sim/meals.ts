@@ -1,3 +1,4 @@
+import { noteHomeUse } from './found_missing';
 import { breakfastOption, breakfastStore, hasBreakfast } from './breakfast';
 import { FARM_FOODS } from './constants';
 import {hasBrewing,layMealDrinks,sipMealDrink} from './brewing';
@@ -804,6 +805,7 @@ registerHandler('host_meal', {
         if (n > 0) {
           const t = transfer(world, stock, m.table, 99, k, n, source, 'meal:' + m.id, 'set out for a shared meal');
           if (claimedStore) spendStoreClaim(world, claimedStore.id, p.id, k, t);
+          if (home) noteHomeUse(world, p, home, t, 'table'); // rules 360
           left -= t;
         }
         if (left <= 0) break;

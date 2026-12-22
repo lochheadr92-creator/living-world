@@ -16,6 +16,7 @@
 //           wait out the deadline. A gift or a visit is not that care, and a child out of sight is not read.
 //
 // The lab arms are `rich-no-321` (all three off, equal to rules 320) and `rich-no-321-<part>` (one part off).
+import { noteHomeUse } from './found_missing';
 import { perishableOf } from './bread_feeds';
 import { isHomeType, NUTRITION } from './constants';
 import { foodUnits, transfer } from './economy';
@@ -132,6 +133,7 @@ export function takeTravelPortion(world: World, p: Person, a: Activity): void {
     return;
   }
   const moved = transfer(world, home.store.items, p.inv, carryCap(world, p), item, 1, 'building:' + home.id, 'person:' + p.id, 'travel portion');
+  noteHomeUse(world, p, home, moved, 'took'); // rules 360
   if (moved > 0) addLog(world, p, 'need', travelTook(item));
   else addLog(world, p, 'need', 'No room in the pack for a portion before setting out.');
 }

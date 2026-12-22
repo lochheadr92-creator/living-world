@@ -30,6 +30,7 @@ import { validateMending } from '../sim/mending';
 import { validateChoreHandover } from '../sim/chore_handover';
 import { validateKeeperAdvice } from '../sim/keeper_advice';
 import { validateMakeUp } from '../sim/make_up';
+import { validateFoundMissing } from '../sim/found_missing';
 import { validateSocialGravity } from '../sim/social_gravity';
 import { validateChildTalk } from '../sim/child_talk_316';
 import { validateCulling } from '../sim/culling';
@@ -594,6 +595,7 @@ export function deserializeWorld(json: string): World {
   validateChoreHandover(w);
   validateKeeperAdvice(w);
   validateMakeUp(w);
+  validateFoundMissing(w);
   validateSocialGravity(w);
   validateChildTalk(w);
   validateCulling(w);

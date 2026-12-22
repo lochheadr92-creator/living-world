@@ -35,6 +35,7 @@ import {handoverOffer,handoverFollowup} from './work_handover';
 import {choreCandidate,choreToHandOver} from './chore_handover';
 import {keeperMayAsk} from './keeper_advice';
 import { makeUpDue } from './make_up';
+import { lookInOption, missingAsk } from './found_missing';
 import {pendingDelayProposals} from './promise_delays';
 import {pendingCancellations} from './request_cancellation';
 import {careReturns} from './care_handback';
@@ -157,6 +158,25 @@ function mkSocial(ctx: Ctx, c: Cand, purpose: ConvPurpose, conv: ConvData, label
       });
     },
   });
+}
+
+// rules 360 (found_missing.ts): go and ask about food gone from the store at home: a housemate, a neighbour, or the one they were told of
+function optMissing(ctx: Ctx): void {
+  const { world, p } = ctx;
+  if (!p.missing || ctx.criticals.length || ctx.dangers.length || ctx.stage === 'child') return;
+  lookInOption(ctx);
+  let best: { c: Cand; ask: NonNullable<ReturnType<typeof missingAsk>>; total: number } | undefined;
+  for (const c of candidates(ctx)) {
+    if (c.d > 13 || leftToWork(world, c.s)) continue;
+    const ask = missingAsk(world, p, c.q);
+    if (!ask) continue;
+    const total = ask.score - pen(c.d * 6);
+    if (!best || total > best.total || (total === best.total && c.q.id < best.c.q.id)) best = { c, ask, total };
+  }
+  if (!best) return;
+  const { c, ask } = best;
+  const sc = new Scorer().add('food is missing at home', ask.score).add('walking', -pen(c.d * 6));
+  mkSocial(ctx, c, 'chat', {}, `Ask ${c.q.name} about the missing food`, 'to find out what became of food gone from our store', null, sc, 'missing-food', ':missing', ask.why);
 }
 
 // rules 294 (mending.ts): take a worn tool of the household's to a mender this person knows of. In sight: walk up and ask (the
@@ -1083,6 +1103,7 @@ export function socialOptions(ctx: Ctx): void {
         null, sc, 'make-up', ':make-up', owed.because);
     }
   }
+  optMissing(ctx); // rules 360 (found_missing.ts)
   optMend(ctx);
   optReconcile(ctx);
   optMediate(ctx);
