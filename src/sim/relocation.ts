@@ -22,7 +22,7 @@ import { hasWaterBudget } from './hydrology';
 //   * RESCUE. A traveller out of sight and out of contact for RESCUE_AFTER may be looked for by the organiser at the place the
 //     organiser last saw them (their own `whereabouts`, within RESCUE_WINDOW); looking finds them or finds them gone (the
 //     organiser's stale whereabouts is forgotten), and nobody is moved. Without a known place the organiser is blocked.
-import type { Activity, Belief, Household, Items, Person, World } from './types';
+import type { Activity, Belief, Building, Household, Items, Person, World } from './types';
 import type { Ctx } from './optutil';
 import { addBlocked, addOption, beliefsByKind, foodCount } from './optutil';
 import { newActivity, registerHandler } from './activities';
@@ -142,6 +142,13 @@ function heard(w: World,p: Person,hh: Household): boolean {
 function membershipHolds(w: World,hh: Household,r: Relocation): boolean {
  if(!hasRelocationExtensions(w))return r.members.length===hh.members.length&&r.members.every(m=>hh.members.includes(m.id));
  return travellers(w,r).every(m=>hh.members.includes(m.id));
+}
+/** Some members become a household of their own, owning this home. The old household keeps everything else it owns, and what each person carries stays theirs. */
+export function splitHousehold(w: World,going: number[],home: Building): Household {
+ const settled=createHousehold(w,w.rng);
+ for(const id of going){const q=w.byId.get(id);if(q?.ent==='person')addToHousehold(w,q,settled);}
+ home.hhId=settled.id;
+ return settled;
 }
 const oldHome=(w: World,hh: Household,r: Relocation)=>{const b=w.byId.get(r.oldHomeId);return b?.ent==='building'&&b.hhId===hh.id?b:undefined;};
 function knowSuitable(w: World,p: Person,r: Relocation): boolean {
@@ -356,9 +363,8 @@ registerHandler('relocate',{
    let town=towns.find(t=>near(t,home,14));
    let settled: Household=hh;
    if(stayers.length){
-    settled=createHousehold(w,w.rng);
-    for(const id of going){const q=w.byId.get(id);if(q?.ent==='person')addToHousehold(w,q,settled);}
-    home.hhId=settled.id;r.newHouseholdId=settled.id;
+    settled=splitHousehold(w,going,home);
+    r.newHouseholdId=settled.id;
    }
    if(!town){town={id:w.nextId++,name:`${settled.name} Landing`,x:home.x,y:home.y,founded:w.tick,origin:{householdId:settled.id,relocationId:r.id,fromTownship:r.fromTownship,shelterId:home.id,organiserId:r.organiserId}};towns.push(town);addSettlement(w,town.x,town.y);}
    settled.homeId=home.id;settled.townshipId=town.id;r.townshipId=town.id;r.phase='settled';r.ended=w.tick;
