@@ -24,6 +24,7 @@ import { townshipOf } from './townships';
 import { extentLine } from './township_extent';
 import {describeAccounts} from './checked_accounts';
 import { adoptionWaitLine } from './known_adoption';
+import { describeLeavingHome } from './leaving_home';
 import { namingRows } from './naming';
 import { birthHelpRows } from './birth_help';
 const name = (w: World, id: number) => w.persons.find(p => p.id === id)?.name ?? deceasedById(w,id)?.name ?? `person #${id}`;
@@ -65,7 +66,9 @@ export function householdHistory(w: World, p: Person): string[] {
  if (!h) return ['No current household record. Earlier cause unknown.'];
  const home = w.byId.get(h.homeId);
  const waiting = adoptionWaitLine(w, p);
- return [ `${h.name} household formed at tick ${h.formed}; formation cause is not recorded.`,
+ const founder = w.persons.find(q => q.leavingHome?.household === h.id);
+ return [ founder ? `${h.name} household formed at tick ${h.formed}, when ${founder.name} left ${founder.sex==='f'?'her':'his'} parents' home.` : `${h.name} household formed at tick ${h.formed}; formation cause is not recorded.`,
+  ...describeLeavingHome(w,p), // rules 359 (leaving_home.ts)
   `Members: ${h.members.map(id => name(w,id)).join(', ')}.`,
   ...supperHistory(w,p),
   ...choreLines(w,p), // rules 296 (chore_handover.ts): who keeps the animals, who handed the round over, and refusals this person remembers

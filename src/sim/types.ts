@@ -313,6 +313,7 @@ export type ActivityKind =
   | 'fulfill'
   | 'search'
   | 'claim_home'
+  | 'leave_home'
   | 'operate'
   | 'tool_work'
   | 'cart_haul'
@@ -725,6 +726,8 @@ export interface Person {
   customers?: import('./customers').Customer[];
   exchangeJourneys?: import('./exchange_journeys').ExchangeJourney[];
   relocationHardship?: number;
+  /** rules 359 (leaving_home.ts): setting up a home of their own, from the first thought of it to the visits afterwards */
+  leavingHome?: import('./leaving_home').LeavingHome;
   socialMemory?: { requestId: number; otherId: number; siteId: number; tick: number; outcome: string; reason: string; role: 'asker' | 'helper'; task?: import('./helper_learning').HelperTask; completion?: import('./promise_knowledge').CompletionKnowledge; resolution?: import('./promise_outcomes').PromiseResolution; expectation?: import('./promise_expectations').PromiseExpectation; cancellation?: import('./request_cancellation').CancellationKnowledge; careHandback?: import('./care_handback').CareHandback }[];
   /** rules 188 (taken_from.ts): the last goods this person took out of a store, a cart or a pile */
   lastTaken?: { tick: number; activityId: number; what: string; kinds: string; place: string; pile: boolean };

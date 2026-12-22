@@ -188,6 +188,8 @@ function animationOfPose(world: World, p: Person, pose: PoseKind, conv: Conversa
       return standing ? 'search' : pose;
     case 'claim_home':
       return standing ? 'claim' : pose;
+    case 'leave_home':
+      return d.step === 'found' && standing ? 'claim' : pose;
     case 'pay_respects':
       return standing ? 'respects' : pose;
     case 'visit': {

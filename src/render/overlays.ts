@@ -358,6 +358,7 @@ export function glyphFor(kind: ActivityKind, target?: string): { id: string; col
     case 'argue':
       return { id: 'zig', color: '#e5463e' };
     case 'claim_home':
+    case 'leave_home':
       return { id: 'crate', color: '#c9a46c' };
     default:
       return null;

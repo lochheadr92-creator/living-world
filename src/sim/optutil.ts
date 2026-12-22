@@ -18,6 +18,7 @@ import type { Activity, ActivityKind, Belief, Building, Household, ItemKind, Nee
 import { NEED_KEYS, CRITICAL, isHomeType } from './constants';
 import { thirstRate } from './metabolism';
 import { hasKnownHome } from './known_home';
+import { oldHomeOf } from './leaving_home';
 import type { BeliefKind } from './types';
 
 import { hyp } from './util';
@@ -355,6 +356,8 @@ function rememberedHome(p: Person, personId: number): { x: number; y: number } |
     const named = p.beliefs[room.homeId];
     if (named && named.kind === 'building' && isHomeType(named.btype)) return { x: named.x, y: named.y };
   }
+  const left = oldHomeOf(p, personId); // rules 359 (leaving_home.ts): a parent they moved away from is looked for at the old home
+  if (left) return { x: left.x, y: left.y };
   const own = p.children.includes(personId) || p.partnerId === personId || p.parents.includes(personId) || !!room?.household;
   if (!own) return null;
   for (const k in p.beliefs) {

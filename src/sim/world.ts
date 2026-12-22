@@ -25,6 +25,7 @@ import { updateWater } from './hydrology';
 import { retainOperationalMemory } from './memory_retention';
 import { hasLayoutClaims, layoutFingerprint } from './layout_claims';
 import { updateRelocationPressure } from './relocation';
+import { leavingHomeTick } from './leaving_home';
 import { reviewParticipation } from './townships';
 import { hasHabitation } from './habitation';
 import { spoilPile, spoilStore, updateHardship } from './hardship';
@@ -162,6 +163,7 @@ function stepPerson(world: World, p: Person): void {
   }
   updateNeeds(world, p);
   if (tick % 60 === p.id % 60) updateRelocationPressure(world, p);
+  leavingHomeTick(world, p); // rules 359 (leaving_home.ts)
   if (tick % 60 === p.id % 60) reviewParticipation(world, p);
   if (tick % 60 === p.id % 60) anticipationTick(world, p); // rules 329 (rules_329.ts): what they look forward to, from their own records
   wellbeingTick(world,p);
@@ -639,6 +641,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   if(world.exchangeReceipts)push('ExchangeReceipts'+JSON.stringify(world.exchangeReceipts));
   for (const p of world.persons) { if(p.tradeLeads)push('TradeLeads'+p.id+JSON.stringify(p.tradeLeads));if(p.exchangeJourneys)push('ExchangeJourneys'+p.id+JSON.stringify(p.exchangeJourneys)); }
   for (const p of world.persons) if (p.relocationHardship !== undefined) push('RelocationPressure' + p.id + ':' + p.relocationHardship);
+  for (const p of world.persons) if (p.leavingHome) push('LeavingHome' + p.id + ':' + JSON.stringify(p.leavingHome)); // rules 359 (leaving_home.ts)
   for(const p of world.persons)if(p.techniques)push(`Techniques${p.id}:${JSON.stringify(p.techniques)}`);
   for(const p of world.persons)if(p.trials)push(`Trials${p.id}:${JSON.stringify(p.trials)}`);
   for(const c of world.conversations)if(c.lesson)push(`Lesson${c.id}:${JSON.stringify(c.lesson)}`);

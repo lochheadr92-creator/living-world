@@ -97,6 +97,7 @@ export const ACTIVITY_NOUN: Record<ActivityKind, string> = {
   fulfill: 'keeping a promise',
   search: 'looking for someone',
   claim_home: 'moving in',
+  leave_home: 'setting up a home of their own',
   operate: 'working at a workshop',
   tool_work: 'mending a tool',
   cart_haul: 'hauling with a cart',

@@ -111,6 +111,7 @@ import { validateWinterPractice } from '../sim/winter_practice';
 import { validateTransport } from '../sim/transport';
 import { validateEconomicObservations } from '../sim/settlement_economy';
 import { validateRelocations } from '../sim/relocation';
+import { validateLeavingHome } from '../sim/leaving_home';
 import { validateTownships } from '../sim/townships';
 // Optional save / load of the whole world (compressed JSON): into IndexedDB where the browser has it, which has no 5 MB cap, and
 // into localStorage where it does not (or where writing to it fails). A small description of the save, which the menu reads at once,
@@ -506,6 +507,7 @@ export function deserializeWorld(json: string): World {
   validateTownships(w);
   validateEconomicObservations(w);
   validateRelocations(w);
+  validateLeavingHome(w); // rules 359 (leaving_home.ts)
   validateExchangeJourneys(w);
   validateCustomers(w);
   validateTechniques(w);

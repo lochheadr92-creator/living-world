@@ -139,6 +139,14 @@ export function onMovedHousehold(world: World, mover: Person, from: Household | 
   }
 }
 
+/** Rules 359 (leaving_home.ts): these people left `from` together and set up `to`. They are movers, not strangers to each other; those who stay miss them. */
+export function onSetUpHome(world: World, going: Person[], from: Household, to: Household): void {
+  if (!isRich(world)) return;
+  const leader = going[0];
+  for (const g of going) set(world, g, 'moved', to.id);
+  for (const m of membersOf(world, from)) adjustRel(m, leader.id, world.tick, { aff: -1, trust: 1, note: `${leader.name} left to set up the ${to.name} household` });
+}
+
 /** Someone took in a child who had no one: the household makes room, and the neighbours remember it. */
 export function onOrphanTaken(world: World, carer: Person, child: Person): void {
   if (!isRich(world) || !carer.alive) return;
