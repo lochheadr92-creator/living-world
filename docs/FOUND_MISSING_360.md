@@ -24,8 +24,8 @@ count of an own store, and nothing compared one count with the next.
 
 | State | How it starts | How it ends |
 |---|---|---|
-| Asking at home | Two of their own counts, 90 ticks to a day apart, leave at least 2 portions unaccounted for | A housemate accounts for it, everybody grown at home has been asked, or 1.5 days pass |
-| Worried | Nobody grown is left to ask and at least 2 portions are still missing. Somebody living alone starts here | Explained, owned up to, quiet, lapsed after 3 days, or the store stops being theirs |
+| Asking at home | Two of their own counts, 90 ticks to a day apart, leave at least 2 portions unaccounted for | A housemate accounts for it, everybody at home has been asked, or 1.5 days pass |
+| Worried | Everybody at home has been asked and at least 2 portions are still missing. After 1.5 days only the grown people need to have been asked. Somebody living alone starts here | Explained, owned up to, quiet, lapsed after 3 days, or the store stops being theirs |
 | Has a name | A witness, or somebody who heard the witness, says who took it, or a neighbour last saw somebody within 3 tiles of the store | That person is asked once, dies to the holder's knowledge, or the matter ends |
 | Closed | One short record of how it ended | Replaced by the next one |
 
@@ -55,7 +55,7 @@ is later accounted for, the asker takes it back and a grievance from it closes.
 Nothing is noticed by a child, from a glance, from a told count, from another
 household's or a shared store, from two looks under 90 ticks apart or over a day
 apart, or while another matter is open. Nobody is worried while a grown housemate
-is still to be asked. Nobody names a friend (affinity 35 and trust 30) on a
+is still to be asked, nor before 1.5 days while a child is. Nobody names a friend (affinity 35 and trust 30) on a
 sighting alone, and a very cautious person (over 0.75) does not raise one.
 
 ## Saved, bounded, removable

@@ -9,7 +9,7 @@ import { generateOptions } from '../src/sim/decision';
 import { consume, conservationReport, foodUnits, transfer } from '../src/sim/economy';
 import { createWorld } from '../src/sim/factory';
 import { currentWorldSettings } from '../src/sim/profiles';
-import { compareCounts, COUNT_GAP, foundMissingOn, missingAsk, setFoundMissing, speakMissing, tendMissing, USE_MAX, WORRY_LIFE } from '../src/sim/found_missing';
+import { ASK_FOR, compareCounts, COUNT_GAP, foundMissingOn, missingAsk, setFoundMissing, speakMissing, tendMissing, USE_MAX, WORRY_LIFE } from '../src/sim/found_missing';
 import { householdHistory } from '../src/sim/history';
 import { observe } from '../src/sim/knowledge';
 import { onTheft } from '../src/sim/misdeeds';
@@ -136,6 +136,17 @@ describe('asking at home', () => {
     tendMissing(w, ada);
     expect(ada.missing).toBeUndefined();
     expect(ada.missingPast).toMatchObject({ end: 'lapsed', worried: false });
+  });
+
+  it('a child at home is waited for, but not for ever', () => {
+    const { w, ada, bea, tam, hut } = scene({ mate: true });
+    bea.birthTick = w.tick; // an infant, who will never answer
+    away(w, ada, hut, () => steal(w, tam, hut, 5));
+    expect(ada.missing).toBeDefined();
+    expect(ada.missing!.worried).toBeUndefined();
+    w.tick += ASK_FOR + 1;
+    tendMissing(w, ada);
+    expect(ada.missing!.worried).toBe(w.tick);
   });
 
   it('a housemate who knows nothing leaves a worry, which lapses in its time', () => {

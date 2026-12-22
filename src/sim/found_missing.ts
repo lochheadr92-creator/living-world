@@ -43,7 +43,7 @@ export const COUNT_LIFE = DAY;
 export const MIN_MISSING = 2;
 /** What a housemate not yet asked is assumed to have eaten, per half day begun. */
 export const MATE_SHARE = 1;
-/** How long they go on trying to ask the grown people at home. Nobody is worried while one of them is still to be asked. */
+/** How long they go on trying to ask everybody at home. Nobody is worried before that while a housemate is still to be asked. */
 export const ASK_FOR = 1.5 * DAY;
 export const WORRY_LIFE = 3 * DAY;
 export const USE_LIFE = 3 * DAY;
@@ -75,8 +75,8 @@ const nameOf = (w: World, id: number): string => { const e = w.byId.get(id); ret
 const units = (n: number): string => `${n} portion${n === 1 ? '' : 's'} of food`;
 const matesOf = (w: World, p: Person): number[] => (householdById(w, p.hhId)?.members ?? []).filter((id) => id !== p.id && !knowsDeath(p, id));
 const unasked = (w: World, p: Person, asked: readonly number[]): number => matesOf(w, p).filter((id) => !asked.includes(id)).length;
-/** Children are asked when they are there, but nobody waits on a small child's answer. */
-const toAsk = (w: World, p: Person, asked: readonly number[]): boolean => matesOf(w, p).some((id) => {
+/** Is a grown housemate still to be asked? A child is waited for as well, but an infant never answers, so not for ever. */
+const grownToAsk = (w: World, p: Person, asked: readonly number[]): boolean => matesOf(w, p).some((id) => {
   const q = w.byId.get(id);
   return !asked.includes(id) && q?.ent === 'person' && stageOf(w, q) !== 'child';
 });
@@ -134,7 +134,7 @@ export function compareCounts(w: World, p: Person, b: Building, old: Belief | un
   if (!strange) return;
   p.missing = { id: b.id, n: gone, since, at: w.tick, counted: before, found, asked: [], looks: 0 };
   addLog(w, p, 'info', `I counted ${units(before)} at home and now there are ${found}. I cannot account for ${gone}.`);
-  if (!toAsk(w, p, [])) worry(w, p);
+  if (!unasked(w, p, [])) worry(w, p);
 }
 
 /** A household that keeps animals feeds them its own grain, so missing grain is no surprise there. */
@@ -187,8 +187,9 @@ export function tendMissing(w: World, p: Person): void {
   if (w.tick - m.at > WORRY_LIFE) { settle(w, p, 'lapsed'); return; }
   if (m.name && knowsDeath(p, m.name.id)) delete m.name; // they cannot be asked now, and nothing was ever known
   if (m.worried !== undefined) return;
-  if (!toAsk(w, p, m.asked) && left(w, p, m) >= MIN_MISSING) worry(w, p); // the last one still to be asked has died or moved out
-  else if (w.tick - m.at > ASK_FOR) settle(w, p, 'lapsed'); // somebody at home was never asked, and very likely had it
+  const late = w.tick - m.at > ASK_FOR;
+  if (left(w, p, m) >= MIN_MISSING && (late ? !grownToAsk(w, p, m.asked) : !unasked(w, p, m.asked))) worry(w, p);
+  else if (late) settle(w, p, 'lapsed'); // somebody at home was never asked, and very likely had it
 }
 const left = (w: World, p: Person, m: MissingFood): number => m.n - ordinary(w, p, m.asked, m.at - m.since);
 
@@ -231,7 +232,7 @@ function askMate(w: World, S: Person, L: Person, m: MissingFood): MissingTalk {
   if (left(w, S, m) < MIN_MISSING && n) settle(w, S, gave?.who ? 'given' : 'housemate', gave?.who ?? L.id);
   else {
     if (!n) hearName(w, S, L, m, false); // a housemate who saw it happen says so
-    if (S.missing && m.worried === undefined && !toAsk(w, S, m.asked)) { if (left(w, S, m) >= MIN_MISSING) worry(w, S); else settle(w, S, 'lapsed'); }
+    if (S.missing && m.worried === undefined && !unasked(w, S, m.asked)) { if (left(w, S, m) >= MIN_MISSING) worry(w, S); else settle(w, S, 'lapsed'); }
   }
   return { ask: 'Some of our food is gone. Did you have it?', reply };
 }
