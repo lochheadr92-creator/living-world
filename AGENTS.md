@@ -3,6 +3,16 @@
 This is the one instruction file for Codex, Claude and any other agent. `CLAUDE.md` only points here. It is read at the start of
 every session, so it stays short.
 
+## Start here: the work list
+Ryan, 23 December 2026: every agent reads the work list before anything else, and "proceed with next work" means work down it.
+- The list: brain note `knowledge/living-world/2026-12-23-full-works-list`, on disk at
+  `C:\dev\brain\knowledge\living-world\2026-12-23-full-works-list.md`. It holds the order, the state of each item and how to claim one.
+- Take the first item in its work order that is not ticked, claimed or blocked. One at a time. A task Ryan names himself comes first.
+- It covers building, testing and committing on the item's own branch, not merging into `main`.
+- For choosing what comes next it replaces `docs/GROWTH_PLAN.md`, `docs/DEPENDENCY_CHAIN_PROGRAMME.md`, `docs/GAP_LEDGER.md`, older
+  handoffs and older queues. They stay as evidence.
+- If you cannot read the brain vault, say so and ask. Do not pick work from another list.
+
 ## Current state: look it up, it is not copied here
 - Rules version: `CURRENT_RULES_VERSION` in `src/sim/rulesversion.ts`. Claimed ranges: `docs/RULES_RANGES.md`.
 - What each rules version changed and what was measured: `docs/RULES_LOG.md`, newest first. Search it for "Rules N checkpoint".
