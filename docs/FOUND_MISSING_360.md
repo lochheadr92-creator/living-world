@@ -35,7 +35,8 @@ housemate not yet asked. Before anybody remarks on it, one standard deviation of
 spoilage is allowed as well.
 
 **Who can answer, and from what.** Everybody answers from their own memory only.
-A housemate knows their last six takings. A neighbour knows a story they hold or
+A housemate knows their last ten takings, and one who accounts for half of
+the loss or more has explained it. A neighbour knows a story they hold or
 their own last sight of somebody. The person asked knows what they took or were
 given. No code in `src/sim` gives the holder the true taker.
 
@@ -60,7 +61,7 @@ sighting alone, and a very cautious person (over 0.75) does not raise one.
 
 ## Saved, bounded, removable
 
-`p.missing`, `p.missingPast`, `p.homeUse` (six at most, three days) and
+`p.missing`, `p.missingPast`, `p.homeUse` (ten at most, three days) and
 `store` on a story of a taking. At most eight people are asked. The load check
 refuses anything else, and refuses all of it below 360. No random draw. The count
 is compared where the exact count is already made

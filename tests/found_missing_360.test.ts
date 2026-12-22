@@ -126,6 +126,14 @@ describe('asking at home', () => {
     expect(w.events.some((e) => /missing/.test(e.text))).toBe(false);
   });
 
+  it('a housemate who had most of it explains it, though a little more turned than she expected', () => {
+    const { w, ada, bea, hut } = scene({ mate: true });
+    away(w, ada, hut, () => { eat(w, bea, hut, 3); consume(w, hut.store.items, 'dried_fish', 2, 'stored food spoiled'); bea.homeUse = [{ at: w.tick, id: hut.id, n: 3, how: 'ate' }]; });
+    expect(ada.missing!.n).toBe(5);
+    speakMissing(w, ada, bea);
+    expect(ada.missingPast).toMatchObject({ end: 'housemate', who: bea.id, worried: false });
+  });
+
   it('nobody is worried while a housemate is still to be asked, and it lapses if they never are', () => {
     const { w, ada, tam, hut } = scene({ mate: true });
     away(w, ada, hut, () => steal(w, tam, hut, 5));

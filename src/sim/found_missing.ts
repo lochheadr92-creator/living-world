@@ -47,7 +47,8 @@ export const MATE_SHARE = 1;
 export const ASK_FOR = 1.5 * DAY;
 export const WORRY_LIFE = 3 * DAY;
 export const USE_LIFE = 3 * DAY;
-export const USE_MAX = 6;
+/** Enough for the meals between an earlier count and the last day a housemate can be asked. */
+export const USE_MAX = 10;
 export const ASKED_MAX = 8;
 const NEIGHBOURS_MAX = 3;
 const NEAR_STORE = 3;
@@ -229,7 +230,8 @@ function askMate(w: World, S: Person, L: Person, m: MissingFood): MissingTalk {
   m.n = Math.max(0, m.n - n);
   const reply = !n ? 'Not me. I took nothing.' : gave && gave.who ? `I gave some to ${nameOf(w, gave.who)}.` : used.some((u) => u.how === 'table') ? 'That went on the table.' : `That was me. I had ${n}.`;
   addLog(w, S, 'social', n ? `${L.name} accounts for ${n} of the food missing at home.` : `${L.name} does not know about the food missing at home.`);
-  if (left(w, S, m) < MIN_MISSING && n) settle(w, S, gave?.who ? 'given' : 'housemate', gave?.who ?? L.id);
+  // most of it explained is explained: the rest is what turned, or a miscount
+  if (n && (left(w, S, m) < MIN_MISSING || m.n <= n)) settle(w, S, gave?.who ? 'given' : 'housemate', gave?.who ?? L.id);
   else {
     if (!n) hearName(w, S, L, m, false); // a housemate who saw it happen says so
     if (S.missing && m.worried === undefined && !unasked(w, S, m.asked)) { if (left(w, S, m) >= MIN_MISSING) worry(w, S); else settle(w, S, 'lapsed'); }

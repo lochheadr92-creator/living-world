@@ -20,7 +20,7 @@ if (off) parseIntervention('rich-no-found-missing').install!();
 const w = createWorld(currentWorldSettings('normal', seed, { immigration: true }));
 
 interface Flow { t: number; b: number; n: number; why: string }
-interface Matter { p: string; hh: number; mates: number; b: number; since: number; at: number; counted: number; found: number; n: number; worried?: number; asked: number; named?: string; how?: string; raised?: boolean; end?: MissingEnd | 'open' | 'gone'; endAt?: number; theft: number; truth: Record<string, number> }
+interface Matter { p: string; hh: number; mates: number; b: number; since: number; at: number; counted: number; found: number; n: number; worried?: number; asked: number; named?: string; how?: string; raised?: boolean; end?: MissingEnd | 'open' | 'gone'; endAt?: number; theft: number; truth: Record<string, number>; recalled?: string[] }
 const flows: Flow[] = [], thefts: { t: number; hh: string; b: number; n: number; seen: boolean }[] = [], matters: Matter[] = [];
 const open = new Map<number, Matter>(), logged = new Map<number, number>(), lastFood = new Map<number, number>();
 const why = new Map<number, number>();
@@ -74,7 +74,7 @@ while (w.tick < days * DAY) {
       open.set(p.id, o2); matters.push(o2);
     }
     const o3 = open.get(p.id);
-    if (o3 && m) { o3.asked = m.asked.length; o3.worried = m.worried; if (m.name) { o3.named = String(m.name.id); o3.how = m.name.how; if (m.name.raised !== undefined) o3.raised = true; } }
+    if (o3 && m) { o3.asked = m.asked.length; if (m.worried !== undefined && !o3.recalled) o3.recalled = w.persons.filter((q) => q.hhId === p.hhId && q !== p).map((q) => `${q.name}: ${JSON.stringify((q.homeUse ?? []).filter((u) => u.id === m.id).map((u) => [u.at, u.n, u.how]))}`); o3.worried = m.worried; if (m.name) { o3.named = String(m.name.id); o3.how = m.name.how; if (m.name.raised !== undefined) o3.raised = true; } }
   }
   for (const e of w.events) if (e.id > lastEvent) {
     lastEvent = e.id;
