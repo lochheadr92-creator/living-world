@@ -1,3 +1,8 @@
+import { beliefsOfKinds } from './belief_reads';
+import { winterFuelOption } from './winter_fuel';
+import { fuelInRoom } from './domestic_heat';
+import { homeProject, homeCargo, hasShelterLoad } from './shelter_load';
+import { recallsPatch } from './home_maintenance';
 import { hasGatheringKnowledge } from './gathering_knowledge'; // rules 324
 import { hasHouseholdLoans } from './loan_history';
 import { hasMending, heldForMending } from './mending';
@@ -152,13 +157,30 @@ export function settlementAnchor(ctx: Ctx): { x: number; y: number } {
   return { x: hub.x, y: hub.y };
 }
 
-export function friendlyTo(ctx: Ctx, hhId: number): number {
-  let best = -100;
+// One decision asks about the same few households over and over: once for every building and every site of theirs that this person
+// knows. Nobody dies, moves house or comes of age, and nobody's regard changes, while somebody is making up their mind, so each
+// household is looked at once per decision. The answers go with the decision's own Ctx.
+interface Neighbours { regard: number; dwellers: number; strong: number }
+const neighbours = new WeakMap<Ctx, Map<number, Neighbours>>();
+function neighboursOf(ctx: Ctx, hhId: number): Neighbours {
+  let known = neighbours.get(ctx);
+  if (!known) neighbours.set(ctx, known = new Map());
+  let n = known.get(hhId);
+  if (n) return n;
+  n = { regard: -100, dwellers: 0, strong: 0 };
   for (const q of ctx.world.persons) {
     if (!q.alive || q.hhId !== hhId) continue;
-    best = Math.max(best, affinityOf(ctx.p, q.id));
+    n.regard = Math.max(n.regard, affinityOf(ctx.p, q.id));
+    n.dwellers++;
+    const st = stageOf(ctx.world, q);
+    if (st === 'adult' || st === 'youth') n.strong++;
   }
-  return best;
+  known.set(hhId, n);
+  return n;
+}
+
+export function friendlyTo(ctx: Ctx, hhId: number): number {
+  return neighboursOf(ctx, hhId).regard;
 }
 
 /**
@@ -187,15 +209,8 @@ export function repairStake(ctx: Ctx, b: Belief): number {
   // a common hall, granary or workshop belongs to everybody: those who use it keep it up
   if (b.hh === 0 && isFacilityType(b.btype as BuildingType) && b.btype !== undefined) return 0.5 + 0.5 * ctx.p.traits.generosity;
   if (!isHomeType(b.btype) || !b.hh) return 0;
-  const { world, p } = ctx;
-  let dwellers = 0;
-  let strong = 0;
-  for (const q of world.persons) {
-    if (!q.alive || q.hhId !== b.hh) continue;
-    dwellers++;
-    const st = stageOf(world, q);
-    if (st === 'adult' || st === 'youth') strong++;
-  }
+  const { p } = ctx;
+  const { dwellers, strong } = neighboursOf(ctx, b.hh);
   if (dwellers === 0) return 0;
   const f = friendlyTo(ctx, b.hh);
   if (strong === 0) return f >= 5 || p.traits.generosity > 0.6 ? 0.5 + 0.5 * p.traits.generosity : 0;
@@ -429,7 +444,7 @@ export function relevantSites(ctx: Ctx): { b: Belief; rel: ReturnType<typeof sit
 export function materialNeeds(ctx: Ctx): MatNeed[] {
   const { p, world } = ctx;
   const needs: MatNeed[] = [];
-  for(const b of beliefsByKind(p,['building']))if(knownColdHearth(ctx,b)&&fuelAvailable(world,p,'offcuts')<1)needs.push({item:'wood',n:2,base:34,why:'to fuel our cold home hearth',tag:'fire'});
+  for(const b of beliefsByKind(p,['building']))if(knownColdHearth(ctx,b)&&!fuelInRoom(ctx,b)&&fuelAvailable(world,p,'offcuts')<1)needs.push({item:'wood',n:2,base:34,why:'to fuel our cold home hearth',tag:'fire'});
   for (const { b, rel } of relevantSites(ctx)) {
     for (const k in b.need ?? {}) {
       let n = unitsOf(b.need?.[k as ItemKind]);
@@ -719,10 +734,12 @@ function optSites(ctx: Ctx): void {
     // those four wood when the time comes to carry them (intent.ts planDeliveringTo). Without it the reservation that keeps the
     // wood out of the fire would also keep it out of the hut, which is a deadlock the plan made for itself.
     const ownPlan = planDeliveringTo(p, b.id) !== null;
+    const home = ownHomeSite && hasShelterLoad(world) ? homeProject(p, b.id) : undefined;
     const items: Record<string, number> = {};
     let any = false;
     for (const k in b.need ?? {}) {
-      const have = committed || ownPlan ? (p.inv[k as ItemKind] ?? 0) : freeOf(p, k as ItemKind);
+      const unclaimed = committed || ownPlan ? (p.inv[k as ItemKind] ?? 0) : freeOf(p, k as ItemKind);
+      const have = home ? Math.min(unclaimed, homeCargo(world, p, home, k as ItemKind)) : unclaimed;
       const give = Math.min(have, unitsOf(b.need?.[k as ItemKind]));
       if (give > 0) {
         items[k] = give;
@@ -765,7 +782,7 @@ function optSites(ctx: Ctx): void {
             utility: util,
             minCommit: 40,
             maxTicks: 800,
-            data: { items },
+            data: home ? { items, shelterLoad: home.id } : { items },
           });
         },
       });
@@ -778,7 +795,8 @@ function optSites(ctx: Ctx): void {
       // rules 32+: derive the shortfall from the site's ledger (required minus delivered minus used), not the stale
       // belief snapshot, so the reason does not list material that has already been delivered. The text is part of the
       // serialized decision record, so this is versioned.
-      const siteEnt = world.byId.get(b.id);
+      // On the journey for a household home, only the remembered shortage is known.
+      const siteEnt = ownHomeSite && hasShelterLoad(world) ? undefined : world.byId.get(b.id);
       const shortfall = runsRulesVersion(world, 32) && siteEnt && siteEnt.ent === 'site' ? missingMaterials(siteEnt) : b.need ?? {};
       const miss = Object.entries(shortfall)
         .map(([k, n]) => `${n} ${k}`)
@@ -982,7 +1000,8 @@ function optPlanBuild(ctx: Ctx): void {
   };
 
   if(home && runsRulesVersion(world,267) && knowTrees){
-    const beliefs=Object.values(p.beliefs);
+    // only animals and the places that could house them are asked about below
+    const beliefs=beliefsOfKinds(p,['livestock','building','site']);
     const stock=beliefs.filter(b=>b.sheep && (!b.sheep.hhId || b.sheep.hhId===p.hhId));
     const byNeed=runsRulesVersion(world,HOUSING_NEED_FROM); // rules 291 (livestock_housing.ts): housing by need
     for(const type of ['chicken_cage','paddock','barn'] as const){
@@ -1217,6 +1236,8 @@ function optRepairAndFire(ctx: Ctx): void {
       const chill = Math.max(0, Math.min(1, (10 - world.weather.temp) / 15)) + 0.4 * Math.min(1, world.weather.rain + world.weather.storm);
       const sc = new Scorer().add(duty?'I promised to patch this roof':own ? 'needs repair' : 'a neighbour’s home is falling apart', duty?48:(18 + (60 - cond) * 0.6) * (1 + 0.5 * Math.min(1, chill)) * tm.work * stake).add('walking', -pen(e));
       if (winterCue(world) && own) sc.add('winter is coming', WINTER_SHELTER_BOOST);
+      const returning = !duty && recallsPatch(world, p, b);
+      if (returning && !ctx.critical && !ctx.dangers.length) sc.add('finish the repair I had to leave', 10);
       const util = sc.total * (cond < 35 ? Math.max(nightMult(ctx), 0.55) : nightMult(ctx)) * weatherMult(ctx);
       addOption(ctx, {
         kind: 'repair',
@@ -1238,6 +1259,7 @@ function optRepairAndFire(ctx: Ctx): void {
             goal: duty?'to patch the roof as promised':'to keep it sound',
             targetId: b.id,
             targetType: 'building',
+            ...(returning ? { data: { patchHousehold: p.hhId } } : {}),
             ...(duty?{data:{commitmentId:duty.id}}:{}),
             tx: b.x,
             ty: b.y,
@@ -2368,6 +2390,7 @@ function optLeisure(ctx: Ctx): void {
 export function workOptions(ctx: Ctx): void {
   optStockpile(ctx);
   optDepositFood(ctx);
+  winterFuelOption(ctx);
   optOverflow(ctx);
   optMaterials(ctx);
   optSites(ctx);

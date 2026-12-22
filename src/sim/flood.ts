@@ -38,7 +38,19 @@ export function updateFlood(w:World):void {if(hasFloodAccess(w)&&w.flood&&w.tick
 /** Close outdoor observation only. No expiry date of the real flood enters personal memory. */
 export function observeFlood(w:World,p:Person):void {
  if(!hasFloodAccess(w)||p.indoors)return;
+ // No flood here and none remembered: there is no sign to see and none to clear.
+ const remembered=p.bykind.flood;
+ if(!w.flood&&!remembered?.length)return;
  const cx=Math.floor(p.x),cy=Math.floor(p.y);
+ if(!w.flood&&remembered!.length<=64){
+  // With no flood anywhere a look can only find a remembered one gone, so the few remembered are gone through and not the ground.
+  for(const id of remembered!){
+   const tile=-MEMORY_BASE-id,x=tile%w.W,y=Math.floor(tile/w.W),dx=x-cx,dy=y-cy;
+   if(tile<0||y>=w.H||dx*dx+dy*dy>4)continue;
+   putBelief(p,{id,kind:'flood',x:x+0.5,y:y+0.5,amount:0,max:0,seen:w.tick,learned:p.beliefs[id].learned,src:'seen',from:0,state:'clear'});
+  }
+  return;
+ }
  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
   if(dx*dx+dy*dy>4)continue;
   const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=w.W||y>=w.H)continue;
@@ -46,7 +58,8 @@ export function observeFlood(w:World,p:Person):void {
   if(!sign&&!old)continue;
   putBelief(p,{id,kind:'flood',x:x+0.5,y:y+0.5,amount:0,max:0,seen:w.tick,learned:old?.learned??w.tick,src:'seen',from:0,state:sign??'clear'});
  }
- const memories=(p.bykind.flood??[]).map(id=>p.beliefs[id]).sort((a,b)=>b.seen-a.seen||Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)||a.id-b.id);
+ if((p.bykind.flood?.length??0)<=64)return;
+ const memories=p.bykind.flood!.map(id=>p.beliefs[id]).sort((a,b)=>b.seen-a.seen||Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)||a.id-b.id);
  for(const b of memories.slice(64))delBelief(p,b.id);
 }
 /** An actual resident attempting the exit can inspect that doorway, not the outside map. */

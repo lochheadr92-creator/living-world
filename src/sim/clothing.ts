@@ -1,3 +1,4 @@
+import { dress, repaired } from './wellbeing';
 import type {Activity,Items,ItemKind,Person,SeenEntity,Tool,ToolKind,World} from './types';
 import {RECIPE_BY_ID} from './recipes';
 import type {WorkResult} from './activities';
@@ -35,7 +36,13 @@ function inUse(p:Person,t:Tool):boolean{return !!t.textile?.equipped&&(t.kind===
 export function clothingWarmth(w:World,p:Person):number{
  if(!hasClothing(w))return 0;
  let heat=0;
- for(const kind of TEXTILES){const t=toolsHeldBy(w,p.id,kind).find(t=>inUse(p,t));if(t?.textile)heat+=insulation[kind]*(1-t.wear/100)*(1-.8*t.textile.wet);}
+ // One look through the records: the first piece of each kind in use, then the heat of each in the order of TEXTILES.
+ let worn:Tool[]|undefined;
+ for(const t of w.tools){
+  if(t.holder!==p.id||!t.textile||!isTextile(t.kind)||!inUse(p,t))continue;
+  const at=TEXTILES.indexOf(t.kind);worn??=[];if(!worn[at])worn[at]=t;
+ }
+ if(worn)for(let i=0;i<TEXTILES.length;i++){const t=worn[i];if(t)heat+=insulation[TEXTILES[i]]*(1-t.wear/100)*(1-.8*t.textile!.wet);}
  return heat;
 }
 /** Physical condition continues to change wherever the equipment is kept. */
@@ -67,8 +74,11 @@ export function textileWork(w:World,p:Person,a:Activity):WorkResult{
  if(++a.progress<a.duration)return 'continue';
  if(a.data.textile==='repair'){
   if((p.inv.fibre??0)-reservedFor(w,p,'fibre')<1)return 'fail:no spare fibre for mending';
+  if(t.wear>0)repaired(w,p,t);
   consume(w,p.inv,'fibre',1,'mending textiles');t.wear=Math.max(0,t.wear-35);
  }else{
+  const wet=toolsHeldBy(w,p.id,t.kind).some(x=>x.id!==t.id&&x.textile?.equipped&&x.textile.wet>.6);
+  dress(w,p,t,wet);
   for(const other of toolsHeldBy(w,p.id,t.kind))if(other.textile)other.textile.equipped=false;
   t.textile!.equipped=true;
  }

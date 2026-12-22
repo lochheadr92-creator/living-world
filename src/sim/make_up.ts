@@ -19,6 +19,7 @@
 // Strengthened: the closed kindness, the late-tool refusal, and staying away after a failed mend. Taking the portion lifts that one block.
 // Chain: the record is already there; the offer names it; in contact the portion moves or it does not; the next refusal reads the record that remains.
 // Left as they were: a thank-you still inside the week, a mend that was refused, a failed mend on the day it comes back, rules 312 and earlier, authored worlds, and the switch thrown.
+import { relationsOf } from './relation_list';
 import { DAY } from './constants';
 import { transfer } from './economy';
 import { addEvent, addLog } from './events';
@@ -89,6 +90,7 @@ export function makeUpDue(w: World, p: Person): MakeUpDue | undefined {
   }
   if (loan) return loan;
   let mend: MakeUpDue | undefined;
+  if (!relationsOf(p).some((r) => r.failedMend)) return;
   for (const [id, r] of Object.entries(p.relations)) {
     const note = r.failedMend;
     if (!note || w.tick - note.at < DAY) continue;

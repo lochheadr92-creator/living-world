@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living World · Four sections</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#060e19;color:#eef7ff;font:16px/1.45 system-ui,sans-serif}
+header,nav,section,footer{max-width:1160px;margin:auto}
+header,nav,h2,summary{display:flex;align-items:center;justify-content:space-between}
+header{padding:18px 16px 12px;font-weight:700;font-size:21px;letter-spacing:-.6px}
+small,footer{font:14px/1.5 system-ui;color:#a7bed1;letter-spacing:0}
+nav{padding:0 10px 10px;gap:3px}
+nav a{color:#b9cee1;text-decoration:none;font-size:clamp(11px,3.25vw,16px);font-weight:600;text-align:center;flex:auto;border-radius:9px;padding:11px 3px;background:#112132}
+nav a:hover,body:not(:has(section:target,details:target)) nav a:first-child,
+body:has(#view0:target,#view0 details:target) nav a:nth-child(2),
+body:has(#view1:target,#view1 details:target) nav a:nth-child(3),
+body:has(#view2:target,#view2 details:target) nav a:nth-child(4),
+body:has(#view3:target,#view3 details:target) nav a:nth-child(5){background:#b1e8ef;color:#042232}
+section{display:none;scroll-margin-top:135px;grid-template-columns:minmax(0,1.3fr) minmax(365px,1fr)}
+section:target,section:has(details:target),section:last-of-type{display:grid}
+section:target~section:last-of-type,section:has(details:target)~section:last-of-type{display:none}
+.scene{position:sticky;top:0;align-self:start;isolation:isolate;background:radial-gradient(ellipse,#102842,transparent 68%);overflow:hidden;touch-action:pan-y}
+.globe{position:absolute;width:78%;aspect-ratio:1;left:11%;top:3.57%;border-radius:50%;overflow:hidden;z-index:-1;
+background:radial-gradient(circle at 36% 28%,#255270,#102d46 49%,#061223 80%);border:1px solid #5187a4;box-shadow:inset 0 0 26px #4dadd344,0 0 28px #358fc82e}
+.globe:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 16%,#9bdef81a 16% 16.35%)}
+.globe i{position:absolute;inset:0;border-radius:50%;border:1px solid #ace4ff33;transform:rotateY(var(--angle))}
+svg{display:block;width:100%;text-anchor:middle;user-select:none}
+path{stroke:#90c2d5;fill:none;opacity:.8;transition:opacity .15s}
+svg a{cursor:pointer;fill:currentColor}
+rect{fill:#0b1d2d;stroke:currentColor;stroke-width:1.4}
+svg a:hover rect,svg a:focus rect{fill:#23445a;stroke-width:2.5}
+text{font-size:15px;font-weight:650;fill:#f6fbff}
+.count{font:600 14px system-ui;fill:#d8f4ff;stroke:#10293e;stroke-width:6;stroke-linejoin:round;paint-order:stroke;pointer-events:none}
+.sub{font-size:12px;fill:#b4cada;font-weight:400}
+article{padding:14px 20px;min-width:0}
+h2{font-size:20px;margin:0 0 3px}
+h3{font-size:14px;color:#99b7cb;margin:26px 0 4px}
+details{border-bottom:1px solid #22394c;scroll-margin-top:20px}
+summary{padding:13px 0;cursor:pointer;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:'+';color:#7da4bf;margin-right:10px}
+details[open] summary:before{content:'−'}
+details details{padding-left:12px;border-color:#192d3f}
+details details summary{color:#bfd8ef;font-size:14px;overflow-wrap:anywhere}
+b,summary span{margin-left:auto;color:#b1e8ef;font:15px monospace}
+p{font:13px/1.6 monospace;margin:0 0 8px;color:#b8cfe2;overflow-wrap:anywhere}
+footer{padding:12px 20px 36px}
+button{font:inherit;color:#c7e5ef;background:#132739;border:1px solid #335468;border-radius:8px;cursor:pointer;padding:7px 12px}
+#toolbar{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;color:#aac4d7;padding:4px 6px 12px}
+#toolbar[hidden]{display:none}
+@media(max-width:780px){section{grid-template-columns:100%}.scene{position:relative;width:min(100%,480px);margin:auto}article{padding:7px 16px}header small{font-size:12px}}
+</style>
+<header>Living World <small>Rules RULES · System map</small></header>
+<nav><a href="#view-1">All</a><a href="#view0">Rural</a><a href="#view1">People</a><a href="#view2">Settlement</a><a href="#view3">Decisions</a></nav>
+<div id="toolbar" hidden><button id="toggle">Pause</button>Drag to rotate · Tap a group to explore</div>
+<!--VIEWS-->
+<footer>Each point groups related simulation files. All shows links across the four sections. Each section shows only its own internal links. Counts include type-only imports. An arrow goes from a file to the file it imports. These are code dependencies, not live events. <a style="color:#ace8ef" href="#view-1">Back to All</a></footer>
+<script>
+const views=[...document.querySelectorAll('section')]
+const toggle=document.getElementById('toggle')
+let spinning=true
+let angle=0,drag=null,last=0
+function setSpin(value){
+  spinning=value
+  toggle.textContent=value?'Pause':'Spin'
+}
+toggle.onclick=()=>setSpin(!spinning)
+setSpin(spinning)
+document.getElementById('toolbar').hidden=false
+function navigate(){
+  const target=document.getElementById(location.hash.slice(1))
+  if(target?.tagName==='DETAILS'){
+    target.open=true
+    target.scrollIntoView()
+  }else window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',navigate)
+navigate()
+for(const view of views){
+  const svg=view.querySelector('svg')
+  const globe=view.querySelector('.globe')
+  const pins=[...svg.querySelectorAll('a')]
+  const wires=[...svg.querySelectorAll('path')]
+  const badges=[...svg.querySelectorAll('.count')]
+  const rings=Array.from({length:8},()=>globe.appendChild(document.createElement('i')))
+  for(const [i,pin] of pins.entries()){
+    pin.onpointerenter=e=>{
+      if(e.pointerType!=='mouse')return
+      for(const w of wires)w.style.opacity=[w.dataset.a,w.dataset.b].includes(String(i))?1:.12
+    }
+    pin.onpointerleave=()=>wires.forEach(w=>w.style.opacity='')
+    pin.onclick=e=>{
+      if(drag?.moved)e.preventDefault()
+      else if(pin.getAttribute('href')===location.hash)navigate()
+    }
+  }
+  svg.onpointerdown=e=>{
+    drag={x:e.clientX,angle,moved:false}
+  }
+  svg.onpointermove=e=>{
+    if(!drag||!e.buttons)return
+    const dx=e.clientX-drag.x
+    if(Math.abs(dx)>5){
+      svg.setPointerCapture(e.pointerId)
+      drag.moved=true
+      setSpin(false)
+      angle=drag.angle+dx*5/svg.clientWidth
+      view.render()
+    }
+  }
+  svg.onpointerup=svg.onpointercancel=()=>{drag=null}
+  view.render=()=>{
+    // Spin the sphere beneath four anchored labels so they never cross on a phone.
+    rings.forEach((ring,i)=>ring.style.setProperty('--angle',(angle+i*Math.PI/8)+'rad'))
+    const points=pins.map((pin,i)=>{
+      const phase=angle+i*Math.PI/2
+      const x=(i%2?292:108)+6*Math.sin(phase)
+      const y=(i<2?91:245)+10*Math.cos(phase)
+      pin.setAttribute('transform','translate('+x+' '+y+')')
+      return [x,y]
+    })
+    wires.forEach((w,i)=>{
+      const a=+w.dataset.a,b=+w.dataset.b
+      const [x,y]=points[a],[u,v]=points[b]
+      const bend=a+b===3?(a===0?-62:62):0
+      const t=a+b===3 ? .29 : .5
+      badges[i].setAttribute('x',(1-t)*x+t*u+2*(1-t)*t*bend)
+      badges[i].setAttribute('y',(1-t)*y+t*v+5)
+      w.setAttribute('d','M'+x+' '+y+' Q'+((x+u)/2+bend)+' '+((y+v)/2)+' '+u+' '+v)
+    })
+  }
+}
+function frame(now){
+  if(now-last>32){
+    if(spinning)angle+=Math.min(60,now-last)*.00032
+    const view=views.find(v=>v.offsetWidth)
+    if(view&&(spinning||view.lastAngle!==angle)){
+      view.render()
+      view.lastAngle=angle
+    }
+    last=now
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>

@@ -1,3 +1,6 @@
+import { lift } from './mood';
+import { sleepTick, woke } from './wellbeing';
+import { AWAKE_REST, hasColdWaking, SLEEP_WARMTH, wokeFromCold } from './cold_waking';
 import { FIRE_TICKS, eveningFireWork, finishEveningSit, isEveningSit } from './evening_fire';
 import { sleepsTillMorning } from './bedtime';
 import { leaveHome } from './habitation';
@@ -40,6 +43,7 @@ registerHandler('sleep', {
   },
   work(world, p, a): WorkResult {
     a.progress++;
+    sleepTick(world,p,a);
     const n = p.needs;
     // rules 280 (bedtime.ts, part `bed`): a little one asleep sleeps till the morning light, however rested
     const guestNight = p.lodging?.slept && p.indoors === p.lodging.home && world.tick < p.lodging.until;
@@ -53,10 +57,14 @@ registerHandler('sleep', {
     }
     if (n.thirst < 9) return 'partial:woke up parched';
     if (n.hunger < 7) return 'partial:woke up starving';
-    if (n.warmth < 20) return 'partial:too cold to sleep';
+    if (n.warmth < SLEEP_WARMTH) {
+      wokeFromCold(world, p);
+      return 'partial:too cold to sleep';
+    }
     return 'continue';
   },
-  onEnd(world, p, a) {
+  onEnd(world, p, a, outcome) {
+    if(outcome==='success')woke(world,p,a);
     if (p.lodging?.slept && p.lodging.home === p.indoors) leaveHome(world,p);
     const gained = Math.round(p.needs.energy - (a.data.energy0 ?? p.needs.energy));
     if (gained > 8) addLog(world, p, 'need', `Slept and recovered ${gained} energy.`);
@@ -85,6 +93,10 @@ registerHandler('rest', {
     if (a.data.grief !== undefined) return griefWork(world, p, a);
     if (a.data.settle !== undefined) return settleWork(world, p, a);
     if (a.data.side !== undefined) return sideWork(world, p, a);
+    if (a.data.optKey === AWAKE_REST && hasColdWaking(world) && p.needs.warmth >= SLEEP_WARMTH) {
+      a.blocked = 'warm enough to try sleeping again';
+      return 'done';
+    }
     if (isBoundedNightWait(world, a)) {
       const shelter = world.byId.get(a.targetId);
       if (!shelter || shelter.ent !== 'building') return 'fail:the shelter is no longer there';
@@ -170,6 +182,13 @@ registerHandler('wander', {
     return a.progress >= a.duration ? 'done' : 'continue';
   },
   onEnd(world, p, a, outcome) {
+    if(outcome==='success' && a.data.haunt && !a.data.play && !isEveningSit(a) && !isHallEvening(a) && !isCourtWalk(a) && !isReunion(a) && a.progress>=17){
+      const scale=a.progress>=100?1:a.progress>=50?.5:.25;
+      lift(world,p,'fun','place',2*scale,800,'Paused at a spot I chose.','curiosity',2400);
+    }
+    if(outcome==='success' && !a.data.haunt && !a.data.play && !isCourtWalk(a) && !isReunion(a) &&
+       !isEveningSit(a) && !isHallEvening(a) && a.progress>=100)
+      lift(world,p,'fun','hour',2,600,'Had an uninterrupted hour to myself.',undefined,2400);
     if (outcome === 'success' && isSoloPlay(a.data.play)) finishSoloPlay(world, p, a.data.play);
     if (outcome === 'success' && hasVariety(world) && isVarietyPlay(a.data.play)) finishVarietyPlay(world, p, a.data.play, a.data.with);
     if (outcome === 'success' && isEveningSit(a)) finishEveningSit(world, p, a);
@@ -198,6 +217,7 @@ registerHandler('explore', {
     p.lastExploreTick = world.tick;
     const gained = countBeliefs(p) - (a.data.known0 ?? 0);
     if (outcome === 'success' || outcome === 'partial') {
+      if(gained>0)lift(world,p,'fun','discovery',4,2400,'Found somewhere new while exploring.','curiosity');
       addLog(world, p, 'info', gained > 0 ? `Explored ${a.data.where ?? 'new ground'} and noticed ${gained} new place${gained > 1 ? 's' : ''}.` : `Explored ${a.data.where ?? 'new ground'}; nothing new turned up.`);
     }
   },

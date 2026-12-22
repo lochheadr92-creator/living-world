@@ -1,3 +1,4 @@
+import { knowsChild } from '../sim/family_news';
 import {hasNourishment,nourishmentCapacity,nourishmentOf} from '../sim/nourishment';
 import {personalRequests} from '../sim/promise_expectations';
 import { describeGoal } from '../sim/life';
@@ -35,8 +36,11 @@ import { weightOf } from '../sim/economy';
 import type { Ctx, Option } from '../sim/optutil';
 import type { Belief, BuildingType, ItemKind, Items, NeedKey, Person, World } from '../sim/types';
 import { hyp } from '../sim/util';
+import { runsRulesVersion } from '../sim/rulesversion';
 import { proposableItems } from '../sim/proposals';
 import { PROJECT_LIMITS } from '../sim/project_graph';
+import { stockKnowledge, stockKnowledgeText } from '../sim/stock_observation';
+import type { StockKnowledge } from '../sim/stock_observation';
 
 /** 2 adds the tick (`t`) to memory entries and the last result, so notes can refer to them; 1 is the shape protocol inhabitant/1 recorded.
  *  3 adds the limits an action accepts. */
@@ -51,7 +55,9 @@ import { PROJECT_LIMITS } from '../sim/project_graph';
 // 13 adds dated coarse ecological signs and remembered field rest, never live soil data.
 // 14 adds dated coarse natural-water supply, never exact remote hydrological stock.
 // 15 adds dated local flood-ground observations, without actual recovery deadlines.
-export const OBSERVATION_VERSION = 18;
+// 19 replaces bare remembered inventory proxies with typed, dated stock evidence.
+// 20 names seen animals only from the person's own recorded species/category, with an explicit unknown fallback.
+export const OBSERVATION_VERSION = 20;
 
 export interface ObservedOption {
   /** the key the controller answers with: the engine's own option key */
@@ -90,7 +96,10 @@ export interface ObservedPlace {
   amount?: number;
   estimate?: number;
   owner?: string;
+  /** Historical versions through18 only: the old numeric proxy is preserved for replay. */
   items?: Items;
+  /** Observation19: quantity meaning and contents-specific provenance, never live inventory. */
+  stock?: StockKnowledge & { summary: string };
   missing?: Items;
   state?: string;
   progress?: number;
@@ -115,6 +124,16 @@ export interface ObservedPerson {
   carrying: ItemKind[];
   talking: boolean;
   relation: string;
+}
+
+export interface ObservedAnimal {
+  id: number;
+  /** The person's existing animal belief, never a lookup of the live animal. */
+  what: string;
+  x: number;
+  y: number;
+  distance: number;
+  direction: string;
 }
 
 export interface InhabitantObservation {
@@ -160,8 +179,8 @@ export interface InhabitantObservation {
     lastInteraction?: { purpose: string; outcome: string; detail: string; when: string; t: number } | null;
     lastChoice: { label: string; when: string; trigger: string } | null;
   };
-  /** p.seen */
-  seen: { people: ObservedPerson[]; wolves: { x: number; y: number; distance: number; direction: string }[] };
+  /** p.seen; observation20 names animals from p.beliefs. Historical versions retain their original wolves list. */
+  seen: { people: ObservedPerson[]; wolves?: { x: number; y: number; distance: number; direction: string }[]; animals?: ObservedAnimal[] };
   /** p.beliefs (nearest of each kind; `counts` says how many of each kind are known in all) */
   remembered: { places: ObservedPlace[]; water: ObservedPlace[]; dangers: ObservedPlace[]; floods?: ObservedPlace[]; counts: Record<string, number> };
   /** p.relations, p.whereabouts, p.concerns, world.requests where from/to is p, p.commitments */
@@ -238,7 +257,17 @@ function householdName(world: World, id: number): string {
   return world.households.find((h) => h.id === id)?.name ?? 'nobody';
 }
 
-function placeNoun(world: World, b: Belief): string {
+/** A sighting supplies position. Species must already be in the person's own record. */
+function knownAnimalNoun(world: World, b: Belief | undefined): string {
+  if (b?.kind === 'prey') return 'deer';
+  // Before the deer/prey distinction, and in classic worlds, danger is not a species discriminator.
+  if (b?.kind === 'danger' && world.settings.dynamics === 'rich' && runsRulesVersion(world, 127)) return 'wolf';
+  if (b?.kind === 'livestock') return b.sheep?.species ?? 'livestock (species unrecorded)';
+  return 'animal (species unrecorded)';
+}
+
+function placeNoun(world: World, b: Belief, version = 1): string {
+  if (version >= 20 && (b.kind === 'prey' || b.kind === 'danger' || b.kind === 'livestock')) return knownAnimalNoun(world, b);
   if (isWaterBeliefId(world, b.id)) return 'water (shore)';
   if ((b.kind === 'building' || b.kind === 'site') && b.btype) {
     const def = BUILD_DEF[b.btype as BuildingType];
@@ -261,7 +290,7 @@ function describePlace(world: World, p: Person, b: Belief, version: number): Obs
   const dy = b.y - p.y;
   const out: ObservedPlace = {
     id: b.id,
-    what: placeNoun(world, b),
+    what: placeNoun(world, b, version),
     x: r1(b.x),
     y: r1(b.y),
     distance: Math.round(hyp(dx, dy)),
@@ -277,7 +306,10 @@ function describePlace(world: World, p: Person, b: Belief, version: number): Obs
     if (est !== b.amount) out.estimate = est;
   }
   if (b.hh) out.owner = householdName(world, b.hh);
-  if (b.items && Object.keys(b.items).length) out.items = { ...b.items };
+  if (version >= 19) {
+    const stock = stockKnowledge(world, p, b);
+    if (stock) out.stock = { ...stock, summary: stockKnowledgeText(stock, id => nameOf(world, id), tick => ageText(world, version, tick)) };
+  } else if (b.items && Object.keys(b.items).length) out.items = { ...b.items };
   if (b.need && Object.keys(b.need).length) out.missing = { ...b.need };
   if (b.state) out.state = b.state;
   if(version>=14&&b.waterSupply)out.waterSupply=`${b.waterSupply} when observed; present availability and recharge date unknown`;
@@ -297,10 +329,10 @@ function describeTarget(world: World, p: Person, id: number, version: number): s
   const s = p.seen.find((x) => x.id === id);
   if (s) {
     const d = Math.round(hyp(s.x - p.x, s.y - p.y));
-    return s.ent === 'person' ? `${nameOf(world, id)} (in sight, ${d} tiles ${compass(s.x - p.x, s.y - p.y)})` : `wolf (in sight, ${d} tiles away)`;
+    return s.ent === 'person' ? `${nameOf(world, id)} (in sight, ${d} tiles ${compass(s.x - p.x, s.y - p.y)})` : `${version >= 20 ? knownAnimalNoun(world, p.beliefs[id]) : 'wolf'} (in sight, ${d} tiles away)`;
   }
   const b = p.beliefs[id];
-  if (b) return `${placeNoun(world, b)} ${Math.round(hyp(b.x - p.x, b.y - p.y))} tiles ${compass(b.x - p.x, b.y - p.y)} (seen ${ageText(world, version, b.seen)})`;
+  if (b) return `${placeNoun(world, b, version)} ${Math.round(hyp(b.x - p.x, b.y - p.y))} tiles ${compass(b.x - p.x, b.y - p.y)} (seen ${ageText(world, version, b.seen)})`;
   const wh = p.whereabouts[id];
   if (wh) return `${nameOf(world, id)} (last seen ${ageText(world, version, wh.tick)})`;
   if (p.relations[id] || p.hhId === (world.byId.get(id) as Person | undefined)?.hhId) return nameOf(world, id);
@@ -393,7 +425,7 @@ export function observeInhabitant(world: World, p: Person, ctx: Ctx, ranked: Opt
   const showScores = opts.showScores === true;
   const version = opts.version ?? OBSERVATION_VERSION;
   const hh = householdOf(world, p);
-  const members = membersOf(world, hh).filter((m) => m.id !== p.id);
+  const members = membersOf(world, hh).filter((m) => m.id !== p.id && knowsChild(p, m.id));
   const kinOf = (id: number): string => p.relations[id]?.kin || (p.partnerId === id ? 'partner' : p.parents.includes(id) ? 'parent' : p.children.includes(id) ? 'child' : '');
   const home = hh && hh.homeId ? world.byId.get(hh.homeId) : undefined;
   const homeBelief = hh && hh.homeId ? p.beliefs[hh.homeId] : undefined;
@@ -473,14 +505,18 @@ export function observeInhabitant(world: World, p: Person, ctx: Ctx, ranked: Opt
   }
 
   const seenPeople: ObservedPerson[] = [];
-  const wolves: InhabitantObservation['seen']['wolves'] = [];
+  const wolves: NonNullable<InhabitantObservation['seen']['wolves']> = [];
+  const animals: ObservedAnimal[] = [];
   for (const s of p.seen) {
     const dx = s.x - p.x;
     const dy = s.y - p.y;
     if (s.ent === 'animal') {
-      wolves.push({ x: r1(s.x), y: r1(s.y), distance: Math.round(hyp(dx, dy)), direction: compass(dx, dy) });
+      const sight = { x: r1(s.x), y: r1(s.y), distance: Math.round(hyp(dx, dy)), direction: compass(dx, dy) };
+      if (version >= 20) animals.push({ id: s.id, what: knownAnimalNoun(world, p.beliefs[s.id]), ...sight });
+      else wolves.push(sight);
       continue;
     }
+    if (!knowsChild(p, s.id)) continue;
     const looks: string[] = [];
     if (s.child) looks.push('a child');
     if (s.hungry) looks.push('hungry');
@@ -511,7 +547,8 @@ export function observeInhabitant(world: World, p: Person, ctx: Ctx, ranked: Opt
     const b = p.beliefs[Number(k)];
     if(b.kind==='flood'&&version<15)continue;
     (byKind[b.kind] ??= []).push(b);
-    counts[placeNoun(world, { ...b, btype: undefined })] = (counts[placeNoun(world, { ...b, btype: undefined })] ?? 0) + 1;
+    const noun = placeNoun(world, { ...b, btype: undefined }, version);
+    counts[noun] = (counts[noun] ?? 0) + 1;
   }
   const nearest = (list: Belief[] | undefined, n: number): Belief[] => (list ? list.slice().sort((m, o) => hyp(m.x - p.x, m.y - p.y) - hyp(o.x - p.x, o.y - p.y)).slice(0, n) : []);
   const places: ObservedPlace[] = [];
@@ -527,6 +564,7 @@ export function observeInhabitant(world: World, p: Person, ctx: Ctx, ranked: Opt
   const relations: InhabitantObservation['people']['relations'] = [];
   for (const k of Object.keys(p.relations)) {
     const id = Number(k);
+    if (!knowsChild(p, id)) continue;
     const r = p.relations[id];
     if (r.familiarity < 1 && !r.kin) continue;
     relations.push({
@@ -601,10 +639,10 @@ export function observeInhabitant(world: World, p: Person, ctx: Ctx, ranked: Opt
       home: homeText,
       partner: p.partnerId ? nameOf(world, p.partnerId) : null,
       parents: p.parents.map((id) => nameOf(world, id)),
-      children: p.children.map((id) => nameOf(world, id)),
+      children: p.children.filter(id => knowsChild(p, id)).map((id) => nameOf(world, id)),
     },
     doing,
-    seen: { people: seenPeople, wolves },
+    seen: version >= 20 ? { people: seenPeople, animals } : { people: seenPeople, wolves },
     remembered: { places, water, dangers, counts, ...(version>=15?{floods:nearest(byKind.flood,12).map(b=>describePlace(world,p,b,version))}:{}) },
     people: { relations: relations.slice(0, 14), whereabouts, worries, requests: requests.slice(0, 8), promises,
       ...(version>=16?{meetings:world.meals.filter(m=>!!m.heard?.[p.id]).slice(-6).map(m=>{const k=m.heard![p.id];return {id:m.id,host:k.hostName,place:k.placeName,agreedAt:k.at,heardAt:k.heardAt,from:k.from,...(k.conversationId?{conversationId:k.conversationId}:{}),reply:k.reply,...(k.arrivedAt!==undefined?{arrivedAt:k.arrivedAt}:{}),...(k.ateAt!==undefined?{ateAt:k.ateAt}:{}),...(k.ended?{ending:{tick:k.ended.tick,source:k.ended.source,reason:k.ended.reason}}:{}),...(k.laterExplanation?{laterExplanation:{tick:k.laterExplanation.tick,source:k.laterExplanation.source,reason:k.laterExplanation.reason}}:{})};})}:{}) },

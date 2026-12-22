@@ -80,9 +80,10 @@ export function approachingSpeaker(world: World, listener: Person): Person | nul
   let best: Person | null = null;
   let bestD = SPEAK_WAIT + 1;
   for (const s of world.persons) {
-    if (!s.alive || s.id === listener.id || s.convId) continue;
+    // Asked for everybody walking, about everybody: what turns nearly all of them away is asked first.
     const a = s.activity;
     if (!a || a.kind !== 'socialize' || a.targetId !== listener.id) continue;
+    if (!s.alive || s.id === listener.id || s.convId) continue;
     const d = hyp(s.x - listener.x, s.y - listener.y);
     if (d <= SPEAK_WAIT && d < bestD) { best = s; bestD = d; }
   }

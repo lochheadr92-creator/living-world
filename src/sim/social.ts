@@ -1,3 +1,7 @@
+import { hasReturnHelp, rememberHelp, returnReason } from './return_help';
+import { HUNGRY_BELOW, THIRSTY_BELOW } from './visible_need';
+import { lift } from './mood';
+import { chat, sees, usefulGift } from './wellbeing';
 import { tellGatheringPlace } from './gathering_advice';
 import { answerLodging } from './traveller_lodging';
 import { foodRepaymentDue, pantryAnswer } from './neighbour_food';
@@ -5,6 +9,7 @@ import { finishMend, hasMending, mendAnswer, mendRefused, takeInToMend } from '.
 import { hasHouseholdLoans, poorBorrower } from './loan_history';
 import { dueKindness, finishKindness } from './kindness';
 import { answerMakeUp, makeUpAskLine } from './make_up';
+import { hasRelationshipContinuity } from './relationship_continuity';
 import { noteCareWarmth } from './social_gravity';
 import { childBlocksSupply, childWillNotFetch, hasCloseTalk, kidAsk, kidReply, REPLY_BEAT, SPEAK_KEEP, SPEAK_MEET } from './child_talk_316';
 import type { KidTopic } from './child_talk_316';
@@ -272,14 +277,16 @@ export function witness(world: World, kind: 'gift' | 'quarrel' | 'help', actor: 
 }
 
 /** Items have moved from `giver` to `receiver`: both remember it and onlookers notice. */
-export function onGift(world: World, giver: Person, receiver: Person, items: Items, mode: string, quiet = false): void {
+export function onGift(world: World, giver: Person, receiver: Person, items: Items, mode: string, quiet = false, returning = false): void {
   careJourneyReceipt(world,giver,receiver.id,items);
   const hungerSev = isFoodGift(items) ? clamp((60 - receiver.needs.hunger) / 60, 0, 1) : 0;
   const thirstSev = (items.water ?? 0) > 0 ? clamp((60 - receiver.needs.thirst) / 60, 0, 1) : 0;
   const sev = Math.max(hungerSev, thirstSev, 0.2);
+  if(hungerSev>.35||thirstSev>.35)usefulGift(world,giver,receiver);
   const txt = describeItems(items);
   adjustRel(receiver, giver.id, world.tick, { aff: 2.5 + 7 * sev, trust: 2 + 4 * sev, fam: 1, debt: -0.5, note: `${giver.name} gave me ${txt}` });
   adjustRel(giver, receiver.id, world.tick, { aff: 1 + 1.5 * sev, fam: 0.5, debt: 0.5, note: `I gave ${receiver.name} ${txt}` });
+  rememberHelp(world, giver, receiver, items, mode, returning);
   if (isFoodGift(items) || (items.water ?? 0) > 0) noteCareWarmth(world, giver, receiver);
   if (giver.hhId !== receiver.hhId) noteDeed(world, receiver, giver, 'generous', `${giver.name} gave ${receiver.name} ${txt}`, true);
   // a gift eases a quarrel in proportion to what it meant, and may end it
@@ -880,9 +887,21 @@ function keepOwnAskHonest(world: World, r: Request): void {
 export { answerInfo, pickNews, tellBelief } from './news';
 import { pickNews, tellBelief, answerInfo } from './news';
 import { noteContact, observeOffer } from './transmission';
+import { answerMeal, finishMealTalk, recallMeal } from './remembered_meal';
 
 // ───────────────────────── conversations ─────────────────────────
-function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose): { ok: boolean; why: string } {
+// At speaking distance a person can show the food or water they still have to spare.
+// The listener checks their own needs. A different pressing need still comes first.
+function addressesNeed(world: World, b: Person, a: Person, d: ConvData, limit: number): boolean {
+  if (!hasReturnHelp(world) || !d.items || d.makeUp || d.kindnessAt !== undefined || d.foodLoanAt !== undefined || d.customer
+      || !sees(world, a, b, 3) || drive(b.needs.warmth, 'warmth', world) * 0.8 > limit) return false;
+  const shown = (Object.keys(d.items) as ItemKind[]).filter(k => (d.items![k] ?? 0) > 0
+    && surplusOf(world, a, k) >= d.items![k]! && roomFor(b.inv, carryCap(world, b), k) >= 1);
+  return (drive(b.needs.hunger, 'hunger', world) <= limit || shown.some(isFood))
+    && (drive(b.needs.thirst, 'thirst', world) <= limit || shown.includes('water'));
+}
+
+function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose, data: ConvData): { ok: boolean; why: string } {
   if (!b.alive || b.pose === 'sleep') return { ok: false, why: 'was asleep' };
   if (b.convId) return { ok: false, why: 'was already talking to someone' };
   // rules 260 (courting.ts): somebody out walking with another is left to the walk; they take no talk but a warning
@@ -896,7 +915,9 @@ function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose): 
   const rel = b.relations[a.id];
   if (rel && rel.avoidUntil > world.tick && purpose !== 'apologize' && purpose !== 'warn') return { ok: false, why: 'did not want to talk' };
   if (purpose === 'mediate' && !hears(a, b)) return { ok: false, why: 'would not hear of it' };
-  if (personalDriveMax(world, b) > 62 && purpose !== 'request' && purpose !== 'warn') return { ok: false, why: 'had more pressing needs' };
+  const pressing = 62;
+  if (personalDriveMax(world, b) > pressing && purpose !== 'request' && purpose !== 'warn'
+      && !(purpose === 'offer' && addressesNeed(world, b, a, data, pressing))) return { ok: false, why: 'had more pressing needs' };
   // someone visibly hungry or thirsty asking for help is hard to put off
   const visibleNeed = (a.needs.hunger < 38 || a.needs.thirst < 38) && (purpose === 'request' || purpose === 'ask_info') ? 0.3 : 0;
   const urgent = (purpose === 'warn' ? 0.4 : purpose === 'request' || purpose === 'offer' || purpose === 'invite' ? 0.12 : 0) + visibleNeed + companyUrgency(world, purpose); // rules 200 (company.ts): a child's or a learner's ask is as hard to put off as a request
@@ -915,6 +936,7 @@ export const MAKING_NOTE = 'making:';
 export const MAKING_MEMORY = DAY / 2;
 
 export interface ConvData {
+  returnHelpAt?: number;
   kindnessAt?: number;
   foodLoanAt?: number;
   /** rules 313 (make_up.ts): the closed kindness, late tool, or failed mend this portion is brought for */
@@ -1071,6 +1093,19 @@ function noteKidTopic(world: World, c: Conversation, person: Person | null, deta
   person.lastInteraction.detail = detail ? `${detail}; ${bit}` : bit;
 }
 
+/** Public perspective only: keep the physical receipt and every simulation consumer unchanged. */
+function describeOfferReceipt(person: Person | null, giver: boolean, repaid: boolean, interrupted: boolean): void {
+  const record = person?.lastInteraction;
+  // The handover writes this fixed prefix from actual transferred goods, never the proposed inventory.
+  // Keep any later legitimate topic suffix, and do not guess at an unfamiliar saved receipt.
+  if (!record || record.outcome !== 'received gift' || typeof record.detail !== 'string' || !record.detail.startsWith('Received ')) return;
+  const goods = record.detail.slice('Received '.length);
+  record.outcome = giver ? (repaid ? 'repaid food loan' : 'gave gift') : (repaid ? 'received repayment' : 'received gift');
+  const detail = giver ? (repaid ? 'Repaid the food loan with ' : 'Gave ') + goods
+    : (repaid ? 'Received repayment of ' : 'Received ') + goods;
+  record.detail = (interrupted ? 'Conversation cut short after handover. ' : '') + detail;
+}
+
 function finishConversation(world: World, c: Conversation, outcome: 'success' | 'interrupted'): void {
   const A = personOf(world, c.a);
   const B = personOf(world, c.b);
@@ -1096,6 +1131,7 @@ function finishConversation(world: World, c: Conversation, outcome: 'success' | 
     expose(world, B, A, 0.12);
   }
   if (outcome === 'success' && A && B && !childhood) {
+    const before=A.relations[B.id]?.affinity??0, otherBefore=B.relations[A.id]?.affinity??0;
     for (const [x, y] of [[A, B], [B, A]] as [Person, Person][]) {
       const rel = relOf(x, y.id);
       // how well do these two get along? temperaments that fit warm up quickly, ones that clash do not
@@ -1113,6 +1149,7 @@ function finishConversation(world: World, c: Conversation, outcome: 'success' | 
       x.stats.talked++;
       x.cooldowns['talk' + y.id] = world.tick + 220;
     }
+    chat(world,c,A,B,before,otherBefore);
     if(!c.data.sour&&(c.purpose==='chat'||c.lesson?.outcome==='learned'||c.data.giftReceipt?.outcome==='received gift')){
       const taught=c.lesson?.outcome==='learned';
       recordCompany(world,A,B,c.data.giftReceipt?.outcome==='received gift'||taught&&c.purpose==='teach_technique');
@@ -1125,6 +1162,13 @@ function finishConversation(world: World, c: Conversation, outcome: 'success' | 
   } else {
     noteKidTopic(world, c, A, detailText, 0);
     noteKidTopic(world, c, B, detailText, 0);
+  }
+  if (c.mealTalk) finishMealTalk(world, c, A, B, outcome === 'interrupted');
+  // Rules 344 changes only each participant's public record, after topic suffixes and before end hooks.
+  if (gift?.outcome === 'received gift' && !c.skillLesson && !childhood && hasRelationshipContinuity(world)) {
+    const repaid = c.data.foodLoanAt !== undefined;
+    describeOfferReceipt(A, true, repaid, outcome === 'interrupted');
+    describeOfferReceipt(B, false, repaid, outcome === 'interrupted');
   }
   // rules 260 (welcome.ts): a welcome is what was settled, carried out only when the talk ended as talks end
   if (outcome === 'success' && c.purpose === 'welcome' && A && B) completeWelcome(world, c, A, B);
@@ -1294,6 +1338,8 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
         bubble(world, A, kidAsk(d.kidTopic, typeof d.kidDetail === 'string' ? d.kidDetail : ''), 'say', 50);
         break;
       }
+      const meal = recallMeal(world, c, A, B);
+      if (meal) { bubble(world, A, meal, 'say', 50); break; }
       if (hashUnit(A.id, B.id, world.tick >> 5) < 0.4) {
         const atFire = world.buildings.some((b) => b.type === 'fire' && b.fuel > 0 && hyp(b.x + 0.5 - A.x, b.y + 0.5 - A.y) < 5);
         const hard = A.needs.hunger < NEED_LOW.hunger || B.needs.hunger < NEED_LOW.hunger;
@@ -1363,6 +1409,10 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       }
       const items = d.items ?? {};
       const what = Object.keys(items)[0] ?? 'something';
+      if (d.returnHelpAt !== undefined && returnReason(world, A, B.id)?.at === d.returnHelpAt) {
+        bubble(world, A, 'You helped me before. Would you like some ' + what + '?', 'say', 60);
+        break;
+      }
       bubble(world, A, D.saying(stageOf(world, B) === 'child' ? D.CARE_LINES : D.OFFER_LINES, A.id, B.id, world.tick >> 5, { n: B.name, what }), 'say', 60);
       break;
     }
@@ -1522,6 +1572,11 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         bubble(world, B, kidReply(d.kidTopic, A.name), 'say', 46);
         break;
       }
+      if (c.mealTalk) {
+        const line = answerMeal(world, c, B, A);
+        if (line) bubble(world, B, line, 'say', 46);
+        break;
+      }
       if (hashUnit(B.id, A.id, world.tick >> 5) < 0.3) bubble(world, B, D.smallTalk(world, B.id, A.id, false, B.needs.warmth < 45, false, hasSpokenOrder(world) ? A.speech?.text ?? '' : undefined), 'say', 46);
       break;
     }
@@ -1592,6 +1647,8 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
           settle(world, req, 'failed', 'could not carry the portion');
         } else {
           req.delivered = req.offered = moved;
+          // A real pantry loan or gift has the same direct-receipt evidence, without the same social reward.
+          if (hasRelationshipContinuity(world)) noteHelperReceipt(world,req,B,A,resp.item,moved,'conversation',c.id);
           const line = B.name + (resp.loan ? ' lent ' : ' gave ') + A.name + ' one portion of ' + resp.item + ' from home.';
           settle(world, req, 'fulfilled', line);
           if (resp.loan) A.foodLoan = { lender: B.id, at: world.tick };
@@ -1819,7 +1876,25 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         break;
       }
       const kindness = d.kindnessAt === undefined ? undefined : dueKindness(world, A);
-      const items = d.items ?? {};
+      const items = d.returnHelpAt === undefined ? d.items ?? {} : { ...d.items };
+      if (d.returnHelpAt !== undefined && hasReturnHelp(world)) {
+        const prior = returnReason(world, A, B.id);
+        const kinds = Object.keys(items) as ItemKind[];
+        const spare = kinds.length > 0 && kinds.every(k => (items[k] ?? 0) > 0 && surplusOf(world, A, k) >= items[k]!);
+        if (!prior || prior.at !== d.returnHelpAt || !spare || !sees(world, A, B, 3) || B.pose === 'sleep') {
+          const detail = !spare ? 'I no longer have that much to spare.' : 'I could no longer make that offer.';
+          c.data.giftReceipt = { outcome: 'nothing received', detail };
+          addLog(world, A, 'social', detail);
+          break;
+        }
+        // The person answering checks their own appetite at the handover.
+        for (const k of kinds) if (k === 'water' ? B.needs.thirst >= THIRSTY_BELOW : !isFood(k) || B.needs.hunger >= HUNGRY_BELOW) delete items[k];
+        if (!Object.keys(items).length) {
+          bubble(world, B, 'Thank you, I have enough now.', 'say', 55);
+          c.data.giftReceipt = { outcome: 'nothing received', detail: B.name + ' no longer needed it.' };
+          break;
+        }
+      }
       if (d.foodLoanAt !== undefined) {
         const [item, ...rest] = Object.keys(items) as ItemKind[];
         if (!foodRepaymentDue(world,A,B.id) || A.foodLoan?.at !== d.foodLoanAt ||
@@ -1859,7 +1934,8 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
           const line = A.name + ' repaid ' + B.name + ' with ' + itemsToText(got) + ' for food borrowed from home.';
           for (const person of [A,B]) addLog(world, person, 'social', line);
           addEvent(world, 'social', line, [A.id, B.id], A.x, A.y);
-        } else onGift(world, A, B, got, isDependent(world, B) ? 'care' : 'offer');
+        } else onGift(world, A, B, got, isDependent(world, B) ? 'care' : 'offer', false,
+          d.returnHelpAt !== undefined || d.kindnessAt !== undefined);
         bubble(world, B, D.saying(D.THANKS, B.id, A.id, world.tick >> 5, { n: A.name }), 'happy', 52);
         if (kindness) finishKindness(world, A, B, kindness.at, itemsToText(got));
         if (d.customer) customerSupplied(world, A, B, got, d.customer, null);
@@ -1889,6 +1965,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         adjustRel(B, A.id, world.tick, { aff: 9, trust: 4, note: `${A.name} apologised` });
         adjustRel(A, B.id, world.tick, { aff: 4, note: `${B.name} forgave me` });
         settleBoth(world, A, B, 'an apology');
+        for(const [p,q] of [[A,B],[B,A]])lift(world,p,'bond','peace',6,3600,'Made peace with '+q.name+'.');
         addEvent(world, 'social', `${A.name} and ${B.name} made peace.`, [A.id, B.id], A.x, A.y);
       } else {
         bubble(world, B, D.saying(D.NOT_YET, B.id, A.id, world.tick >> 5), 'angry', 52);
@@ -2101,6 +2178,7 @@ function bindPartners(world: World, A: Person, B: Person): void {
   A.partnerId = B.id;
   B.partnerId = A.id;
   noteWedding(world, A, B);
+  for(const [p,q] of [[A,B],[B,A]])lift(world,p,'bond','partner',10,3*DAY,'Became partners with '+q.name+'.',undefined,undefined,q.id);
   noteDeedNear(world, A, 'news', `${A.name} and ${B.name} are now partners`, A.x, A.y, 12, [B.id]);
   const ra = relOf(A, B.id);
   const rb = relOf(B, A.id);
@@ -2279,7 +2357,7 @@ registerHandler('socialize', {
       }
     }
     const purpose = (a.data.purpose ?? 'chat') as ConvPurpose;
-    const ok = acceptsTalk(world, t, p, purpose);
+    const ok = acceptsTalk(world, t, p, purpose, (a.data.conv ?? {}) as ConvData);
     if (!ok.ok) {
       // someone who was simply busy can be tried again soon; someone who wants nothing to do with you cannot
       p.cooldowns['talk' + t.id] = world.tick + (ok.why === 'was too busy to stop' || ok.why === 'was busy' || ok.why.startsWith('is walking out') ? 120 : 420);
@@ -2442,7 +2520,10 @@ registerHandler('give', {
       const rq = cm ? world.requests.find((x) => x.id === cm.requestId) : undefined;
       if (rq && cm && cm.item) rq.delivered = (rq.delivered ?? 0) + (got[cm.item] ?? 0);
       if(rq&&cm?.item)noteHelperReceipt(world,rq,p,t,cm.item,got[cm.item]??0,'activity',a.id);
-      if (cm && (cm.delivered ?? 0) >= cm.amount) fulfillCommitment(world, p, cm.id);
+      if (cm && (cm.delivered ?? 0) >= cm.amount) {
+        fulfillCommitment(world, p, cm.id);
+        if(cm.item&&(got[cm.item]??0)>0)lift(world,t,'bond','promise',4,DAY,p.name+' kept a promise to bring supplies.');
+      }
     }
     return 'done';
   },

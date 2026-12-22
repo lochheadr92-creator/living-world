@@ -1,3 +1,5 @@
+import { pauseHomePatch } from './home_maintenance';
+import { hasGatheringAccess } from './gathering_access';
 import { handlerOf as lookupHandler, registerHandler as addHandler } from './handler_table';
 import type { ActivityKind } from './types';
 import type { Handler } from './handler_table';
@@ -13,6 +15,7 @@ export function handlerOf(kind: ActivityKind): Handler | undefined {
 }
 
 import {finishTaskAttempt,prepareDirectAttempt} from './task_experience';
+import { beginWarmthExperience, noteWarmthExperience, finishWarmthExperience } from './task_warmth';
 import { recordOccupationalWork } from './occupation';
 import {hasLivedLife} from './lived_life';
 import {recordPromiseAttempt,correctPromiseApproach} from './promise_outcomes';
@@ -46,6 +49,8 @@ import { ROUTE_REPLANS, hasReviewRepair } from './review_repairs';
 import type { Activity, Entity, NeedKey, Person, World } from './types';
 import { clamp, hyp, turnToward } from './util';
 import {recordRoutine} from './daily_routines';
+import {appraiseEnd,noteExposure} from './rules_327';
+import {recallOnStart} from './rules_328';
 import { keepCount, putCountBack } from './picked_up';
 import {recordJourney} from './journey_state';
 import {startCareJourney,endCareAcquisition} from './care_journey';
@@ -115,7 +120,9 @@ export function newActivity(world: World, p: Person, o: NewActivityOpts): Activi
 }
 
 // ───────────────────────── geometry helpers ─────────────────────────
-/** Pick a tile next to the target to stand on, spreading people around so they do not stack up. */
+/** Return a WORLD point inside a walkable neighbouring tile, already centred and jittered.
+ * Consumers must use x/y directly: adding a tile-centre offset can put the point inside a solid neighbour.
+ * Other people add a soft crowding cost; this is not a seat reservation or admission guarantee. */
 export function standSpotFor(world: World, p: Person, e: Entity): { x: number; y: number } | null {
   let fx: number, fy: number, fw: number, fh: number;
   if (e.ent === 'building' || e.ent === 'site') {
@@ -233,6 +240,17 @@ function planPath(world: World, p: Person, a: Activity): boolean {
   return true;
 }
 
+/** A flood memory is a cause only if removing its costs restores a physical route.
+ * The diagnostic route is discarded: nobody walks it or gains knowledge from it. */
+function failedTravelPath(world: World, p: Person, a: Activity, considerFlood: boolean): TravelResult {
+  if (considerFlood && (!hasGatheringAccess(world) || (knownFloodCosts(world, p) && findPath(world, p.x, p.y, a.spotX, a.spotY, {
+    exact: { x: a.spotX, y: a.spotY }, cart: p.cartId !== 0, caller: a.kind + '/cause',
+  }) !== null))) return waitForFlood(world, p, a);
+  if (hasGatheringAccess(world)) delete a.data.floodWaitSince;
+  a.blocked = 'no way to get there';
+  return 'blocked';
+}
+
 /** rules 282 (review_repairs.ts, part route): the next step goes from a tile one can stand on into one that is solid now and is not the walk's end */
 function enteringSolid(world: World, p: Person, a: Activity, nx: number, ny: number): boolean {
   const fx = Math.floor(p.x), fy = Math.floor(p.y), tx = Math.floor(nx), ty = Math.floor(ny);
@@ -251,16 +269,14 @@ function stepTravel(world: World, p: Person, a: Activity): TravelResult {
     }
     if(a.data.floodWaitSince!==undefined){
       if((world.tick-a.data.floodWaitSince)%30!==0)return waitForFlood(world,p,a);
-      observeFlood(world,p);if(!planPath(world,p,a))return waitForFlood(world,p,a);
+      observeFlood(world,p);if(!planPath(world,p,a))return failedTravelPath(world,p,a,true);
       delete a.data.floodWaitSince;a.blocked='';
     }
   }
   if (a.path.length === 0 && a.pi === 0 && a.pathTries === 0) {
     a.pathTries = 1;
     if (!planPath(world, p, a)) {
-      if(knownFloodCosts(world,p))return waitForFlood(world,p,a);
-      a.blocked = 'no way to get there';
-      return 'blocked';
+      return failedTravelPath(world, p, a, knownFloodCosts(world, p) !== undefined);
     }
   }
   // chasing a person: the destination is refreshed only while the target is actually in sight,
@@ -309,7 +325,7 @@ function stepTravel(world: World, p: Person, a: Activity): TravelResult {
     if(hasFloodAccess(world)&&(!a.data.floodRetreat||!floodMovementBlocked(world,p,p.x,p.y))&&floodMovementBlocked(world,p,nx,ny)){
       observeFlood(world,p);
       if(a.data.floodObservedAt===undefined){a.data.floodObservedAt=world.tick;addLog(world,p,'work',`Saw flood-affected ground ahead during “${a.label}”; looking for a safe route.`);}
-      if(!planPath(world,p,a))return waitForFlood(world,p,a);
+      if(!planPath(world,p,a))return failedTravelPath(world,p,a,true);
       // The encounter is retained in the activity and personal log. A successful new
       // route is not a current blocker while the traveller is moving around it.
       a.blocked='';return 'moving';
@@ -354,6 +370,7 @@ export function startActivity(world: World, p: Person, a: Activity): void {
   recordStartNeeds(world, p, a); // rules 265 (trip_kept.ts): the needs it began with, for review to hold a start gate at
   if (p.activity) endActivity(world, p, 'interrupted', 'switched to something else');
   p.activity = a;
+  recallOnStart(world,p,a); // rules 328 (rules_328.ts): starting something at a remembered place in its area brings the memory back
   startCareJourney(world,p,a);
   if (hasLayoutClaims(world) && a.kind === 'plan_site') {
     const blocked = layoutClaimBlock(world, p, a);
@@ -405,7 +422,7 @@ function beginWork(world: World, p: Person, a: Activity): void {
   if (home) {
     const refused = enterHome(world, p, home);
     if (refused) { endActivity(world, p, 'failed', refused); return; }
-    a.label = (a.kind === 'sleep' ? 'Sleeping' : a.kind === 'flee' ? 'Taking refuge' : a.kind === 'drink' ? 'Drinking stored water' : a.kind==='fuel_fire'?'Tending the hearth':'Resting') + ' inside the ' + home.type;
+    a.label = (a.kind === 'sleep' ? 'Sleeping' : a.kind === 'flee' ? 'Taking refuge' : a.kind === 'drink' ? 'Drinking stored water' : a.kind==='fuel_fire'?'Tending the hearth': a.kind === 'deposit' ? 'Storing winter fuel' : 'Resting') + ' inside the ' + home.type;
   }
   a.phase = 'work';
   a.progress = 0;
@@ -422,6 +439,7 @@ function beginWork(world: World, p: Person, a: Activity): void {
   if (p.activity === a && h) {correctPromiseApproach(world,p,a);p.pose = h.pose(a);}
   if (p.activity === a) putCountBack(world, p, a); // rules 233 (picked_up.ts)
   if (p.activity === a) standUnderLeanTo(world, p, a);
+  if (p.activity === a) beginWarmthExperience(world, p, a);
 }
 
 /** Rules 319 (rules_319.ts, part stand): sleep or warmth at a lean-to is on the shelter tile occupancy already counts. */
@@ -444,12 +462,16 @@ function standUnderLeanTo(world: World, p: Person, a: Activity): void {
 export function endActivity(world: World, p: Person, outcome: 'success' | 'failed' | 'interrupted' | 'partial', detail: string): void {
   const a = p.activity;
   if (!a) return;
+  detail = finishWarmthExperience(world, p, a, outcome, detail);
   // time under shelter is credited to the plan it served before the activity is let go of (rest and sleep alike)
   if(!hasLivedLife(world))creditShelterFrom(p, a);
   // and what a gathering trip came to is written into the person's own estimate of what that kind of work pays them
   recordPay(world, p, a,outcome);
   recordOccupationalWork(world,p,a,outcome);
   recordRoutine(world,p,a,outcome,detail);
+  // rules 327 (rules_327.ts): a failure in an area is an appraisal record; a completion only adds to that area's fatigue
+  appraiseEnd(world,p,a,outcome,detail);
+  noteExposure(world,p,a,outcome);
   recordJourney(world,p,a,outcome,detail);
   endCareAcquisition(world,p,a,outcome,detail);
   releaseClaims(world, a.claims);
@@ -611,6 +633,7 @@ export function stepActivity(world: World, p: Person): void {
     }
   }
   a.pprogress = a.progress;
+  noteWarmthExperience(world, p, a);
   const res = h.work(world, p, a);
   if (p.activity !== a) return; // handler ended it itself
   if (res === 'continue') {
@@ -635,6 +658,7 @@ export function stepActivity(world: World, p: Person): void {
 export function suspendActivity(world: World, p: Person): void {
   const a = p.activity;
   if (!a) return;
+  pauseHomePatch(world, p, a);
   // the progress below is about to be thrown away: credit what it was worth first, or a broken night would count for nothing
   if(!hasLivedLife(world))creditShelterFrom(p, a);
   releaseClaims(world, a.claims);

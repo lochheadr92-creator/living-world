@@ -25,6 +25,7 @@
 // and the hunger deaths in housing rose from 0 to 6. At 46 the body is still butchered as soon as no care of the living is on offer.
 //
 // Nothing saved, no random draw. Rich worlds at rules 299 and later only; below 299, and with the part off, rules 298 is unchanged.
+import { beliefsOf } from './belief_reads';
 import { FARM_SPECIES, housingCapacity } from './farm_species';
 import { feedRunsOut } from './livestock_upkeep';
 import { expectedHousingWater } from './livestock_water';
@@ -52,12 +53,11 @@ export const livingFirstOn = (w: World, part: LivingFirstPart): boolean =>
  */
 export function livingAnimalsWait(w: World, p: Person): string | null {
   if (!livingFirstOn(w, 'living')) return null;
-  const beliefs = Object.values(p.beliefs);
-  const ours = beliefs.filter((b) => b.kind === 'livestock' && b.sheep?.hhId === p.hhId);
+  const ours = beliefsOf(p, 'livestock').filter((b) => b.sheep?.hhId === p.hhId);
   if (!ours.length) return null;
   let water = false;
-  for (const h of beliefs) {
-    if (h.kind !== 'building' || h.hh !== p.hhId || !housingCapacity(h.btype as BuildingType)) continue;
+  for (const h of beliefsOf(p, 'building')) {
+    if (h.hh !== p.hhId || !housingCapacity(h.btype as BuildingType)) continue;
     const residents = ours.filter((b) => b.sheep!.housing === h.id);
     if (!residents.length) continue;
     if (feedRunsOut(w, h, residents, 'grain') || feedRunsOut(w, h, residents, 'hay')) return 'our living animals need feeding first';

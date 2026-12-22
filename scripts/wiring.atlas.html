@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living World • The Atlas</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f8f3dd;--gold:#e6c68a;--dim:#a2b8bc;--rule:#253a40}
+body{margin:0;background:#050f17;color:var(--paper);font:15px/1.5 "Segoe UI",sans-serif}
+#app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,28vw,440px);grid-template-rows:78px minmax(0,1fr)}
+header,.line,nav,.brand,.controls,.pair{display:flex;align-items:center}
+header{grid-column:1/-1;justify-content:space-between;border-bottom:1px solid var(--rule);padding:0 28px;background:#09171e}
+.brand{gap:14px;font:29px Georgia;letter-spacing:-1px}
+.brand svg{width:43px;height:43px;color:var(--gold)}
+.kicker,small{font:600 11px/1.4 "Segoe UI",sans-serif;text-transform:uppercase;color:var(--gold);letter-spacing:2px}
+header small{border-left:1px solid #425354;margin-left:5px;padding-left:20px}
+#stats{color:#afc6c9;font-size:14px;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border:none;background:none;border-radius:9px;min-width:0}
+button,select,summary{cursor:pointer}
+button:hover,button:focus-visible,select:hover{background:#233841;color:white}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--gold)}
+button{padding:8px 12px}
+main{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 48% 45%,#103038,#030b14 78%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.controls,nav{gap:4px;padding:4px;background:#08181fef;border:1px solid #33484b;border-radius:13px;font-size:14px}
+.controls{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 6px 30px #0004}
+.controls button{min-width:38px}
+#spin{color:var(--gold);min-width:84px}
+nav button{flex:1;padding:8px 4px;white-space:nowrap;color:#b5c5c8}
+.active,button.active:hover{background:#e8d0a1;color:#10232a;font-weight:600}
+select{padding:7px 6px;background:#142932;border:1px solid #31464e;font-size:13px}
+aside{border-left:1px solid var(--rule);background:linear-gradient(160deg,#10252b,#08161e 55%);overflow:auto;scrollbar-color:#40565c transparent;padding:24px}
+h1,h2,p{margin:0}
+h1{font:normal 34px/1.1 Georgia,serif;margin:12px 0}
+h2{font:normal 22px Georgia;margin:18px 0 10px}
+p{font-size:14px;color:#b6c9ca;line-height:1.55;margin:9px 0 16px}
+.line{justify-content:space-between;gap:6px}
+#back{color:#efd29a;padding:4px 8px}
+#back[hidden]{display:none}
+#text{min-height:65px}
+.pair{gap:8px;justify-content:space-between;width:100%;font-size:14px;text-align:left;padding:11px 0;border-bottom:1px solid var(--rule);border-radius:0}
+.pair span{flex:1}
+.pair b{font:normal 14px Consolas,monospace;color:var(--gold)}
+i{display:inline-block;width:9px;height:9px;flex:none;border-radius:50%;background:var(--c)}
+.pair em{font-style:normal;color:#859ea6}
+.pair:hover{background:#172e34}
+#legend{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#legend button{text-align:left;font-size:14px;padding:8px;background:#13272f;border:1px solid #223c45}
+#legend i{margin-right:8px}
+#legend button:hover{border-color:var(--gold)}
+details{border-bottom:1px solid var(--rule);padding:10px 0;overflow-wrap:anywhere}
+summary{color:#e2ddc6;font-size:14px}
+code{display:block;white-space:pre-line;font:13px/1.65 Consolas,monospace;color:#a5c5cb;padding:10px 0}
+#note{font-size:12px;color:#92aeb3;border-top:1px solid var(--rule);padding-top:14px}
+#hint{position:absolute;top:17px;left:0;text-align:center;width:100%;font-size:13px;color:#adc3c5;pointer-events:none}
+@media(max-width:900px){
+#app{display:block;height:auto}header{padding:0 13px;height:58px}.brand{font-size:23px;gap:7px}.brand svg{width:32px}header small{display:none}#stats{font-size:11px}
+main{height:clamp(410px,58svh,620px)}aside{padding:17px;border-top:1px solid var(--rule);overflow:visible}#hint{top:10px;font-size:12px}
+.controls{bottom:10px;font-size:13px;gap:0}.controls button{padding:7px;min-width:30px}#spin{min-width:72px}
+h1{font-size:27px;margin:6px 0}#text{min-height:0}p{margin:6px 0 10px}nav{margin-top:9px}
+}
+#tags,#space{position:absolute;inset:0;pointer-events:none}
+canvas{position:relative}
+#space{background:radial-gradient(ellipse at 44% 45%,#14436a77,transparent 60%),radial-gradient(ellipse at 70% 75%,#69386744,transparent 51%),linear-gradient(145deg,#071526,#0b1d34 50%,#080b20)}
+.tag{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 10px;background:#051222e8;color:#f9f6ea;border-radius:20px;font-size:14px;font-weight:600;pointer-events:auto;box-shadow:0 2px 8px #001021aa;border:1px solid var(--c)}
+.tag i{margin-right:6px}
+.tag.on{background:var(--c);color:#091b26}
+#hint{color:#c1d6e3;text-shadow:0 2px 3px #000}
+@media(max-width:560px){.tag{font-size:11px;padding:3px 6px}.tag i{display:none}}
+</style>
+<style>
+#world{position:absolute;top:10px;left:12px;background:#142932;border:1px solid #59727b;z-index:3}
+#world:hover{border-color:var(--gold)}
+main.local #hint{top:18px;padding-left:85px}
+#tags .tag[hidden]{display:none}
+#external{border:1px solid #45616d;font-size:14px;margin-top:14px}
+#preview{max-width:780px;padding:16px;margin:auto}
+#preview img{width:100%;border-radius:18px;margin:12px 0}
+#preview h1{font-size:28px}
+[hidden]{display:none!important}
+.rule-tag{padding:2px 7px;font-size:12px}
+.rule-tag i{display:none}
+main.playing :is(#tags,#world,#hint,.controls){display:none}
+#show{position:absolute;inset:0;text-align:center;pointer-events:none;background:linear-gradient(#050f19aa,transparent 25%,transparent 65%,#05121fee)}
+#sceneTitle{margin:4% auto 0;color:var(--gold);font:24px Georgia;padding:0 10px}
+#caption{position:absolute;bottom:16%;left:5%;width:90%;font-size:clamp(15px,1.5vw,20px);text-shadow:0 1px 4px black;text-wrap:balance}
+.playbar{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;pointer-events:auto;background:#08181fe6;border-radius:14px;border:1px solid #47616e}
+progress{width:clamp(80px,15vw,200px);accent-color:#f5c682;height:7px}
+#badge{position:absolute;top:21%;left:47%;font-size:45px;color:#ffd466;text-shadow:0 2px 8px #132330}
+#echo{position:absolute;bottom:75px;left:5%;width:90%;pointer-events:none;text-align:center;background:#071824ed;border:1px solid #59727b;color:#fff5cd;padding:9px;border-radius:14px;font-size:14px}
+#effect .current{background:#305056}
+#replay{margin-bottom:12px;background:#e8d0a1;color:#12232a;font-weight:600}
+#effect{border-left:2px solid var(--gold);padding:8px 12px;background:#172f38}
+#effect button{color:#ffdf9e;padding:4px 0;text-align:left}
+#effect p{margin:4px 0}
+@media(max-width:560px){#sceneTitle{font-size:20px}#caption{bottom:15%}}
+@media(max-width:560px){.rule-tag{font-size:11px;padding:1px 4px}}
+#app{visibility:hidden;position:fixed;inset:0}
+.ready #app{visibility:visible;position:relative}
+.ready #preview{display:none}
+</style>
+<div id="preview"><small>Living World · 3D atlas</small><h1>Eight connected systems</h1>
+<!--STATIC--></div>
+<div id="app">
+<header><div class="brand"><svg viewBox="-24 -24 48 48" fill="none" stroke="currentColor"><circle r="19"/><circle r="15" stroke-dasharray="1 4.89"/><path d="M0-23L4-4 17 0 4 4 0 23 -4 4 -17 0 -4-4Z"/><path fill="currentColor" d="M0-23V0L4-4ZM0 23V0L-4 4Z"/></svg>Living World<small>Simulation atlas</small></div><div id="stats"></div></header>
+<main><div id="space"></div><canvas aria-label="Eight systems surrounding a rotating globe. Use the system buttons to explore."></canvas><div id="tags"></div>
+<div id="hint">Drag to turn the globe &nbsp; · &nbsp; Select an island to fly inside</div>
+<button hidden id="world">← World</button><div class="controls"><button id="spin">Ⅱ Pause</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button>
+<select id="density" aria-label="Connections shown"><option value="top">Key links</option><option value="life">Hide core</option><option value="all">All links</option></select>
+<button id="reset">Reset</button></div>
+<div id="echo" hidden></div><section id="show" hidden><div id="badge"></div>
+<div id="sceneTitle"></div><div id="caption" aria-live="polite"></div>
+<div class="playbar"><button id="freeze">Ⅱ Pause</button><progress id="elapsed" max="7"></progress><button id="finish">Town →</button></div>
+</section></main>
+<aside>
+<div class="line"><small id="eyebrow">World overview</small><button id="back" hidden>← Back</button></div>
+<h1 id="title"></h1><p id="text"></p>
+<nav id="modes"><button>Imports</button><button>Shared fields</button><button>Rule checks</button></nav>
+<div id="content"></div>
+<p id="note"></p>
+</aside></div>
+<script>
+const {groups,imports,rules,landmarks,catalogue}=/*DATA*/
+const $=id=>document.getElementById(id)
+const canvas=document.querySelector('canvas')
+const islands=landmarks.map(([name,color,ids,desc],i)=>({name,color,ids,desc,i,files:ids.flatMap(id=>groups[id].files)}))
+let systems=islands,inside=null
+const count=systems.reduce((n,s)=>n+s.files.length,0)
+$('stats').textContent='Rules '+rules+'   ·   '+count+' files'
+function connections(systems){
+const pairs=[]
+for(const a of systems)for(const b of systems)if(a.i<b.i){
+  const pair={a,b,values:[imports.filter(([i,j])=>a.ids.includes(i)&&b.ids.includes(j)||b.ids.includes(i)&&a.ids.includes(j))]}
+  for(const key of ['fields','gates']){
+    const keys=s=>new Set(s.ids.flatMap(i=>Object.keys(groups[i][key])))
+    const right=keys(b)
+    pair.values.push([...keys(a)].filter(k=>right.has(k)).sort((x,y)=>x.localeCompare(y,'en',{numeric:true})))
+  }
+  pairs.push(pair)
+}
+return pairs
+}
+const overview=connections(islands)
+let pairs=overview
+let mode=0,selected=null,chosen=null,hover=null,visible=[],spin=true,zoom=1
+const size=p=>p.evidence?.length??p.values[mode].length
+const touches=(p,s)=>p.a===s||p.b===s
+const other=(p,s)=>p.a===s?p.b:p.a
+const unit=['imports','fields','checks']
+const modes=['One file imports another. Type-only links count too.','Both systems reference the same Person, Household or World field.','Both systems directly check the same rules version.']
+const descriptions=['Counts are directed file imports, combined across both directions. These links describe source code, not events in a running world.','Counts are distinct shared fields, using typed property access. A reference can be a read or a write. Only the first location per file is listed.','Counts are distinct thresholds in direct runsRulesVersion calls with a numeric or resolved constant argument. Indirect checks through helpers are excluded.']
+function add(tag,text,parent=$('content')){
+  const e=document.createElement(tag)
+  e.textContent=text;parent.append(e);return e
+}
+function dot(parent,s){add('i','',parent).style.setProperty('--c',s.color)}
+function details(label,body){
+  const el=add('details','')
+  add('summary',label,el);add('code',body,el)
+  return el
+}
+function focus(s){
+  if(depth){
+    endShow();selected=s;chosen=hover=null
+    if(s)setSpin(false)
+    refresh();if(s)startShow(s);return
+  }
+  if(s&&inside)return enterRules(s)
+  selected=s;chosen=null;hover=null
+  if(s&&!inside)return enter(s)
+  if(s){if(s.i===7&&$('density').value==='life')$('density').value='top';setSpin(false);flyTo(s)}
+  refresh()
+}
+function inspect(p){
+  endShow()
+  chosen=p;hover=null;setSpin(false);if(!depth)flyTo(p.a,p.b);refresh()
+}
+function evidence(p){
+  if(!mode){
+    for(const s of [p.a,p.b]){
+      const rows=p.values[0].filter(([i])=>s.ids.includes(i))
+      if(!rows.length)continue
+      add('h2',s.name+' → '+other(p,s).name+' · '+rows.length)
+      const byFile=new Map()
+      for(const [,,file,target,line,runtime] of rows){
+        if(!byFile.has(file))byFile.set(file,[])
+        byFile.get(file).push('Line '+line+' → '+target+'.ts'+(runtime?'':' (type only)'))
+      }
+      for(const [name,lines] of byFile)details(name+'.ts · '+lines.length,lines.join('\n'))
+    }
+  }else{
+    const key=mode===1?'fields':'gates'
+    for(const k of p.values[mode]){
+      const sources=[p.a,p.b].map(s=>s.name+'\n'+s.ids.flatMap(i=>groups[i][key][k]||[]).join('\n'))
+      details(mode===1?k:'Rules '+k,sources.join('\n\n'))
+    }
+  }
+}
+function refresh(){
+  document.querySelector('aside').scrollTop=0
+  $('content').replaceChildren()
+  if(matchMedia('(max-width:900px)').matches&&scrollY>50)window.scrollTo(0,0)
+  $('back').hidden=!inside&&!selected&&!chosen
+  $('back').textContent=chosen||selected?'← Back':'← World'
+  $('world').hidden=!inside
+  $('density').hidden=!!inside
+  document.querySelector('main').classList.toggle('local',!!inside)
+  $('modes').hidden=!!depth
+  if(depth)return refreshRules()
+  $('world').textContent='← World'
+  $('hint').textContent=inside?(chosen?size(chosen)+' '+unit[mode]+'   ·   '+inside.name:inside.name+'   ·   Drag to orbit'):'Drag to turn the globe   ·   Select an island to fly inside'
+  $('eyebrow').textContent=chosen?'Connection details':selected?(inside?inside.name+' / '+groups[selected.ids[0]].family:'System')+' · '+selected.files.length+' files':inside?'6 groups   /   '+inside.files.length+' files':'8 systems   /   48 groups'
+  $('title').textContent=chosen?chosen.a.name+' ↔ '+chosen.b.name:selected?selected.name:inside?inside.name:'How it connects'
+  $('text').textContent=chosen?size(chosen)+' '+unit[mode]+'. '+modes[mode]:selected?selected.desc:inside?'Select a group to visit its rule town, or tap a wire for its evidence. '+modes[mode]:'Pick an island to fly into its six groups. '+modes[mode]
+  $('note').textContent=descriptions[mode]
+  ;[...$('modes').children].forEach((btn,i)=>btn.classList.toggle('active',mode===i))
+  const ranked=pairs.filter(p=>size(p)&&(inside||$('density').value!=='life'||!touches(p,systems[7]))&&(!selected||touches(p,selected))).sort((a,b)=>size(b)-size(a))
+  visible=chosen?[chosen]:inside||selected||$('density').value==='all'?ranked:ranked.filter(p=>systems.some(s=>ranked.filter(q=>touches(q,s)).slice(0,2).includes(p)))
+  if(chosen){
+    if(size(chosen))evidence(chosen)
+    else add('p','No matching links for this pair. Choose another tab to compare.')
+    return
+  }
+  if(inside&&!selected){
+    const isolated=systems.filter(s=>!visible.some(p=>touches(p,s)))
+    if(isolated.length&&mode!==1){
+      const hint=add('p',visible.length?isolated.map(s=>s.name).join(' and ')+' have no direct '+unit[mode]+' with other groups here. ':'No matching pairs here. ')
+      const action=add('button','See shared fields →',hint)
+      action.style.color='var(--gold)'
+      action.onclick=()=>{mode=1;hover=null;refresh()}
+    }
+    const legend=add('div','');legend.id='legend'
+    for(const s of systems){
+      const btn=add('button','',legend);dot(btn,s);btn.append(s.name);btn.onclick=()=>focus(s)
+    }
+    const button=add('button','See links to other islands');button.id='external'
+    button.onclick=()=>exitIsland(true)
+  }
+  if(selected){
+    add('h2','Inside '+selected.name)
+    for(const i of selected.ids)details(groups[i].name+' · '+groups[i].files.length+' files',groups[i].files.map(n=>n+'.ts').join('\n'))
+  }
+  if(!visible.length){if(!inside||selected)add('p','No connections in this view. Try another tab or go back.');return}
+  add('h2',selected?(inside?'Connected groups':'Connected systems'):visible.length===ranked.length?'All connections':'Key connections')
+  add('p',ranked.length===visible.length?'Showing '+visible.length+' pairs. Select a row for evidence.':'The two strongest links per system. '+visible.length+' of '+ranked.length+' pairs shown.')
+  for(const p of visible){
+    const btn=add('button','');btn.className='pair'
+    const a=selected||p.a,b=other(p,a)
+    if(!selected){dot(btn,a);add('span',a.name,btn);add('em','↔',btn)}
+    dot(btn,b);add('span',b.name,btn);add('b',size(p),btn)
+    btn.onclick=()=>inspect(p)
+    btn.onmouseenter=()=>hover=p
+    btn.onmouseleave=()=>hover=null
+  }
+  if(inside&&!selected)return
+  add('h2',inside?'Explore groups':'Explore systems')
+  const legend=add('div','');legend.id='legend'
+  for(const s of systems){
+    const btn=add('button','',legend);dot(btn,s);btn.append(s.name);btn.onclick=()=>focus(s)
+  }
+}
+;[...$('modes').children].forEach((btn,i)=>btn.onclick=()=>{mode=i;hover=null;refresh()})
+$('back').onclick=()=>{
+  flight=null
+  if(chosen){chosen=null;hover=null;refresh()}
+  else if(selected)focus(null)
+  else if(depth)leaveRules()
+  else if(inside)exitIsland()
+}
+$('world').onclick=()=>depth?leaveRules():exitIsland()
+$('density').onchange=()=>focus(null)
+/*SCENE*/
+</script></html>

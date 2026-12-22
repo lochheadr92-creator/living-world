@@ -1,6 +1,7 @@
 import { ageYears } from './people';
 import { TICKS_PER_YEAR } from './constants';
 import { hashUnit } from './rng';
+import { relationHandedOut } from './relation_list';
 import type { Person, Relation, World } from './types';
 import { clamp } from './util';
 
@@ -13,7 +14,8 @@ export function relOf(p: Person, otherId: number): Relation {
   if (!r) {
     r = newRelation();
     p.relations[otherId] = r;
-  }
+    relationHandedOut(p, true);
+  } else relationHandedOut(p, false);
   return r;
 }
 
@@ -46,6 +48,12 @@ export interface RelChange {
   note?: string;
 }
 
+/** Retain a dated note without asserting that the people met. The existing history stays bounded. */
+export function appendRelationHistory(r: Relation, tick: number, text: string): void {
+  r.history.push({ tick, text });
+  if (r.history.length > 6) r.history.shift();
+}
+
 /** Apply an experience-based change to how `p` regards `otherId`. */
 export function adjustRel(p: Person, otherId: number, tick: number, ch: RelChange): Relation {
   const r = relOf(p, otherId);
@@ -54,10 +62,7 @@ export function adjustRel(p: Person, otherId: number, tick: number, ch: RelChang
   if (ch.fam) r.familiarity = clamp(r.familiarity + ch.fam, 0, 60);
   if (ch.debt) r.debt = clamp(r.debt + ch.debt, -10, 10);
   r.lastMet = tick;
-  if (ch.note) {
-    r.history.push({ tick, text: ch.note });
-    if (r.history.length > 6) r.history.shift();
-  }
+  if (ch.note) appendRelationHistory(r, tick, ch.note);
   return r;
 }
 

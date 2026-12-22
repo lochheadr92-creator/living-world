@@ -106,8 +106,11 @@ const TALK_CHANCE = 0.6;
 export function gatheringKnowledgeTick(w: World): void {
   if (!hasGatheringKnowledge(w)) return;
   for (const p of w.persons) if (p.knownGatherings) {
-    const keep = p.knownGatherings.filter((e) => w.tick <= e.until + KNOWN_GATHERING_KEEP);
-    if (keep.length !== p.knownGatherings.length) { if (keep.length) p.knownGatherings = keep; else delete p.knownGatherings; }
+    let over = false;
+    for (const e of p.knownGatherings) if (!(w.tick <= e.until + KNOWN_GATHERING_KEEP)) over = true;
+    if (over) {
+      const keep = p.knownGatherings.filter((e) => w.tick <= e.until + KNOWN_GATHERING_KEEP);
+      if (keep.length) p.knownGatherings = keep; else delete p.knownGatherings; }
   }
   const live = (w.occasions ?? []).filter((o) => o.kind !== 'funeral' && o.status !== 'done');
   if (!live.length) return;

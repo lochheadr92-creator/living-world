@@ -1,3 +1,4 @@
+import { completedTool, successfulUse } from './tool_pride';
 import { ageYears } from './people';
 import { practiceGain } from './experiment';
 import {mineDepositProblem} from './recovered_workshops';
@@ -5,7 +6,7 @@ import {hasCellars,cellarAccepts} from './cellars';
 import {recipeAvailable} from './recipes';
 import { recordWorkshopOutput } from './settlement_economy';
 import {preservationStartBlocker,preservationCanAdvance,preservationReady} from './preservation';
-import { recoveredOffcuts } from './offcuts';
+import { hasOffcuts, recoveredOffcuts } from './offcuts';
 import { techniqueBlocker, techniqueLacking, trialAllowed, trialFinished } from './techniques';
 import { runsRulesVersion } from './rulesversion';
 import { openToAll } from './open_workplaces';
@@ -22,8 +23,8 @@ import { personById } from './registry';
 import { affinityOf } from './relations';
 import { benchTool, mintTool, recipeToolMultiplier, wearTool } from './tools';
 import { bestOf } from './toolreg';
-import { hasBenchAccess, heldAtSight, runsSeenBuilders } from './bench_access';
-import type { Building, Earmark, FacilitySnapshot, FacilityState, Items, ItemKind, Job, Person, Source, World } from './types';
+import { hasBenchAccess, heldAtSight, runsSeenBuilders, sharesAtSight } from './bench_access';
+import type { Building, BuildingType, Earmark, FacilitySnapshot, FacilityState, Items, ItemKind, Job, Person, Source, World } from './types';
 import { SPOIL_SHARE, keyAt, keyMix, keyUnit, keyedOn, spoilPrefix } from './keyed_draws';
 
 /** A batch nobody has worked on for this long is shelved: its inputs go back on the shelves unharmed. */
@@ -505,15 +506,18 @@ export function workJob(world: World, b: Building, p: Person): 'continue' | 'wor
   world.hooks?.onProduction?.('batchWork', r.id);
   ops.contributions[p.id] = (ops.contributions[p.id] ?? 0) + 1;
   ops.lastRun = world.tick;
-  if (tool && r.tool) wearTool(world, tool, 1);
+  if (tool && r.tool) {
+    if (rate > 0) successfulUse(world,p,tool);
+    wearTool(world, tool, 1);
+  }
   if (job.progress >= job.total) {
-    endWorkPhase(world, b);
+    endWorkPhase(world, b, p);
     return 'worked';
   }
   return 'continue';
 }
 
-function endWorkPhase(world: World, b: Building): void {
+function endWorkPhase(world: World, b: Building, worker: Person): void {
   const ops = b.ops!;
   const job = ops.job!;
   const r = recipeOf(job);
@@ -532,7 +536,7 @@ function endWorkPhase(world: World, b: Building): void {
     if(r.preservation!=='dry'&&!r.passive)addFx(world, 'smoke', b.x + b.w / 2, b.y + 0.3, b.id);
     return;
   }
-  finishJob(world, b);
+  finishJob(world, b, worker);
 }
 
 /** Per-tick upkeep of a workplace: the fire burns on without anybody there, stalled batches are shelved, claims lapse. */
@@ -577,7 +581,7 @@ export function shelveJob(world: World, b: Building, why: string): void {
 }
 
 /** The batch is done: inputs are used up, products appear in the store and are held for whoever asked for them. */
-export function finishJob(world: World, b: Building): boolean {
+export function finishJob(world: World, b: Building, worker?: Person): boolean {
   const ops = b.ops;
   const job = ops?.job;
   if (!ops || !job) return false;
@@ -672,6 +676,7 @@ export function finishJob(world: World, b: Building): boolean {
     const ownerHh = clientP ? clientP.hhId : b.hhId;
     const maker = Object.keys(job.workers).map(Number).sort((x, y) => (job.workers[y] ?? 0) - (job.workers[x] ?? 0))[0] ?? 0;
     const made=mintTool(world, r.toolOut.kind, r.toolOut.tier, ownerHh, b.id, b.store.items, maker, `made ${r.label}`);
+    if (worker && worker.id === maker) completedTool(world, worker, made);
     if(made.textile&&r.toolOut.textileMaterial)made.textile.material=r.toolOut.textileMaterial;
     bump(ops.produced, r.toolOut.kind, 1);
     recordWorkshopOutput(world,b,r.toolOut.kind,1);
@@ -723,22 +728,38 @@ export function finishJob(world: World, b: Building): boolean {
 }
 
 // ───────────────────────── views ─────────────────────────
-export function facilitySnapshot(world: World, b: Building): FacilitySnapshot | undefined {
-  const ops = b.ops;
-  if (!ops) return undefined;
-  const job = ops.job;
-  const inputs: Items = {};
-  const output: Items = {};
+interface Goods { ins: ReadonlySet<ItemKind>; outs: ReadonlySet<ItemKind> }
+const goods: [Map<BuildingType, Goods>, Map<BuildingType, Goods>] = [new Map(), new Map()];
+/**
+ * What goes into and comes out of the work of a kind of workplace. The recipes are a fixed table, and the one thing about a world
+ * that enters is whether offcuts are recovered (offcuts.ts), so each answer is worked out once and never changes.
+ */
+function goodsAt(world: World, type: BuildingType): Goods {
+  const kept = goods[hasOffcuts(world) ? 1 : 0];
+  let g = kept.get(type);
+  if (g) return g;
   const ins = new Set<ItemKind>();
   const outs = new Set<ItemKind>();
-  for (const r of recipesAt(b.type)) {
+  for (const r of recipesAt(type)) {
     if(recoveredOffcuts(world,r)>0)outs.add('offcuts');
     for (const k of Object.keys(r.inputs) as ItemKind[]) ins.add(k);
     for (const k of Object.keys(r.fuel) as ItemKind[]) ins.add(k);
     for (const k of Object.keys(r.outputs) as ItemKind[]) outs.add(k);
     if (r.toolOut) outs.add(r.toolOut.kind);
   }
-  for (const k of Object.keys(b.store.items) as ItemKind[]) {
+  kept.set(type, g = { ins, outs });
+  return g;
+}
+
+export function facilitySnapshot(world: World, b: Building): FacilitySnapshot | undefined {
+  const ops = b.ops;
+  if (!ops) return undefined;
+  const job = ops.job;
+  const inputs: Items = {};
+  const output: Items = {};
+  const { ins, outs } = goodsAt(world, b.type);
+  for (const field in b.store.items) {
+    const k = field as ItemKind;
     const n = b.store.items[k] ?? 0;
     if (n <= 0) continue;
     if (outs.has(k)) output[k] = n;
@@ -746,7 +767,7 @@ export function facilitySnapshot(world: World, b: Building): FacilitySnapshot | 
   }
   const dep = depositOf(world, b);
   const rr = job ? recipeOf(job) : null;
-  return {
+  const seen: FacilitySnapshot = {
     job: job ? (rr?.scaleOf ?? job.recipe) : null,
     progress: job ? Math.min(1, job.progress / Math.max(1, job.total)) : 0,
     burn: job && job.phase !== 'work' && job.burnTotal > 0 ? 1 - Math.max(0, job.burnLeft) / job.burnTotal : 0,
@@ -758,9 +779,13 @@ export function facilitySnapshot(world: World, b: Building): FacilitySnapshot | 
     readyAt: job ? (job.phase === 'burn' ? world.tick + job.burnLeft : job.phase === 'ready' ? world.tick : world.tick + Math.max(0, job.total - job.progress) + job.burnTotal) : 0,
     client: job ? job.client : 0,
     tended: ops.tended,
-    // rules 257 (bench_access.ts): what is earmarked to whom at this sight
-    ...(hasBenchAccess(world) ? { held: heldAtSight(world, ops.earmarks), ...(runsSeenBuilders(world) ? { seenBuilders: { ...ops.builders } } : {}) } : {}),
   };
+  // rules 257 (bench_access.ts): what is earmarked to whom at this sight
+  if (hasBenchAccess(world)) {
+    seen.held = heldAtSight(world, ops.earmarks);
+    if (runsSeenBuilders(world)) seen.seenBuilders = sharesAtSight(ops.builders);
+  }
+  return seen;
 }
 
 /** Record a reason why nobody could get on (shown in the inspector). */

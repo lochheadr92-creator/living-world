@@ -18,6 +18,7 @@
 //
 // One switch (`rich-no-keeper-advice`). Nothing new is saved: the told belief, the talk and the cooldown are records that
 // already existed. Nothing is drawn. Rules 311 and earlier, authored worlds and the switch thrown offer no such ask.
+import { beliefsOf, anyBelief } from './belief_reads';
 import { housingCapacity } from './farm_species';
 import { knowsDeath } from './death_knowledge';
 import { addEvent, addLog } from './events';
@@ -51,6 +52,8 @@ const nameOf = (w: World, id: number): string => {
 
 /** A water place this person holds, whoever told it and however stale. One is enough to fetch from. */
 export function knowsWaterPlace(p: Person): boolean {
+  // Nearly everybody knows one, and the index finds it at once. Only somebody who seems to know none is looked through.
+  for (const id of p.bykind.water ?? []) if (p.beliefs[id]?.kind === 'water') return true;
   return Object.values(p.beliefs).some((b) => b.kind === 'water');
 }
 
@@ -59,11 +62,10 @@ export function knowsWaterPlace(p: Person): boolean {
  * one unit of water for each of them. Not the world's true store.
  */
 export function housingShortOfWater(w: World, p: Person): boolean {
-  const all = Object.values(p.beliefs);
-  const ours = all.filter((b) => b.sheep?.hhId === p.hhId);
+  const ours = beliefsOf(p, 'livestock').filter((b) => b.sheep?.hhId === p.hhId);
   if (ours.some((b) => b.sheep!.thirsty)) return true;
-  return all.some((h) => {
-    if (h.kind !== 'building' || h.hh !== p.hhId || !h.btype || housingCapacity(h.btype as BuildingType) <= 0) return false;
+  return anyBelief(p, 'building', (h) => {
+    if (h.hh !== p.hhId || !h.btype || housingCapacity(h.btype as BuildingType) <= 0) return false;
     const residents = ours.filter((b) => b.sheep!.housing === h.id);
     return residents.length > 0 && expectedHousingWater(w, h, residents) < residents.length;
   });

@@ -1,0 +1,310 @@
+1 First world | The original world brought together needs, moods, plans, trades, relationships and events. Later versions build on this starting point.
+2 Food reserve | An adult who sees food running low or winter approaching can gather extra food and put it away at home.
+3 Living indoors | People can enter and occupy their homes. Being inside affects what happens to them.
+4 Wolf defence | A person with a spear can actively defend against a wolf. Being indoors matters to the encounter.
+6 Fatal injuries | When health reaches zero, death is settled before ordinary recovery can bring the person back.
+7 Building supplies | An adult can make a trip specifically to fetch material missing from the family home under construction.
+8 Ore search | Someone looking for ore searches farther out and favours stony ground, where veins actually occur.
+9 Cold and shelter | A person living alone can start a hut. Nearby fires give more warmth and mild cold interrupts less work.
+10 Charcoal | Knowing about a working smithy gives people a reason to keep charcoal in stock before anyone orders a tool.
+11 Eating at stores | A person with a full pack can eat at the store without first squeezing the food into the pack.
+12 Townships | Nearby settlement activity can be organised into local townships.
+13 Social memory | People remember social encounters and accounts of others, so earlier experiences can matter later.
+14 Death news | People can learn that somebody has died. What they know matters separately from the fact of the death.
+15 Civic choices | People can take part in decisions about shared settlement projects.
+16 Market contact | A market gives people from different places a chance to meet and establish contact.
+17 Starting skills | People begin with different levels of proficiency as they develop. They can still improve through practice.
+18 Techniques | Knowing how to perform a particular procedure matters separately from being generally skilled at a trade.
+19 Site access | Construction checks whether people can actually reach and use a building site.
+20 Moving home | Households can relocate and establish a settlement after the world has started.
+21 Local economy | The simulation records what settlements produce and where resources move.
+22 Trading trips | People can travel between settlements with a particular exchange in mind.
+23 Allegiances | People can keep political loyalties that influence later group decisions.
+24 Family customs | People can pass on household practices while eating together.
+25 Lasting memories | The world keeps important causes in its history while limiting how much temporary information accumulates.
+26 Mineral deposits | The location of mineral deposits affects where people can find useful materials.
+27 Waiting overnight | Waiting for the night to end finishes at a particular time. Reconsidering the wait does not restart the clock.
+28 Free time | A person with time to spare can choose among familiar places, including a favourite spot or an evening gathering.
+29 Event history | An event keeps a record of its original participants so later changes do not rewrite the story.
+30 Site claims | A household can reserve a home site and wait briefly for someone to move instead of starting a duplicate home.
+31 Work tastes | When two jobs are nearly equally attractive, a person's work preferences can break the tie.
+32 Missing supplies | A building reports what it still needs. A person who revisits a depleted source can record the surprise.
+33 Freeing space | Someone carrying unwanted wood or stone can put the heaviest leftover in storage to make room.
+34 Stuck plans | A person can abandon a fetching plan when they know no source and nobody has promised the material.
+35 Crew disputes | Someone who left a crew over a grievance stays out while that same grievance persists.
+36 Home priority | After a day, materials held for an unfinished tool can be released to help build the household's home.
+37 Partial delivery | A builder with a full pack can deliver part of the load for a home without waiting for the whole batch.
+38 Satisfaction | People can take satisfaction in seeing construction finish. After three fulfilled days they can find a new hope.
+39 Trusted helpers | When several people could supply a tool project, the maker can ask someone they trust.
+40 Remembered stores | A person can plan work or promise a delivery using supplies they remember in their own or a shared store.
+41 Asking to learn | Someone who wants to learn a technique can ask for a lesson that takes time.
+42 Public benefit | A person can remember benefiting from a public storehouse they saw built, once per project.
+43 Demand and trade | Repeatedly hearing people ask for a material can encourage someone to take up work that supplies it.
+44 Different backgrounds | Adults start with different skills and do not all know the same techniques.
+45 Finding food | Someone carrying no food can promise to get a kind of food they know where to find.
+46 Winter stores | Households can put away two days of food that keeps well and draw on grain stores.
+47 Winter building | Approaching winter encourages people to start, finish or repair their home.
+48 Delivery address | People can agree to leave promised goods at the requester's home.
+49 Storehouse meals | Eating from a public storehouse can count as a personal benefit from a project the diner witnessed.
+50 Making a batch | A person can plan an entire workshop job, from getting ingredients to using the result.
+51 Remembered customer | A maker can remember an unmet request and later offer the item as a gift or trade.
+52 Metalworking | Smelting and forging are procedures people can learn and teach, like making charcoal.
+53 Unfinished work | A survivor who knows of a death can take up work the deceased left unfinished.
+54 Moving together | Household members who agree can move together while those who stay keep their old home.
+55 Using carts | Past hauling can prompt someone to want a cart. Carts can carry food and workshop supplies, and people can recover loaded carts.
+56 Watching children | A promised child minder uses places they know or have been told about to find the child.
+57 Making tools | A workshop job that requires a missing tool can prompt the worker to make it.
+58 Storing seed | A person can leave spare seed at a remembered home to free space for other work.
+59 Cart first | A maker can build a needed handcart before starting the material job it will help with.
+60 Matching recipes | A batch plan uses the same recipe and available tools as the work the person can actually start.
+61 Tool checks | Workshop work checks that the required tools are still available as the job progresses.
+62 Indoor gifts | People giving something indoors must stay in contact until the handover actually takes place.
+63 Full packs | A failed food handover because the recipient is full can lead to delivery at a known household store.
+64 Essential tools | A worker looks for a tool the job requires before a tool that would merely make it easier.
+65 Staying on course | A person can keep heading to a suitable source, store or drink even when new alternatives appear.
+66 Returning indoors | Remembering a need inside the home can prompt a resident to return through the entrance.
+67 Drinking at home | Residents can drink directly from household water stores. The amount drunk comes out of the store.
+68 Water delivery | If handing water to someone fails, a helper can take water to the household store instead.
+69 Workshop chains | A person can work out a limited series of earlier jobs needed to make something in another workshop.
+70 Daily routines | Repeatedly finishing an activity can turn it into a personal daily preference.
+71 Work limits | A person estimates how much work fits before they must return or attend to another duty.
+72 Trip supplies | People can prepare supplies for a trip and remember their work after stopping to meet a need.
+73 Trying elsewhere | After a failed material trip, someone can try a suitable alternative without forgetting what they wanted.
+74 Learning sources | A gatherer learns from particular places and can correct earlier beliefs by checking them in person.
+75 Failed travel | Failing to reach a source does not tell someone what is left there or who last took anything.
+76 Route memory | People remember failed journeys. Getting through later can correct that memory.
+77 Reopened routes | Once a person learns a route works again, its old failure stops interfering with promises and warnings.
+78 Delivery experience | Receiving a material can influence how someone approaches later projects.
+79 Reliable carers | A parent who saw a promised watch completed can use that experience when asking for help again.
+80 Knowing it happened | Someone learns a promise was fulfilled by observing it locally or receiving confirmation.
+81 Missed promises | People can remember a failed attempt separately from the eventual outcome at the deadline.
+82 Expectations | People base expectations on agreements they heard and outcomes they know. A distant death is not instantly known.
+83 Impossible promises | Evidence at the destination can show that a promise can no longer be carried out.
+84 Cancellation | A requester who sees that circumstances changed can cancel a request and have that cancellation acknowledged.
+85 Building shares | When the promised share of building supplies arrives, that contribution can be settled promptly.
+86 Land condition | The condition of a source persists. People can notice it when choosing where to gather, and fields can rest or receive care.
+87 Natural water | Drawing water reduces the amount available. Weather can refill or deplete it, and people remember access.
+88 Flooded ground | Flooding can leave ground blocked. People can warn one another and access can recover later.
+89 Timber scraps | Cutting timber leaves owned scraps that someone can collect and burn.
+90 Leftovers | When a meal ends, leftover food stays at the site for someone with room to collect it.
+91 Meeting plans | People who hear an arrangement can remember where to meet and discuss changes.
+92 Passing on work | A survivor can use what someone actually told them about an unfinished job.
+93 Estates | Goods and identifiable tools left by someone who dies remain in physical custody until passed on.
+94 Job handover | A living worker can hand a job to another person who can continue it and return it by agreement.
+95 Care supplies | Someone who sees a resident needs care can go and get the necessary supplies.
+96 Fire duty | A person who agreed to tend a fire can gather fuel that has not already been promised elsewhere.
+97 Returning care | When the person recovers, a helper can hand responsibility back without losing work already done.
+98 Repair trips | A person told where a repair is needed can prepare to find wood if the first supply fails.
+99 Finishing steps | A worker can finish a prepared step and count goods already made in that workshop.
+100 Sharing supplies | People can act on news of household shortages while leaving a reserve for the person who shared the news.
+101 Avoiding duplication | A requester who heard a promise can take it into account before fetching the same supplies themselves.
+102 Roof promises | A repair already promised is not promised again. One patch fulfils one promise.
+103 Decision record | You can inspect a person's recent decisions and see what became of them.
+104 Supper news | Family members can tell one another about household projects when they actually share supper.
+105 Asking directions | Someone looking for a person they promised to help can ask a nearby neighbour where to find them.
+106 Remembered needs | When a dependant is out of sight, a carer relies on how they looked the last time they met.
+107 Checking a story | Visiting a place can help someone judge whether the person who described it was reliable.
+108 Home planning | People choose home sites from what they know, and the world prevents duplicate claims.
+109 Last building step | A building that already has all its materials can still attract the work needed to finish it.
+110 Finding water | A thirsty person can keep searching from their current position without losing track of why they set out.
+111 Staying at a gathering | A guest already admitted can finish attending the gathering.
+112 After a conversation | Someone can resume an event after talking if the event is still available to them.
+113 Making seed | Turning wild grain into seed uses grain the person actually carries.
+114 Hungry harvest | A hungry person can harvest household grain they know is ripe.
+115 Saving ingredients | Preparing to make a hand tool keeps its immediate ingredients available for the job.
+116 Cancelled activities | When paused work cannot resume or is cancelled, the simulation records how it ended.
+117 Counting materials | A plan avoids subtracting supplies in the worker's pack twice when deciding what is still missing.
+118 Feasible work | Water searches, tilling and harvesting take account of timing, access and carrying room.
+119 Following through | Personal intentions account for what someone can actually do, and their history records what happened.
+120 Childhood | Children have their own daily timing and can bring food home in small loads.
+121 Resumed gathering | When gathering resumes, food already acquired still counts towards the outcome.
+122 Preserving meat | People can dry or smoke limited batches of fish and meat at a suitable facility.
+123 Indoor fires | A household can fit a hearth and supply fuel to warm people who are actually inside.
+124 Insulation | People can use fibre for insulation and sleeping gear. Textiles wear out.
+125 Butchery | A dead animal leaves a carcass that someone must spend time cutting up to obtain usable parts.
+126 Traps and nets | People can set traps and nets. Catches come from animals or fish that exist in the world.
+127 Deer trails | A hunter can choose where to place a trap using places they personally saw deer.
+128 Trap journeys | A hunter can keep travelling to the chosen trap site even as other sightings offer alternatives.
+129 Keeping sheep | Sheep need upkeep and can provide wool or a carcass.
+130 Using animal parts | Someone who knows where suitable animal parts are can use them to supply a recipe.
+131 Encountering deer | An armed trap can catch a deer that actually encounters it while the trap is active.
+132 Nourishment | Food already eaten can sustain a person through a shortage and help them recover, until that nourishment runs out.
+133 Checking traps | Someone checking a trap can distinguish an old catch from remains still available to collect.
+134 Shallow wells | A built well draws on a limited water supply.
+135 Cool cellars | Households can store food in a cool cellar and later use that food for meals.
+136 Communal stock | People can take spare raw materials to a shared store and replenish it from sources they know.
+137 Planting trees | A person can plant a living cutting to grow a tree.
+138 Mines and mills | People can work a mine in batches and use a separate hand mill to grind grain.
+139 Brewing | People can brew drinks and share them with adults at meals.
+140 Fishing rods | Someone can make a fishing rod and use it to fish.
+141 Remembering places | People can remember dangerous places and visit graves they learned about locally.
+142 Coaching | People can teach skills by spending time working alongside a learner.
+143 Shared workshops | A person can propose a shared workshop to the local council.
+144 Life accounts | The viewer can see a summary of a life and who a shared construction project was for.
+145 Survival first | A good mood cannot make idle time beat a survival action that would otherwise win.
+146 Wilting cuttings | Tree cuttings can wither while someone carries them or leaves them in a cart.
+147 Salvaged tools | Tools in debris retain their identity, including fishing rods and trapping gear.
+148 Competing plans | After allowing for promises, earlier plans get first claim on materials the person carries.
+149 Small portions | A butcher can prepare an ingredient-sized amount, and a person can wait briefly to collect food they preserved.
+150 Recovering a catch | A trapper who knows a catch is waiting can collect it before trying to reset the trap.
+151 Before slaughter | A keeper compares other ways to get food with the time needed to kill and process a sheep.
+152 Home before cellar | A household waits until it has a solid home before starting a cool cellar.
+153 Net catches | A catch can wait until the fisher has room to carry it. Checking a net without recovering anything does not count as bringing food back.
+154 Trusting food news | A listener weighs food reports using what they learned from checking the teller's earlier claims.
+155 Ending a care trip | When the need for care ends, a paused trip to get supplies for it can be closed properly.
+156 Child safety | Children cannot chop wood or break stone, even when resuming work.
+157 Failed handovers | The world distinguishes a giver who ran out from a recipient with a full pack. Only the latter sends a carer to leave food at home.
+158 Food in hand | Someone about to gather or ask for food can switch to eating what they already carry.
+159 Feeding by hand | A carer can feed a hungry person directly when there is no room in the recipient's pack.
+160 Consistent loading | Reopening a save puts things on each map tile in the same order as a continuously running world.
+161 Empty sources | When a gatherer leaves because the source now looks empty, the explanation says so.
+162 Shared stone | Settlements can store stone for shared use and people can carry it there.
+163 Inherited goods | If a household dissolves, its estate parcels follow the last member into their new household.
+164 Making proposals | People decide whether to propose sharing a home or a life using their own feelings and knowledge.
+165 Visible fever | Once a fever reaches half severity, a nearby observer can see signs of it.
+166 Helping strangers | People decide whether to offer food or water to strangers using visible signs of need.
+167 Taking a child in | An adult must see a child without a carer or hear about the child before taking them in.
+168 Finding a sitter | An ill adult must have a reason to know a neighbour could help before asking them to watch a child.
+169 Remembering stock | People remember what kinds of goods they saw in a store, cart or pile.
+170 Missing people | Someone can keep worrying about a missing person until they learn what happened.
+171 Looking indoors | A visitor looking for someone at home uses rooms they know or were told about.
+172 Counting helpers | Someone recruiting builders counts their own contribution and the distinct helpers they know about.
+173 Visible distress | A carer judges a nearby dependant's needs from visible signs such as hunger.
+174 Empty food reports | A newer report that a food source is empty can replace an older belief that food was there.
+175 Changed beliefs | Hearing that a place is empty counts as a correction only when it changes the listener's belief.
+176 Passing on warnings | Someone can pass along fresh news that a food source is empty.
+177 Emergency rations | A person uses what they know about a housemate's need when deciding whether to release an emergency ration.
+178 Joining builders | Someone asked to build judges whether there are already enough hands using the helpers they know about.
+179 Worry at a distance | A person decides whether to keep worrying about someone out of sight using their own knowledge.
+180 Help at home | Someone laid up counts an able adult as present at home only if they can see one.
+181 Judging a crowd | A person estimates crowding from the people they know about when deciding whether a facility is needed.
+182 Cause of a grudge | A grievance keeps a link to the incident that caused it.
+183 Witnesses | Being nearby is not enough to witness an incident. A person must be able to see it.
+184 Inside a home | A person learns what a home contains by being inside or at its door.
+185 Town boundaries | Each township records how far its buildings have spread.
+186 Builder credits | A shared building remembers everyone who helped construct it.
+187 Reasons for helping | When someone answers a request to build, the record keeps the reason that decided their answer.
+188 Material origins | Records show what people took, where they took it from and where salvaged building materials came from.
+190 Grave placement | People avoid digging graves in doorways.
+191 Who a site serves | The event announcing a new building site names the beneficiary recorded on the site.
+192 First storehouse | Someone decides whether the settlement needs a first storehouse from what they personally know.
+193 Building a hut | A household can start a hut without waiting to fill its food stores first.
+194 One argument | A person already arguing cannot be drawn into another argument at the same time.
+195 Daily needs | The rate at which everyday needs build up changes how much time people have between meals, drinks and rest.
+196 Project size | A shared project accepts at most twelve participants.
+200 Making time | People have more opportunities to spend time together during everyday life.
+201 Timber yard | A person planning the first timber yard they know of can make it a shared project.
+202 Food and fire | People can trade to get food and keep a fire going for a gathering.
+203 First roof | A household can start its first home even when the settlement has reached its usual building site limit.
+204 Carrying more | People can seek a basket when the extra carrying room would help.
+205 Lightening the load | People can put down goods they do not need to keep carrying.
+206 Two portions | The allowance for food kept on hand is two portions.
+207 Open workshops | People can use workplaces beyond their own household.
+208 Food for children | The usual limit on food kept in a pack does not apply to children.
+210 Learning by example | Children can learn by having someone show them how to do something.
+211 More play | Children have more ways to spend free time playing.
+212 Small steps | Young children move at a pace suited to their age.
+213 Growing up | Childhood has three stages, with different abilities as a child grows.
+214 Feeding children | Carers can feed children who are too young to feed themselves.
+215 Toys | People can make toys and hand them to children for play.
+216 Evening stories | The evening fire gives people a place to gather and tell stories.
+220 Lean years | Periods of scarcity can span seasons, changing how long a household needs its reserves to last.
+225 Room to grow | Settlement growth no longer stops at a fixed population ceiling.
+226 Food supply | The same land can provide more food as wild sources and farms produce more.
+227 Finishing work | People give a job already under way more weight before switching to something else.
+228 A parent's answer | A child can make a request, but the adult decides whether to agree.
+229 Making building parts | A shortage at a building site can give a workshop a reason to make the missing material.
+230 Balancing demand | A manufactured item wanted by a building site carries half its former weight when people choose work.
+231 Deeper deposits | Stone outcrops and ore veins contain ten times as much material as before.
+232 Builder errands | A builder who runs out of materials can go fetch more for that site.
+233 Picking up work | Someone returning to interrupted work can pick up where they left off.
+234 Separate identities | Remembered water locations and real objects use separate identifiers so they cannot be mistaken for one another.
+235 Iron supply | A standing smithy creates an ongoing reason to keep iron available.
+236 Groundwater | Wells can draw on groundwater beneath the settlement.
+237 Food across stores | Household food counts towards the family supply wherever the household keeps it.
+238 Safe arrivals | Only wolves among nearby animals can block a traveller from entering.
+239 Fighting wolves | A spear can wound a wolf, and enough damage can kill it.
+240 Wooden spears | Adults can want a spear they can make from wood.
+241 Wolf skins | People can display a wolf skin at a gathering place.
+242 Filling bread | Bread feeds people more for the amount they carry and keeps longer.
+243 Saving grain | People can set grain aside for bread instead of eating it immediately.
+244 Farm capacity | Farms can supply more of the settlement's food and the granary can hold a larger harvest.
+245 Household stores | People can keep track of food in their own household stores.
+247 Keeping a load | Someone carrying goods for an errand keeps hold of them on the way.
+248 Shared proposals | A person planning a workshop can offer to make it a shared venture.
+249 Full ovens | Bakers can make better use of the oven by baking a larger load together.
+250 Finding a site | If a workshop cannot fit near the centre, a builder can look farther afield.
+251 Arrival pace | A larger settlement can attract new arrivals more frequently.
+252 Forest recovery | Forests regrow more quickly to keep up with heavier cutting by a larger population.
+253 Longer reserves | Households can put aside enough food to cover a longer period of scarcity.
+254 Faster growth | Wild food and crops can grow more abundantly and more quickly.
+255 Turning to farming | Farming becomes more attractive when the wild food a person knows about is running low.
+256 Independent chances | Five parts of the simulation now draw their chances independently so one extra draw need not shift all the others.
+257 Workshop access | People count workshop goods as available only when they are allowed to take them.
+260 Courtship | People who meet can spend time courting one another.
+261 Birth support | A person can be asked to stay with someone giving birth.
+262 Singing | People can share a song around the fire.
+263 Sitting with grief | Someone can sit with a bereaved person to offer company.
+264 Speaking up | A person can stand up for someone else in a social encounter.
+265 Keeping a trip | A journey already under way can continue when the workshop choice changes or a starting condition is checked again.
+266 Workshop errands | A worker can keep travelling for an ingredient if the errand is still possible when reconsidered.
+267 Farm animals | People can keep cattle, pigs, chickens, goats and sheep and provide housing suited to them.
+268 Grain for feed | Wild grain patches grow larger and recover faster, and fields yield more grain for feeding animals.
+269 Recovering livestock | When livestock dies, the household can recover the carcass.
+270 Meat yield | Livestock yields four times as many meat portions as it did when first introduced.
+271 Carcass life | An owned livestock carcass lasts twice as long before it spoils.
+272 Sharing meat | A butcher can count fresh meat as surplus worth taking to others.
+273 Removing shelters | A household settled in a hut or house can clear away its old lean-to.
+274 Gathering trips | When reconsidering a gathering journey, a person compares it with the job they originally chose.
+275 Next batch step | A worker can take an available step in a workshop job before a casual break.
+276 Water for livestock | The first farm animals start somewhere they can walk to water.
+277 Earning an occupation | A person's occupation reflects work they have completed rather than just their starting skills.
+278 Searching together | A worried person can set out to look for someone once a helper promises to join the search.
+279 Birth on the way | A birth on the walk to the door does not leave a record of a lying-in that never began there.
+280 Child bedtime | Children under eight have a bedtime that shapes when they sleep.
+281 Repairing the hall | News that the hall needs repairs can spread and prompt people to help.
+282 Everyday repairs | Young children avoid new chats after dark, walkers can plan around new obstacles, and water carriers count room in their jars.
+283 Sleeping through | People who feel rested can stay asleep while it is dark. Adults go to bed later in the evening.
+284 Quiet company | People can spend time together quietly while resting or eating.
+285 Returning kindness | A household can offer spare food to someone who helped it.
+286 Shared breakfast | Housemates can eat breakfast together when there is food at home.
+287 Borrowed tools | A borrowed tool can be shared at home while the original borrower stays responsible for its return.
+288 Asking neighbours | A household short of food can ask for a portion from a neighbouring home.
+289 Overnight guests | A traveller too far from home before dark can sleep at a neighbour's home.
+290 Gathering advice | A younger gatherer can follow a lead an elder or forager learned firsthand.
+291 Animal housing | A household plans pens for animals it knows it owns, taking account of space in existing housing.
+292 Water for animals | A keeper can stock water before animals go thirsty, including when preparing to house a new animal.
+293 Healthy livestock | Animals with food and water can recover health. Newborns receive some of their mother's supplies.
+294 Finding a mender | Someone who cannot fix a worn tool can take it to a craftsperson they know.
+295 Remembering makers | Seeing a neighbour do craft work gives someone a lead when they need a repair later.
+296 Passing on chores | An experienced older keeper can hand an animal care round to someone else.
+297 Protecting feed | Keepers can leave needed water and feed in animal housing rather than collecting it for other jobs.
+298 Meat for the table | A keeper can choose a grown animal from crowded housing and prepare meat to share.
+299 Living animals first | A keeper can prioritise tending live animals over recovering meat from a dead one.
+300 Open paddocks | Animals can move around inside their paddock. People can cross it at a higher travel cost.
+302 Hide and seek | Children can play hide and seek, and the game records its spoken turns in order.
+303 Meal danger | Only a nearby wolf interrupts a meal for animal danger. Livestock and deer can pass without spoiling dinner.
+305 Safe planting | A sapling cannot take root in a doorway or block access to enclosed ground.
+306 Timely birth help | Once the baby has arrived, people stop asking someone to attend that birth.
+307 Delivery news | A helper can learn what happened to food left at an agreed store.
+308 Choosing a delivery | A recipient's account of eating the food can affect how the helper delivers food next time.
+309 Grain harvest | If a person recently learned that a ripe crop holds only grain, they can make room for it before trying to harvest.
+310 Learning from attempts | People remember how earlier attempts turned out and can use that experience when weighing similar jobs.
+311 Flood memory | A traveller can remember a flood blockage even when carrying a different load and choose another place to drink.
+312 Asking a keeper | A new animal keeper who lacks water can ask the former keeper where they personally found it.
+313 Making amends | Someone can offer spare food to make up for a missed kindness, late tool return or failed repair.
+314 Social pull | Working near a friend, relative or teacher can make an otherwise suitable job more attractive.
+315 Seasonal variety | People have seasonal gatherings and more spare-time play, and the starting landscape changes.
+316 Talking together | People come within speaking distance to talk. Children can raise their own topics with a parent.
+317 Lasting encounters | Playing nearby can build familiarity. A favour that fades can leave a history note without changing affection.
+318 Local reactions | A recent fatal wolf attack can make the pack bolder. A household's own low food stock can also affect choices.
+319 Evening choices | At dusk, distant outdoor jobs lose some appeal while tending a fire or finding shelter becomes more attractive.
+320 Full stores | Someone who cannot fit a delivery into a store remembers the problem and can try another known destination.
+321 Trips and roofs | Travellers can keep food for a journey, a failing roof can disturb sleep, and people can voice a promise.
+322 Food access | When deciding where food can go or who can eat breakfast, people account for what they know and who is entitled to it.
+323 Cart patience | A cart project can wait seven days without progress. Work on the project can restart that waiting period.
+324 Gathering news | People need a way to know about a gathering, such as being invited or being the person it is for.
+325 Pride in tools | Finishing a tool or seeing it used successfully can lift the maker's mood.
+326 Wellbeing | Personal experiences, support and recognition such as a compliment can affect how someone feels.
+327 Learned preferences | Good and bad experiences can change which activities someone enjoys. When nothing is urgent, those tastes can tip a close choice.
+328 Emotional memories | A person can keep up to sixteen especially meaningful experiences. Meeting someone again or doing something in the same place can bring a memory back. A good memory can make someone a little more likely to approach that person again.

@@ -6,7 +6,7 @@ import { observationFromPrompt } from '../agent/protocol';
 import { h, setHidden, setText } from './dom';
 import type { Part, UICtx } from './context';
 import type { Slots } from './layout';
-import { lastInhabitantSummary, planPackSummary } from './inhabit_summary';
+import { lastInhabitantSummary, planPackSummary, stockKnowledgeSummary } from './inhabit_summary';
 
 function downloadJson(name: string, data: unknown): void {
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
@@ -87,7 +87,8 @@ function manualBlock(ctx: UICtx, driver: InhabitDriver): { el: HTMLElement; rend
     h('div', { class: 'inhabit-chat-body' }, obsBox, h('div', { class: 'inhabit-actions' }, copy, send), answer, note),
   );
   const plans = h('div', { class: 'inhabit-plans' });
-  const el = h('div', { class: 'inhabit-manual' }, head, line, plans, blocked, timeBasis, opts, engine, chat);
+  const stock = h('div', { class: 'inhabit-stock', 'aria-label': 'What you remember about supplies', style: 'white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4' });
+  const el = h('div', { class: 'inhabit-manual' }, head, line, plans, stock, blocked, timeBasis, opts, engine, chat);
 
   const WORDS: Record<string, string> = { hunger: 'hungry', thirst: 'thirsty', energy: 'tired', warmth: 'cold', safety: 'uneasy', social: 'lonely' };
   /** how this person is, in their own plain terms: only what is actually pressing */
@@ -106,6 +107,7 @@ function manualBlock(ctx: UICtx, driver: InhabitDriver): { el: HTMLElement; rend
     setHidden(opts, !waiting);
     setHidden(blocked, !waiting);
     setHidden(plans, !waiting);
+    setHidden(stock, !waiting);
     setHidden(timeBasis, !waiting);
     setHidden(engine, !waiting);
     setHidden(chat, !waiting);
@@ -135,6 +137,9 @@ function manualBlock(ctx: UICtx, driver: InhabitDriver): { el: HTMLElement; rend
     const planText = planPackSummary(obs);
     setText(plans, planText);
     setHidden(plans, !planText);
+    const stockText = stockKnowledgeSummary(obs);
+    setText(stock, stockText ? 'Remembered supplies\n' + stockText : '');
+    setHidden(stock, !stockText);
     opts.replaceChildren(
       ...obs.options.map((o) => {
         // only a whole-number limit gets a box here; an action's other ranges are in the observation, for a chat to use

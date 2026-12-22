@@ -30,6 +30,7 @@
 //           top up an animal that is not yet thirsty, to at most two units.
 //
 // Nothing saved, no random draw. Rich worlds at rules 292 and later only; below 292, and with every part off, rules 291 is unchanged.
+import { anyBelief } from './belief_reads';
 import { DAY } from './constants';
 import { FARM_SPECIES, houses, housingCapacity } from './farm_species';
 import { runsRulesVersion } from './rulesversion';
@@ -83,5 +84,5 @@ export const keepsHousingWater = (w: World, b: Belief, item: string, tag: string
 export function tetherDry(w: World, p: Person, b: Belief): boolean {
   const s = b.sheep;
   if (!livestockWaterOn(w, 'tether') || !s || s.hhId !== p.hhId || s.tether <= 0 || s.housing || w.tick - b.seen < DAY / 2) return false;
-  return !Object.values(p.beliefs).some((o) => o.kind === 'water' && Math.hypot(o.x - b.x, o.y - b.y) <= 3);
+  return !anyBelief(p, 'water', (o) => Math.hypot(o.x - b.x, o.y - b.y) <= 3);
 }

@@ -24,6 +24,7 @@
 // toy, a toy shared between two children, toys bought and sold.
 //
 // Rich worlds at rules 215 and later only; rules 214 and earlier, authored worlds and a part switched off keep the old behaviour.
+import { personalGift, toyPlay } from './wellbeing';
 import { newActivity, standSpotFor } from './activities';
 import { DAY } from './constants';
 import { transfer } from './economy';
@@ -192,6 +193,7 @@ export function giveToy(w: World, p: Person, t: Person, a: Activity): boolean {
   const moved = transfer(w, p.inv, t.inv, carryCap(w, t), 'toy', 1, 'person:' + p.id, 'person:' + t.id, 'gift: toy', toy.id);
   if (moved <= 0) return false;
   toy.ownerHh = t.hhId;
+  personalGift(w,p,t,toy);
   const name = toyName(toy);
   const maker = toy.maker === p.id ? 'made' : 'gave';
   adjustRel(t, p.id, w.tick, { aff: 4, trust: 2, note: `${p.name} ${maker} me ${name}` });
@@ -232,6 +234,8 @@ export const isToyPlay = (k: unknown): boolean => k === 'toy';
 
 /** A child finished playing with their toy: had for today, and their mood lifts. */
 export function finishToyPlay(w: World, p: Person): void {
+  const toy=toyHeldBy(w,p);
+  if(toy)toyPlay(w,p,toy);
   p.cooldowns['play:toy'] = w.tick + DAY;
   think(w, p, 'play:toy', toyLift(w, p), DAY / 2, 'an hour with a toy');
   noteHaunt(w, p, 'home');

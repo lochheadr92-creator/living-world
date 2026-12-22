@@ -1,3 +1,7 @@
+import { toolWouldTakeHearthFuel } from './winter_fuel';
+import { homeCargo, hasShelterLoad } from './shelter_load';
+import { ranOutWorth } from './builder_fetches';
+import { lift } from './mood';
 import { readBatchHooks, readToolWant } from './intent_hooks';
 import {recordNightShelter} from './night_experience';
 import { toolRecipe } from './wooden_spear';
@@ -684,9 +688,12 @@ function shelterStep(ctx: Ctx, i: Intention): Step {
   const k = runsRulesVersion(world, 101) ? complementaryKind(world, p, site.id, kinds) : kinds[0];
   const take = Math.min(SHELTER_BATCH, Math.ceil(need[k] ?? 0));
   if ((i.wants[k] ?? 0) !== take || Object.keys(i.wants).length !== 1) i.wants = { [k]: take } as Partial<Items>;
-  const short = stillNeededFor(p, i);
-  const lack = short[k] ?? 0;
-  const held = shareOf(p, i, k);
+  const ownLoad = hasShelterLoad(world) && site.id === i.aboutId;
+  const held = ownLoad ? Math.min(take, homeCargo(world, p, i, k)) : shareOf(p, i, k);
+  const lack = take - held;
+  if (ownLoad && held > 0 && lack > 0 && (ranOutWorth(world, p, site.id) > 0 || !hasKnownResource(world, p, k))) {
+    return { kind: 'deliver', target: site.id, item: k, step: `take the ${held} ${k} I already have to the unfinished ${what}`, key: `haul:${site.id}`, blocked: '' };
+  }
   if (reconsider && runsRulesVersion(world, 37) && held > 0 && lack > 0 && roomFor(p.inv, carryCap(world, p), k) < 1) {
     return { kind: 'deliver', target: site.id, item: k, step: `take ${held} ${k} to the ${what}; no room for a full batch`, key: `haul:${site.id}`, blocked: '' };
   }
@@ -830,7 +837,11 @@ export function settleIntentions(world: World, p: Person): void {
       i.stepKind = 'none';
       i.stepKey = null;
       i.wants = {}; // what it had spoken for is spare again the moment it ends
-      if (i.kind === 'stock') notePrepEnded(made.status === 'done');
+      if (i.kind === 'stock') {
+        notePrepEnded(made.status === 'done');
+        if(i.worked>0 && made.status==='done' && (i.cue==='season'||i.cue==='hardship'))
+          lift(world,p,'relief','reserve',4,DAY,'Put food aside for harder days.','caution');
+      }
       // rules 53 (winter_practice.ts): a season reserve that reached its target is the household's laid reserve for the year
       if (i.kind === 'stock' && i.cue === 'season' && made.status === 'done') noteReserveLaid(world, p);
       addLog(world, p, 'work', `${made.status === 'done' ? 'Finished' : 'Gave up on'}: ${i.goal} - ${made.reason}.`);
@@ -1280,6 +1291,7 @@ function adoptProject(ctx: Ctx): Intention | null {
 
   const roof = repairWanted(ctx);
   const tool = roof ? null : toolWanted(ctx);
+  if (tool && toolWouldTakeHearthFuel(ctx, tool.wants)) return null;
   // A BATCH AT A KNOWN WORKSHOP (rules version 50, batch_plan.ts; the hook returns null below 50 and with the lab switch off):
   // after the roof and the tool, which unlock more, and on the same one-a-day cooldown as every other kind.
   if (!roof && !tool) {

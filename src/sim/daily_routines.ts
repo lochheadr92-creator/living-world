@@ -1,4 +1,6 @@
 // Personal preferences earned by completed actions on separate days, never a timetable or an action grant.
+import { beliefsOf } from './belief_reads';
+import { knowsChild } from './family_news';
 import {DAY,START_FRAC,isHomeType} from './constants';
 import {winterDepth} from './hardship';
 import {runsRulesVersion} from './rulesversion';
@@ -22,12 +24,12 @@ const day=(tick:number)=>Math.floor(tick/DAY+START_FRAC);
 const ids=(a:number[])=>a.length+':'+a.sort((a,b)=>a-b).slice(0,8).join(',');
 /** Only personal records and the visible season: no other person's live inventory, needs or whereabouts. */
 export function routineContext(w:World,p:Person):RoutineContext{
- const kin=Object.entries(p.relations).filter(([,r])=>r.kin);
+ const kin=Object.entries(p.relations).filter(([,r])=>r.kin && r.birth?.source !== 'pending');
  const care=Object.entries(p.whereabouts).filter(([,v])=>v.room?.household&&v.room.needsCare&&w.tick-v.tick<2*DAY).map(([id])=>Number(id));
  return {winter:winterDepth(w)>0,household:p.hhId,
-  home:Object.values(p.beliefs).filter(b=>b.kind==='building'&&b.hh===p.hhId&&isHomeType(b.btype)).sort((a,b)=>a.id-b.id)[0]?.id??0,
+  home:beliefsOf(p,'building').find(b=>b.hh===p.hhId&&isHomeType(b.btype))?.id??0,
   injury:p.injury?`${p.injury.kind}:${p.injury.since}`:p.health<60?'unwell':'well',
-  family:ids([...new Set([...p.children,...care])]),
+  family:ids([...new Set([...p.children,...care].filter(id => knowsChild(p, id)))]),
   contact:ids(kin.filter(([,r])=>!r.deathKnown&&w.tick-r.lastMet<2*DAY).map(([id])=>Number(id))),
   losses:ids(kin.filter(([,r])=>r.deathKnown).map(([id])=>Number(id)))};
 }

@@ -1,5 +1,7 @@
 // A paid fitting belongs to its home. Fuel energy and residual heat are saved;
 // neither observation nor reloading advances them.
+import { fuelInRoom, heatAlreadySufficient, offerHearthSupply, roomShortfall } from './domestic_heat';
+import { roofEnoughForNow } from './roof_forecast';
 import {BUILD_DEF,DAY,isSolidHome} from './constants';
 import {runsRulesVersion} from './rulesversion';
 import {indoorHome} from './habitation';
@@ -54,6 +56,8 @@ export function hearthFuelBegin(w:World,p:Person,a:Activity):string|undefined{
   if(a.data.fuelItem!==undefined&&(!hasOffcuts(w)||a.data.fuelItem!=='offcuts'))return 'invalid hearth fuel';
   const item=fuelItem(w,a);
   if(fuelAvailable(w,p,item)<1)return 'no unreserved fuel for the hearth';
+  const enough = heatAlreadySufficient(w, p, b);
+  if (enough) { observe(w, p, b); return enough; }
   if(b.hearth!.fuel+fuelValue(item)>HEARTH_FUEL_MAX)return 'the hearth has no room for more fuel';
   a.duration=24;a.data.wasOut=b.hearth!.fuel===0;
   observe(w,p,b);
@@ -63,6 +67,13 @@ export function hearthFuelWork(w:World,p:Person,a:Activity):WorkResult{
   if(!b)return 'fail:the hearth is no longer accessible';
   if(++a.progress<a.duration)return 'continue';
   const item=fuelItem(w,a);
+  const enough = heatAlreadySufficient(w, p, b);
+  if (enough) {
+    observe(w, p, b);
+    if (!a.cycle) return `fail:${enough}`;
+    a.blocked = enough;
+    return 'done';
+  }
   if(b.hearth!.fuel+fuelValue(item)>HEARTH_FUEL_MAX)return a.cycle?'done':'fail:someone already filled the hearth';
   if(fuelAvailable(w,p,item)<1)return 'fail:no unreserved fuel for the hearth';
   if(consume(w,p.inv,item,1,'fuel for indoor hearth')!==1)return 'fail:the fuel is gone';
@@ -73,6 +84,7 @@ export function hearthFuelWork(w:World,p:Person,a:Activity):WorkResult{
 export function knownColdHearth(ctx:Ctx,b:Belief):boolean{
   return hasHearth(ctx.world)&&b.hh===ctx.p.hhId&&!!b.hearth&&
     ctx.world.tick-b.seen<=DAY&&(ctx.world.weather.temp<10||ctx.p.needs.warmth<55)&&
+    roomShortfall(ctx.world,ctx.p,b)!==0&&!roofEnoughForNow(ctx.world,ctx.p,b)&&
     (b.hearth.fuel??0)-Math.max(0,ctx.world.tick-b.hearth.seen)<380;
 }
 export function hearthOptions(ctx:Ctx):void{
@@ -92,10 +104,13 @@ export function hearthOptions(ctx:Ctx):void{
           return newActivity(w,p,{kind:'plan_site',label:'Laying out an indoor hearth',goal:'warm our cold home',tx:b.x,ty:b.y,spotX:home.doorX+0.5,spotY:home.doorY+0.5,utility:base,minCommit:26,maxTicks:700,data:{type:home.type,sx:home.x,sy:home.y,hh:p.hhId,upgradeOf:home.id,improvement:'hearth'}});
         }});
     }else if(knownColdHearth(ctx,b)){
+      const pressure = Math.min(20, (roomShortfall(w,p,b) ?? 0) * 0.5);
+      const stored = fuelInRoom(ctx,b);
+      if(stored){offerHearthSupply(ctx,b,stored,base,pressure);continue;}
       const item=hasOffcuts(w)&&fuelAvailable(w,p,'offcuts')>=1?'offcuts':'wood';
       if(fuelAvailable(w,p,item)<1)continue;
-      addOption(ctx,{kind:'fuel_fire',label:`Feed our hearth with ${item}`,goal:'warm our cold home',need:'warmth',util:base-pen(travel),parts:[[b.hearth.fuel===null?'check and fuel the hearth in our cold home':`our hearth fuel was last checked at tick ${b.hearth.seen}`,base],['walking',-pen(travel)]],eta:travel+24,key:`hearth_fuel:${b.id}`,targetId:b.id,tag:'fire',
-        make:()=>newActivity(w,p,{kind:'fuel_fire',label:'Tending the indoor hearth',goal:'warm our cold home',targetId:b.id,targetType:'building',tx:b.x,ty:b.y,spotX:b.x,spotY:b.y,amount:Math.min(2,fuelAvailable(w,p,item)),utility:base,minCommit:24,maxTicks:700,data:{hearth:true,...(item==='offcuts'?{fuelItem:item}:{})}})});
+      addOption(ctx,{kind:'fuel_fire',label:`Feed our hearth with ${item}`,goal:'warm our cold home',need:'warmth',util:base+pressure-pen(travel),parts:[[b.hearth.fuel===null?'check and fuel the hearth in our cold home':`our hearth fuel was last checked at tick ${b.hearth.seen}`,base],...(pressure?[['this room feels cold',pressure] as [string,number]]:[]),['walking',-pen(travel)]],eta:travel+24,key:`hearth_fuel:${b.id}`,targetId:b.id,tag:'fire',
+        make:()=>newActivity(w,p,{kind:'fuel_fire',label:'Tending the indoor hearth',goal:'warm our cold home',targetId:b.id,targetType:'building',tx:b.x,ty:b.y,spotX:b.x,spotY:b.y,amount:Math.min(2,fuelAvailable(w,p,item)),utility:base+pressure,minCommit:24,maxTicks:700,data:{hearth:true,...(item==='offcuts'?{fuelItem:item}:{})}})});
     }
   }
 }

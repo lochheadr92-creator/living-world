@@ -1,3 +1,5 @@
+import { lift } from './mood';
+import { successfulUse } from './tool_pride';
 import {hasRods} from './fishing_rods';
 import { injuryFactor } from './life';
 import { LOAN_TERM, TOOL_DEFS, TOOL_DULL_FROM, TOOL_EFFECT, TOOLS } from './constants';
@@ -170,8 +172,10 @@ export function wearTool(world: World, t: Tool | null, ticks: number): boolean {
   return false;
 }
 
-export function wearFor(world: World, p: Person, task: ToolTask, ticks: number): boolean {
-  return wearTool(world, toolFor(world, p, task), ticks);
+export function wearFor(world: World, p: Person, task: ToolTask, ticks: number, outcome = true): boolean {
+  const tool = toolFor(world,p,task);
+  if (tool && ticks > 0 && outcome) successfulUse(world,p,tool);
+  return wearTool(world,tool,ticks);
 }
 
 // ───────── lending and shared tools ─────────
@@ -198,6 +202,8 @@ export function returnLoan(world: World, t: Tool, borrower: Person, lender: Pers
   takeFrom(borrower.inv, t.kind, 1);
   addItem(lender.inv, t.kind, 1);
   t.holder = lender.id;
+  if(t.loan.due<world.tick&&lender.wellbeing?.objects.some(o=>o.id===t.id&&o.score>=20))
+    lift(world,lender,'relief','return',4,1200,'Got my valued '+t.kind+' back after it was overdue.',undefined,2400);
   if(t.textile)t.textile.equipped=false;
   t.loan = null;
   // rules 294 (mending.ts): a mend ends with the custody it rode on; social.ts give reads the job before this and tells how it went

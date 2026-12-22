@@ -1,11 +1,114 @@
+import { carriesCommunityHistory, hasCommunityHistory } from './community_history';
 // Observer accounting of actual output and transfers. Never used by inhabitant decisions.
 // Inventory and ownership remain authoritative elsewhere; these bounded receipts own no goods.
-import type {Building,ItemKind,Items,Person,World} from './types';
-import {ALL_ITEMS,DAY} from './constants';
+import type {Activity,Building,ItemKind,Items,Person,World} from './types';
+import {ALL_ITEMS,DAY,NUTRITION} from './constants';
 import {runsRulesVersion} from './rulesversion';
 export interface ProductionDay {day:number;townshipId:number;kind:'gathering'|'harvest'|'workshop';items:Items;lastSource:number;lastTick:number}
 export interface GoodsFlow {tick:number;fromTown:number;toTown:number;from:string;to:string;item:ItemKind;amount:number;reason:string}
-export interface EconomicObservations {since:number;production:ProductionDay[];flows:GoodsFlow[]}
+export interface EconomicObservations {
+ since:number; production:ProductionDay[]; flows:GoodsFlow[];
+ community?:CommunityReceipt[]; communitySince?:number; communityDropped?:number;
+ /** First community receipt preceded any legacy production/flow; removed by its first genuine old writer. */
+ communityOnly?:true;
+}
+
+/** Rules 345: viewer receipts, never an inventory, actor belief, or planning input. */
+export type CommunityKind = 'deposit' | 'withdraw' | 'eat' | 'drink' | 'draw' | 'repair';
+export interface CommunityReceipt {
+ kind: CommunityKind; personId: number; buildingId: number; activityId: number;
+ firstTick: number; lastTick: number; amount: number; item?: ItemKind;
+}
+export const COMMUNITY_HISTORY_CAP = 192;
+export const COMMUNITY_HISTORY_LIFE = 4 * DAY;
+const food = (item: ItemKind): boolean => Object.prototype.hasOwnProperty.call(NUTRITION, item);
+
+/** The first old economic writer still owns the old recording-start tick. */
+function economicRecords(w: World): EconomicObservations {
+ const o = w.economicObservations ??= { since: w.tick, production: [], flows: [] };
+ if (carriesCommunityHistory(w) && o.communityOnly) { o.since = w.tick; delete o.communityOnly; }
+ return o;
+}
+
+/** Pure expiry: reading a quiet world never deletes or refreshes its saved evidence. */
+export function communityReceipts(w: World): readonly CommunityReceipt[] {
+ if (!hasCommunityHistory(w)) return [];
+ const from = w.tick - COMMUNITY_HISTORY_LIFE;
+ return (w.economicObservations?.community ?? []).filter(row => row.lastTick >= from);
+}
+export function communityWindow(w: World): { since: number | null; windowFrom: number; dropped: number } {
+ const o = hasCommunityHistory(w) ? w.economicObservations : undefined;
+ const since = o?.communitySince ?? null;
+ return { since, windowFrom: Math.max(since ?? w.tick, w.tick - COMMUNITY_HISTORY_LIFE), dropped: o?.communityDropped ?? 0 };
+}
+
+/** Only an existing, locally executing physical activity can leave a receipt. */
+function physicalCommunityWork(w: World, p: Person, b: Building, a: Activity): boolean {
+ if (!hasCommunityHistory(w) || !p.alive || b.hhId !== 0 || w.byId.get(b.id) !== b
+  || p.activity !== a || a.phase !== 'work' || a.targetId !== b.id
+  || p.indoors && p.indoors !== b.id) return false;
+ const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w));
+ const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
+ return Math.hypot(dx, dy) <= 2;
+}
+
+/** Called immediately after positive transfer, consumption, or repair; it changes no physical result. */
+export function recordCommunityOperation(w: World, p: Person, b: Building, a: Activity, kind: CommunityKind, amount: number, item?: ItemKind): void {
+ if (!Number.isFinite(amount) || amount <= 0 || !physicalCommunityWork(w, p, b, a)) return;
+ if (kind === 'repair' ? a.kind !== 'repair' || item !== undefined
+  : kind === 'drink' ? a.kind !== 'drink' || b.type !== 'well' || item !== 'water' || a.data.fromWell !== true
+  : kind === 'draw' ? a.kind !== 'fetch_water' || b.type !== 'well' || item !== 'water' || a.data.fromWell !== true
+  : kind === 'eat' ? a.kind !== 'eat_store' || a.data.table !== true || !item || !food(item)
+  : kind === 'deposit' ? a.kind !== 'deposit' || !item || !food(item)
+  : !['withdraw', 'eat_store'].includes(a.kind) || !item || !food(item)) return;
+ const n = amount;
+ if (n <= 0) return;
+ const o = w.economicObservations ??= { since: w.tick, production: [], flows: [], communityOnly: true };
+ if (!o.community) { o.community = []; o.communitySince = w.tick; o.communityDropped = 0; }
+ const from = w.tick - COMMUNITY_HISTORY_LIFE, kept = o.community;
+ // Global operation order makes expiry cheap and preserves intervening deposits or uses.
+ while (kept.length && kept[0].lastTick < from) { kept.shift(); o.communityDropped!++; }
+ const old = kept.at(-1);
+ if (old && old.activityId === a.id && old.personId === p.id && old.buildingId === b.id && old.kind === kind && old.item === item) {
+  old.lastTick = w.tick; old.amount += n; return;
+ }
+ kept.push({ kind, personId: p.id, buildingId: b.id, activityId: a.id, firstTick: w.tick, lastTick: w.tick, amount: n, ...(item ? { item } : {}) });
+ if (kept.length > COMMUNITY_HISTORY_CAP) { kept.shift(); o.communityDropped!++; }
+}
+
+/** Existing transfer ownership supplies actual goods; no inferred lot or remote beneficiary. */
+function recordCommunityTransfer(w: World, from: string, to: string, item: ItemKind, n: number): void {
+ if (!hasCommunityHistory(w) || (!food(item) && item !== 'water')) return;
+ const source = w.byId.get(Number(from.split(':')[1])), dest = w.byId.get(Number(to.split(':')[1]));
+ if (from.startsWith('person:') && source?.ent === 'person' && to.startsWith('building:') && dest?.ent === 'building' && source.activity)
+  recordCommunityOperation(w, source, dest, source.activity, 'deposit', n, item);
+ else if (from.startsWith('building:') && source?.ent === 'building' && to.startsWith('person:') && dest?.ent === 'person' && dest.activity)
+  recordCommunityOperation(w, dest, source, dest.activity, source.type === 'well' && item === 'water' ? 'draw' : 'withdraw', n, item);
+}
+
+function validateCommunityHistory(w: World, o: EconomicObservations): void {
+ const present = o.community !== undefined || o.communitySince !== undefined || o.communityDropped !== undefined || o.communityOnly !== undefined;
+ if (!present) return;
+ const time = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0 && Number(n) <= w.tick;
+ const id = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) > 0 && Number(n) < w.nextId;
+ if (!carriesCommunityHistory(w) || !Array.isArray(o.community) || !o.community.length || o.community.length > COMMUNITY_HISTORY_CAP
+  || !time(o.communitySince) || !Number.isSafeInteger(o.communityDropped) || o.communityDropped! < 0
+  || o.communityOnly !== undefined && (o.communityOnly !== true || o.production.length !== 0 || o.flows.length !== 0 || o.since !== o.communitySince))
+  throw Error('Invalid community history');
+ let priorKey = '', last = -1;
+ for (const row of o.community) {
+  if (!row || !['deposit','withdraw','eat','drink','draw','repair'].includes(row.kind) || !id(row.personId) || !id(row.buildingId) || !id(row.activityId)
+   || !time(row.firstTick) || !time(row.lastTick) || row.firstTick < o.communitySince || row.firstTick > row.lastTick || row.firstTick < last
+   || !Number.isFinite(row.amount) || row.amount <= 0 || row.amount > Number.MAX_SAFE_INTEGER
+   || Object.keys(row).some(key => !['kind','personId','buildingId','activityId','firstTick','lastTick','amount','item'].includes(key))
+   || (row.kind === 'repair' ? row.item !== undefined : row.kind === 'drink' || row.kind === 'draw' ? row.item !== 'water' : !row.item || !ALL_ITEMS.includes(row.item) || !food(row.item)))
+   throw Error('Invalid community receipt');
+  const key = [row.activityId,row.personId,row.buildingId,row.kind,row.item ?? ''].join(':');
+  if (key === priorKey) throw Error('Uncoalesced consecutive community receipt');
+  priorKey = key; last = row.lastTick;
+ }
+}
+
 const eligible=(w:World)=>w.settings.dynamics==='rich'&&runsRulesVersion(w,21);
 export const personTown=(w:World,p:Person):number=>w.households.find(h=>h.id===p.hhId)?.townshipId??0;
 function townAt(w:World,x:number,y:number):number{
@@ -15,7 +118,7 @@ function townAt(w:World,x:number,y:number):number{
 }
 export function recordProduction(w:World,townshipId:number,kind:ProductionDay['kind'],item:ItemKind,n:number,source:number):void{
  if(!eligible(w)||!townshipId||n<=0)return;
- const o=w.economicObservations??={since:w.tick,production:[],flows:[]};const day=Math.floor(w.tick/DAY);
+ const o=economicRecords(w);const day=Math.floor(w.tick/DAY);
  o.production=o.production.filter(p=>p.day>day-8);
  let row=o.production.find(p=>p.day===day&&p.townshipId===townshipId&&p.kind===kind);
  if(!row){row={day,townshipId,kind,items:{},lastSource:source,lastTick:w.tick};o.production.push(row);if(o.production.length>512)o.production.shift();}
@@ -41,9 +144,10 @@ function holderTown(w:World,tag:string):number{
 /** Gross transfers, including returns and rollback; never represented as net trade. */
 export function recordGoodsFlow(w:World,from:string,to:string,item:ItemKind,n:number,reason:string):void{
  if(!eligible(w)||n<=0)return;
+ recordCommunityTransfer(w,from,to,item,n);
  const fromTown=holderTown(w,from),toTown=holderTown(w,to);
  if(!fromTown||!toTown||fromTown===toTown)return;
- const o=w.economicObservations??={since:w.tick,production:[],flows:[]};
+ const o=economicRecords(w);
  o.flows.push({tick:w.tick,fromTown,toTown,from,to,item,amount:n,reason});
  if(o.flows.length>128)o.flows.shift();
 }
@@ -72,6 +176,7 @@ export function economicHistory(w:World,townshipId:number):string[]{
 }
 export function validateEconomicObservations(w:World):void{
  const o=w.economicObservations;if(!o)return;
+ validateCommunityHistory(w,o);
  const town=(id:number)=>w.townships?.some(t=>t.id===id);
  if(!runsRulesVersion(w,21)||o.production.length>512||o.flows.length>128||!Number.isFinite(o.since))throw new Error('Invalid settlement economic observations');
  for(const p of o.production)if(!town(p.townshipId)||!Number.isInteger(p.day)||!['gathering','harvest','workshop'].includes(p.kind)||Object.entries(p.items).some(([k,n])=>!ALL_ITEMS.includes(k as ItemKind)||!Number.isFinite(n)||n!<0))throw new Error('Invalid production observation');

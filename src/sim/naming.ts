@@ -28,6 +28,7 @@
 // physical place. No draw is made (the name is chosen, not drawn). Saved: Person.namedAfter, Occasion.naming and Occasion.named, both in the
 // fingerprint and checked on loading. Rich worlds at rules 261 and later only; rules 260 and earlier, authored worlds and a part switched off keep
 // the old behaviour.
+import { hearBirth, knowsChild } from './family_news';
 import { DAY } from './constants';
 import { hasLocalDeath, knowsDeath } from './death_knowledge';
 import { addEvent, addLog, say } from './events';
@@ -151,11 +152,16 @@ export function nameAtOpening(world: World, o: Occasion): void {
   for (const babyId of namingOf(o)) {
     const baby = world.byId.get(babyId);
     if (!baby || baby.ent !== 'person' || !baby.alive || (o.named ?? []).includes(babyId)) continue;
-    const parents = there.filter((q) => baby.parents.includes(q.id));
+    const parents = there.filter((q) => baby.parents.includes(q.id) && knowsChild(q, baby.id));
     const others = there.filter((q) => !baby.parents.includes(q.id) && stageOf(world, q) !== 'child');
     if (!parents.length || others.length < NAMING_LISTENERS_MIN) continue;
     (o.named ??= []).push(babyId);
     const speaker = parents.find((q) => q.sex === 'f') ?? parents[0];
+    const account = speaker.relations[baby.id]?.birth;
+    if (account?.source === 'gave birth') {
+      const listener = there.find(q => q.id === account.notice.father);
+      if (listener) hearBirth(world, listener, speaker, account.notice);
+    }
     const child = baby.sex === 'f' ? 'daughter' : 'son';
     const who = parents.length > 1 ? `${parents[0].name} and ${parents[1].name} named their ${child}` : `${speaker.name} named ${speaker.sex === 'f' ? 'her' : 'his'} ${child}`;
     // the parents there come first in saying whose name it is, then the child's other parent if they are alive
@@ -165,7 +171,7 @@ export function nameAtOpening(world: World, o: Occasion): void {
     say(world, speaker, link ? `This is ${baby.name}, named for ${link.by === speaker ? 'my' : `${link.by.name}'s`} ${link.role}.` : `This is ${baby.name}.`, 'happy', 150);
     addEvent(world, 'social', `${who} ${baby.name} before ${others.length} ${others.length === 1 ? 'person' : 'people'}${after ? `, after ${after}` : ''}.`, [baby.id, ...parents.map((q) => q.id), ...others.map((q) => q.id)], o.x, o.y);
     for (const q of parents) {
-      think(world, q, 'named_child', NAMING_GLAD, NAMING_GLAD_FOR, `named ${baby.name} before ${others.length} ${others.length === 1 ? 'person' : 'people'}`);
+      think(world, q, 'named_child', NAMING_GLAD, NAMING_GLAD_FOR, `named ${baby.name} before ${others.length} ${others.length === 1 ? 'person' : 'people'}`, baby.id);
       addLog(world, q, 'social', `Named ${baby.name} before ${others.length} ${others.length === 1 ? 'person' : 'people'}.`);
     }
     for (const q of others) addLog(world, q, 'social', `Heard ${baby.name} named${after ? `, after ${after}` : ''}.`);

@@ -177,10 +177,10 @@ export function createInspector(ctx: UICtx, slots: Slots): Part {
     lastTick = world.tick;
 
     if (mode === 'person') {
-      const v = describePerson(world, id, { opportunities: person.wantsOpportunities() });
+      const v = describePerson(world, id, { opportunities: person.wantsOpportunities(), connectedHistory: !ctx.inhabitMode });
       if (v) person.update(v);
     } else if (mode === 'entity') {
-      const v = describeEntity(world, id);
+      const v = describeEntity(world, id, { connectedHistory: !ctx.inhabitMode });
       if (v) entity.update(v, world);
     } else showEmpty();
     setHidden(handleDot, open || !game.selectedId);

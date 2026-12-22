@@ -27,6 +27,7 @@
 //
 // One switch (`rich-no-chore-handover`). Saved: `Household.chore`, `Relation.choreAsk`. Nothing is drawn. Rules 295 and earlier,
 // authored worlds and the switch thrown are exactly as they were.
+import { anyBelief } from './belief_reads';
 import { CRITICAL, DAY } from './constants';
 import { knowsDeath } from './death_knowledge';
 import { addEvent, addLog } from './events';
@@ -85,9 +86,8 @@ const nameOf = (w: World, id: number): string => {
 
 /** This person knows of housing of their household with at least one of the household's animals living in it: there is a round to keep. */
 export function knowsRound(p: Person): boolean {
-  const all = Object.values(p.beliefs);
-  return all.some((h) => h.kind === 'building' && h.hh === p.hhId && !!h.btype && housingCapacity(h.btype as BuildingType) > 0 &&
-    all.some((b) => b.sheep?.hhId === p.hhId && b.sheep.housing === h.id));
+  return anyBelief(p, 'building', (h) => h.hh === p.hhId && !!h.btype && housingCapacity(h.btype as BuildingType) > 0 &&
+    anyBelief(p, 'livestock', (b) => b.sheep?.hhId === p.hhId && b.sheep.housing === h.id));
 }
 
 /** Their own record says they have been doing the animals' round: several jobs, lately, over several days (occupation.ts, role Herder). */

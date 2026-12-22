@@ -56,7 +56,17 @@ const pinnedRules = opt('rules', '');
 if (!savesArg) extra.push('--arrivals', arrivals);
 if (pinnedRules) extra.push('--rules', pinnedRules);
 const all = ['meadow', 'river', 'fern', 'aspen', 'birch', 'cedar', 'gen-1', 'gen-2', 'gen-3', 'gen-4', 'gen-5', 'gen-6', ...Array.from({ length: 20 }, (_, i) => `nov-${i + 1}`)];
-const seeds = savesArg ? [...savePaths.keys()] : all.slice(0, n);
+// Gate A compares the same three natural worlds, including forest (outside the default seed list).
+const emotional = args.includes('--emotional');
+if (emotional) {
+  if (args.length % 2 || args.some((x, i) => i % 2 === 0 && !['--emotional', '--days', '--out', '--runner', '--trace'].includes(x))
+      || !['off', 'controls', 'all', 'life'].includes(opt('trace', 'off'))
+      || !['12', '36'].includes(opt('days', '')) || !opt('out', '') || !/^([1-9]\d*)(,([1-9]\d*|rich-no-\d+))*$/.test(opt('emotional', '')))
+    throw new Error('Use --emotional 326,330 --days 12 --out <fresh path> [--runner bundle|vite] [--trace controls|all|life]');
+  extra.splice(0, extra.length, '--emotional', opt('emotional', ''), '--days', opt('days', ''), '--runner', opt('runner', 'bundle'));
+  if (args.includes('--trace')) extra.push('--trace', opt('trace', 'off'));
+}
+const seeds = emotional ? ['meadow', 'river', 'forest'] : savesArg ? [...savePaths.keys()] : all.slice(0, n);
 // what a worker is told to start from: a fresh seed, or a save and its label
 const startArgs = (seed) => (savesArg ? ['--load', savePaths.get(seed), '--label', seed] : ['--seed', seed]);
 const cores = Math.max(1, cpus().length);
@@ -109,7 +119,8 @@ const experiment = {
   })),
 };
 const hasRows = dir => existsSync(dir) && readdirSync(dir).some(name => /^lab_.+\.jsonl$/.test(name));
-const hasMeasurements = hasRows(out) || hasRows(join(out, 'arms'));
+const hasMeasurements = hasRows(out) || hasRows(join(out, 'arms')) ||
+  (existsSync(out) && readdirSync(out).some(name => /^(v\d+|rich-no-\d+)$/.test(name)));
 if (!existsSync(provenancePath) && hasMeasurements)
   throw new Error('Lab directory has no source provenance; use a fresh output directory.');
 if (existsSync(provenancePath) && JSON.stringify(JSON.parse(readFileSync(provenancePath, 'utf8')).source) !== JSON.stringify(provenance.source))
@@ -149,6 +160,12 @@ const node = (script, rest, stdout) =>
     p.on('exit', (code) => resolve(code));
   });
 
+if (emotional) {
+  const { runEmotional } = await import('./lab/emotional.mjs');
+  await runEmotional({ seeds, out, cores, node, versions: opt('emotional', '').split(','), days: opt('days', ''), trace: opt('trace', 'off') });
+  assertLabSourceUnchanged(provenance);
+  process.exit(0);
+}
 const geology = opt('geology-comparison', 'no') === 'yes';
 const armsMode = opt('arms', (savesArg || opt('fork', '4') === '0') && opt('branches', '') && !geology ? 'parallel' : 'serial');
 if (armsMode !== 'parallel' && armsMode !== 'serial') throw new Error('--arms must be parallel or serial');

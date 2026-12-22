@@ -32,6 +32,7 @@
 // The act is the slaughter work that already existed (160 ticks at the animal), and the body is the ordinary body: the household's own,
 // butchered through the rules 269 recovery, decaying if it is left. Saved: the reason on the body, the count of culled meat a person
 // carries, and the two remembered facts. No random draw. Rich worlds at rules 298 and later only; with every part off rules 297 is unchanged.
+import { beliefsOf, anyBelief } from './belief_reads';
 import { newActivity } from './activities';
 import { choreStanding } from './chore_handover';
 import { BUILD_DEF, DAY, WEIGHT } from './constants';
@@ -135,10 +136,9 @@ export function cullPick(ctx: Ctx, station: Belief, ours: Belief[]): Pick | null
 export function cullOptions(ctx: Ctx, ours: Belief[], work: number): void {
   const { world: w, p } = ctx;
   if (!cullsAtAll(w) || !farmEnabled(w) || ctx.critical || ctx.night || choreStanding(ctx)?.role === 'former') return;
-  const beliefs = Object.values(p.beliefs);
-  const body = beliefs.some((b) => b.kind === 'pile' && b.state === 'carcass' && !!b.carcassLivestock && b.hh === p.hhId && (b.carcassParts?.meat ?? 0) > 0);
-  for (const h of beliefs) {
-    if (h.kind !== 'building' || h.hh !== p.hhId || !housingCapacity(h.btype as BuildingType) || (h.cond ?? 100) <= 0) continue;
+  const body = anyBelief(p, 'pile', (b) => b.state === 'carcass' && !!b.carcassLivestock && b.hh === p.hhId && (b.carcassParts?.meat ?? 0) > 0);
+  for (const h of beliefsOf(p, 'building')) {
+    if (h.hh !== p.hhId || !housingCapacity(h.btype as BuildingType) || (h.cond ?? 100) <= 0) continue;
     const pick = cullPick(ctx, h, ours);
     if (!pick) continue;
     if ('blocked' in pick) { addBlocked(ctx, 'animal_work', `Cull from the ${penLabel(h.btype)}`, h.id, `${pick.blocked === 'old' ? 'an animal there is old' : reasonText(pick.blocked, h, { species: undefined, sex: 'f' })}, but every grown animal it could be is the last of a breeding pair, carrying young or with young`, 'animals'); continue; }

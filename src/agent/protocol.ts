@@ -69,14 +69,26 @@ export const PROTOCOL_V36 = 'inhabitant/36';
 /** 37/38 add the experimental persistent identity profile; observation 18 is unchanged. */
 export const PROTOCOL_V37 = 'inhabitant/37';
 export const PROTOCOL_V38 = 'inhabitant/38';
-export const PROTOCOL_VERSIONS: readonly string[] = [PROTOCOL_V1, PROTOCOL_V2, PROTOCOL_V3, PROTOCOL_V4, PROTOCOL_V5, PROTOCOL_V6, PROTOCOL_V7, PROTOCOL_V8, PROTOCOL_V9, PROTOCOL_V10, PROTOCOL_V11, PROTOCOL_V12, PROTOCOL_V13, PROTOCOL_V14, PROTOCOL_V15, PROTOCOL_V16, PROTOCOL_V17, PROTOCOL_V18, PROTOCOL_V19, PROTOCOL_V20, PROTOCOL_V21, PROTOCOL_V22, PROTOCOL_V23, PROTOCOL_V24, PROTOCOL_V25, PROTOCOL_V26, PROTOCOL_V27, PROTOCOL_V28, PROTOCOL_V29, PROTOCOL_V30, PROTOCOL_V31, PROTOCOL_V32, PROTOCOL_V33, PROTOCOL_V34, PROTOCOL_V35, PROTOCOL_V36, PROTOCOL_V37, PROTOCOL_V38];
-/** the protocol a new run speaks; omitting profile preserves the legacy selection exactly */
+/** 39–42 expose typed contents evidence (observation19), in plain, memory, profile and profile+memory modes. */
+export const PROTOCOL_V39 = 'inhabitant/39';
+export const PROTOCOL_V40 = 'inhabitant/40';
+export const PROTOCOL_V41 = 'inhabitant/41';
+export const PROTOCOL_V42 = 'inhabitant/42';
+/** 43–46 distinguish personally known animal species and unrecorded species (observation20), in the same four modes. */
+export const PROTOCOL_V43 = 'inhabitant/43';
+export const PROTOCOL_V44 = 'inhabitant/44';
+export const PROTOCOL_V45 = 'inhabitant/45';
+export const PROTOCOL_V46 = 'inhabitant/46';
+export const PROTOCOL_VERSIONS: readonly string[] = [PROTOCOL_V1, PROTOCOL_V2, PROTOCOL_V3, PROTOCOL_V4, PROTOCOL_V5, PROTOCOL_V6, PROTOCOL_V7, PROTOCOL_V8, PROTOCOL_V9, PROTOCOL_V10, PROTOCOL_V11, PROTOCOL_V12, PROTOCOL_V13, PROTOCOL_V14, PROTOCOL_V15, PROTOCOL_V16, PROTOCOL_V17, PROTOCOL_V18, PROTOCOL_V19, PROTOCOL_V20, PROTOCOL_V21, PROTOCOL_V22, PROTOCOL_V23, PROTOCOL_V24, PROTOCOL_V25, PROTOCOL_V26, PROTOCOL_V27, PROTOCOL_V28, PROTOCOL_V29, PROTOCOL_V30, PROTOCOL_V31, PROTOCOL_V32, PROTOCOL_V33, PROTOCOL_V34, PROTOCOL_V35, PROTOCOL_V36, PROTOCOL_V37, PROTOCOL_V38, PROTOCOL_V39, PROTOCOL_V40, PROTOCOL_V41, PROTOCOL_V42, PROTOCOL_V43, PROTOCOL_V44, PROTOCOL_V45, PROTOCOL_V46];
+/** The protocol a new run speaks; recorded runs continue to use their own explicit protocol. */
 export function protocolFor(memory: boolean, profile = false): string {
-  if (profile) return memory ? PROTOCOL_V38 : PROTOCOL_V37;
-  return memory ? PROTOCOL_V36 : PROTOCOL_V35;
+  if (profile) return memory ? PROTOCOL_V46 : PROTOCOL_V45;
+  return memory ? PROTOCOL_V44 : PROTOCOL_V43;
 }
 /** the observation shape a protocol was recorded with (observe.ts). A recorded run keeps the shape it was made with, so it replays. */
 export function observationVersionFor(protocol: string): number {
+  if (protocol === PROTOCOL_V43 || protocol === PROTOCOL_V44 || protocol === PROTOCOL_V45 || protocol === PROTOCOL_V46) return 20;
+  if (protocol === PROTOCOL_V39 || protocol === PROTOCOL_V40 || protocol === PROTOCOL_V41 || protocol === PROTOCOL_V42) return 19;
   if (protocol === PROTOCOL_V1) return 1;
   if (protocol === PROTOCOL_V2) return 2;
   if (protocol === PROTOCOL_V5 || protocol === PROTOCOL_V6) return 4;
@@ -97,10 +109,10 @@ export function observationVersionFor(protocol: string): number {
   return 3;
 }
 export function protocolHasMemory(protocol: string): boolean {
-  return protocol === PROTOCOL_V2 || protocol === PROTOCOL_V4 || protocol === PROTOCOL_V6 || protocol === PROTOCOL_V8 || protocol === PROTOCOL_V10 || protocol === PROTOCOL_V12 || protocol === PROTOCOL_V14 || protocol === PROTOCOL_V16 || protocol === PROTOCOL_V18 || protocol === PROTOCOL_V20 || protocol === PROTOCOL_V22 || protocol === PROTOCOL_V24 || protocol === PROTOCOL_V26 || protocol === PROTOCOL_V28 || protocol === PROTOCOL_V30 || protocol === PROTOCOL_V32 || protocol === PROTOCOL_V34 || protocol === PROTOCOL_V36 || protocol === PROTOCOL_V38;
+  return protocol === PROTOCOL_V2 || protocol === PROTOCOL_V4 || protocol === PROTOCOL_V6 || protocol === PROTOCOL_V8 || protocol === PROTOCOL_V10 || protocol === PROTOCOL_V12 || protocol === PROTOCOL_V14 || protocol === PROTOCOL_V16 || protocol === PROTOCOL_V18 || protocol === PROTOCOL_V20 || protocol === PROTOCOL_V22 || protocol === PROTOCOL_V24 || protocol === PROTOCOL_V26 || protocol === PROTOCOL_V28 || protocol === PROTOCOL_V30 || protocol === PROTOCOL_V32 || protocol === PROTOCOL_V34 || protocol === PROTOCOL_V36 || protocol === PROTOCOL_V38 || protocol === PROTOCOL_V40 || protocol === PROTOCOL_V42 || protocol === PROTOCOL_V44 || protocol === PROTOCOL_V46;
 }
 export function protocolHasProfile(protocol: string): boolean {
-  return protocol === PROTOCOL_V37 || protocol === PROTOCOL_V38;
+  return protocol === PROTOCOL_V37 || protocol === PROTOCOL_V38 || protocol === PROTOCOL_V41 || protocol === PROTOCOL_V42 || protocol === PROTOCOL_V45 || protocol === PROTOCOL_V46;
 }
 
 export interface ProposedGoal { item: string; quantity: number; tier: 0 | 1 }
@@ -135,7 +147,7 @@ export interface PromptInput {
 }
 
 /** does this protocol's prompt tell the model how to set an option's limits? */
-export const protocolNamesLimit = (protocol: string | undefined): boolean => protocol === PROTOCOL_V35 || protocol === PROTOCOL_V36 || protocol === PROTOCOL_V37 || protocol === PROTOCOL_V38;
+export const protocolNamesLimit = (protocol: string | undefined): boolean => protocol === PROTOCOL_V35 || protocol === PROTOCOL_V36 || protocol === PROTOCOL_V37 || protocol === PROTOCOL_V38 || protocol === PROTOCOL_V39 || protocol === PROTOCOL_V40 || protocol === PROTOCOL_V41 || protocol === PROTOCOL_V42 || protocol === PROTOCOL_V43 || protocol === PROTOCOL_V44 || protocol === PROTOCOL_V45 || protocol === PROTOCOL_V46;
 
 export const SYSTEM_PROMPT = `You are one inhabitant of a small village in a simulated world, living your life from the inside.
 
@@ -185,6 +197,10 @@ export function buildPrompt(input: PromptInput): { system: string; user: string 
   lines.push('<observation>');
   lines.push(stripTags(JSON.stringify(input.observation)));
   lines.push('</observation>');
+  if (input.observation.version >= 19) {
+    lines.push('');
+    lines.push('Remembered places describe stock evidence, not current inventory. A counted quantity is exact only for its stated observation; present means that kind was there but how much was unknown. An inferred count is a stated lower bound from fullness, never a counted split. Empty means no goods were observed at that time; unknown means no contents observation. Contents dates and sources belong to stock and can be older or more second-hand than the surrounding place. A null date or unrecorded precision/source means it was not retained. Never read presence as one remaining unit or use a later outside sight as a fresh contents count.');
+  }
   if (input.profile) {
     lines.push('');
     lines.push('<your_profile>');

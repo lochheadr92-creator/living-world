@@ -6,6 +6,8 @@ It records the tools, the measurements taken so far, and the places where the cu
 
 Nothing here changes how the simulation behaves.
 
+The latest work on tick cost, at rules 358, is in [SIMULATION_PERFORMANCE_OPTIMISATION.md](SIMULATION_PERFORMANCE_OPTIMISATION.md) (22 December 2026).
+
 ## Tick cost at rules 296: a profile, four exact speed-ups, and what remains - 29 November 2026
 
 Pure performance work. No rule changed, no rules version was claimed, no pin or golden file was re-recorded.
@@ -69,6 +71,30 @@ any more.
 
 The evidence (profiles, digests, timings) is in `C:\dev\lw_labs\lw-speed-20261129\` and `C:\dev\lw_labs\profile\`; the scripts are
 in `C:\dev\_claude_scratch\lw-speed-20261129\` and `C:\dev\_claude_scratch\profile\`.
+
+## Product save format 6, 22 December 2026
+
+Manual saves and autosaves use format 6. The reader accepts 3 through 6.
+The default `serializeWorld(world)` still writes reference format 4.
+Explicit format 5 is retained for compatibility comparisons. A storage
+format change does not change which simulation rules a save can run.
+
+[Record columns](../src/app/save_records.ts) extend the person columns
+below. For each repeated record shape, the writer stores its ordered field
+names once. It places all values for one field side by side, bringing
+similar values into gzip's window. The sequence of shape indices preserves
+each person's own records and their order. Even two identical observations
+have separate values after load. Relations and whereabouts retain their
+keys. A belief already contains its own key, including negative flood ids.
+Irregular groups can stay in their ordinary JSON representation. The
+writer never rounds a coordinate, shortens a memory or consults the world
+to fill in a person's knowledge.
+
+The reader checks field names, indices, row lengths, duplicate ids and
+consumption of every packed value before normal world validation. The
+[storage tests](../tests/save_storage.test.ts) exercise the product paths.
+The [record tests](../tests/save_records.test.ts) compare both legacy byte
+streams, independent objects, compression and deterministic continuation.
 
 ## Product save format 5 — 4 November 2026
 

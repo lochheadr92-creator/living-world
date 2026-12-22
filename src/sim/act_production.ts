@@ -1,3 +1,5 @@
+import { lift } from './mood';
+import { repaired } from './wellbeing';
 import { practiceGain } from './experiment';
 import {textileBegin,textileWork} from './clothing';
 import { mendBegin, mendWork } from './mending';
@@ -12,6 +14,8 @@ import { addFx, addLog } from './events';
 import { joinBlocker, mayDeposit, noteBlocker, noteDeposit, noteWithdraw, recipeOf, startJob, withdrawAllowance, workJob } from './facilities';
 import { creditStocked } from './intent';
 import { hasTransport } from './transport';
+import { hasStockObservation } from './stock_observation';
+import { hyp } from './util';
 import { isFoodKind } from './provision';
 import { delBelief, observe } from './knowledge';
 import { creditContribution } from './social';
@@ -167,6 +171,7 @@ registerHandler('tool_work', {
     if (a.data.cartId) {
       const c = world.byId.get(a.data.cartId as number);
       if (!c || c.ent !== 'cart') return 'fail:the cart is gone';
+      if(c.wear>0)lift(world,p,'pride','repair',3,1200,'Mended the handcart.','diligence',2400);
       c.wear = Math.max(0, c.wear - 40);
       p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + practiceGain(world, 0.006));
       addLog(world, p, 'work', 'Mended the handcart.');
@@ -175,7 +180,9 @@ registerHandler('tool_work', {
     const t = toolById(world, a.data.toolId as number);
     if (!t) return 'fail:the tool is gone';
     const restore = mat === 'handles' ? TOOL_REPAIR.handles.restore : TOOL_REPAIR.wood.restore;
+    const improved=t.wear>0;
     t.wear = Math.max(0, t.wear - restore);
+    if(improved&&t.holder===p.id)repaired(world,p,t);
     p.skills.craft = Math.min(SKILL_MAX, p.skills.craft + practiceGain(world, 0.006));
     addLog(world, p, 'work', `Mended my ${t.kind} (${Math.round(t.wear)}% worn).`);
     return 'done';
@@ -238,6 +245,19 @@ registerHandler('cart_haul', {
     const leg = (a.data.leg as number) ?? 0;
     const cart = world.byId.get(a.data.cartId as number);
     if (!cart || cart.ent !== 'cart') return 'the cart is gone';
+    if (leg === 0 && hasStockObservation(world)) {
+      // A remembered position justified the walk. Only reaching the actual cart permits learning or hitching.
+      if (p.indoors) return 'I must be outside to reach the cart';
+      if (hyp(p.x - cart.x, p.y - cart.y) > 1.5) return 'the cart is no longer here within reach';
+      observe(world, p, cart);
+      if (cart.ownerHh !== 0 && cart.ownerHh !== p.hhId) return 'the cart belongs to another household';
+      if (cart.puller && cart.puller !== p.id) return 'someone else has the cart';
+      if (a.data.recover) {
+        if (!cartLoaded(cart)) return 'the cart is now empty';
+        const expected = Object.keys((a.data.items as Items | undefined) ?? {}) as ItemKind[];
+        if (expected.length && !expected.some(k => (cart.load[k] ?? 0) > 0)) return 'the remembered cargo is no longer on the cart';
+      } else if (cartLoaded(cart)) return 'the cart is already loaded';
+    }
     if (leg === 0 && a.data.recover) {
       // rules 55 (transport.ts): a loaded cart standing where it was left; take hold and go straight to where its load is wanted
       if (!hasTransport(world)) return 'recovering a cart is not part of these rules';

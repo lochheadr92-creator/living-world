@@ -19,6 +19,21 @@ export function toolsHeldBy(world: World, holderId: number, kind?: ToolKind): To
   return out;
 }
 
+let marks = new Uint32Array(1024);
+let mark = 0;
+/**
+ * Who holds a tool at this moment, for somebody about to look at many places in one go: most of them hold none, and each used to
+ * cost a walk through every record to find that out. The answer is true only until something is made, moved, lent or broken, so it
+ * is asked for again at every look and never kept. The marks are numbered, so an earlier look, or another world, leaves none behind.
+ */
+export function markHolders(world: World): (holderId: number) => boolean {
+  if (marks.length <= world.nextId) { marks = new Uint32Array(world.nextId * 2); mark = 0; }
+  if (mark === 0xffffffff) { marks.fill(0); mark = 0; }
+  const mine = ++mark;
+  for (const t of world.tools) if (t.holder >= 0 && t.holder < marks.length) marks[t.holder] = mine;
+  return (id) => marks[id] === mine;
+}
+
 export function toolById(world: World, id: number): Tool | undefined {
   for (const t of world.tools) if (t.id === id) return t;
   return undefined;

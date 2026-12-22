@@ -213,7 +213,8 @@ export class LiveSession {
   settle(world: World, appliedBefore: number): void {
     const applied = this.ctrl.lastApplied;
     if (applied && applied.seq !== appliedBefore && applied.result && applied.result.activityId !== undefined) {
-      this.watching = { call: applied.seq, activityId: applied.result.activityId, label: applied.result.label ?? '', since: world.tick };
+      // The chosen activity can fail in its launch tick, before stepWorld advances the clock.
+      this.watching = { call: applied.seq, activityId: applied.result.activityId, label: applied.result.label ?? '', since: applied.tick };
       const events = world.events.filter((e) => e.tick > this.lastEventTick && e.ids.includes(this.personId)).map((e) => ({ tick: e.tick, kind: e.kind, text: e.text }));
       this.lastEventTick = world.tick;
       this.transcript.observer.push({ call: applied.seq, tick: world.tick, events });

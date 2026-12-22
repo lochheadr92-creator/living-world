@@ -144,6 +144,13 @@ Further situations of the same shape, as examples rather than a committed progra
 
 ## How claims about this work are judged
 
+People can take sensible risks, make mistakes, suffer bad luck and die. A settlement
+can disappear. A believable life can end badly even when every rule works. Judge
+what people could know, what they could choose and how the world responded.
+Survival, happiness, prosperity, growth and success are never prerequisites for
+passing. Report the consequences and investigate suspicious patterns using
+[Life outcomes and regressions](docs/DEVELOPMENT_POLICY.md#life-outcomes-and-regressions).
+
 Different claims need different evidence, and the distinctions are set out once, in
 [docs/DEVELOPMENT_POLICY.md](docs/DEVELOPMENT_POLICY.md) under "Matching evidence to the claim":
 correctness, physical coherence, readability, variety and watchability, and aggregate

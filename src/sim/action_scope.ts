@@ -1,10 +1,11 @@
 // Personal estimates narrow legal work; they never grant stock, time or future knowledge.
+import { beliefsLearned } from './belief_reads';
 import {CRITICAL,ENERGY_RATE,isHomeType} from './constants';
 import {hungerRate,thirstRate} from './metabolism';
 import {runsRulesVersion} from './rulesversion';
 import {journeyCredit} from './journey_supplies';
 import type {Ctx,Option} from './optutil';
-import type {ItemKind,World} from './types';
+import type {Belief,ItemKind,World} from './types';
 export interface ScopeEstimate {walk:number;work:number;amount?:number;item?:ItemKind;}
 let enabled=true;
 export const actionScopeOn=()=>enabled;
@@ -18,10 +19,13 @@ function ticksBeforeShortfall(margin: number, rate: number): number {
 export function workWindow(ctx:Ctx,o:Option,e:ScopeEstimate,extraWater=0,extraFood=0):{work:number;back:number;reason:string}{
  const {p,world}=ctx,b=p.beliefs[o.targetId],x=b?.x??p.x,y=b?.y??p.y,speed=Math.max(0.01,ctx.speed);
  // The remembered buildings come from the per-kind index, not from a scan of the whole memory. Only the first of the sorted
- // homes is used and the order (nearest, then the lower id) is total, so the home found does not depend on the order read.
- const homes=(p.bykind.building??[]).map(id=>p.beliefs[id]).filter(b=>b.hh===p.hhId&&isHomeType(b.btype));
- if(homes.length>1)homes.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)||a.id-b.id);
- const home=homes[0],back=Math.ceil(Math.hypot((home?.x??p.x)-x,(home?.y??p.y)-y)/speed*1.2);
+ // homes counts and the order (nearest, then the lower id) is total, so the home found does not depend on the order read.
+ let home:Belief|undefined,near=0;
+ for(const b of beliefsLearned(p,'building')){
+  if(b.hh!==p.hhId||!isHomeType(b.btype))continue;
+  const d=Math.hypot(b.x-x,b.y-y);if(!home||d<near||d===near&&b.id<home.id){home=b;near=d;}
+ }
+ const back=Math.ceil(Math.hypot((home?.x??p.x)-x,(home?.y??p.y)-y)/speed*1.2);
  const margin=9+Math.round(6*p.traits.caution),harsh=world.settings.harsh?1.18:1,heat=1+Math.max(0,world.weather.temp-19)*0.04;
  const supplies=journeyCredit(world,p,extraWater,extraFood);
  const budget:[number,string][]=[

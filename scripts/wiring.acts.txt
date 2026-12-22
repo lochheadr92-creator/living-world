@@ -1,0 +1,310 @@
+1 meet house heart Two neighbours meet in the first settlement.
+2 store bread crate The pantry is running low. Bring food home.
+3 enter house moon Step inside to rest under a roof.
+4 defend wolf flee A wolf approaches. Raise the spear.
+6 fall grave grave A fatal wound leaves no time to recover.
+7 store log frame The home site needs another timber.
+8 collect ore ore Look beyond the settlement for an outcrop.
+9 build house fire A lone resident needs shelter before the cold.
+10 store coal crate The smithy will need charcoal for its next job.
+11 eat bread crate The pack is full. Eat here at the store.
+12 meet house flag These neighbours belong to the same township.
+13 talk heart memory Remember how this neighbour treated you.
+14 talk grave memory One person knows of a death. Tell the other.
+15 talk frame flag The neighbours debate a public building.
+16 meet crate heart Traders meet at the market for the first time.
+17 work log tool A beginner practises making a tool.
+18 teach tool star A skilled worker still needs this technique.
+19 stop frame cross The builder cannot reach the work site.
+20 enter house heart A family moves into its new home.
+21 store log crate Track where the timber goes after production.
+22 give ore crate Take goods to another settlement for exchange.
+23 talk flag flag Old loyalties shape the vote.
+24 share bread heart A family passes on a custom at supper.
+25 record book memory Keep the important part of this story.
+26 collect ore ore Search where the mineral vein runs.
+27 sleep bed sun Wait through the night until dawn.
+28 meet tree heart Free time opens up. Visit a favourite spot.
+29 record book book Keep the original names in the event record.
+30 stop frame clock Someone is in the way. Keep the original claim.
+31 work log heart Two jobs look equally good. Choose the favourite.
+32 stop crate cross The expected supply has run out.
+33 store log crate Set down the heaviest leftover to free space.
+34 stop log cross No known source and no promise. Abandon the trip.
+35 refuse flag cross The old grievance still keeps this worker away.
+36 store log frame Release timber from a stalled tool project.
+37 store log frame Carry the first load to the site now.
+38 build house heart Seeing the roof go on brings satisfaction.
+39 talk tool heart Ask a trusted helper for a tool project.
+40 recall crate memory Plan around supplies seen in the store.
+41 teach tool star Ask for a lesson and practise together.
+42 recall house heart Remember how this public storehouse helped.
+43 work log tool Repeated requests make this craft worthwhile.
+44 teach book star The two adults know different techniques.
+45 collect bread bread Promise to fetch food from a known place.
+46 store grain crate Put grain aside before winter.
+47 build house fire Cold weather makes a roof urgent.
+48 store bread house Leave the promised food at the agreed home.
+49 eat bread heart A public storehouse feeds a witness to its construction.
+50 work log tool Turn a batch of raw materials into useful goods.
+51 give tool heart Meet a customer whose request went unfilled.
+52 teach ore tool A smith demonstrates how to forge metal.
+53 work frame house A survivor finishes the abandoned building.
+54 join house heart Two household members agree to move together.
+55 haul crate house Take a heavy load home by cart.
+56 meet child heart Look for the child at a place the sitter knows.
+57 work log tool Make the missing tool before starting the job.
+58 store grain house Drop spare seed at home to free up pack space.
+59 work log cart Build a cart before the big haul.
+60 work ore tool Match the recipe to equipment on hand.
+61 stop tool cross A required tool is missing. Pause the job.
+62 give bread heart Stay close enough to complete the gift.
+63 store bread house A full pack blocks the gift. Leave food at home.
+64 collect tool tool Fetch the essential tool before the optional one.
+65 collect water water Keep heading for the chosen water source.
+66 enter house memory A remembered need draws the resident indoors.
+67 drink water drop Take a drink from the household supply.
+68 store water house The handover failed. Deliver water to the home.
+69 work ore tool Prepare an ingredient for the next workshop.
+70 work log heart Repeating a successful task builds a routine.
+71 stop frame clock There is too little time before the next duty.
+72 store bread crate Pack food before setting out.
+73 detour log log The first source failed. Try another.
+74 recall tree memory Check the source again and revise the memory.
+75 stop tree cross The route failed. The stock is still unknown.
+76 detour tree memory A successful journey corrects the old warning.
+77 detour house heart This route works again. The promise is possible.
+78 give log memory Remember this delivery on the next project.
+79 meet child heart A familiar sitter kept their last promise.
+80 give log star The requester sees the promise fulfilled.
+81 refuse crate clock One failed attempt is still short of the deadline.
+82 talk book memory Only people who heard the agreement expect it.
+83 stop frame cross At the destination the task proves impossible.
+84 refuse book cross Both people acknowledge the cancellation.
+85 give log frame Settle a promised share as the timber arrives.
+86 plant grain sprout Tend the soil before the next harvest.
+87 drink water drop Drawing from the pool leaves less water.
+88 stop water cross The flooded path is blocked.
+89 work log fire Use scraps from cutting timber as fuel.
+90 collect bread bread Collect what remains after the meal.
+91 talk house memory Agree on a place to meet.
+92 talk frame memory Explain the unfinished work to a successor.
+93 give tool crate Pass on a tool left in an estate.
+94 give tool star A colleague takes over the unfinished task.
+95 collect water water Fetch supplies for a sick resident.
+96 store log fire Fetch unpromised fuel for the fire.
+97 meet bed heart A recovering resident can take over again.
+98 detour log log The first pile is empty. Find repair timber elsewhere.
+99 work log tool Finish the prepared step and count its output.
+100 give grain heart Share surplus while keeping a reserve.
+101 stop crate clock Another helper already promised this delivery.
+102 build house star One roof patch settles one promise.
+103 record book book Inspect the decision and its outcome.
+104 share bread memory Discuss the family project over supper.
+105 talk flag memory Ask a neighbour for directions.
+106 recall child memory Plan care from the last encounter.
+107 recall crate star Check the place against the teller's account.
+108 build frame flag Choose a known spot and claim it once.
+109 build house star The materials are here. Finish the last step.
+110 collect water water Continue the search until water comes into view.
+111 meet fire heart Stay at the gathering already joined.
+112 meet fire heart Rejoin the gathering after a conversation.
+113 work grain sprout Turn carried grain into planting seed.
+114 harvest grain bread A hungry farmer cuts ripe household grain.
+115 store log crate Hold the immediate ingredients for the tool.
+116 stop tool cross A cancelled job ends here. Record the reason.
+117 collect log log Count this load once when planning the next trip.
+118 stop grain clock Harvest must wait for a suitable opportunity.
+119 work log star Finish a feasible intention and record the result.
+120 carry bread house A child carries a small load home.
+121 harvest grain grain Keep the first yield when gathering resumes.
+122 work meat fire Smoke a small batch to preserve it.
+123 store log fire Fuel the hearth for people inside.
+124 store wool bed Insulate the sleeping place with fibre.
+125 work meat meat Cut usable portions from a carcass.
+126 place trap fish Set a net where fish can encounter it.
+127 place trap deer Use a remembered deer trail to place the trap.
+128 store trap tree Stay on course for the chosen trap site.
+129 tend sheep wool Care for a sheep and collect its wool.
+130 work wool tool Use an available animal product for a recipe.
+131 catch deer trap A deer walks into an armed trap.
+132 eat bread heart Earlier food helps the diner recover.
+133 stop trap cross This old trap has nothing left to collect.
+134 drink well drop Drawing water reduces the well supply.
+135 store bread crate Put food in cool storage for later.
+136 store log crate Replenish the shared store.
+137 plant sprout tree Plant a living cutting and watch it grow.
+138 work grain bread Grind a batch of grain at the mill.
+139 share water heart Adults share a brewed drink at a meal.
+140 fish water fish Cast a line and reel in a fish.
+141 recall grave memory Return to a grave learned about locally.
+142 teach tool star Practise alongside an experienced worker.
+143 talk frame flag Propose a workshop to the council.
+144 record house book Record who this project was built for.
+145 eat bread heart Hunger wins even on a very good day.
+146 wilt sprout cross A cutting dries out before it can be planted.
+147 collect tool tool Recover a recognisable tool from debris.
+148 store log crate Set materials aside for the earlier plan.
+149 work meat meat Cut a small portion for a recipe.
+150 collect trap fish Recover the catch before resetting.
+151 collect bread bread Check for other food before slaughtering a sheep.
+152 build house star Finish the home before adding a cellar.
+153 stop trap clock No pack room. Leave the catch in the net.
+154 talk bread memory Weigh this food report against past accuracy.
+155 stop water cross The patient recovered. End the supply trip.
+156 stop log cross A child must leave the chopping to an adult.
+157 refuse bread cross The giver ran out. There is nothing to deliver.
+158 eat bread heart Eat the food already in hand.
+159 feed bread heart Feed the person directly despite a full pack.
+160 record crate book Reload the same objects in the same order.
+161 stop tree cross The source is visibly empty. Leave.
+162 store ore crate Carry stone into the common supply.
+163 store crate house Bring inherited goods to the new household.
+164 talk house heart Ask about sharing a home.
+165 meet bed fever A neighbour notices the visible fever.
+166 give water heart A thirsty stranger receives help.
+167 join child house An adult learns of a child without a carer.
+168 talk child heart Ask a known sitter to watch the child.
+169 recall crate memory Remember which goods were in the store.
+170 recall house worry Still no news of the missing person.
+171 enter house memory Search a room the visitor knows.
+172 meet frame star Count the known builders, including yourself.
+173 meet child worry Notice the child's visible distress.
+174 talk crate cross News of an empty source replaces an old report.
+175 talk crate memory The listener changes their mind about the stock.
+176 talk crate worry Pass the fresh warning to another neighbour.
+177 give bread heart Release an emergency ration for a housemate.
+178 stop frame cross There are enough known builders already.
+179 recall house worry The missing person is still out of sight.
+180 meet bed heart The patient can see an adult at home.
+181 meet house memory Judge the crowd from familiar faces.
+182 refuse book memory Remember the incident behind this grievance.
+183 stop house cross A blocked view prevents a witness account.
+184 enter house memory Look inside to learn what the home contains.
+185 record house flag Mark the extent of the township.
+186 build house book Remember the builders who contributed.
+187 talk frame book Keep the reason for the helper's answer.
+188 collect log book Record where this timber came from.
+190 place grave tree Leave the entrance clear when placing a grave.
+191 talk frame flag Announce who the new project serves.
+192 build crate flag Start the first known storehouse.
+193 build house star Begin a hut before the pantry is full.
+194 refuse flag cross One argument at a time.
+195 drink water heart Thirst brings the worker back for a drink.
+196 stop frame cross Twelve people already joined. No more places.
+200 meet tree heart Make time for a neighbour.
+201 build frame flag Plan a shared timber yard.
+202 give bread fire Trade for supplies for the gathering.
+203 build house star The first family home can still go ahead.
+204 collect crate crate Get a basket for a larger load.
+205 store log crate Put down goods no longer needed.
+206 collect bread bread Keep two portions to hand.
+207 work ore tool Use a workshop outside the household.
+208 carry bread house A child can carry more than the usual allowance.
+210 teach tool star A child learns by watching an adult.
+211 play ball heart Children find a new way to play together.
+212 join child heart A little one takes shorter steps.
+213 grow child star A child grows through three stages.
+214 feed bread heart An adult helps a young child eat.
+215 give ball heart Give a child a handmade toy.
+216 talk fire memory Share a story beside the evening fire.
+220 store grain crate Stretch reserves through another lean season.
+225 join house heart The growing settlement welcomes more people.
+226 harvest grain grain A larger yield feeds more people.
+227 work log tool Finish the current job before switching.
+228 talk child heart A child asks. The parent chooses to agree.
+229 work log frame Make a part the building site lacks.
+230 work log frame The site still needs parts, but its demand counts half as much.
+231 collect ore ore A deeper vein has more left after collection.
+232 store log frame Return with the materials the builder ran out of.
+233 work log tool Resume where the interrupted job stopped.
+234 record water book Keep a remembered location distinct from a physical object.
+235 store ore crate Keep iron on hand for a working smithy.
+236 drink well drop Draw groundwater through the well.
+237 record crate bread Count the family's food across separate stores.
+238 stop wolf cross A nearby wolf blocks entry.
+239 defend wolf flee A spear strike wounds the wolf.
+240 work log spear Shape wood into a spear.
+241 place wool fire Display a wolf skin at the gathering.
+242 eat bread heart A loaf now sustains the diner longer.
+243 store grain crate Save grain for baking instead of eating it now.
+244 harvest grain crate Bring a larger harvest into the granary.
+245 recall crate bread Remember the household's food supply.
+247 carry log frame Keep the errand load until arrival.
+248 talk frame flag Invite neighbours to share a workshop.
+249 work grain bread Load the oven with a bigger batch.
+250 detour frame flag Look beyond the crowded centre for a site.
+251 join house heart New arrivals reach a growing town.
+252 plant sprout tree The forest grows back after cutting.
+253 store grain crate Build a reserve for a longer shortage.
+254 plant sprout grain A crop grows faster and yields more.
+255 plant grain sprout Wild supplies are low. Turn to farming.
+256 record book star Five independent chance streams keep separate outcomes.
+257 stop crate cross The goods are here but permission is missing.
+260 meet tree heart Two people spend time courting.
+261 comfort bed heart Stay with someone during childbirth.
+262 sing fire note Sing together around the fire.
+263 comfort grave heart Sit with a grieving neighbour.
+264 talk flag heart Speak up for someone in a difficult encounter.
+265 carry log frame Stay on the journey despite a change of workshop.
+266 collect ore ore The ingredient is still obtainable. Continue.
+267 tend sheep heart A keeper looks after a farm animal.
+268 harvest grain grain Collect a larger grain supply for feed.
+269 collect meat meat Recover the remains of lost livestock.
+270 work meat meat Divide the larger meat yield into portions.
+271 store meat clock The household has longer before the carcass spoils.
+272 give meat heart Take spare fresh meat to a neighbour.
+273 dismantle frame house Clear the old shelter after moving into a hut.
+274 collect grain grain Keep the original gathering goal in mind.
+275 work ore tool Take the next batch step before a casual break.
+276 tend sheep water The animal can walk to nearby water.
+277 work log star Finished work earns a recognised occupation.
+278 join tree memory A promised helper joins the search.
+279 meet child house The baby arrives before the parent reaches the door.
+280 sleep bed moon A young child settles down at bedtime.
+281 build house star News of damage brings help to the hall.
+282 detour house star A walker navigates around a new obstacle.
+283 sleep bed moon It is still dark. Stay asleep.
+284 comfort tree heart Rest quietly in company.
+285 give bread heart Share spare food with a former helper.
+286 share bread heart Housemates sit down to breakfast together.
+287 give tool clock Share a borrowed tool. The borrower still owes its return.
+288 give bread heart A neighbour answers a hungry household's request.
+289 sleep bed moon A traveller spends the night with a neighbour.
+290 talk tree memory A younger gatherer learns where to look.
+291 build frame sheep Prepare a pen for known livestock.
+292 store water sheep Stock water before the animals get thirsty.
+293 tend sheep heart Food and water help a sick animal recover.
+294 give tool tool Bring the worn tool to a known mender.
+295 watch tool memory See who made the tool. Remember whom to ask.
+296 give water sheep A new keeper takes over the care round.
+297 stop grain sheep Leave needed feed in the pen.
+298 give meat heart Share prepared meat from crowded housing.
+299 tend sheep heart Care for the living animal first.
+300 tend sheep tree A sheep wanders through its paddock.
+302 hide tree star One child hides. The other comes looking.
+303 stop wolf cross A nearby wolf interrupts the meal.
+305 plant sprout tree Plant clear of the doorway.
+306 stop bed cross The baby has arrived. Stop seeking birth help.
+307 talk bread memory Report what happened to the food at the store.
+308 talk bread heart Hearing who ate the food informs the next delivery.
+309 harvest grain grain Make room for the grain before harvesting.
+310 recall tool memory An earlier attempt influences the next choice.
+311 detour water drop Remember the flood and choose another drinking spot.
+312 talk water memory Ask the previous keeper where they found water.
+313 give bread heart Offer spare food after a failed repair.
+314 work log heart Choose a suitable job near a friend.
+315 play ball heart Seasonal gatherings leave room for play.
+316 talk child heart A child comes close enough to start a conversation.
+317 play ball heart Playing nearby makes two people more familiar.
+318 recall wolf worry A recent fatal attack can embolden the pack.
+319 store log fire At dusk, tend the fire instead of travelling far.
+320 detour crate crate The store is full. Try a different destination.
+321 wake bed worry A failing roof interrupts sleep.
+322 share bread heart The household knows it may use this breakfast supply.
+323 stop cart clock The cart project can wait up to seven days.
+324 talk fire memory An invitation tells a neighbour about the gathering.
+325 work log tool A maker finishes a tool and feels proud.
+326 talk heart heart A neighbour's compliment lifts the listener's mood.
+327 play ball heart A good game makes playing again more appealing.
+328 recall heart heart Seeing a friend again brings back a happy memory.

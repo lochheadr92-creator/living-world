@@ -13,15 +13,15 @@ function toolIntent(w: { tick: number }, wants: Intention['wants']): Intention {
   };
 }
 
-it('exposes the active plan and the carried/spoken-for/available split of the pack', () => {
+it.each([18, undefined])('exposes the active plan and the carried/spoken-for/available split of the pack (observation %s)', version => {
   const w = natural('reserve');
   run(w, 60);
   const p = adult(w);
   p.intentions = [toolIntent(w, { wood: 2 })];
   p.commitments = [];
   p.inv = { wood: 2 };
-  const obs = observeNow(w, p);
-  expect(obs.version).toBe(18);
+  const obs = observeNow(w, p, false, version);
+  expect(obs.version).toBe(version === 18 ? 18 : 20);
   expect(obs.plans).toHaveLength(1);
   expect(obs.plans![0].goal).toBe('make a pick');
   expect(obs.plans![0].wants).toEqual({ wood: 2 });

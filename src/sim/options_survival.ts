@@ -13,6 +13,9 @@ import {clothingOptions} from './clothing';
 import {hasChildhood} from './childhood_rules';
 import {hasLivedLife} from './lived_life';
 import {SLEEP_RECOVER} from './constants';
+import { REVIEW_EVERY } from './constants';
+import { hasFireCheck, preferredFire } from './fire_check';
+import { AWAKE_REST, stillTooCold } from './cold_waking';
 import {mayTakeKnownPile} from './meal_leftovers';
 import { rememberedConditionCost } from './ecology';
 import { recentlyLeftFood } from './promise_knowledge';
@@ -503,6 +506,12 @@ function optSleep(ctx: Ctx): void {
       make:()=>newActivity(world,p,{kind:'sleep',label,goal:reason,need:'energy',targetId:guestHome.id,targetType:'building',
         spotX:guestHome.doorX+0.5,spotY:guestHome.doorY+0.5,utility:72,minCommit:250,maxTicks:1800})});
   }
+  // The offered guest bed above may give access to new shelter. A known home
+  // or fire still has its ordinary warmth option, including the walk to it.
+  if (stillTooCold(world, p)) {
+    addBlocked(ctx, 'sleep', 'Sleep', 0, 'I woke from the cold and still feel too cold to sleep', 'rest');
+    return;
+  }
   let sd = ctx.drives.energy;
   const frac = dayFraction(world.tick);
   const bedtime = bedtimeOf(world, p); // rules 283 (night_sleep.ts, part evening): later for a grown person
@@ -599,7 +608,7 @@ function optSleep(ctx: Ctx): void {
 }
 
 // ───────────────────────── warmth & shelter from weather ─────────────────────────
-function optWarmth(ctx: Ctx): void {
+function optWarmth(ctx: Ctx): Belief | undefined {
   const { world, p } = ctx;
   const tm = traitMods(p);
   let wd = ctx.drives.warmth;
@@ -609,10 +618,13 @@ function optWarmth(ctx: Ctx): void {
   if (wd <= 0) return;
 
   // fire
+  const checking = ctx.criticals.includes('warmth') && hasFireCheck(world);
+  let check: Belief | undefined;
   for (const b of beliefsByKind(p, ['building'])) {
     if (b.btype !== 'fire') continue;
     const lit = (b.fuel ?? 0) - (world.tick - b.seen) * 0.85 > 60;
     if (!lit) {
+      if (checking) check = preferredFire(p, check, b);
       addBlocked(ctx, 'warm', 'Warm up at the fire', b.id, 'thinks the fire has gone out', 'warmth');
       continue;
     }
@@ -693,6 +705,7 @@ function optWarmth(ctx: Ctx): void {
       },
     });
   }
+  return check;
 }
 
 // ───────────────────────── rest ─────────────────────────
@@ -757,6 +770,21 @@ function optShelter(ctx: Ctx): void {
 function optRest(ctx: Ctx): void {
   const { world, p } = ctx;
   const ed = ctx.drives.energy;
+  if (stillTooCold(world, p)) {
+    if (ctx.options.some(o => o.make && o.util > 0 && (o.need === 'warmth' || o.kind === 'sleep'))) return;
+    if (p.needs.energy >= 98 || (!ctx.night && !atBedtime(world, p) && ed <= 0 && !p.illness)) return;
+    const label = 'Resting awake', goal = 'too cold to sleep, so I can sit for a little while';
+    const sc = new Scorer().add('too cold to sleep', Math.max(1, ed * 0.9));
+    addOption(ctx, {
+      kind: 'rest', label, goal, need: 'energy', util: sc.total, parts: sc.parts,
+      eta: REVIEW_EVERY, key: AWAKE_REST, targetId: 0, tag: 'rest',
+      make: () => newActivity(world, p, {
+        kind: 'rest', label, goal, need: 'energy', here: true, amount: REVIEW_EVERY,
+        utility: sc.total, minCommit: 0, maxTicks: REVIEW_EVERY + 1,
+      }),
+    });
+    return;
+  }
   if ((ed <= 0 && !p.illness) || ctx.night) return;
   const sc = new Scorer().add('tired', Math.max(0, ed) * 0.9);
   if (p.illness) sc.add('feverish', 10 + 12 * p.illness.severity);
@@ -786,7 +814,7 @@ function optRest(ctx: Ctx): void {
   });
 }
 
-export function survivalOptions(ctx: Ctx): void {
+export function survivalOptions(ctx: Ctx): Belief | undefined {
   clothingOptions(ctx);
   optFlee(ctx);
   // Standing and facing it is the other answer to a wolf (defence.ts, rules version 4). It is offered here, beside
@@ -801,7 +829,8 @@ export function survivalOptions(ctx: Ctx): void {
   gearOptions(ctx);
   optDrink(ctx);
   optSleep(ctx);
-  optWarmth(ctx);
+  const check = optWarmth(ctx);
   optRest(ctx);
   optShelter(ctx);
+  return check;
 }

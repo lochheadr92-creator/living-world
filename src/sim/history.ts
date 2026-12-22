@@ -18,7 +18,7 @@ import { exchangeHistory, exchangeTownHistory } from './exchange_journeys';
 import { economicHistory } from './settlement_economy';
 import { mandate } from './civic_decision';
 // Derived observer links only. No RNG, cached state, invented causes, or simulation mutations.
-import type { World, Person, Items } from './types';
+import type { World, Person, Items, WorldEvent } from './types';
 import type { CivicProject } from './townships';
 import { townshipOf } from './townships';
 import { extentLine } from './township_extent';
@@ -89,11 +89,24 @@ export function householdHistory(w: World, p: Person): string[] {
  ];
 }
 
+export function linkedHistoryEvent(w: World, id: number): WorldEvent | undefined {
+ return w.events.find(e => e.id === id) ?? w.chronicle?.find(e => e.id === id);
+}
+function historyEventText(w: World, id: number | undefined): string {
+ if (id === undefined) return 'Event link not recorded.';
+ const event = linkedHistoryEvent(w, id);
+ return event ? `Event #${id}, tick ${event.tick}: ${event.text}` : `Event #${id} is no longer retained; its original contents are unknown.`;
+}
+
 export function relationshipHistory(w: World, p: Person): string[] {
  const rows: string[] = [];
- const entries = Object.entries(p.relations).sort(([,a],[,b]) => b.lastMet-a.lastMet).slice(0,12);
- for(const [id,r] of entries){
-  const other=Number(id);
+ // Request evidence can survive an interrupted first conversation without creating a Relation.
+ const dates = new Map<number,number>(Object.entries(p.relations).map(([id,r]) => [Number(id),r.lastMet]));
+ for(const m of p.socialMemory??[])if(!p.relations[m.otherId])dates.set(m.otherId,Math.max(dates.get(m.otherId)??-Infinity,m.tick));
+ const entries = [...dates].sort(([,a],[,b]) => b-a).slice(0,12);
+ for(const [other] of entries){
+  const r=p.relations[other];
+  if(r){
   rows.push(`${name(w,other)}: trust ${Math.round(r.trust)}, affinity ${Math.round(r.affinity)}${r.kin ? `; ${r.kin}` : ''}.`);
   if(r.deathKnown) rows.push(`Death learned at tick ${r.deathKnown.learned}: ${r.deathKnown.source}${r.deathKnown.via ? ` from ${name(w,r.deathKnown.via)}` : ''}.`);
   for(const k of r.workHeard??[])rows.push(`Heard ${k.name}'s undertaking #${k.planId} at tick ${k.heardAt}, ${k.via==='meal'?'at supper':'conversation'} #${k.conversationId}: ${k.goal}; reported work ${Math.round(k.worked)}. ${r.handovers?.some(h=>h.work.planId===k.planId||h.helperPlan===k.planId)?'Any handover agreement is recorded separately below.':'No takeover was promised.'}${k.obstacle?` Last personal obstacle: ${k.obstacle}.`:''}${k.deferredAt!==undefined?` Left that reserve to them since tick ${k.deferredAt}; no promise made.`:''}`);
@@ -103,10 +116,11 @@ export function relationshipHistory(w: World, p: Person): string[] {
   for(const e of r.childhood??[])rows.push(`Shared ${e.kind==='family_time'?'family time':e.kind==='play_together'?'a guessing game':'foraging practice'} with ${name(w,other)}: ${e.times} remembered occasion${e.times===1?'':'s'}, last at tick ${e.last}.`);
   for(const h of r.handovers??[])rows.push(`Undertaking #${h.work.planId}, handover conversation #${h.id}: ${h.state}; ${h.cause}, proposed at tick ${h.proposedAt}${h.answeredAt!==undefined?`, answered at ${h.answeredAt}`:''}. ${h.reason}. Reported earlier work ${h.work.worked}; goods, skills and other promises were not transferred.${h.state==='accepted'?' Responsibility returns only through an informed agreement.':''}`);
   if(r.meeting){const e=r.meeting;rows.push(`Meal #${e.mealId}, place #${e.placeId}, agreed tick ${e.agreedAt}: ${e.outcome}; ${e.source} at tick ${e.tick} (${e.confidence}). ${e.reason}. A failed prior arrangement can allow more preparation time; it does not establish bad faith.`);}
+  }else rows.push(`${name(w,other)}: relationship measures not recorded.`);
   const receipts=(p.socialMemory??[]).filter(m=>m.otherId===other).slice(-3);
     for(const m of receipts)rows.push(`Request #${m.requestId}, ${m.role}, tick ${m.tick}: ${m.outcome} — ${m.reason}${m.siteId ? `; site #${m.siteId}` : ''}. ${describeHelperTask(m.task)}${describeCompletion(m.completion)}${describeResolution(m.resolution)}${describeExpectation(m.expectation)}${describeCancellation(m.cancellation)}`);
-  for(const note of r.history.slice(-2))rows.push(`Remembered at tick ${note.tick}: ${note.text}. Event link not recorded.`);
-  if(!receipts.length&&!r.history.length)rows.push('Earlier cause not recorded.');
+  for(const note of r?.history.slice(-2)??[])rows.push(`Remembered at tick ${note.tick}: ${note.text}. ${historyEventText(w, note.eventId)}`);
+  if(!receipts.length&&!r?.history.length)rows.push('Earlier cause not recorded.');
  }
  rows.push(...careReturnHistory(p));
  rows.push(...namingRows(w,p),...birthHelpRows(p)); // rules 261 (naming.ts, birth_help.ts)

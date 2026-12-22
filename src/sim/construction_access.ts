@@ -16,14 +16,22 @@ export function preservesAccess(w: World, x: number, y: number, width: number, h
  for(let yy=y-1;yy<=y+height;yy++)for(let xx=x-1;xx<=x+width;xx++)
   if(!inside(xx,yy)&&isWalkable(w,xx,yy))perimeter.push(yy*w.W+xx);
  if(!perimeter.length)return false;
- const seen=new Uint8Array(w.W*w.H);const queue=[perimeter[0]];seen[perimeter[0]]=1;
- let found=1;const targets=new Set(perimeter);
+ // Tiles are marked with this search's own numbers (`goal` round the site, `been` once walked), so the marks of the last one need no
+ // clearing. Asked for each of many places one after the other, a cleared map apiece was most of what laying out a site cost.
+ if(marks.length<w.W*w.H||round>0xfffffff0){marks=new Uint32Array(w.W*w.H);round=0;}
+ const goal=++round,been=++round;
+ for(const i of perimeter)marks[i]=goal;
+ const queue=[perimeter[0]];marks[perimeter[0]]=been;
+ let found=1;
  for(let at=0;at<queue.length&&found<perimeter.length;at++){
   const i=queue[at],px=i%w.W,py=Math.floor(i/w.W);
-  for(const [nx,ny] of [[px-1,py],[px+1,py],[px,py-1],[px,py+1]]){
+  for(let side=0;side<4;side++){
+   const nx=side===0?px-1:side===1?px+1:px,ny=side===2?py-1:side===3?py+1:py;
    if(inside(nx,ny)||!isWalkable(w,nx,ny))continue;
-   const j=ny*w.W+nx;if(seen[j])continue;seen[j]=1;queue.push(j);if(targets.has(j))found++;
+   const j=ny*w.W+nx,mark=marks[j];if(mark===been)continue;marks[j]=been;queue.push(j);if(mark===goal)found++;
   }
  }
  return found===perimeter.length;
 }
+let marks=new Uint32Array(0);
+let round=0;

@@ -72,6 +72,30 @@ import { RULES_318_PARTS, rules318PartOn, setRules318 } from '../../src/sim/rule
 import type { Rules318Part } from '../../src/sim/rules_318';
 import { RULES_319_PARTS, rules319PartOn, setRules319 } from '../../src/sim/rules_319';
 import type { Rules319Part } from '../../src/sim/rules_319';
+import { removePreferenceConsumer } from '../../src/sim/rules_327';
+import { memoriesOn, setMemories } from '../../src/sim/rules_328';
+import { anticipationOn, setAnticipation } from '../../src/sim/rules_329';
+import { fulfilmentOn, setFulfilment } from '../../src/sim/rules_330';
+import { homeProtectionOn, setHomeProtection } from '../../src/sim/rules_340';
+import { winterPickupOn, setWinterPickup } from '../../src/sim/winter_pickup';
+import { fireCheckOn, setFireCheck } from '../../src/sim/fire_check';
+import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
+import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
+import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
+import { rememberedMealOn, setRememberedMeal } from '../../src/sim/remembered_meal';
+import { familyNewsOn, setFamilyNews } from '../../src/sim/family_news';
+import { learningCreditOn, setLearningCredit } from '../../src/sim/learning_credit';
+import { winterFuelOn, setWinterFuel } from '../../src/sim/winter_fuel';
+import { domesticHeatOn, setDomesticHeat } from '../../src/sim/domestic_heat';
+import { shelterLoadOn, setShelterLoad } from '../../src/sim/shelter_load';
+import { homeMaintenanceOn, setHomeMaintenance } from '../../src/sim/home_maintenance';
+import { coldWakingOn, setColdWaking } from '../../src/sim/cold_waking';
+import { communityHistoryOn, setCommunityHistory } from '../../src/sim/community_history';
+import { relationshipContinuityOn, setRelationshipContinuity } from '../../src/sim/relationship_continuity';
+import { gatheringAccessOn, setGatheringAccess } from '../../src/sim/gathering_access';
+import { stockObservationOn, setStockObservation } from '../../src/sim/stock_observation';
+import { warmthResponseOn, setWarmthResponse } from '../../src/sim/task_warmth';
+import { adaptationOn, setAdaptation } from '../../src/sim/rules_331';
 import { RULES_320_PARTS, rules320PartOn, setRules320 } from '../../src/sim/rules_320';
 import type { Rules320Part } from '../../src/sim/rules_320';
 import { RULES_321_PARTS, rules321PartOn, setRules321 } from '../../src/sim/rules_321';
@@ -887,6 +911,164 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-relocation') return {spec:label,summary:'disable household relocation only',apply:()=> 'household relocation disabled',install(){const was=relocationsOn();setRelocations(false);return ()=>setRelocations(was);}};
   if (kind === 'rich-universal-techniques') return {spec:label,summary:'remove held-technique requirement and instruction',apply:()=> 'universal technique access restored',install(){const was=techniquesOn();setTechniques(false);return ()=>setTechniques(was);}};
   if (kind === 'rich-adult-newborn-skills') return {spec:label,summary:'restore adult-range skills for newly created children',apply:()=> 'historical skill initialisation restored for subsequent births/arrivals',install(){const was=developmentOn();setDevelopment(false);return ()=>setDevelopment(was);}};
+  if (kind === 'rich-no-341') return {
+    spec: label, summary: 'remove first-hand warmth comparisons and result feedback only', apply: () => 'warmthResponse off',
+    install() {
+      const was = warmthResponseOn();
+      setWarmthResponse(false);
+      return () => setWarmthResponse(was);
+    },
+  };
+  if (kind === 'rich-no-342') return {
+    spec: label, summary: 'remove stock precision, provenance and remembered cargo assessment only', apply: () => 'stockObservation off',
+    install() {
+      const was = stockObservationOn();
+      setStockObservation(false);
+      return () => setStockObservation(was);
+    },
+  };
+  if (kind === 'rich-no-343') return {
+    spec: label, summary: 'remove gathering access rechecks and the route failure correction only', apply: () => 'gatheringAccess off',
+    install() {
+      const was = gatheringAccessOn();
+      setGatheringAccess(false);
+      return () => setGatheringAccess(was);
+    },
+  };
+  if (kind === 'rich-no-344') return {
+    spec: label, summary: 'remove contact and physical receipt corrections', apply: () => 'relationshipContinuity off',
+    install() {
+      const was = relationshipContinuityOn();
+      setRelationshipContinuity(false);
+      return () => setRelationshipContinuity(was);
+    },
+  };
+  if (kind === 'rich-no-345') return {
+    spec: label, summary: 'remove bounded records of work, use and social choices', apply: () => 'communityHistory off',
+    install() {
+      const was = communityHistoryOn();
+      setCommunityHistory(false);
+      return () => setCommunityHistory(was);
+    },
+  };
+  if (kind === 'rich-no-346') return {
+    spec: label, summary: 'remove the response to waking from cold', apply: () => 'coldWaking off',
+    install() {
+      const was = coldWakingOn();
+      setColdWaking(false);
+      return () => setColdWaking(was);
+    },
+  };
+  if (kind === 'rich-no-347') return {
+    spec: label, summary: 'remove the personal reminder after a break in a home repair', apply: () => 'homeMaintenance off',
+    install() {
+      const was = homeMaintenanceOn();
+      setHomeMaintenance(false);
+      return () => setHomeMaintenance(was);
+    },
+  };
+  if (kind === 'rich-no-348') return {
+    spec: label, summary: 'remove carrying a partial home load and its claim checks', apply: () => 'shelterLoad off',
+    install() {
+      const was = shelterLoadOn();
+      setShelterLoad(false);
+      return () => setShelterLoad(was);
+    },
+  };
+  if (kind === 'rich-no-349') return {
+    spec: label, summary: 'remove tending the cooling room with locally counted indoor fuel', apply: () => 'domesticHeat off',
+    install() {
+      const was = domesticHeatOn();
+      setDomesticHeat(false);
+      return () => setDomesticHeat(was);
+    },
+  };
+  if (kind === 'rich-no-350') return {
+    spec: label, summary: 'remove laying in household fuel for winter', apply: () => 'winterFuel off',
+    install() {
+      const was = winterFuelOn();
+      setWinterFuel(false);
+      return () => setWinterFuel(was);
+    },
+  };
+  if (kind === 'rich-no-351') return {
+    spec: label, summary: 'restore the unbounded final preference step and separate first tool and craft credits', apply: () => 'learningCredit off',
+    install() {
+      const was = learningCreditOn();
+      setLearningCredit(false);
+      return () => setLearningCredit(was);
+    },
+  };
+  if (kind === 'rich-no-352') return {
+    spec: label, summary: 'restore immediate family notification without a witness or report', apply: () => 'familyNews off',
+    install() {
+      const was = familyNewsOn();
+      setFamilyNews(false);
+      return () => setFamilyNews(was);
+    },
+  };
+  if (kind === 'rich-no-353') return {
+    spec: label, summary: 'remove talking over a meal remembered by both diners', apply: () => 'rememberedMeal off',
+    install() {
+      const was = rememberedMealOn();
+      setRememberedMeal(false);
+      return () => setRememberedMeal(was);
+    },
+  };
+  if (kind === 'rich-no-354') return {
+    spec: label, summary: 'remove remembering real help when volunteering a later offer', apply: () => 'returnHelp off',
+    install() {
+      const was = returnHelpOn();
+      setReturnHelp(false);
+      return () => setReturnHelp(was);
+    },
+  };
+  if (kind === 'rich-no-355') return {
+    spec: label, summary: 'restore fuel plans without estimating the last seen roof outdoors', apply: () => 'roofForecast off',
+    install() {
+      const was = roofForecastOn();
+      setRoofForecast(false);
+      return () => setRoofForecast(was);
+    },
+  };
+  if (kind === 'rich-no-356') return {
+    spec: label, summary: 'Allow just-collected home fuel to be immediately stored again', apply: () => 'winterPickup off',
+    install() {
+      const was = winterPickupOn();
+      setWinterPickup(false);
+      return () => setWinterPickup(was);
+    },
+  };
+  if (kind === 'rich-no-fire-check') return {
+    spec: label, summary: 'remove checking a remembered fire in critical cold', apply: () => 'fireCheck off',
+    install() {
+      const was = fireCheckOn();
+      setFireCheck(false);
+      return () => setFireCheck(was);
+    },
+  };
+  if (kind === 'rich-no-357') return {
+    spec: label, summary: 'Use full stock records and the original observation path', apply: () => 'compact stock off',
+    install() {
+      const was = stockCostOn();
+      setStockCost(false);
+      return () => setStockCost(was);
+    },
+  };
+  if (kind === 'rich-no-340') return {
+    spec: label, summary: 'restore earlier hut and house insulation and rain cover',
+    apply: () => 'home protection upgrade off',
+    install() {
+      const was = homeProtectionOn();
+      setHomeProtection(false);
+      return () => setHomeProtection(was);
+    },
+  };
+  if (kind === 'rich-no-331') return {spec:label,summary:'remove renewed appreciation and familiarity only, retain correct memory sources and earlier fatigue',apply:()=>'adaptation off',install(){const was=adaptationOn();setAdaptation(false);return ()=>setAdaptation(was);}};
+  if (kind === 'rich-no-330') return {spec:label,summary:'remove personal fulfilment only, preserve goal rewards and earlier credits',apply:()=>'fulfilment off',install(){const was=fulfilmentOn();setFulfilment(false);return ()=>setFulfilment(was);}};
+  if (kind === 'rich-no-329') return {spec:label,summary:'remove anticipation (rules 329) only: nothing looked forward to, no lift, no attendance pull, no disappointment; changes nothing below version 329',apply:()=>'anticipation off',install(){const was=anticipationOn();setAnticipation(false);return ()=>setAnticipation(was);}};
+  if (kind === 'rich-no-328') return {spec:label,summary:'remove emotional memories (rules 328) only: no memories formed, recalled or weighed; changes nothing below version 328',apply:()=>'memories off',install(){const was=memoriesOn();setMemories(false);return ()=>setMemories(was);}};
+  if (kind === 'rich-no-327') return {spec:label,summary:'remove learned personal preferences only, keeping shared appraisals for later consumers, unchanged below 327',apply:()=>'preferences off',install:removePreferenceConsumer};
   if (kind === 'rich-no-work-tastes') return {spec:label,summary:'remove personal work tastes only; changes nothing below version 31',apply:()=> 'work tastes off',install(){const was=workTastesOn();setWorkTastes(false);return ()=>setWorkTastes(was);}};
   if (kind === 'rich-no-leave-heaviest') return {spec:label,summary:'remove leaving a left-over to free the hands only; changes nothing below version 33',apply:()=> 'leave-heaviest off',install(){const was=leaveHeaviestOn();setLeaveHeaviest(false);return ()=>setLeaveHeaviest(was);}};
   if (kind === 'rich-no-stored-material-plans') return {spec:label,summary:'remove remembered raw storage from personal/building acquisition and plan viability; no effect below rules 40',install(){const was=storedMaterialPlansOn();setStoredMaterialPlans(false);return ()=>setStoredMaterialPlans(was);}};
@@ -1117,8 +1299,7 @@ export const METRICS = [
   'firstHallDay',
   'meanMood',
   'lowMood',
-  // what projects are for: tools in people's hands and roofs that are sound. Not gated (scripts/gates.ts GATED), so an old
-  // recorded baseline without them still works; they are here so the ensemble run can see whether planning changes either.
+  // Tools in people's hands and roofs that are sound. scripts/gates.ts skips these for baselines that predate them.
   'tools',
   'meanCondition',
   // what Stage D1 is for, counted over the whole branch rather than read off the end state (an ended plan and an answered request

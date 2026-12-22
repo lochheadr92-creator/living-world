@@ -27,10 +27,11 @@ import type { BuildingType, ItemKind } from './types';
 import { addOption, beliefsByKind } from './optutil';
 const unitsOf = (n: number | undefined): number => n ?? 0;
 import { newActivity } from './activities';
-import { BUILD_DEF, CARRY_CAP, DAY, WEIGHT, PRESERVED_FOODS } from './constants';
+import { BUILD_DEF, CARRY_CAP, CART_CAP, DAY, WEIGHT, PRESERVED_FOODS } from './constants';
 import { isRich } from './mood';
 import { runsRulesVersion } from './rulesversion';
 import { cartLoaded } from './carts';
+import { hasStockObservation, knownStockMinimum } from './stock_observation';
 import { planShortfall } from './intent';
 import { foodInBelief, homeStoreBelief } from './provision';
 import { acceptedAt, isFacilityType } from './recipes';
@@ -81,9 +82,10 @@ export function cartExperience(ctx: Ctx): string {
 
 const stockAt = (b: Belief, item: ItemKind): number => unitsOf(b.items?.[item]);
 
-function knownCarts(ctx: Ctx): Belief[] {
+/** A remembered cart is a reason to approach it, not proof that it is still there or available. */
+export function knownCarts(ctx: Ctx): Belief[] {
   const { world, p } = ctx;
-  return beliefsByKind(p, ['cart']).filter((b) => b.state === 'parked' && (b.hh === p.hhId || b.hh === 0) && world.byId.get(b.id)?.ent === 'cart');
+  return beliefsByKind(p, ['cart']).filter((b) => b.state === 'parked' && (b.hh === p.hhId || b.hh === 0) && (hasStockObservation(world) || world.byId.get(b.id)?.ent === 'cart'));
 }
 
 /** The one known place with the most of what is wanted, and the load a cart of this capacity could take from it. */
@@ -125,28 +127,32 @@ function offerTrip(ctx: Ctx, cb: Belief, src: Belief | null, dest: Belief, load:
     goal,
     need: null,
     util,
-    parts: [[recover ? 'a loaded cart stands idle' : 'a cart can move all of it in one go', 22 + Math.min(14, weight * 0.3)], ...(footTrips > 1 ? [[`it would take ${footTrips} trips on foot`, Math.min(20, (footTrips - 1) * 6)] as [string, number]] : []), ['walking', -total * 0.02]],
+    parts: [[recover ? (hasStockObservation(world) ? 'I remember cargo on a parked cart' : 'a loaded cart stands idle') : 'a cart can move all of it in one go', 22 + Math.min(14, weight * 0.3)], ...(footTrips > 1 ? [[hasStockObservation(world) && recover ? `the remembered load needs at least ${footTrips} trips on foot` : `it would take ${footTrips} trips on foot`, Math.min(20, (footTrips - 1) * 6)] as [string, number]] : []), ['walking', -total * 0.02]],
     eta: total + 60,
     key,
     targetId: cb.id,
     tag: 'transport',
     make: () => {
-      const ce = world.byId.get(cb.id);
-      if (!ce || ce.ent !== 'cart') return null;
+      let id = cb.id, x = cb.x, y = cb.y;
+      if (!hasStockObservation(world)) {
+        const ce = world.byId.get(cb.id);
+        if (!ce || ce.ent !== 'cart') return null;
+        id = ce.id; x = ce.x; y = ce.y;
+      }
       return newActivity(world, p, {
         kind: 'cart_haul',
         label: 'Fetching the handcart',
         goal,
-        targetId: ce.id,
+        targetId: id,
         targetType: 'cart',
-        tx: ce.x,
-        ty: ce.y,
-        spotX: ce.x,
-        spotY: ce.y,
+        tx: x,
+        ty: y,
+        spotX: x,
+        spotY: y,
         utility: util,
         minCommit: 60,
         maxTicks: 2600,
-        data: { cartId: ce.id, fromId: src?.id ?? 0, toId: dest.id, items: load, leg: 0, sticky: true, ...(recover ? { recover: true } : {}), transport: true },
+        data: { cartId: id, fromId: src?.id ?? 0, toId: dest.id, items: load, leg: 0, sticky: true, ...(recover ? { recover: true } : {}), transport: true },
       });
     },
   });
@@ -160,12 +166,17 @@ export function cartTripOptions(ctx: Ctx): void {
   const carts = knownCarts(ctx);
   if (!carts.length) return;
   const footCap = CARRY_CAP[ctx.stage as keyof typeof CARRY_CAP] ?? 12;
+  const remembered = hasStockObservation(world);
   for (const cb of carts) {
-    const cart = world.byId.get(cb.id);
-    if (!cart || cart.ent !== 'cart') continue;
-    if (cartLoaded(cart)) {
-      // recovery: the first known site that needs any of the load, else the household's home store
-      const load = cart.load;
+    const cart = remembered ? undefined : world.byId.get(cb.id);
+    if (!remembered && (!cart || cart.ent !== 'cart')) continue;
+    // Unknown contents do not establish either a recoverable load or an empty cart.
+    if (remembered && !cb.items) continue;
+    const known = remembered ? knownStockMinimum(world, cb) : null;
+    const load = known?.items ?? (cart?.ent === 'cart' ? cart.load : {});
+    const cap = cart?.ent === 'cart' ? cart.cap : CART_CAP;
+    if (known ? known.minimumWeight > 0 : cart?.ent === 'cart' && cartLoaded(cart)) {
+      // Recovery uses remembered cargo kinds; the actual load is checked and unloaded at physical contact.
       const kinds = (Object.keys(load) as ItemKind[]).filter((k) => unitsOf(load[k]) > 0);
       const site = beliefsByKind(p, ['site']).find((s) => (s.hh === p.hhId || s.hh === 0) && kinds.some((k) => unitsOf(s.need?.[k]) > 0));
       const home = site ? null : homeStoreBelief(p);
@@ -174,7 +185,7 @@ export function cartTripOptions(ctx: Ctx): void {
       if (!dest) continue;
       const taken: Items = {};
       for (const k of kinds) taken[k] = unitsOf(load[k]);
-      offerTrip(ctx, cb, null, dest, taken, weightOfItems(taken), `Bring the loaded cart to ${site ? `the ${(site.btype ?? 'building').replace('_', ' ')} site` : 'our home store'}`, 'a loaded cart should not stand where it was left', `cart:${cb.id}:recover:${dest.id}`, true);
+      offerTrip(ctx, cb, null, dest, taken, known?.minimumWeight ?? weightOfItems(taken), `Bring ${remembered ? 'the cart I remember loaded' : 'the loaded cart'} to ${site ? `the ${(site.btype ?? 'building').replace('_', ' ')} site` : 'our home store'}`, remembered ? 'to move the cargo I remember seeing on the parked cart' : 'a loaded cart should not stand where it was left', `cart:${cb.id}:recover:${dest.id}`, true);
       continue;
     }
     for (const i of p.intentions) {
@@ -186,7 +197,7 @@ export function cartTripOptions(ctx: Ctx): void {
         if (short <= 0) continue;
         const wanted: Partial<Items> = {};
         for (const k of STORABLE) wanted[k] = short;
-        const best = bestSource(ctx, wanted, Math.min(cart.cap, short * 1.5), home.id);
+        const best = bestSource(ctx, wanted, Math.min(cap, short * 1.5), home.id);
         if (!best || best.weight <= footCap) continue;
         // never more food than the plan is short of, whatever the kinds
         let left = short;
@@ -206,7 +217,7 @@ export function cartTripOptions(ctx: Ctx): void {
           if (n > 0 && acceptedAt(fac.btype as BuildingType).includes(k)) wanted[k] = n;
         }
         if (!Object.keys(wanted).length) continue;
-        const best = bestSource(ctx, wanted, cart.cap, fac.id);
+        const best = bestSource(ctx, wanted, cap, fac.id);
         if (!best || best.weight <= footCap) continue;
         offerTrip(ctx, cb, best.src, fac, best.load, best.weight, `Cart ${Object.keys(best.load).join(' and ')} to the ${fac.btype.replace('_', ' ')}`, i.goal, `cart:${cb.id}:batch:${fac.id}:${best.src.id}`, false);
       }

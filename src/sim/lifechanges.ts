@@ -113,10 +113,14 @@ export function lostWord(world: World, p: Person): string | null {
 
 /** A child was born to them: the parents are lifted, drawn to each other, and helped a little more readily. */
 export function onBecameParent(world: World, parent: Person, baby: Person, other: Person | null): void {
+  welcomeChild(world, parent, baby, other?.alive ? other.id : 0, `${baby.name} was born`);
+}
+
+export function welcomeChild(world: World, parent: Person, baby: Pick<Person, 'id' | 'name'>, otherId: number, why: string): void {
   if (!isRich(world) || !parent.alive) return;
   set(world, parent, 'new_parent', baby.id);
-  think(world, parent, 'parent', 10, 3 * DAY, `${baby.name} was born`);
-  if (other && other.alive) adjustRel(parent, other.id, world.tick, { aff: 6, trust: 3, fam: 1, note: `${baby.name}, our child` });
+  think(world, parent, 'parent', 10, 3 * DAY, why);
+  if (otherId) adjustRel(parent, otherId, world.tick, { aff: 6, trust: 3, fam: 1, note: `${baby.name}, our child` });
 }
 
 /** Someone moved from one household to another: the old home is a little further off, the new one nearer. */

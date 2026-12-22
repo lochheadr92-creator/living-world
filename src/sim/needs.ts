@@ -3,12 +3,15 @@ import { earlierCompanyBands } from './quiet_company';
 import {clothingWarmth} from './clothing';
 import {hearthWarmth} from './hearth';
 import { DRIVE_BANDS, ENERGY_RATE, REST_RECOVER, SLEEP_RECOVER, SOCIAL_RATE } from './constants';
+import { SLEEP_WARMTH } from './cold_waking';
 import { hungerRate, thirstRate } from './metabolism';
 import { nearLitFire } from './perception';
 import { stageOf } from './people';
 import { elderFactor } from './life';
 import { isThreat } from './wildlife';
 import { hasHabitation, indoorHome } from './habitation';
+import { hasHomeProtection, homeProtection } from './rules_340';
+import { openRoofsOf } from './registry';
 import { runsRulesVersion } from './rulesversion';
 import type { NeedKey, Person, Stage, World } from './types';
 import { clamp, hyp } from './util';
@@ -25,6 +28,14 @@ export function drive(level: number, key: NeedKey, world?: World): number {
   return 60 + (40 * (t2 - Math.max(0, level))) / t2;
 }
 
+/** Equilibrium with current protection. A forecast never applies the per-tick change. */
+export function warmthTarget(world: World, sh: Pick<Shelter, 'cover' | 'bonus'>, fire: number, hearth: number, clothing: number): number {
+  const w = world.weather;
+  const wet = w.rain * 3.6 * (1 - sh.cover);
+  const eff = w.temp + 2 + sh.bonus + fire + hearth + clothing - wet;
+  return clamp(50 + (eff - 10) * 5, 0, 100);
+}
+
 export interface Shelter {
   /** warmth bonus in degrees */
   bonus: number;
@@ -37,15 +48,17 @@ export interface Shelter {
 export function shelterAt(world: World, x: number, y: number, person?: Person): Shelter {
   const room = person ? indoorHome(world, person) : null;
   if (room) {
+    if (hasHomeProtection(world)) return homeProtection(room);
     const q = room.condition < 30 ? 0.5 : 1;
     return { bonus: (room.type === 'house' ? 14 : 10) * q, cover: q, kind: 'hut' };
   }
   let bonus = 0;
   let cover = 0;
   let kind: Shelter['kind'] = 'none';
-  for (const b of world.buildings) {
+  // Nobody asked about here is indoors (a room was answered above), so where homes have an inside they shelter nobody outside it.
+  const closed = hasHabitation(world);
+  for (const b of closed ? openRoofsOf(world) : world.buildings) {
     if (b.type === 'hut' || b.type === 'house' || b.type === 'hall') {
-      if (hasHabitation(world) && b.type !== 'hall' && (!person || indoorHome(world, person)?.id !== b.id)) continue;
       const d = hyp(x - (b.x + b.w / 2), y - (b.y + b.h / 2));
       if (d < (b.type === 'hall' ? 3.2 : 2.4)) {
         const q = b.condition < 30 ? 0.5 : 1;
@@ -113,11 +126,10 @@ export function updateNeeds(world: World, p: Person): void {
   // warmth
   const sh = shelterAt(world, p.x, p.y, p);
   const fire = indoorHome(world, p) ? 0 : fireWarmth(world, p.x, p.y);
-  const wet = w.rain * 3.6 * (1 - sh.cover);
-  const eff = w.temp + 2 + sh.bonus + fire + hearthWarmth(world,p) + clothingWarmth(world,p) - wet;
-  const target = clamp(50 + (eff - 10) * 5, 0, 100);
+  const target = warmthTarget(world, sh, fire, hearthWarmth(world, p), clothingWarmth(world, p));
   const thermalChange = (target - n.warmth) * 0.006;
   n.warmth += thermalChange < 0 ? thermalChange * (world.settings.experiment?.runtime.warmthLoss ?? 1) : thermalChange;
+  if (p.taskExperience?.coldWake !== undefined && n.warmth >= SLEEP_WARMTH) delete p.taskExperience.coldWake;
 
   // energy
   if (sleeping) {
@@ -135,8 +147,9 @@ export function updateNeeds(world: World, p: Person): void {
   let nearThreat = 99;
   for (const s of p.seen) if (isThreat(world, s)) nearThreat = Math.min(nearThreat, hyp(s.x - p.x, s.y - p.y));
   if (nearThreat < 14) safetyTarget -= 70 * (1 - nearThreat / 14);
-  for (const id of p.bykind.danger ?? []) {
-    const b = p.beliefs[id];
+  const dangers = p.bykind.danger;
+  if (dangers) for (let i = 0; i < dangers.length; i++) {
+    const b = p.beliefs[dangers[i]];
     if (b.amount > 0 && world.tick - b.seen < 500) {
       const d = hyp(b.x - p.x, b.y - p.y);
       if (d < 14) safetyTarget -= 22 * (1 - d / 14) * (0.6 + 0.8 * p.traits.caution);

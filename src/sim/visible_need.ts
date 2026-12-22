@@ -15,6 +15,8 @@ export const hasVisibleNeed = (w: World): boolean => enabled && w.settings.dynam
 /** The thresholds at which the signs show; hungry (42) and thirsty (40) are perception.ts's own. */
 export const STARVING_BELOW = 20;
 export const PARCHED_BELOW = 20;
+export const HUNGRY_BELOW = 42;
+export const THIRSTY_BELOW = 40;
 
 /** Hunger as a bystander can honestly take it: just inside the sign they see (starving, hungry), or fine. Only meaningful for a person who shows a need. */
 export function visibleHunger(s: SeenEntity): number {

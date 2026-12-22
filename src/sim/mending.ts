@@ -1,3 +1,4 @@
+import { repaired } from './wellbeing';
 import { practiceGain } from './experiment';
 // Rules 294 (`docs/MENDING.md`): a worn tool or jar is carried to a mender. Ryan's queue of 20, item 9.
 //
@@ -349,6 +350,7 @@ export function mendWork(w: World, p: Person, a: Activity): WorkResult {
   if (consume(w, p.inv, job.mat, 1, 'repairs: mending equipment') < 1) return 'fail:the material went missing';
   const key = skillKey(t);
   const held = mendDraw(w, t.id, p.id, job.at) >= mendFailChance(p.skills[key]);
+  if(held&&t.wear>0)repaired(w,p,t);
   t.wear = Math.max(0, t.wear - (held ? repairOf(job.mat).restore : MEND_FAILED_RESTORE));
   job.result = held ? 'held' : 'failed';
   if (held) t.mended = { by: p.id, at: w.tick, times: (t.mended?.times ?? 0) + 1 };

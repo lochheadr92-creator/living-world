@@ -1,3 +1,4 @@
+import { dateInitialStock } from './stock_observation';
 import { prepareExperimentSettings } from './experiment';
 import {foundChickenCoop} from './founding_coop';
 import { applyInitialConditions } from './experiment_generation';
@@ -18,7 +19,7 @@ import { createPerson } from './people';
 import { relOf } from './relations';
 import { layoutFor } from './profiles';
 import { addSettlement, nearestHub } from './settlements';
-import { makeGrid, gridQuery, isWalkable, isFreeLand, rebuildMobileGrid, solidChanged } from './registry';
+import { gridCellChanged, makeGrid, gridQuery, isWalkable, isFreeLand, rebuildMobileGrid, solidChanged } from './registry';
 import { perceive } from './perception';
 import { hashString, hashUnit, RNG } from './rng';
 import { makeSource } from './sources';
@@ -727,7 +728,7 @@ function finalizeReachability(world: World, hubs: FoundingHub[]): void {
     world.sources.splice(i, 1);
     world.byId.delete(s.id);
     const arr = world.grid.cells.find((c) => c.includes(s));
-    if (arr) arr.splice(arr.indexOf(s), 1);
+    if (arr) { arr.splice(arr.indexOf(s), 1); gridCellChanged(arr); }
     world.occ[s.y * W + s.x] = 0;
     world.solid[s.y * W + s.x] = 0;
   }
@@ -1046,7 +1047,10 @@ function seedKnowledge(world: World, gen: RNG): void {
     for (const e of near) {
       observe(world, p, e);
       const b = p.beliefs[e.id];
-      if (b) b.seen = -Math.floor(gen.range(40, 500));
+      if (b) {
+        b.seen = -Math.floor(gen.range(40, 500));
+        dateInitialStock(b);
+      }
     }
     // trees near camp matter for wood
     for (const s of world.sources) {

@@ -65,6 +65,16 @@ import {validateEstateCustody} from '../sim/estate';
 import {validateWorkHandovers} from '../sim/work_handover';
 import {validateCareSupply} from '../sim/care_supply';
 import {validateCareHandback} from '../sim/care_handback';
+import { validateWellbeing } from '../sim/wellbeing';
+import { validatePreferences } from '../sim/rules_327';
+import { validateMemories } from '../sim/rules_328';
+import { validateMealTalk } from '../sim/remembered_meal';
+import { validateReturnHelp } from '../sim/return_help';
+import { isFood } from '../sim/social';
+import { validateAnticipation } from '../sim/rules_329';
+import { validateFulfilment } from '../sim/rules_330';
+import { validateAdaptation } from '../sim/rules_331';
+import { validateWorkmanship } from '../sim/tool_pride';
 import { validateMeetingKnowledge } from '../sim/meeting_knowledge';
 import { validateWater } from '../sim/hydrology';
 import {validatePromiseDelays} from '../sim/promise_delays';
@@ -81,6 +91,13 @@ import {validateWorkScopes} from '../sim/action_scope';
 import {validateJourneys} from '../sim/journey_state';
 import {validateSourceExperience} from '../sim/source_learning';
 import {validateTaskExperience} from '../sim/task_experience';
+import { validateShelterLoads } from '../sim/shelter_load';
+import { validateHearthSupplies } from '../sim/domestic_heat';
+import { validateWinterFuel } from '../sim/winter_fuel';
+import { validateFamilyNews } from '../sim/family_news';
+import {validateStockObservations} from '../sim/stock_observation';
+import { peopleForSave, restoreStockRecords } from './stock_save';
+import { packRecords, unpackRecords, type RecordTable } from './save_records';
 import {validateRouteExperience} from '../sim/route_learning';
 import {validateHelperLearning} from '../sim/helper_learning';
 import { validateGoalHistory } from '../sim/life';
@@ -184,8 +201,9 @@ const DB_AUTO_KEY = 'autosave';
 //    (all the beliefs together, all the relations together, …) because gzip only sees 32 KB back and similar data compresses far better
 //    side by side (version 3 saves are still read)
 // 5: heterogeneous person columns retain per-person field presence and key order.
-const VERSION = 5;
-const READABLE = [3, 4, 5];
+// 6: group like fields of recurring records within each person column.
+const VERSION = 6;
+const READABLE = [3, 4, 5, 6];
 
 function bytesToB64(bytes: Uint8Array): string {
   let s = '';
@@ -269,7 +287,6 @@ function reviver(_key: string, value: unknown): unknown {
   if (value && typeof value === 'object') {
     const v = value as Record<string, any>;
     if (v.__ta === 'u8mask') return reviveExploredMask(v.n, v.r);
-    if (Array.isArray(v.__cols) && v.d && typeof v.n === 'number') return unpackPersons(v as unknown as PersonColumns);
     if (v.__ta) {
       const bytes = b64ToBytes(v.d);
       const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -294,10 +311,10 @@ const NOT_SAVED = new Set(['byId', 'grid', 'pgrid', 'hooks']);
 interface PersonColumns {
   __cols: string[];
   n: number;
-  d: Record<string, unknown[]>;
+  d: Record<string, unknown[] | RecordTable>;
   /** the distinct key lists of the beliefs, each belief being stored as [index into this, the values in that order] */
   shapes?: string[][];
-  /** Format 5 only: distinct field-index orders, and the order belonging to each person. */
+  /** Formats 5 and 6: distinct field-index orders, and the order belonging to each person. */
   orders?: number[][];
   order?: number[];
 }
@@ -331,8 +348,8 @@ function packPersons(persons: World['persons']): PersonColumns | World['persons'
 }
 
 /** Format 5 keeps columns even when optional fields or insertion order differ between people. */
-function packRaggedPersons(persons: World['persons']): PersonColumns | World['persons'] {
-  const uniform = packPersons(persons);
+function packRaggedPersons(persons: World['persons'], format: 5 | 6): PersonColumns | World['persons'] {
+  const uniform = format === 5 ? packPersons(persons) : persons;
   if (!Array.isArray(uniform) || persons.length === 0) return uniform;
   const fields: string[] = [], fieldIndex = new Map<string, number>();
   const orders: number[][] = [], order: number[] = [], orderIndex = new Map<string, number>();
@@ -350,16 +367,17 @@ function packRaggedPersons(persons: World['persons']): PersonColumns | World['pe
     if (index === undefined) { index = orders.length; orders.push(indices); orderIndex.set(key, index); }
     order.push(index);
   }
-  const d: Record<string, unknown[]> = {}, shapes: string[][] = [], shapeOf = new Map<string, number>();
+  const d: PersonColumns['d'] = {}, shapes: string[][] = [], shapeOf = new Map<string, number>();
   for (const f of fields) {
-    d[f] = persons.map(person => {
+    const values = persons.map(person => {
       const p = person as unknown as Record<string, unknown>;
       if (!Object.prototype.hasOwnProperty.call(p, f) || p[f] === undefined || typeof p[f] === 'function' || typeof p[f] === 'symbol') return null;
       const v = p[f];
       if (f === 'explored' && v instanceof Uint8Array) return replacer('explored', v);
-      if (f === 'beliefs') return packBeliefs(v as Record<string, Record<string, unknown>>, shapes, shapeOf);
+      if (format === 5 && f === 'beliefs') return packBeliefs(v as Record<string, Record<string, unknown>>, shapes, shapeOf);
       return v;
     });
+    d[f] = format === 6 ? packRecords(f, values) : values;
   }
   return { __cols: fields, n: persons.length, d, shapes, orders, order };
 }
@@ -408,14 +426,21 @@ function unpackBeliefs(rows: unknown, shapes: unknown): Record<string, unknown> 
   return out;
 }
 
-function unpackPersons(c: PersonColumns): unknown[] {
+function unpackPersons(c: PersonColumns, format: number): unknown[] {
   const ragged = c.orders !== undefined || c.order !== undefined;
   const bad = () => { throw new Error('invalid person columns'); };
   // Format 4 is uniform columns and has no per-person order. The name and length checks still apply; a short or
-  // unsafe column used to be accepted and written onto a person. Order checks stay on the format-5 path.
-  if (!Number.isSafeInteger(c.n) || c.n < 0 || !Array.isArray(c.__cols)) bad();
+  // unsafe column used to be accepted and written onto a person.
+  if (!Number.isSafeInteger(c.n) || c.n < 0 || !Array.isArray(c.__cols) || (c.n && !c.__cols.length)) bad();
   if (c.__cols.some(f => typeof f !== 'string' || ['__proto__', 'constructor', 'prototype'].includes(f)) || new Set(c.__cols).size !== c.__cols.length) bad();
-  if (!c.d || c.__cols.some(f => !Object.prototype.hasOwnProperty.call(c.d, f) || !Array.isArray(c.d[f]) || c.d[f].length !== c.n)) bad();
+  const columns: Record<string, unknown[]> = {};
+  for (const f of c.__cols) {
+    if (!c.d || !Object.hasOwn(c.d, f)) bad();
+    const column = c.d[f];
+    if (Array.isArray(column) && column.length === c.n) columns[f] = column;
+    else if (format === 6 && !Array.isArray(column)) columns[f] = unpackRecords(f, column, c.n);
+    else bad();
+  }
   if (ragged) {
     if (!Array.isArray(c.orders) || !Array.isArray(c.order) || c.order.length !== c.n) bad();
     if (c.orders!.some(row => !Array.isArray(row) || new Set(row).size !== row.length || row.some(i => !Number.isInteger(i) || i < 0 || i >= c.__cols.length))) bad();
@@ -426,22 +451,25 @@ function unpackPersons(c: PersonColumns): unknown[] {
     const p: Record<string, unknown> = {};
     const fields = ragged ? c.orders![c.order![i]].map(index => c.__cols[index]) : c.__cols;
     for (const f of fields) {
-      const v = c.d[f][i];
-      p[f] = f === 'beliefs' && v && typeof v === 'object' && Array.isArray((v as { __bel?: unknown }).__bel) ? unpackBeliefs((v as { __bel: unknown[][] }).__bel, c.shapes ?? []) : v;
+      const v = columns[f][i];
+      p[f] = format < 6 && f === 'beliefs' && v && typeof v === 'object' && Array.isArray((v as { __bel?: unknown }).__bel) ? unpackBeliefs((v as { __bel: unknown[][] }).__bel, c.shapes ?? []) : v;
     }
     out.push(p);
   }
   return out;
 }
 
-/** Default 4 is the stable deterministic reference encoding; product saves explicitly use latest format 5. */
-export function serializeWorld(world: World, format: 4 | 5 = 4): string {
-  if (format !== 4 && format !== 5) throw new Error('unsupported save format');
+/** Default 4 is the stable deterministic reference encoding. Product saves use format 6. */
+export function serializeWorld(world: World, format: 4 | 5 | 6 = 4): string {
+  if (format !== 4 && format !== 5 && format !== 6) throw new Error('unsupported save format');
   const body: Record<string, unknown> = {};
   for (const k of Object.keys(world)) {
     if (NOT_SAVED.has(k)) continue;
     const v = (world as unknown as Record<string, unknown>)[k];
-    body[k] = k === 'persons' ? (format === 5 ? packRaggedPersons(world.persons) : packPersons(world.persons)) : v;
+    if (k === 'persons') {
+      const persons = peopleForSave(world);
+      body[k] = format === 4 ? packPersons(persons) : packRaggedPersons(persons, format);
+    } else body[k] = v;
   }
   return JSON.stringify({ version: format, rulesLineage: RULES_LINEAGE, rulesGeneration: saveRulesGeneration(world.settings.rulesVersion), world: body }, replacer);
 }
@@ -458,7 +486,12 @@ export function deserializeWorld(json: string): World {
   if (!verdict.ok) throw new Error(`cannot load this world: ${verdict.reason}`);
   validateSaveLineage(parsed.world.settings?.rulesVersion, parsed.rulesLineage, parsed.rulesGeneration);
   const w = parsed.world as World;
+  // Decode only the actual people column, with the envelope version available.
+  if (w.persons && !Array.isArray(w.persons) && Object.hasOwn(w.persons, '__cols')) {
+    w.persons = unpackPersons(w.persons, parsed.version) as World['persons'];
+  }
   if (!Array.isArray(w.persons)) throw new Error('invalid save: people are not a list');
+  restoreStockRecords(w);
   const recorded = w.settings;
   w.settings = prepareExperimentSettings(recorded);
   if (w.settings.experiment && w.settings.population !== recorded.population)
@@ -508,6 +541,10 @@ export function deserializeWorld(json: string): World {
   validateSourceExperience(w);
   validateRouteExperience(w);
   validateTaskExperience(w);
+  validateShelterLoads(w);
+  validateHearthSupplies(w);
+  validateWinterFuel(w);
+  validateFamilyNews(w);
   validateHelperLearning(w);
   validatePromiseKnowledge(w);
   validateDecisionLedger(w);
@@ -560,6 +597,15 @@ export function deserializeWorld(json: string): World {
   validateCulling(w);
   validateCareSupply(w);
   validateCareHandback(w);
+  validateWorkmanship(w);
+  validateWellbeing(w);
+  validatePreferences(w);
+  validateMemories(w);
+  validateMealTalk(w);
+  validateReturnHelp(w, isFood);
+  validateAnticipation(w);
+  validateFulfilment(w);
+  validateAdaptation(w);
   validateMeetingKnowledge(w);
   validateEmptyNews(w);
   validateWorkshopErrands(w);
@@ -619,6 +665,8 @@ export function deserializeWorld(json: string): World {
   // `id >= undefined` and `id >= "nope"` are both false, and the next newId() then became NaN.
   if (!Number.isSafeInteger(w.nextId) || w.nextId < 1) throw new Error('invalid save: the id counter is not beyond the ids in use');
   for (const id of w.byId.keys()) if (!Number.isSafeInteger(id) || id < 1 || id >= w.nextId) throw new Error('invalid save: the id counter is not beyond the ids in use');
+  // A stock record refers to its observer. Validate that person's id first.
+  validateStockObservations(w);
   rebuildMobileGrid(w);
   for (const p of w.persons) {
     if (p.indoors === undefined) continue;

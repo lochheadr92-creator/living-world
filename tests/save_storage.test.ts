@@ -457,7 +457,16 @@ describe('the autosave', () => {
   });
 });
 
-it('the actual product save writes format 5 and restores heterogeneous person fields exactly', async () => {
+it.each([4,5] as const)('loads existing format %i from the product fallback store', async format => {
+  const {world,settings}=ordinary('product-format-five',300);
+  g.indexedDB=undefined;
+  store.setItem('living-world:save:v1', JSON.stringify({settings, data: await gzipB64(serializeWorld(world, format))}));
+  const restored=target(createWorld(defaultSettings('different')),defaultSettings('different'));
+  expect(await loadGame(restored)).toBe(true);
+  expect(serializeWorld(restored.restored!)).toBe(serializeWorld(world));
+});
+
+it('the actual product save writes format 6 and restores heterogeneous person fields exactly', async () => {
   const {world,settings}=ordinary('product-format-five',300);
   const p=world.persons[0] as unknown as Record<string,unknown>,stamp=p.stampX;
   delete p.stampX;p.stampX=stamp;
@@ -466,7 +475,8 @@ it('the actual product save writes format 5 and restores heterogeneous person fi
   expect(await saveGame(target(world,settings))).toBe(true);
   const saved=JSON.parse(store.getItem('living-world:save:v1')!);
   const payload=JSON.parse(gunzipSync(Buffer.from(saved.data,'base64')).toString('utf8'));
-  expect(payload.version).toBe(5);expect(payload.world.persons.__cols).toBeDefined();
+  expect(payload.version).toBe(6);expect(payload.world.persons.__cols).toBeDefined();
+  expect(payload.world.persons.d.beliefs.shapes.length).toBeGreaterThan(0);
   const restored=target(createWorld(defaultSettings('different')),defaultSettings('different'));
   expect(await loadGame(restored)).toBe(true);
   expect(serializeWorld(restored.restored!)).toBe(before);

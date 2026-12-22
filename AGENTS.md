@@ -72,8 +72,12 @@ Scaling and performance history: `docs/SCALING.md`.
   runs as it did. Once it lands, the save and replay line below covers only versions at or above the floor. Record: brain note
   `decisions/manual/claude-living-world/2026-11-20-rules-support-floor-250`.
 - Seeded randomness stays (replay, inspector, the lab). The golden fingerprints (`tests/golden.test.ts`) no longer constrain a change
-  meant to alter behaviour: re-record them in the commit that changes rules. Ensemble gates (`scripts/gates.ts`, `docs/gates.json`) are the
-  acceptance test for such a change.
+  meant to alter behaviour. Re-record them in the commit that changes rules.
+- [Life outcomes and regressions](docs/DEVELOPMENT_POLICY.md#life-outcomes-and-regressions) (Ryan, 21 December 2026) applies
+  project-wide, including older plans, lab reports and handoffs. Survival and prosperity are never required to pass. Report
+  deaths and adverse or favourable changes. Investigate causes and uncertainty. No death count, population floor or other
+  life outcome alone fails or holds work. Act on broken contracts, demonstrated defects or substantial unintended systemic
+  regressions. Keep engineering limits and evidence integrity separate. Never retune a world to clear an outcome flag.
 - One current simulation: new product worlds use the integrated rules (`settings.dynamics = 'rich'` internally), with no player-facing mode toggle. Accepted improvements become standard. The 2026-10-17 owner decision in `docs/DEVELOPMENT_POLICY.md` supersedes the old rich-only/off-by-default product policy.
 - Preserve recorded save/replay semantics; `authored` and absent dynamics remain compatibility/diagnostic values, not a second product to develop indefinitely. Use `currentWorldSettings` for new product worlds. Keep experiments in the lab; require evidence of effectiveness before claiming benefit. Historical goldens protect compatibility, not a freeze on current behavior.
 - One branch, one purpose; one commit per problem. Open a PR only when explicitly requested by the owner. Integrate and push normally when the owner authorizes integration; do not invent an additional PR or approval step. Never force-push, rewrite history, expose secrets, or bypass actual repository protections.

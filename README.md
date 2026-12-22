@@ -227,6 +227,12 @@ the same thing in the same tick the winner is the same every run.
 
 ## Verification
 
+**How to read a run.** People can fail, die or lose their whole settlement in a working
+simulation. Report the consequences and investigate how the choices and circumstances
+produced them. A death count or other statistical flag alone cannot block a change.
+See [Life outcomes and regressions](docs/DEVELOPMENT_POLICY.md#life-outcomes-and-regressions)
+for the distinction between simulated events, defects and engineering limits.
+
 `npm test` covers: determinism (same seed ⇒ same state; inspecting never perturbs it; saved and reloaded worlds carry on
 identically, including a cart on the road), resource conservation (gathering, transfers, eating, renewal, crop growth,
 construction, batches, waste, spoilage, carts, meal tables, long natural runs), contested last items and exclusive claims,

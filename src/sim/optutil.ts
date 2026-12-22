@@ -1,3 +1,5 @@
+import { beliefsLearned } from './belief_reads';
+import { knowsChild } from './family_news';
 import { FARM_FOODS } from './constants';
 import {rememberedDanger} from './personal_places';
 import { isThreat } from './wildlife';
@@ -56,6 +58,14 @@ export interface Option {
   gravityReason?: string;
   /** Rules 319: why dusk raised or lowered this option. Set during ranking. */
   duskReason?: string;
+  /** Rules 327: why a learned enjoyment or dislike moved this option. Set during ranking. */
+  preferenceReason?: string;
+  /** Rules 328: why a remembered experience with this person moved this option. Set during ranking. */
+  memoryReason?: string;
+  /** Rules 329: why looking forward to a gathering moved this option. Set during ranking. */
+  anticipationReason?: string;
+  /** Rules 330. The appraisal that made this option personally meaningful. */
+  fulfilmentReason?: string;
   /** Why this recipient was selected; not an additional utility modifier. */
   selectionReason?: string;
   kind: Activity['kind'];
@@ -307,12 +317,11 @@ export function sourceUsable(ctx: Ctx, b: Belief, minEst = 1): { ok: boolean; es
   return { ok: true, est };
 }
 
-export function beliefsByKind(p: Person, kinds: BeliefKind[]): Belief[] {
+/** Every belief of these kinds, kind after kind, each in the order it was learned. The list may be shared (belief_reads.ts): read it, do not change it. */
+export function beliefsByKind(p: Person, kinds: readonly BeliefKind[]): readonly Belief[] {
+  if (kinds.length === 1) return beliefsLearned(p, kinds[0]);
   const out: Belief[] = [];
-  for (const kind of kinds) {
-    const ids = p.bykind[kind];
-    if (ids) for (let i = 0; i < ids.length; i++) out.push(p.beliefs[ids[i]]);
-  }
+  for (const kind of kinds) for (const b of beliefsLearned(p, kind)) out.push(b);
   return out;
 }
 
@@ -340,6 +349,7 @@ export function spotNear(world: World, p: Person, b: Belief): { x: number; y: nu
 
 /** A home the searcher can name without the target's live household id: the room they were told, or their own household when the target is their child, partner, parent, or the room said they share a household. */
 function rememberedHome(p: Person, personId: number): { x: number; y: number } | null {
+  if (!knowsChild(p, personId)) return null;
   const room = p.whereabouts[personId]?.room;
   if (room) {
     const named = p.beliefs[room.homeId];

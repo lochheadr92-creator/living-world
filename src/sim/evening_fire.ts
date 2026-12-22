@@ -163,7 +163,7 @@ function tellStory(w: World, p: Person, a: Activity): boolean {
   addEvent(w, 'social', `${p.name} told a story at the fire: how ${tale}.`, [p.id, ...listeners.map((q) => q.id)], fire.x, fire.y);
   for (const q of listeners) {
     const child = stageOf(w, q) === 'child';
-    think(w, q, 'story', child ? STORY_LIFT_CHILD : STORY_LIFT, DAY / 2, `${p.name}'s story at the fire`);
+    think(w, q, 'story', child ? STORY_LIFT_CHILD : STORY_LIFT, DAY / 2, `${p.name}'s story at the fire`, p.id);
     adjustRel(q, p.id, w.tick, { aff: 1.5, note: `${p.name} told a story at the fire` });
   }
   think(w, p, 'told_story', STORY_LIFT, DAY / 2, 'told a story at the fire');

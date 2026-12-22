@@ -1,3 +1,5 @@
+import { anyBelief, knowsKind } from './belief_reads';
+import { fuelInRoom } from './domestic_heat';
 import { FARM_FOODS } from './constants';
 import { hasWorkshopErrand } from './workshop_errand';
 import {brewDemand} from './brewing';
@@ -37,7 +39,7 @@ import {fireCommitment} from './responsibilities';
 import {fireFuelWanted} from './options_work';
 import { isRich } from './mood';
 import { newActivity } from './activities';
-import { BUILD_DEF, CARRY_CAP, DAY, GRANARY_TEND_EVERY, ITEM_LABEL, TOOL_DEFS, WEIGHT, WORK, isSolidHome, workRules } from './constants';
+import { BUILD_DEF, CARRY_CAP, CART_CAP, DAY, GRANARY_TEND_EVERY, ITEM_LABEL, TOOL_DEFS, WEIGHT, WORK, isSolidHome, workRules } from './constants';
 import { findBuildSpot } from './buildings';
 import { hasBatchResume, hasRequiredToolRecovery } from './facilities';
 import { fullLoadNeed } from './oven_load';
@@ -54,7 +56,8 @@ import { keepCurrent } from './kept_target';
 import { hasKeptBatchPlace, keptBatchPlaceId } from './trip_kept';
 import { probe } from './probe';
 import { GRANARY_TRIP } from './intent';
-import { cartExperience, cartTripOptions } from './transport';
+import { cartExperience, cartTripOptions, knownCarts } from './transport';
+import { hasStockObservation, knownStockMinimum } from './stock_observation';
 import { durableReserve } from './provision';
 import { baseHub } from './settlements';
 import { projectLimit, projectsUnderWay } from './act_build';
@@ -700,9 +703,9 @@ export function demandsOf(ctx: Ctx): Demand[] {
   if(brewDemand(ctx))out.push({item:'beer',qty:2,have:p.inv.beer??0,base:24,why:'brew spare grain for an adult shared meal',tag:'meal'});
   for(const [item,qty] of Object.entries(livestockMaterials(ctx)))if((p.inv[item as ItemKind]??0)<qty!)out.push({item:item as ItemKind,qty:qty!,have:p.inv[item as ItemKind]??0,base:livestockSupplyBase(ctx,item),why:'supplies for known sheep care',tag:'animals'}); // rules 292 (livestock_water.ts): part urgent; rules 297 (livestock_upkeep.ts): parts urgent and feed
   if(hasGear(world)&&ctx.stage!=='child')for(const kind of ['net','trap'] as const){
-    const known=kind==='trap'&&runsRulesVersion(world,127)?!!knownTrapGround(ctx):Object.values(p.beliefs).some(b=>b.kind===(kind==='net'?'fish_spot':'tree'));
+    const known=kind==='trap'&&runsRulesVersion(world,127)?!!knownTrapGround(ctx):knowsKind(p,kind==='net'?'fish_spot':'tree');
     if(known&&!p.inv[kind]&&!knowsSetGear(ctx,kind))out.push({item:kind,qty:1,have:0,base:28,why:'set owned gear for later food',tag:'craft'});
-    if(Object.values(p.beliefs).some(b=>b.gear?.kind===kind&&b.gear.hhId===p.hhId&&b.gear.wear>=60)&&!p.inv.fibre)out.push({item:'fibre',qty:1,have:0,base:32,why:'mend owned gear',tag:'craft'});
+    if(anyBelief(p,'pile',b=>b.gear?.kind===kind&&b.gear.hhId===p.hhId&&b.gear.wear>=60)&&!p.inv.fibre)out.push({item:'fibre',qty:1,have:0,base:32,why:'mend owned gear',tag:'craft'});
   }
   if(hasClothing(world)){
     const cold=p.needs.warmth<65||world.weather.temp<12;
@@ -989,13 +992,17 @@ function optRackSpare(ctx: Ctx): void {
 function optCartHaul(ctx: Ctx): void {
   const { world, p } = ctx;
   if (ctx.drives.hunger > 25 || ctx.drives.thirst > 25) return;
-  const carts = beliefsByKind(p, ['cart']).filter((b) => b.state === 'parked' && (b.hh === p.hhId || b.hh === 0) && world.byId.get(b.id)?.ent === 'cart');
-  const mineCart = p.cartId ? world.byId.get(p.cartId) : null;
-  if (!carts.length && !(mineCart && mineCart.ent === 'cart')) return;
-  const cb = carts[0] ?? (mineCart ? ({ id: mineCart.id, x: p.x, y: p.y } as Belief) : null);
+  const remembered = hasStockObservation(world);
+  const carts = knownCarts(ctx);
+  const mineCart = !remembered && p.cartId ? world.byId.get(p.cartId) : null;
+  const heldBelief = remembered && p.cartId ? p.beliefs[p.cartId] : null;
+  const cb = carts[0] ?? (remembered ? (heldBelief?.kind === 'cart' ? heldBelief : null) : mineCart ? ({ id: mineCart.id, x: p.x, y: p.y } as Belief) : null);
   if (!cb) return;
-  const cartEnt = world.byId.get(cb.id);
-  if (!cartEnt || cartEnt.ent !== 'cart' || cartLoaded(cartEnt)) return;
+  const cartEnt = remembered ? null : world.byId.get(cb.id);
+  if (remembered) {
+    if (!cb.items || knownStockMinimum(world, cb).minimumWeight > 0) return;
+  } else if (!cartEnt || cartEnt.ent !== 'cart' || cartLoaded(cartEnt)) return;
+  const cartCap = cartEnt?.ent === 'cart' ? cartEnt.cap : CART_CAP;
   for (const site of beliefsByKind(p, ['site'])) {
     const rel = p.beliefs[site.id];
     if (!rel || !(site.hh === p.hhId || site.hh === 0 || friendlyTo(ctx, site.hh ?? -1) >= 20 || (site.btype && isFacilityType(site.btype as BuildingType)))) continue;
@@ -1014,7 +1021,7 @@ function optCartHaul(ctx: Ctx): void {
       for (const k of kinds) {
         const n = Math.min(unitsOf(need[k]), stockAt(ctx,src, k));
         if (n <= 0) continue;
-        const room = Math.floor((cartEnt.cap - w) / WEIGHT[k]);
+        const room = Math.floor((cartCap - w) / WEIGHT[k]);
         const take = Math.min(n, room);
         if (take > 0) {
           load[k] = take;
@@ -1049,22 +1056,26 @@ function optCartHaul(ctx: Ctx): void {
       targetId: cb.id,
       tag: 'site',
       make: () => {
-        const ce = world.byId.get(cb.id);
-        if (!ce || ce.ent !== 'cart') return null;
+        let id = cb.id, x = cb.x, y = cb.y;
+        if (!hasStockObservation(world)) {
+          const ce = world.byId.get(cb.id);
+          if (!ce || ce.ent !== 'cart') return null;
+          id = ce.id; x = ce.x; y = ce.y;
+        }
         return newActivity(world, p, {
           kind: 'cart_haul',
           label: 'Fetching the handcart',
           goal: 'to bring the materials in one trip',
-          targetId: ce.id,
+          targetId: id,
           targetType: 'cart',
-          tx: ce.x,
-          ty: ce.y,
-          spotX: ce.x,
-          spotY: ce.y,
+          tx: x,
+          ty: y,
+          spotX: x,
+          spotY: y,
           utility: util,
           minCommit: 60,
           maxTicks: 2600,
-          data: { cartId: ce.id, fromId: src.id, toId: site.id, items: load, leg: 0, sticky: true },
+          data: { cartId: id, fromId: src.id, toId: site.id, items: load, leg: 0, sticky: true },
         });
       },
     });
@@ -1400,7 +1411,7 @@ export function productionOptions(ctx: Ctx): void {
   if (p.health < 45) return;
   preservationOptions(ctx);
   hearthOptions(ctx);
-  if(beliefsByKind(p,['building']).some(b=>knownColdHearth(ctx,b))&&fuelAvailable(world,p,'wood')<1&&fuelAvailable(world,p,'offcuts')<1&&hasOffcuts(world))
+  if(beliefsByKind(p,['building']).some(b=>knownColdHearth(ctx,b)&&!fuelInRoom(ctx,b))&&fuelAvailable(world,p,'wood')<1&&fuelAvailable(world,p,'offcuts')<1&&hasOffcuts(world))
     collectOptions(ctx,'offcuts',2,34,'reuse known offcuts to heat our home','fire',null);
   if(hasMealLeftovers(world)){
     // Only personally seen/heard household holdings; no lookup of a remote meal table.

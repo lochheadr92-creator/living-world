@@ -1,3 +1,4 @@
+import { hearBirth, tellOtherParent, type BirthNotice } from './family_news';
 import { deceasedById } from './historical_index';
 import { hasLocalDeath, learnDeath, withinHearing } from './death_knowledge';
 import { runsRulesVersion } from './rulesversion';
@@ -40,12 +41,13 @@ const fade = (world: World, r: Rumour): number => Math.max(0, 1 - (world.tick - 
 export const heardBy = (p: Person): Rumour[] => p.heard ?? [];
 
 /** Something `p` saw with their own eyes, about `about`: kept as a first-hand story. Rich only. */
-export function noteDeed(world: World, p: Person, about: Pick<Person, 'id'>, kind: RumourKind, text: string, relationshipApplied = false, death?: DeathNotice): void {
+export function noteDeed(world: World, p: Person, about: Pick<Person, 'id'>, kind: RumourKind, text: string, relationshipApplied = false, death?: DeathNotice, birth?: BirthNotice): void {
   if (!isRich(world) || p === about || !p.alive) return;
-  keep(world, p, { about: about.id, kind, tick: world.tick, from: 0, origin: p.id, hops: 0, weight: 1, text, ...(death ? { death } : {}), ...(singleCountFor(world) && relationshipApplied ? { relationshipApplied: true } : {}) });
+  keep(world, p, { about: about.id, kind, tick: world.tick, from: 0, origin: p.id, hops: 0, weight: 1, text, ...(death ? { death } : {}), ...(birth ? { birth: { ...birth } } : {}), ...(singleCountFor(world) && relationshipApplied ? { relationshipApplied: true } : {}) });
 }
 
 function sameStory(a:Rumour,b:Rumour):boolean {
+ if (a.birth || b.birth) return !!a.birth && a.birth.id === b.birth?.id;
  return a.death || b.death ? !!a.death && a.death.id===b.death?.id : a.about===b.about && a.kind===b.kind && Math.abs(a.tick-b.tick)<DAY/2;
 }
 function keep(world: World, p: Person, r: Rumour): boolean {
@@ -94,6 +96,7 @@ export function noteDeedNear(world: World, about: Person, kind: RumourKind, text
 export function shareRumour(world: World, S: Person, L: Person): boolean {
   if (!isRich(world)) return false;
   if (hasLocalDeath(world) && (!S.alive || !L.alive || L.pose==='sleep' || !withinHearing(S,L))) return false;
+  if (tellOtherParent(world, S, L, RUMOUR_LIFE)) return true;
   const theirs = L.heard ?? [];
   // now and then a story the settlement remembers, told before any fresh news (traditions.ts pickStory)
   if (hashUnit(S.id, L.id, world.tick >> 4) < 0.1) {
@@ -111,6 +114,8 @@ export function shareRumour(world: World, S: Person, L: Person): boolean {
   let best: Rumour | null = null;
   let bs = -1e9;
   for (const r of mine) {
+    if (r.birth && (!S.alive || !L.alive || S.pose === 'sleep' || L.pose === 'sleep'
+        || S.activity?.kind === 'sleep' || L.activity?.kind === 'sleep' || !withinHearing(S, L))) continue;
     if (r.about === L.id || r.origin === L.id || r.hops >= RUMOUR_HOPS) continue;
     const f = fade(world, r);
     if (f <= 0) continue;
@@ -129,6 +134,7 @@ export function shareRumour(world: World, S: Person, L: Person): boolean {
   const copy: Rumour = { ...best, from: S.id, hops: best.hops + 1, weight };
   if (singleCountFor(world)) delete copy.relationshipApplied; // the listener did not experience the original relation change
   if (!keep(world, L, copy)) return false;
+  if (copy.birth && hearBirth(world, L, S, copy.birth)) return true;
   const about = world.byId.get(best.about);
   const name = about && about.ent === 'person' ? about.name : deceasedById(world,best.about)?.name ?? 'someone';
   addLog(world, L, 'info', `${S.name} told me ${best.text}.`);

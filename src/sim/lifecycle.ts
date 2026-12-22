@@ -1,3 +1,4 @@
+import { knowsChild, registerBirth, witnessedBirth } from './family_news';
 import {captureFinalAccount,trimFinalAccounts} from './final_account';
 import { arrivalSpacingFor } from './arrival_pace';
 import { barsTheWay } from './arrival_way';
@@ -9,7 +10,7 @@ import { fireNear, nearestHub } from './settlements';
 import { hasHabitation, indoorHome } from './habitation';
 import { mourn, think } from './mood';
 import { noteBirth, noteComingOfAge, noteDeath } from './occasions';
-import { noteDeedNear } from './reputation';
+import { noteDeed, noteDeedNear } from './reputation';
 import { onBecameParent, onOrphanTaken, onPartnerLost } from './lifechanges';
 import { hasKnownAdoption, knownPlace } from './known_adoption';
 import { graveMayTake } from './grave_site';
@@ -198,16 +199,23 @@ export function giveBirth(world: World, mother: Person): void {
   const scene = birthScene(world, mother, baby, father ?? null);
   addEvent(world, 'life', scene ? scene.text : `${baby.name} was born to ${mother.name}${father ? ' and ' + father.name : ''}.`, scene ? scene.ids : [baby.id, mother.id], mother.x, mother.y);
   noteBirth(world, baby, mother);
+  const notice = registerBirth(world, mother, baby, father ?? undefined);
+  const informed = father && knowsChild(father, baby.id);
   onBecameParent(world, mother, baby, father ?? null);
-  if (father) onBecameParent(world, father, baby, mother);
-  noteDeedNear(world, mother, 'news', `${mother.name} has had a child, ${baby.name}`, mother.x, mother.y, 10);
-  think(world, mother, 'birth', 25, DAY * 2, `${baby.name} was born`);
-  if (father) think(world, father, 'birth', 20, DAY * 2, `${baby.name} was born`);
+  if (father && informed) onBecameParent(world, father, baby, mother);
+  const account = `${mother.name} has had a child, ${baby.name}`;
+  if (!notice) noteDeedNear(world, mother, 'news', account, mother.x, mother.y, 10);
+  think(world, mother, 'birth', 25, DAY * 2, `${baby.name} was born`, baby.id);
+  if (father && informed) think(world, father, 'birth', 20, DAY * 2, `${baby.name} was born`, baby.id);
   addLog(world, mother, 'life', `${baby.name} was born.`);
-  if (father) addLog(world, father, 'life', `${baby.name} was born.`);
+  if (father && informed) addLog(world, father, 'life', `${baby.name} was born.`);
   mother.speech = { text: 'Welcome, little one.', until: world.tick + 90, kind: 'happy' };
   for (const q of world.persons) {
     if (!q.alive || q === mother || q === baby) continue;
+    if (notice) {
+      if (!witnessedBirth(world, q, mother, baby)) continue;
+      if (hyp(q.x - mother.x, q.y - mother.y) <= 10) noteDeed(world, q, mother, 'news', account, false, undefined, notice);
+    }
     if (hyp(q.x - mother.x, q.y - mother.y) < 10) adjustRel(q, mother.id, world.tick, { aff: 0.8, note: `${baby.name} was born` });
   }
 }

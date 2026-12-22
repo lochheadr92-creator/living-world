@@ -1,3 +1,4 @@
+import { beliefsOf, anyBelief } from './belief_reads';
 import { grainFeedEnabled } from './plenty';
 import { herdReasons,stockedForAnother,valuesHerd } from './herd_value';
 import { FARM_RECIPES, canProcess, processProducts, stationMatches } from './farm_products';
@@ -321,25 +322,25 @@ function setDownForWater(ctx:Ctx):void{
 export function livestockTick(w:World):void{if(hasLivestock(w)){for(const a of w.animals.slice())if(a.sheep)updateSheep(w,a);cullTick(w);}}
 export function livestockOptions(ctx:Ctx):void{
  const {world:w,p}=ctx;if(!hasLivestock(w)||ctx.stage==='child'||ctx.dangers.length)return;
- const known=Object.values(p.beliefs).filter(b=>b.kind==='livestock'&&b.sheep),ours=known.filter(b=>b.sheep!.hhId===p.hhId);
+ const known=beliefsOf(p,'livestock').filter(b=>b.sheep),ours=known.filter(b=>b.sheep!.hhId===p.hhId);
  // Grain collection uses the existing source work and claim/capacity machinery.
  const supplies=livestockMaterials(ctx);
  const standingNow=livestockUpkeepOn(w,'feed')?choreStanding(ctx):null;
  // rules 297 (livestock_upkeep.ts) part pack: no room for a unit of the water the animals are short of, and none carried to leave at the pen
  if(livestockUpkeepOn(w,'pack')&&supplies.water&&(p.inv.water??0)<1&&roomFor(p.inv,carryCap(w,p),'water',w)<1&&livestockSupplyBase(ctx,'water')>=UPKEEP_WATER_BASE)setDownForWater(ctx);
- const stations=farmEnabled(w)?Object.values(p.beliefs).filter(b=>b.kind==='building'&&(b.hh===p.hhId||b.btype==='fire')):[];
+ const stations=farmEnabled(w)?beliefsOf(p,'building').filter(b=>b.hh===p.hhId||b.btype==='fire'):[];
  const prospective=(station:typeof stations[number])=>valuesHerd(w)&&known.some(b=>!b.sheep!.hhId&&b.sheep!.species&&houses(station.btype as keyof typeof BUILD_DEF,b.sheep!.species))||ownWaiting(w,ours,station.btype as string);
  const wantsHay=stations.some(b=>prospective(b)&&b.btype!=='chicken_cage'&&(b.items?.hay??0)<4)
   // rules 297 (livestock_upkeep.ts) part feed: hay is cut ahead, while the housing is expected to hold under two days of it for its residents
   ||standingNow?.role!=='former'&&stations.some(b=>b.hh===p.hhId&&feedShort(w,b,ours.filter(o=>o.sheep!.housing===b.id),'hay')>=1);
 
  if(farmEnabled(w)&&(wantsHay||ours.some(b=>b.sheep!.hungry&&['goat','cow','sheep'].includes(b.sheep!.species??'sheep')))&&!(p.inv.hay??0)){
-  const meadow=Object.values(p.beliefs).filter(b=>b.kind==='hay_meadow'&&estimatedAmount(w,b)>=1&&!recentFailure(w,p,b.id,240)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+  const meadow=beliefsOf(p,'hay_meadow').filter(b=>estimatedAmount(w,b)>=1&&!recentFailure(w,p,b.id,240)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
   const n=Math.min(livestockUpkeepOn(w,'feed')?FEED_TRIP:4,roomFor(p.inv,carryCap(w,p),'hay'));
   if(meadow&&n>0)addOption(ctx,{kind:'gather',key:'hay:'+meadow.id,label:'Cut meadow hay',goal:'put by feed for our livestock',need:null,util:39,parts:[['hungry livestock',39]],eta:100,targetId:meadow.id,tag:'animals',make:()=>newActivity(w,p,{kind:'gather',label:'Cutting hay',goal:'keep feed for livestock',targetId:meadow.id,targetType:'source',tx:meadow.x,ty:meadow.y,spotX:meadow.x,spotY:meadow.y,item:'hay',amount:n,utility:39,minCommit:20,maxTicks:900,data:{stype:'hay_meadow',purpose:'animal care'}})});
  }
  if(supplies.grain&&(p.inv.grain??0)<supplies.grain&&roomFor(p.inv,carryCap(w,p),'grain')>0){
-  const source=Object.values(p.beliefs).filter(b=>b.kind==='wild_grain'&&estimatedAmount(w,b)>=1&&!recentFailure(w,p,b.id,240)).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
+  const source=beliefsOf(p,'wild_grain').filter(b=>estimatedAmount(w,b)>=1&&!recentFailure(w,p,b.id,240)).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
   if(source){const grainBase=livestockSupplyBase(ctx,'grain'); // rules 297 (livestock_upkeep.ts) part feed: 44 while the feed is expected to run out within a day, else 32
    const travel=Math.hypot(p.x-source.x,p.y-source.y)/Math.max(.03,ctx.speed),util=grainBase-pen(travel)*.6;
    if(util>5)addOption(ctx,{kind:'gather',key:`sheep-grain:${source.id}`,label:'Gather grain for sheep',goal:'carry finite grain for known sheep care',need:null,util,parts:[['grain for known sheep',grainBase],['walking',-pen(travel)*.6]],eta:travel+60,targetId:source.id,tag:'animals',make:()=>newActivity(w,p,{kind:'gather',label:'Gathering grain for sheep',goal:'carry finite grain for known sheep care',targetId:source.id,targetType:'source',tx:source.x,ty:source.y,spotX:source.x,spotY:source.y,item:'grain',amount:Math.max(1,Math.ceil(supplies.grain!-(p.inv.grain??0))),utility:util,minCommit:20,maxTicks:900,data:{stype:'wild_grain',purpose:'animal care'}})});
@@ -430,9 +431,9 @@ export function livestockOptions(ctx:Ctx):void{
 export function livestockMaterials(ctx:Ctx):import('./types').Items{
  if(!hasLivestock(ctx.world)||ctx.stage==='child')return {};
  const w=ctx.world;
- const known=Object.values(ctx.p.beliefs).filter(b=>b.sheep),ours=known.filter(b=>b.sheep!.hhId===ctx.p.hhId),out:import('./types').Items={};
+ const known=beliefsOf(ctx.p,'livestock').filter(b=>b.sheep),ours=known.filter(b=>b.sheep!.hhId===ctx.p.hhId),out:import('./types').Items={};
  if(known.some(b=>!b.sheep!.hhId&&ours.length<householdLimit(w)||b.sheep!.hhId===ctx.p.hhId&&b.sheep!.tether===0)){
-  if(farmEnabled(w)&&Object.values(ctx.p.beliefs).some(b=>b.kind==='building'&&b.hh===ctx.p.hhId&&housingCapacity(b.btype as keyof typeof BUILD_DEF))){out.grain=2;if(valuesHerd(w))out.water=3;}
+  if(farmEnabled(w)&&anyBelief(ctx.p,'building',b=>b.hh===ctx.p.hhId&&!!housingCapacity(b.btype as keyof typeof BUILD_DEF))){out.grain=2;if(valuesHerd(w))out.water=3;}
   out.fibre=1;
   // Obtain the binding first: repeated food/post trips cannot acquire an animal without it.
   if(free(ctx.world,ctx.p,'fibre')>=1){out.wood=2;out.grain=Math.max(1,3-(foodUnits(ctx.p.inv)-(ctx.p.inv.grain??0)));}
@@ -444,8 +445,8 @@ export function livestockMaterials(ctx:Ctx):import('./types').Items{
  // rules 296 (chore_handover.ts): the former keeper no longer fetches water ahead for the housing; a thirsty animal is still seen to above
  if(livestockWaterOn(w,'ahead')&&farmEnabled(w)&&choreStanding(ctx)?.role!=='former'){
   let short=0;
-  for(const h of Object.values(ctx.p.beliefs)){
-   if(h.kind!=='building'||h.hh!==ctx.p.hhId||!housingCapacity(h.btype as keyof typeof BUILD_DEF))continue;
+  for(const h of beliefsOf(ctx.p,'building')){
+   if(h.hh!==ctx.p.hhId||!housingCapacity(h.btype as keyof typeof BUILD_DEF))continue;
    const residents=ours.filter(b=>b.sheep!.housing===h.id);
    const preparing=valuesHerd(w)&&known.some(b=>!b.sheep!.hhId&&b.sheep!.species&&houses(h.btype as keyof typeof BUILD_DEF,b.sheep!.species))||ownWaiting(w,ours,h.btype as string);
    if(residents.length||preparing)short=Math.max(short,(residents.length+(preparing?2:0))*2-expectedHousingWater(w,h,residents));
@@ -455,8 +456,8 @@ export function livestockMaterials(ctx:Ctx):import('./types').Items{
  // rules 297 (livestock_upkeep.ts) part feed: grain is asked for ahead, while housing with residents that eat it is expected to hold under two days of it
  if(livestockUpkeepOn(w,'feed')&&farmEnabled(w)&&choreStanding(ctx)?.role!=='former'){
   let short=0;
-  for(const h of Object.values(ctx.p.beliefs)){
-   if(h.kind!=='building'||h.hh!==ctx.p.hhId||!housingCapacity(h.btype as keyof typeof BUILD_DEF))continue;
+  for(const h of beliefsOf(ctx.p,'building')){
+   if(h.hh!==ctx.p.hhId||!housingCapacity(h.btype as keyof typeof BUILD_DEF))continue;
    short=Math.max(short,feedShort(w,h,ours.filter(b=>b.sheep!.housing===h.id),'grain'));
   }
   if(short>=1)out.grain=Math.max(out.grain??0,Math.min(FEED_TRIP,Math.ceil(short))+1);
@@ -480,15 +481,15 @@ function waterLow(w:World,station:import('./types').Belief,residents:import('./t
 /** Rules 297 (livestock_upkeep.ts) part urgent: by the keeper's own reckoning the household's housed, waiting or tethered animals are short of water. */
 export function livestockWaterShort(ctx:Ctx):boolean{
  const w=ctx.world;if(!upkeepPressing(ctx,'urgent')||!hasLivestock(w)||!farmEnabled(w)||ctx.stage==='child'||choreStanding(ctx)?.role==='former')return false;
- const beliefs=Object.values(ctx.p.beliefs),ours=beliefs.filter(b=>b.kind==='livestock'&&b.sheep?.hhId===ctx.p.hhId);
+ const ours=beliefsOf(ctx.p,'livestock').filter(b=>b.sheep?.hhId===ctx.p.hhId);
  if(ours.some(b=>b.sheep!.tether>0&&!b.sheep!.housing&&(b.sheep!.thirsty||tetherDry(w,ctx.p,b))))return true;
- return beliefs.some(h=>h.kind==='building'&&h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&waterLow(w,h,ours.filter(b=>b.sheep!.housing===h.id),ownWaiting(w,ours,h.btype as string)));
+ return anyBelief(ctx.p,'building',h=>h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&waterLow(w,h,ours.filter(b=>b.sheep!.housing===h.id),ownWaiting(w,ours,h.btype as string)));
 }
 /** Rules 297 (livestock_upkeep.ts) part feed: housing of the household is expected to run out of grain feed for its residents within a day. */
 export function livestockFeedOut(ctx:Ctx):boolean{
  const w=ctx.world;if(!upkeepPressing(ctx,'feed')||!hasLivestock(w)||!farmEnabled(w)||ctx.stage==='child'||choreStanding(ctx)?.role==='former')return false;
- const beliefs=Object.values(ctx.p.beliefs),ours=beliefs.filter(b=>b.kind==='livestock'&&b.sheep?.hhId===ctx.p.hhId);
- return beliefs.some(h=>h.kind==='building'&&h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&feedRunsOut(w,h,ours.filter(b=>b.sheep!.housing===h.id),'grain'));
+ const ours=beliefsOf(ctx.p,'livestock').filter(b=>b.sheep?.hhId===ctx.p.hhId);
+ return anyBelief(ctx.p,'building',h=>h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&feedRunsOut(w,h,ours.filter(b=>b.sheep!.housing===h.id),'grain'));
 }
 /** The base of a supply asked for the animals (production.ts demandsOf): rules 292 part urgent, rules 297 parts urgent and feed, else 32. */
 export function livestockSupplyBase(ctx:Ctx,item:string):number{
@@ -512,8 +513,8 @@ export function livestockPressing(ctx:Ctx):{item:'water'|'grain';qty:number;base
 /** Rules 292 (livestock_water.ts) part urgent: the household's housing the keeper remembers with residents is expected to run dry within a day. */
 export function livestockWaterUrgent(ctx:Ctx):boolean{
  const w=ctx.world;if(!livestockWaterOn(w,'urgent')||!hasLivestock(w)||!farmEnabled(w)||ctx.stage==='child')return false;
- const beliefs=Object.values(ctx.p.beliefs),ours=beliefs.filter(b=>b.sheep?.hhId===ctx.p.hhId);
- return beliefs.some(h=>h.kind==='building'&&h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&housingRunsDry(w,h,ours.filter(b=>b.sheep!.housing===h.id)));
+ const ours=beliefsOf(ctx.p,'livestock').filter(b=>b.sheep?.hhId===ctx.p.hhId);
+ return anyBelief(ctx.p,'building',h=>h.hh===ctx.p.hhId&&!!housingCapacity(h.btype as keyof typeof BUILD_DEF)&&housingRunsDry(w,h,ours.filter(b=>b.sheep!.housing===h.id)));
 }
 /** rules 300 (open_paddock.ts): a tethered animal standing inside the fence of its own open paddock is contained, wherever its tether is (the tether stays at the door tile). */
 function standsInOwnOpenPaddock(w:World,a:Animal):boolean{

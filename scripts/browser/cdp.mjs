@@ -6,6 +6,8 @@
 //
 // Chrome is found from CHROME_PATH or the usual install locations; CHROME_FLAGS adds command-line flags (e.g. --no-sandbox, needed when
 // running as root in a container). Needs Node 22+ (global WebSocket and fetch).
+// `attach: true` starts nothing and drives the page already open behind `port`, its own size kept: a phone's Chrome after
+// `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,10 +30,12 @@ export function findChrome() {
   return found;
 }
 
-export async function launch({ port = 9333, width = 1440, height = 900, profile = join(tmpdir(), `living-world-cdp-${port}`) } = {}) {
-  rmSync(profile, { recursive: true, force: true });
-  mkdirSync(profile, { recursive: true });
-  const proc = spawn(
+export async function launch({ port = 9333, width = 1440, height = 900, profile = join(tmpdir(), `living-world-cdp-${port}`), attach = false } = {}) {
+  if (!attach) {
+    rmSync(profile, { recursive: true, force: true });
+    mkdirSync(profile, { recursive: true });
+  }
+  const proc = attach ? null : spawn(
     findChrome(),
     ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`, '--force-device-scale-factor=1', '--no-first-run', '--no-default-browser-check', '--disable-extensions', ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(' ') : []), 'about:blank'],
     { stdio: 'ignore' },
@@ -85,7 +89,7 @@ export async function launch({ port = 9333, width = 1440, height = 900, profile 
   };
   await send('Page.enable');
   await send('Runtime.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  if (!attach) await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const shot = async (file) => {
     const r = await send('Page.captureScreenshot', { format: 'png' });
@@ -102,6 +106,7 @@ export async function launch({ port = 9333, width = 1440, height = 900, profile 
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
   };
   const close = async () => {
+    if (attach) return ws.close();
     try {
       await send('Browser.close');
     } catch {

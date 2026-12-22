@@ -1,3 +1,4 @@
+import { knowsChild } from './family_news';
 import {companyProgress} from './companionship';
 import {hasLivedLife} from './lived_life';
 import { runsRulesVersion } from './rulesversion';
@@ -123,7 +124,7 @@ export function goalProgress(world: World, p: Person, g: Goal): number {
     }
     case 'family':
       if(hasLivedLife(world)&&g.companyHope)return companyProgress(world,p);
-      return (p.partnerId ? 0.5 : 0) + (p.children.length ? 0.5 : 0);
+      return (p.partnerId ? 0.5 : 0) + (p.children.some(id => knowsChild(p, id)) ? 0.5 : 0);
     case 'trade':
       return p.trade ? 1 : p.apprentice ? 0.6 : Math.max(0, Math.min(0.5, (Math.max(...Object.values(p.skills)) - 1) * 2));
     case 'stocked': {
@@ -177,7 +178,7 @@ export function lifeTickRich(world: World, p: Person): void {
   if (stage === 'child' || stage === 'youth') return;
   let g = p.goal;
   if (!g) g = takeUpHope(world, p);
-  if(hasLivedLife(world)&&stage==='elder'&&g.kind==='family'&&!g.done&&!g.companyHope&&!p.partnerId&&!p.children.length&&world.tick-g.since>=2*DAY){
+  if(hasLivedLife(world)&&stage==='elder'&&g.kind==='family'&&!g.done&&!g.companyHope&&!p.partnerId&&!p.children.some(id => knowsChild(p, id))&&world.tick-g.since>=2*DAY){
     const companion=Object.entries(p.relations).find(([,r])=>r.company&&r.company.days>=2&&!r.deathKnown&&r.affinity>=20&&r.avoidUntil<=world.tick&&world.tick-r.company.last<=DAY);
     if(companion){g.companyHope={since:world.tick,from:Number(companion[0])};addLog(world,p,'life','After spending time together, I now hope for lasting company and being useful to someone. My earlier hope was a family.');}
   }
@@ -189,7 +190,8 @@ export function lifeTickRich(world: World, p: Person): void {
     const eligible = (Object.keys(GOAL_TEXT) as GoalKind[]).filter(kind =>
       !previous.some(q => q.kind === kind) && goalProgress(world, p, {kind, since:world.tick, progress:0, done:0}) < 1);
     if (!eligible.length) return; // a fulfilled life is valid; never manufacture a new unmet need
-    g = p.goal = { kind:pickGoal(world,p,eligible), since:world.tick, progress:0, done:0, previous };
+    g = p.goal = { kind:pickGoal(world,p,eligible), since:world.tick, progress:0, done:0, previous,
+      ...(g.fulfilment ? { fulfilment: g.fulfilment } : {}) };
     addLog(world,p,'life',`After ${GOAL_TEXT[previous.at(-1)!.kind]}, I now hope for ${goalWords(g)}.`);
   }
   g.progress = Math.round(goalProgress(world, p, g) * 100) / 100;

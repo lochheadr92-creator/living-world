@@ -27,7 +27,9 @@ import { CRITICAL, DAY } from './constants';
 import { crewNudge } from './crews';
 import { isEveningFor } from './evening_fire';
 import { hasMeetingKnowledge } from './meeting_knowledge';
-import { adjustRel, relOf } from './relations';
+import { hasRelationshipContinuity } from './relationship_continuity';
+import { appendRelationHistory, relOf } from './relations';
+import { notedRelations } from './relation_list';
 import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
 import type { Ctx, Option } from './optutil';
 import type { Meal, Person, World } from './types';
@@ -103,10 +105,13 @@ export function noteQuietWarmth(w: World, a: Person, b: Person): void {
 
 export function socialGravityStep(w: World): void {
   if (!hasSocialGravity(w)) return;
-  for (const p of w.persons) for (const [id, r] of Object.entries(p.relations)) {
+  for (const p of w.persons) for (const r of notedRelations(p).warmth) {
     if (!r.favorWarmth || w.tick < r.favorWarmth.until) continue;
     delete r.favorWarmth;
-    if (runsRulesVersion(w, AUDIT_LINKS_FROM)) adjustRel(p, Number(id), w.tick, { note: 'a recent kindness wore off' });
+    if (runsRulesVersion(w, AUDIT_LINKS_FROM)) {
+      if (!hasRelationshipContinuity(w)) r.lastMet = w.tick; // as adjustRel does; from continuity on, a note is not a meeting
+      appendRelationHistory(r, w.tick, 'a recent kindness wore off');
+    }
   }
 }
 
@@ -115,7 +120,9 @@ export function validateSocialGravity(w: World): void {
   for (const p of w.persons) for (const r of Object.values(p.relations)) {
     const note = r.favorWarmth;
     if (note === undefined) continue;
-    if (!eligible || !note || Object.keys(note).length !== 2 || !Number.isSafeInteger(note.until) || !Number.isSafeInteger(note.strength) || note.strength !== FAVOR_STRENGTH || note.until <= w.tick || note.until > w.tick + FAVOR_LIFE) {
+    // Cleanup precedes tick++. At equality the note has zero effect, but the next
+    // step still owns its removal and relationship audit. Preserve it on load.
+    if (!eligible || !note || Object.keys(note).length !== 2 || !Number.isSafeInteger(note.until) || !Number.isSafeInteger(note.strength) || note.strength !== FAVOR_STRENGTH || note.until < w.tick || note.until > w.tick + FAVOR_LIFE) {
       throw new Error(eligible ? 'Invalid favor warmth' : 'Unsupported social gravity');
     }
   }

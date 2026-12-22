@@ -1,3 +1,8 @@
+import { winterFuelRefusal } from './winter_fuel';
+import { supplyRefusal } from './domestic_heat';
+import { homeCargo, homeLoadRefusal, homeProject, hasShelterLoad } from './shelter_load';
+import { recordCommunityOperation } from './settlement_economy';
+import { lift } from './mood';
 import { practiceGain } from './experiment';
 import { checkGatheringPlace } from './gathering_advice';
 import { clearanceBlocker, DISMANTLE_TICKS, takeDownEmptyShelter } from './retire_lean_to';
@@ -303,6 +308,7 @@ function eatTick(world: World, p: Person, a: Activity): WorkResult {
   if(bins&&runsPreservation(world)&&withdrawAllowance(world,store,p,k,1)<1)return a.cycle>0?'done':'fail:the food is no longer ours to take';
   if (bins && ((a.data.ration as number) ?? 0) < 1) return a.cycle > 0 ? 'done' : 'fail:nothing of ours left in the bins';
   const eaten = consume(world, from, k, 1, 'eaten');
+  if (atStore && eaten > 0) recordCommunityOperation(world, p, store, a, 'eat', eaten, k);
   if (atStore && eaten > 0 && isFoodKind(k)) spendStoreClaim(world, store.id, p.id, k, eaten);
   if (bins && eaten > 0) {
     noteWithdraw(world, store, p, k, eaten);
@@ -314,6 +320,8 @@ function eatTick(world: World, p: Person, a: Activity): WorkResult {
     const hungerBefore = p.needs.hunger;
     { const meal = a.data.meal as Record<string, number> | undefined; if (meal && (meal[k] ?? 0) > 0) meal[k] -= eaten; }
     takeNutrition(world,p,nutritionOf(world,k));
+    if(!a.data.table&&!storeBite&&k==='bread'&&hungerBefore>=40&&p.needs.hunger>=75)
+      lift(world,p,'comfort','meal',3,800,'Enjoyed a filling meal of bread.',undefined,2400);
     if (storeBite) recordDoorMeal(world, p, a, k, hungerBefore);
     p.lastAteTick = world.tick;
     a.cycle++;
@@ -551,6 +559,7 @@ registerHandler('drink', {
       if (a.progress < a.duration) return 'continue';
       if(store)observe(world,p,store); // a failed sip also reveals the now-empty store
       if (consume(world, supply, 'water', 1, 'drunk') < 1) return 'fail:no water left';
+      if (store && isWellAction(a)) recordCommunityOperation(world, p, store, a, 'drink', 1, 'water');
       if(store)observe(world,p,store);
       p.needs.thirst = clamp(p.needs.thirst + WATER_VALUE, 0, 100);
       a.cycle++;
@@ -674,6 +683,8 @@ registerHandler('deposit', {
     if(e.ent==='pile'&&e.mealFood)return 'keep other goods separate from the leftover meal food';
     if(e.ent==='pile'&&e.estate)return 'keep new goods separate from these belongings';
     observe(world, p, e);
+    const winterBlock = winterFuelRefusal(world, p, a, e.ent === 'building' ? e : undefined);
+    if (winterBlock) return winterBlock;
     a.duration = transferDuration(a.data.items ?? {});
     const door = e.ent === 'building' || e.ent === 'site' ? { x: e.x + e.w / 2, y: e.y + e.h / 2 } : { x: p.x, y: p.y };
     a.tx = door.x;
@@ -700,6 +711,11 @@ registerHandler('deposit', {
     if(e.ent==='pile'&&e.carcass)return 'fail:keep loose goods separate from the body';
     if(e.ent==='pile'&&e.mealFood)return 'fail:keep other goods separate from the leftover meal food';
     if(e.ent==='pile'&&e.estate)return 'fail:keep new goods separate from these belongings';
+    const winterBlock = winterFuelRefusal(world, p, a, e.ent === 'building' ? e : undefined);
+    if (winterBlock) {
+      if (e.ent === 'building' && p.indoors === e.id) observe(world, p, e);
+      return `fail:${winterBlock}`;
+    }
     const keep = a.data.meatStoreKeep;
     let shareable = 0;
     if (typeof keep === 'number') {
@@ -826,7 +842,7 @@ registerHandler('deposit', {
       const e = world.byId.get(a.targetId);
       const where = e && e.ent === 'site' ? 'the building site' : e && e.ent === 'building' ? 'the ' + (e.type === 'storehouse' ? 'storehouse' : a.data.cullGift && e.type === 'hall' ? 'hall' : 'home store') : 'the pile';
       // a left-over put down to make room says so (leave_heaviest.ts); every other deposit reads exactly as it always did
-      addLog(world, p, 'work', typeof a.data.leftAt === 'string' ? `Left ${txt} at ${a.data.leftAt} to free my hands.` : `Put ${txt} into ${where}.`);
+      addLog(world, p, 'work', typeof a.data.leftAt === 'string' ? `Left ${txt} at ${a.data.leftAt} to free my hands.` : `Put ${txt} into ${where}${a.data.winterFuel ? ' for winter' : ''}.`);
     }
   },
 });
@@ -842,6 +858,8 @@ registerHandler('haul', {
     }
     if (!mayWorkProject(world, p, h.id)) return 'has not agreed to this public project';
     observe(world, p, h);
+    const refused = homeLoadRefusal(world, p, a, h);
+    if (refused) return refused;
     a.duration = transferDuration(a.data.items ?? {});
     a.tx = h.x + h.w / 2;
     a.ty = h.y + h.h / 2;
@@ -853,11 +871,18 @@ registerHandler('haul', {
     const site = world.byId.get(a.targetId);
     if (!site || site.ent !== 'site') return 'fail:the site is gone';
     if (!mayWorkProject(world, p, site.id)) return 'fail:participation withdrawn';
+    const refused = homeLoadRefusal(world, p, a, site);
+    if (refused) { observe(world, p, site); return `fail:${refused}`; }
+    const home = hasShelterLoad(world) && site.hhId === p.hhId && isHomeType(site.type)
+      ? homeProject(p, site.id) : undefined;
     const want = (a.data.items ?? {}) as Record<string, number>;
     let moved = 0;
+    let reserved = false;
     for (const k of Object.keys(want)) {
       const need = (site.required[k as ItemKind] ?? 0) - (site.delivered[k as ItemKind] ?? 0) - (site.used[k as ItemKind] ?? 0);
-      const n = Math.min(want[k], p.inv[k as ItemKind] ?? 0, Math.max(0, need));
+      const held = home ? homeCargo(world, p, home, k as ItemKind) : p.inv[k as ItemKind] ?? 0;
+      if (home && need > 0 && held < (p.inv[k as ItemKind] ?? 0)) reserved = true;
+      const n = Math.min(want[k], held, Math.max(0, need));
       if (n <= 0) continue;
       const m = transfer(world, p.inv, site.delivered, 9999, k as ItemKind, n, 'person:' + p.id, 'site:' + site.id, 'delivery');
       moved += m;
@@ -887,6 +912,7 @@ registerHandler('haul', {
         }
       }
     }
+    if (moved === 0 && reserved) return 'fail:the materials are reserved elsewhere';
     if (moved === 0) return 'fail:the site no longer needs that';
     a.cycle = moved;
     addFx(world, 'deliver', site.x + site.w / 2, site.y + site.h / 2, 0);
@@ -920,6 +946,11 @@ registerHandler('withdraw', {
     }
     const e = world.byId.get(a.targetId)!;
     {const blocked=pileAccessBlocker(p,e);if(blocked)return blocked;}
+    const supply = supplyRefusal(world, p, a, e.ent === 'building' ? e : undefined);
+    if (supply) {
+      if (e.ent === 'building' && p.indoors === e.id) observe(world, p, e);
+      return supply;
+    }
     observe(world, p, e);
     if (a.data.materialStock && (e.ent !== 'building' || !mayCollectMaterialStock(p, e, world, a.data.materialStock))) return 'this material store is no longer shared or ours';
     if (a.data.clearLeanTo) {
@@ -961,6 +992,11 @@ registerHandler('withdraw', {
     const took: Record<string, number> = {};
     const e = world.byId.get(a.targetId);
     {const blocked=pileAccessBlocker(p,e);if(blocked)return `fail:${blocked}`;}
+    const supply = supplyRefusal(world, p, a, e?.ent === 'building' ? e : undefined);
+    if (supply) {
+      if (e?.ent === 'building' && p.indoors === e.id) observe(world, p, e);
+      return `fail:${supply}`;
+    }
     if (a.data.materialStock && (!e || e.ent !== 'building' || !mayCollectMaterialStock(p, e, world, a.data.materialStock))) {
       if (e) observe(world, p, e);
       return 'fail:this material store is no longer shared or ours';

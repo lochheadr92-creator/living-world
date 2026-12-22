@@ -1,4 +1,5 @@
 // Derived personal provisioning options. Only a selected, physically started action adopts an intention.
+import { beliefsOf } from './belief_reads';
 import {DAY,NUTRITION,WORK} from './constants';
 import {SOURCE_FOOD} from './food_help';
 import {hasJourneyRecovery} from './journey_recovery';
@@ -68,7 +69,7 @@ export function journeyOptions(ctx:Ctx):void{
     }});
    }
   }else if(need.food){
-   for(const b of Object.values(p.beliefs).filter(b=>b.kind==='building'&&b.hh===p.hhId&&eta(ctx,b.x,b.y)<=JOURNEY_LIMITS.prepDistance).sort((a,b)=>a.id-b.id)){
+   for(const b of beliefsOf(p,'building').filter(b=>b.hh===p.hhId&&eta(ctx,b.x,b.y)<=JOURNEY_LIMITS.prepDistance)){
     const items:Items={};let left=need.food;
     for(const k of Object.keys(NUTRITION) as FoodKind[]){const n=Math.min(left,Math.floor(b.items?.[k]??0));if(n)items[k]=n;left-=n;}
     if(!left)collectLeaf(ctx,b,items,base,'provisions for the work trip','journey');

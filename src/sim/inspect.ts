@@ -1,3 +1,5 @@
+import { recentHelp } from './return_help';
+import { knowsChild } from './family_news';
 import {hasFinalAccounts} from './final_account';
 import {describeCoaching,coachingProgress} from './skill_coaching';
 import {describePlaces} from './personal_places';
@@ -17,6 +19,7 @@ import { describeTechniques, lessonProgress } from './techniques';
 import {backgroundDescription} from './background';
 import { skillExplanation } from './development';
 import { civicHistory, householdHistory, projectHistory, relationshipHistory, decisionHistory } from './history';
+import { connectedHistory, type ConnectedHistoryView } from './connected_history';
 // Read-only view-models for the UI. Nothing in here mutates the world or consumes random numbers,
 // so inspecting a person can never change what happens next.
 import { farmEnabled,speciesOf,FARM_SPECIES,homeForAnimal } from './farm_species';
@@ -55,7 +58,13 @@ import { NEED_KEYS } from './constants';
 import { hyp } from './util';
 import {describeProject} from './project_graph';
 import {describeTaskExperience} from './task_experience';
+import { thermalOptionReason, assessWarmthSnapshot } from './task_warmth';
 import {describeRoutines} from './daily_routines';
+import {describePreferences} from './rules_327';
+import {describeMemories} from './rules_328';
+import {describeAnticipation} from './rules_329';
+import {describeFulfilment} from './rules_330';
+import {describeAdaptation} from './rules_331';
 import { intentView, knowledgeItems, provenanceCue, relevantItems, statusLine, suspendedView, timeline, whereaboutsItems } from './inspect_observer';
 import type { IntentView, KnowledgeItemView, StatusView, SuspendedView, TimelineView, WhereaboutsView } from './inspect_observer';
 
@@ -99,6 +108,8 @@ export interface OpportunityView {
   y: number;
   /** A fresh re-ranking for the inspector. Not the stored reason on Person.lastDecision. */
   ranking: 'fresh';
+  /** View-only marker: this bounded current-response explanation must be readable without a tooltip. */
+  thermalResponse?: true;
 }
 export interface HeardView {
   about: number;
@@ -153,6 +164,8 @@ export interface PlanView {
   outcome: string;
 }
 export interface PersonView {
+  /** Explicit viewer-only projection; never requested by the inhabitant interface. */
+  connectedHistory?: ConnectedHistoryView;
   nourishment?: {stored:number;capacity:number};
   id: number;
   name: string;
@@ -202,6 +215,14 @@ export interface PersonView {
   /** rules 53: the practice of keeping winter stores, as the person holds it */
   winterPractice: string[];
   dailyRoutines: string[];
+  /** rules 327: enjoys, dislikes, developing interests, recently had enough of; each line names its appraisal records */
+  preferences?: string[];
+  /** rules 328: meaningful memories, each naming its appraisal record */
+  emotionalMemories?: string[];
+  /** rules 329: looking forward to, with the source of each */
+  anticipation?: string[];
+  fulfilment?: string[];
+  adaptation?: string[];
   taskExperience?: string[];
   /** rules 55 (transport.ts): what they have carried to building sites lately */
   hauling: string[];
@@ -514,6 +535,19 @@ export function auditOpportunities(world: World, p: Person): OpportunityView[] {
   const chosenUtil = p.activity ? p.activity.utility : ranked[0]?.util ?? 0;
   const out: Omit<OpportunityView, 'ranking'>[] = [];
   const dist = (x: number, y: number) => hyp(x - p.x, y - p.y);
+  // The existing pure ranking supplies a present response check, not a new historical decision.
+  // Keep this bounded and use the actor's remembered coordinates, never remote live protection.
+  const thermalRows: Omit<OpportunityView, 'ranking'>[] = [];
+  const thermalChoices = assessWarmthSnapshot(ctx, ranked);
+  for (const opt of thermalChoices) {
+    const reason = thermalOptionReason(opt), b = p.beliefs[opt.targetId];
+    if (!reason || !b || thermalRows.length >= 3) continue;
+    thermalRows.push({
+      id: b.id, what: opt.label, status: chosenKey === opt.key ? 'chosen' : 'passed over',
+      detail: 'Current response check (fresh assessment): ' + reason, thermalResponse: true,
+      distance: dist(b.x, b.y), x: b.x, y: b.y,
+    });
+  }
 
   const classify = (e: Entity, what: string, x: number, y: number, needed: string): Omit<OpportunityView, 'ranking'> => {
     const b = p.beliefs[e.id];
@@ -566,7 +600,9 @@ export function auditOpportunities(world: World, p: Person): OpportunityView[] {
   }
   const order = { chosen: 0, 'passed over': 1, blocked: 2, 'failed before': 3, unaware: 4, 'not needed': 5 } as const;
   out.sort((a, b) => order[a.status] - order[b.status] || a.distance - b.distance);
-  return out.slice(0, 9).map((v) => ({ ...v, ranking: 'fresh' as const }));
+  const thermalIds = new Set(thermalRows.map(v => v.id));
+  return [...thermalRows, ...out.filter(v => !thermalIds.has(v.id))].slice(0, 9)
+    .map((v) => ({ ...v, ranking: 'fresh' as const }));
 }
 
 function householdName(world: World, id: number): string {
@@ -589,7 +625,7 @@ function homeLine(world: World, p: Person, homeB: Building | null): string {
   return `${where} — last considered ${agoText(world, p.lastDecision!.tick)}: ${blocked.blocked}`;
 }
 
-export function describePerson(world: World, id: number, opts: { opportunities?: boolean } = {}): PersonView | null {
+export function describePerson(world: World, id: number, opts: { opportunities?: boolean; connectedHistory?: boolean } = {}): PersonView | null {
   const e = world.byId.get(id);
   if (!e || e.ent !== 'person') return null;
   const p = e;
@@ -612,7 +648,9 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     const other = world.byId.get(oid);
     if (!other || other.ent !== 'person') continue;
     const warmth = r.favorWarmth && r.favorWarmth.until > world.tick ? r.favorWarmth : undefined;
-    if (r.familiarity < 1 && !r.kin && !warmth) continue;
+    const help = recentHelp(world, p, oid);
+    const favorDays = warmth ? Math.max(1, Math.ceil((warmth.until - world.tick) / DAY)) : 0;
+    if (r.familiarity < 1 && !r.kin && !warmth && !help) continue;
     relationships.push({
       id: oid,
       name: other.name,
@@ -623,7 +661,8 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
       recent: r.history.length ? r.history[r.history.length - 1].text : '',
       avoiding: r.avoidUntil > world.tick,
       household: !!hh && hh.members.includes(oid),
-      favorWarmth: warmth ? `a recent kindness, for ${Math.max(1, Math.ceil((warmth.until - world.tick) / DAY))} more days` : undefined,
+      favorWarmth: [warmth && `a recent kindness, for ${favorDays} more day${favorDays === 1 ? '' : 's'}`,
+        help && `gave me ${help.amount} ${help.item} on day ${Math.floor(help.at / DAY) + 1}`].filter(Boolean).join(' · ') || undefined,
     });
   }
   // household first, then by how strongly they feel either way
@@ -633,7 +672,12 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
   const nm = (ids: number[]) => ids.map((i) => nameOf(world, i));
   if (p.partnerId) family.push({ label: 'Partner', names: [nameOf(world, p.partnerId)] });
   if (p.parents.length) family.push({ label: 'Parents', names: nm(p.parents) });
-  if (p.children.length) family.push({ label: 'Children', names: nm(p.children) });
+  if (p.children.length) {
+    const known = p.children.filter(child => knowsChild(p, child));
+    if (known.length) family.push({ label: 'Children', names: nm(known) });
+    const pending = p.children.filter(child => !knowsChild(p, child));
+    if (pending.length) family.push({ label: 'Birth news yet to reach this parent', names: nm(pending) });
+  }
 
   const requests: RequestView[] = [];
   for (const r of personalRequests(world,p)) {
@@ -693,6 +737,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     householdHistory: householdHistory(world, p),
     relationshipHistory: relationshipHistory(world, p),
     decisionHistory: decisionHistory(world, p),
+    ...(opts.connectedHistory ? { connectedHistory: connectedHistory(world, p.id) } : {}),
     householdColor: hh ? hh.color : 0,
     home: homeLine(world, p, homeB && homeB.ent === 'building' ? homeB : null),
     health: p.health,
@@ -722,6 +767,11 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     customers: describeCustomers(world, p),
     winterPractice: describeWinterPractice(world, p),
     dailyRoutines: describeRoutines(world,p),
+    ...(p.taste ? {preferences:describePreferences(world,p)} : {}),
+    ...(p.memories ? {emotionalMemories:describeMemories(world,p)} : {}),
+    ...(p.looking ? {anticipation:describeAnticipation(world,p)} : {}),
+    ...(p.goal?.fulfilment ? {fulfilment:describeFulfilment(world,p)} : {}),
+    ...(p.taste?.gatherings || p.memories?.some(m=>m.familiarity) ? {adaptation:describeAdaptation(world,p)} : {}),
     ...(p.taskExperience ? {taskExperience:describeTaskExperience(world,p)} : {}),
     hauling: describeHauling(world, p),
     needs,
@@ -762,7 +812,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
         }
       : null,
     opportunities: opts.opportunities === false ? [] : whileObserving(() => auditOpportunities(world, p)),
-    relationships: relationships.slice(0, 14),
+    relationships,
     family,
     requests: requests.slice(0, 8),
     memories: p.log
@@ -785,6 +835,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
 
 // ───────────────────────── other things in the world ─────────────────────────
 export interface EntityView {
+  connectedHistory?: ConnectedHistoryView;
   kind: string;
   id: number;
   title: string;
@@ -818,13 +869,13 @@ function entityPurpose(e: Entity): string {
   return '';
 }
 
-export function describeEntity(world: World, id: number): EntityView | null {
+export function describeEntity(world: World, id: number, opts: { connectedHistory?: boolean } = {}): EntityView | null {
   const water=describeWater(world,id);if(water)return water;
   const flood=describeFlood(world,id);if(flood)return flood;
   const e = world.byId.get(id);
   if (!e) return null;
   if (e.ent === 'person') return null;
-  const base = { id: e.id, rows: [] as [string, string][], bars: [] as EntityView['bars'], items: [] as ItemView[], notes: [] as string[], purpose: entityPurpose(e) };
+  const base = { id: e.id, rows: [] as [string, string][], bars: [] as EntityView['bars'], items: [] as ItemView[], notes: [] as string[], purpose: entityPurpose(e), ...(opts.connectedHistory && e.ent === 'building' ? { connectedHistory: connectedHistory(world, e.id) } : {}) };
   switch (e.ent) {
     case 'source': {
       const s: Source = e;

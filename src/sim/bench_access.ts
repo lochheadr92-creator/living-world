@@ -41,7 +41,32 @@ export interface HeldEarmark { owner: number; item: ItemKind; n: number; until: 
 
 /** The earmarks that are live at this tick, as a snapshot records them. */
 export function heldAtSight(world: World, earmarks: readonly Earmark[]): HeldEarmark[] {
-  return earmarks.filter((e) => e.until > world.tick && e.n > 0).map((e) => ({ owner: e.owner, item: e.item, n: e.n, until: e.until }));
+  const out: HeldEarmark[] = [];
+  for (const e of earmarks) if (e.until > world.tick && e.n > 0) out.push({ owner: e.owner, item: e.item, n: e.n, until: e.until });
+  return out;
+}
+
+interface Shares { seen: Readonly<Record<number, number>>; ids: string[]; parts: number[] }
+const shares = new WeakMap<Record<number, number>, Shares>();
+/**
+ * The builders' shares as a sight records them. A workshop's shares are written down when it is finished (buildings.ts completeSite)
+ * and hardly ever differ from one sight to the next, so everybody who sees them alike holds the same copy, and a new one is made when
+ * they do differ. The copy is frozen: a record that somebody tried to change would be changed for all of them.
+ */
+export function sharesAtSight(builders: Record<number, number>): Record<number, number> {
+  const kept = shares.get(builders);
+  if (kept && sameShares(kept, builders)) return kept.seen;
+  const seen = Object.freeze({ ...builders });
+  shares.set(builders, { seen, ids: Object.keys(seen), parts: Object.values(seen) });
+  return seen;
+}
+function sameShares(kept: Shares, now: Record<number, number>): boolean {
+  let i = 0;
+  for (const id in now) {
+    if (kept.ids[i] !== id || kept.parts[i] !== now[id]) return false;
+    i++;
+  }
+  return i === kept.ids.length;
 }
 
 /** Do this person's own standing and the workshop's builders open the workshop's free stock to them (owner, communal or builder)? */

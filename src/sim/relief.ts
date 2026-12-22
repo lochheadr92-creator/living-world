@@ -1,3 +1,4 @@
+import { beliefsOf, beliefsOfKinds } from './belief_reads';
 import {hasCellars} from './cellars';
 import {hasWells} from './wells';
 import { CRITICAL, DAY, SUNRISE, SUNSET } from './constants';
@@ -44,8 +45,8 @@ export function waterRelief(ctx: Ctx): Relief | null {
     const cand: Relief = { need: 'thirst', confirmed: fresh, eta: e, what: fresh ? 'water in view' : 'water remembered from before' };
     if (!best || (cand.confirmed && !best.confirmed) || (cand.confirmed === best.confirmed && cand.eta < best.eta)) best = cand;
   }
-  if(hasWells(world))for(const b of Object.values(p.beliefs)){
-    if(b.kind!=='building'||b.btype!=='well'||(b.hh!==0&&b.hh!==p.hhId)||(b.cond??0)<=0||(b.items?.water??0)<1)continue;
+  if(hasWells(world))for(const b of beliefsOf(p,'building')){
+    if(b.btype!=='well'||(b.hh!==0&&b.hh!==p.hhId)||(b.cond??0)<=0||(b.items?.water??0)<1)continue;
     const cand:Relief={need:'thirst',confirmed:world.tick-b.seen<FRESH,eta:etaTo(ctx,b.x-.5,b.y+1.5),what:'water observed in a well'};
     if(!best||(cand.confirmed&&!best.confirmed)||(cand.confirmed===best.confirmed&&cand.eta<best.eta))best=cand;
   }
@@ -56,6 +57,9 @@ function holdsFood(b: Belief): boolean {
   return foodUnits(b.items ?? {}) >= 1;
 }
 
+/** the kinds of place `foodRelief` can count */
+const FOOD_PLACES = ['building', 'berry_bush', 'fruit_tree', 'wild_grain', 'fish_spot'] as const;
+
 export function foodRelief(ctx: Ctx): Relief | null {
   const { p, world } = ctx;
   if (foodUnits(p.inv) >= 1) return { need: 'hunger', confirmed: true, eta: 0, what: 'food in the pack' };
@@ -64,8 +68,7 @@ export function foodRelief(ctx: Ctx): Relief | null {
     const cand: Relief = { need: 'hunger', confirmed, eta: etaTo(ctx, b.x, b.y), what };
     if (!best || (cand.confirmed && !best.confirmed) || (cand.confirmed === best.confirmed && cand.eta < best.eta)) best = cand;
   };
-  for (const k in p.beliefs) {
-    const b = p.beliefs[k as unknown as number];
+  for (const b of beliefsOfKinds(p, FOOD_PLACES)) {
     if (b.kind === 'building' && (isHomeType(b.btype) ? b.hh === p.hhId : b.btype === 'storehouse' || b.btype === 'granary' || hasCellars(world)&&b.btype==='cellar'&&b.hh===p.hhId) && holdsFood(b)) consider(b, world.tick - b.seen < 400, 'food in a store');
     else if ((b.kind === 'berry_bush' || b.kind === 'fruit_tree' || b.kind === 'wild_grain' || b.kind === 'fish_spot') && estimatedAmount(world, b) >= 2) consider(b, world.tick - b.seen < FRESH && b.amount >= 2, 'food growing');
   }

@@ -1,3 +1,4 @@
+import { returnReason } from './return_help';
 import { lateForHome } from './traveller_lodging';
 import { foodRepaymentDue, needsNeighbourFood } from './neighbour_food';
 import { isHomeType, TOOL_DEFS } from './constants';
@@ -615,7 +616,12 @@ function optOffer(ctx: Ctx): void {
     sc.add('friendship', Math.max(0, c.aff) * 0.12);
     if (angry) sc.add('making peace', 4);
     sc.add('walking', -pen((c.d * 1.18) / Math.max(0.03, ctx.speed)) * 0.6);
-    mkSocial(ctx, c, 'offer', { items }, `Offer ${label} to ${q.name}`, `to help ${q.name}`, null, sc, 'offer');
+    const help = !ctx.critical && !ctx.dangers.length && returnReason(world, p, q.id);
+    if (help) {
+      sc.add('they helped me before', 2 + 2 * p.traits.generosity);
+      const why = q.name + ' gave me ' + help.amount + ' ' + help.item + ' at tick ' + help.at + '. I can help now.';
+      mkSocial(ctx, c, 'offer', { items, returnHelpAt: help.at }, `Offer ${label} to ${q.name}`, why, null, sc, 'offer', '', why);
+    } else mkSocial(ctx, c, 'offer', { items }, `Offer ${label} to ${q.name}`, `to help ${q.name}`, null, sc, 'offer');
   }
 }
 

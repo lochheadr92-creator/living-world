@@ -1,3 +1,4 @@
+import { beliefsOf } from './belief_reads';
 import {currentHandInputs} from './project_hand_inputs';
 import {knownTextileStock} from './textile_stock';
 // Pure interpretation of a saved prerequisite graph. It describes a next ordinary action; it never executes one.
@@ -40,7 +41,7 @@ export function nextProjectStep(ctx:Ctx,graph:ProjectGraph,plan:Pick<Intention,'
   const n=graph.nodes.find(n=>n.id===id)!;
   const dest=n.destination?p.beliefs[n.destination]:null;
   if(n.destination&&(!dest||dest.kind!=='building'))return answer(n,'blocked',n.destination,0,'the receiving workshop is no longer known');
-  const held=n.item==='cart'?Object.values(p.beliefs).filter(b=>b.kind==='cart'&&b.hh===p.hhId).length:
+  const held=n.item==='cart'?beliefsOf(p,'cart').filter(b=>b.hh===p.hhId).length:
    n.tier===1?toolsHeldBy(world,p.id,n.item as ToolKind).filter(t=>t.tier===1).length:projectAvailable(world,p,plan,n.item);
   const stock=knownTextileStock(world,p,dest??undefined,n.item as ItemKind);
   if((n.destination?stock:held)>=n.quantity){completed.push(id);return null;}

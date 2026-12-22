@@ -17,6 +17,8 @@ import { describeInjury } from './life';
 import { BELIEF_NOUN } from './labels';
 import { deceasedById } from './historical_index';
 import { worldAge } from './time_text';
+import { stockKnowledge, stockKnowledgeText } from './stock_observation';
+import type { StockKnowledge } from './stock_observation';
 import type { Activity, Belief, ItemKind, NeedKey, Person, World } from './types';
 
 /** the same threshold the knowledge counts and the hearsay list use for "possibly out of date" */
@@ -44,6 +46,9 @@ export interface KnowledgeItemView {
   worldCheck: 'present' | 'gone' | 'empty' | 'unchecked';
   /** believed stock for a source, when the belief carries one */
   amount: number | null;
+  /** The person's own contents evidence, separate from the viewer's world check. */
+  stock?: StockKnowledge;
+  stockText?: string;
 }
 export interface WhereaboutsView {
   id: number;
@@ -207,6 +212,7 @@ export function knowledgeItems(world: World, p: Person, limit = 60): KnowledgeIt
     if (b.kind === 'tree' && trees++ >= 3) continue;
     const e = world.byId.get(b.id);
     const noun = BELIEF_NOUN[b.kind] ?? b.kind;
+    const stock = stockKnowledge(world, p, b);
     out.push({
       id: b.id,
       kind: b.kind,
@@ -220,6 +226,7 @@ export function knowledgeItems(world: World, p: Person, limit = 60): KnowledgeIt
       stale: world.tick - b.seen > STALE_TICKS,
       worldCheck: worldCheck(world, b),
       amount: b.max > 0 ? b.amount : null,
+      ...(stock ? { stock, stockText: stockKnowledgeText(stock, id => nameOf(world, id), tick => worldAge(world.tick, tick)) } : {}),
     });
     if (out.length >= limit) break;
   }

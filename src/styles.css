@@ -2333,6 +2333,14 @@ button.row:hover {
   font-size: calc(12px * var(--viewer-text-scale, 1));
   color: var(--muted);
 }
+.opp.thermal-response .opp-detail,
+.opp.thermal-response .opp-what {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
 .rel-name {
   padding: 0;
   border: 0;
@@ -4709,4 +4717,39 @@ button.worker:hover {
   #ui .rail-btn { width: 44px; min-height: 44px; }
   .feed-toggle { min-height: 44px; }
   .ochip { height: 44px; }
+}
+
+/* Connected history: voluntary viewer links, with wrapped evidence at both inspector widths. */
+.connected-history { margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.connected-hint, .connected-retention { font-size: calc(12px * var(--viewer-text-scale, 1)); line-height: 1.45; }
+.connected-card { margin: 8px 0; border-top: 1px solid var(--line); }
+.connected-summary { width: 100%; padding: 8px 0; border: 0; background: transparent; text-align: left; color: var(--text); }
+.connected-title, .connected-connection { display: block; white-space: normal; overflow-wrap: anywhere; }
+.connected-title { font-weight: 600; }
+.connected-connection { margin-top: 3px; color: var(--muted); font-size: calc(12px * var(--viewer-text-scale, 1)); }
+.connected-summary:hover .connected-title, .connected-summary:focus-visible .connected-title { color: var(--accent); }
+.connected-steps { margin: 8px 0; padding-left: 20px; }
+.connected-step { margin: 9px 0; padding-left: 2px; }
+.connected-when { font-size: calc(11px * var(--viewer-text-scale, 1)); color: var(--muted); }
+.connected-fact, .connected-limits p { margin: 4px 0; white-space: normal; overflow-wrap: anywhere; }
+.connected-links { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
+.connected-limits { color: var(--muted); font-size: calc(12px * var(--viewer-text-scale, 1)); }
+.connected-history .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.dir-reel-content { min-height: 0; overflow-y: auto; }
+.dir-reel-content > .dir-list { overflow: visible; }
+.dir-connected { margin: 8px 6px 0; padding: 8px 4px 0; border-top: 1px solid var(--line); }
+.dir-connected > p { margin: 4px 0; font-size: calc(12px * var(--viewer-text-scale, 1)); }
+.dir-connected-row { white-space: normal; overflow-wrap: anywhere; }
+
+/* Passive notices remain readable without intercepting unrelated viewer controls. */
+.dock-toasts > .toast { pointer-events: none; }
+.dock-toasts > .toast :is(a, button, input, select, textarea, [role='button'], [tabindex]) { pointer-events: auto; }
+/* Compact controls own real rows; the Director reel centres on its full-width row. */
+@media (max-width: 600px) {
+  #ui .dock-bottom { width: calc(100% - 2 * var(--edge)); flex-wrap: wrap; justify-content: center; gap: 4px; }
+  #ui .dock-bottom > .pill { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
+  #ui .dock-bottom > .dir-ctl { flex: 0 0 100%; }
+}
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 620px) {
+  #ui { --compact-director-bottom: max(62px, var(--viewer-bottom-clearance, 62px)); }
 }

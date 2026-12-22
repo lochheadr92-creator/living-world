@@ -1,4 +1,5 @@
 // Personally failed approaches extend the existing failure owner; no terrain epoch or hidden map is consulted.
+import { lift } from './mood';
 import {SOURCE_SKILL,DAY} from './constants';
 import {runsRulesVersion} from './rulesversion';
 import {addLog} from './events';
@@ -33,7 +34,9 @@ export function recordRouteFailure(w:World,p:Person,a:Activity,outcome:string,de
 export function recordRouteArrival(w:World,p:Person,a:Activity):void{
  if(!hasRouteLearning(w)||a.data.routeArrivalRecorded)return;const attempt=a.data.routeAttempt as RouteAttempt|undefined,r=p.failures[a.targetId]?.route;
  if(!attempt||attempt.target!==a.targetId||!r||r.streak===0||attempt.cart!==r.approach.cart||!near(attempt.gx,attempt.gy,r.approach.gx,r.approach.gy,2))return;
- a.data.routeArrivalRecorded=true;if(r.events.some(e=>e.activity===a.id))return;r.last=w.tick;r.streak=0;r.retryAt=0;r.corrected={activity:a.id,tick:w.tick};r.events=[...r.events,{activity:a.id,tick:w.tick,outcome:'arrived' as const,detail:'personally reached the destination'}].slice(-4);
+ a.data.routeArrivalRecorded=true;if(r.events.some(e=>e.activity===a.id))return;
+ if(r.streak>=3)lift(w,p,'relief','route',5,2400,'Finally reached a place I had trouble getting to.');
+ r.last=w.tick;r.streak=0;r.retryAt=0;r.corrected={activity:a.id,tick:w.tick};r.events=[...r.events,{activity:a.id,tick:w.tick,outcome:'arrived' as const,detail:'personally reached the destination'}].slice(-4);
  const f=p.failures[a.targetId];if(['no way to get there','path blocked'].includes(f.reason))f.resolved=true;
  addLog(w,p,'work',`Reached the destination of “${a.label}” after earlier route failures (activity #${a.id}).`);
 }

@@ -30,12 +30,21 @@ export function recordSourceExperience(w:World,p:Person,a:Activity,k:SkillKey,ra
  places.sort((a,b)=>b.last-a.last||a.target-b.target);places.length=Math.min(places.length,SOURCE_EXPERIENCE_LIMITS.places);
  return empty;
 }
+/** Is there a place this person once found empty and has not seen stocked since? Without one, no sight of a source has anything to correct. */
+export function doubtsSource(w:World,p:Person):boolean{
+ if(!hasSourceLearning(w))return false;
+ for(const k in p.payoff){
+  const known=p.payoff[k as SkillKey]?.sources;if(!known)continue;
+  for(const e of known)if(e.empty&&e.empty.corrected===undefined)return true;
+ }
+ return false;
+}
 /** Only direct sight uses this hook. A later rumour cannot undo the recorded correction. */
 export function correctSourceExperience(w:World,p:Person,id:number,amount:number):void{
  if(!hasSourceLearning(w)||amount<=0)return;
- for(const pay of Object.values(p.payoff??{})){
-  const e=pay.sources?.find(e=>e.target===id);
-  if(e?.empty&&e.empty.corrected===undefined&&w.tick>=e.empty.tick)e.empty.corrected=w.tick;
+ for(const k in p.payoff){
+  const known=p.payoff[k as SkillKey]?.sources;if(!known)continue;
+  for(const e of known)if(e.target===id){if(e.empty&&e.empty.corrected===undefined&&w.tick>=e.empty.tick)e.empty.corrected=w.tick;break;}
  }
 }
 export function sourceExperience(w:World,p:Person,k:SkillKey,target:number):SourceExperience|undefined{

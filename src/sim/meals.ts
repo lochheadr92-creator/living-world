@@ -667,7 +667,8 @@ function finishMeal(world: World, m: Meal): void {
   for (const a of ate) {
     a.needs.social = Math.min(100, a.needs.social + 18);
     // a full table lifts the sociable more (rich only)
-    think(world, a, 'shared_meal', 6 + (isRich(world) && a.traits.sociability > SOCIABLE && ate.length >= 4 ? 4 : 0), DAY / 2, 'sat down to a shared meal');
+    think(world, a, 'shared_meal', 6 + (isRich(world) && a.traits.sociability > SOCIABLE && ate.length >= 4 ? 4 : 0), DAY / 2, 'sat down to a shared meal',
+      ate.length === 2 ? ate.find(x => x.id !== a.id && a.seen.some(s => s.ent === 'person' && s.id === x.id))?.id : undefined);
     addLog(world, a, 'social', `Shared a meal at ${m.placeName} with ${ate.filter((x) => x !== a).map((x) => x.name).slice(0, 3).join(', ') || 'no one else'}.`);
   }
   if (host && ate.length >= 2) addEvent(world, 'social', `${host.name} hosted a shared ${m.breakfast ? 'breakfast' : 'meal'} at ${m.placeName}: ${ate.length} sat down together.`, ate.map((x) => x.id).slice(0, 4), m.x, m.y);

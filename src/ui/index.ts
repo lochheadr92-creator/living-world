@@ -79,6 +79,7 @@ export function mountUI(game: Game, root: HTMLElement, extras: { inhabit?: Inhab
   let helpRef: ReturnType<typeof createHelp> | null = null;
 
   const ctx: UICtx = {
+    inhabitMode: !!extras.inhabit,
     game,
     root,
     prefs,

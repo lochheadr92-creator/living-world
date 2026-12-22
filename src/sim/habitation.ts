@@ -1,6 +1,8 @@
 // Enclosed homes have an abstract interior reached through their existing door.
 // Person.indoors is authoritative. Building.inside is a legacy unused field;
 // occupant lists are derived from people, never another saved source of truth.
+import { isWinterFuel } from './winter_fuel';
+import { isHearthSupply } from './domestic_heat';
 import { guestPass } from './traveller_lodging';
 import {isStoredDrink} from './stored_water_access';
 import {isHearthAction} from './hearth';
@@ -118,6 +120,7 @@ export function staysIndoors(w: World, p: Person, a: Activity): boolean {
   }
   if(runsRulesVersion(w,124)&&a.kind==='tool_work'&&a.data.textile)return true;
   if((isStoredDrink(w,a)||isHearthAction(w,a))&&a.targetId===p.indoors)return true;
+  if((isHearthSupply(w,a)||isWinterFuel(w,a))&&a.targetId===p.indoors)return true;
   if (hasLocalGiving(w) && a.kind === 'give' && indoorHome(w, p)) {
     const q = w.byId.get(a.targetId);
     if (q?.ent === 'person' && q.alive && q.indoors === p.indoors) return true;
@@ -135,7 +138,7 @@ export function prepareIndoorActivity(w: World, p: Person, a: Activity): string 
 }
 /** Reset travelling activity after a valid exit; its route must start at the door. */
 export function interiorTarget(w: World, a: Activity): Building | null {
-  if (!hasHabitation(w) || (a.kind !== 'sleep' && a.kind !== 'rest' && !(a.kind === 'flee' && a.data.homeRefuge === true) && !isStoredDrink(w,a)&&!isHearthAction(w,a))) return null;
+  if (!hasHabitation(w) || (a.kind !== 'sleep' && a.kind !== 'rest' && !(a.kind === 'flee' && a.data.homeRefuge === true) && !isStoredDrink(w,a)&&!isHearthAction(w,a)&&!isWinterFuel(w,a))) return null;
   const b = w.byId.get(a.targetId);
   return b?.ent === 'building' && isSolidHome(b.type) ? b : null;
 }

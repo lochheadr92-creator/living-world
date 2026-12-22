@@ -416,6 +416,42 @@ describe("a household's record of its arrival", () => {
 });
 
 describe('save, load, continue, and the saved state', () => {
+  it('finishes a welcome without reopening a cleared arrival when a home is found mid-talk at 331', () => {
+    const f = scene(331, { tag: 'home-mid-talk' });
+    const { w, ada, ben, hh } = f;
+    const before = [ada.inv.berries!, ben.inv.berries!];
+    let cleared = false;
+    const result = welcome(f, ada, c => {
+      if (cleared || !c.data.welcome) return false;
+      expect(hh.arrived).toBeDefined();
+      hh.homeId = building(f.s, 'hut', 60, 40, ben.hhId).id;
+      welcomeTick(w);
+      expect(hh.arrived).toBeUndefined();
+      cleared = true;
+      return false;
+    });
+    expect(cleared).toBe(true);
+    expect(result).toEqual({ asked: true, cut: false });
+    expect([ada.inv.berries, ben.inv.berries]).toEqual([before[0] - 1, before[1] + 1]);
+    expect(ben.log.some(entry => entry.text.includes('Ada welcomed me'))).toBe(true);
+    expect(conservationReport(w).ok).toBe(true);
+    expect([hh.arrived, hh.welcomed]).toEqual([undefined, undefined]);
+    const save = serializeWorld(w);
+    const copy = deserializeWorld(save);
+    expect(serializeWorld(copy)).toBe(save);
+    for (let i = 0; i < 120; i++) { stepWorld(w); stepWorld(copy); }
+    expect(hashWorld(copy)).toBe(hashWorld(w));
+  });
+
+  it('keeps a completed welcome with its active arrival at 331', () => {
+    const f = scene(331, { tag: 'still-arriving' });
+    const arrived = f.hh.arrived;
+    expect(welcome(f)).toEqual({ asked: true, cut: false });
+    const copy = deserializeWorld(serializeWorld(f.w));
+    const hh = copy.households.find(h => h.id === f.hh.id)!;
+    expect([hh.arrived, hh.welcomed]).toEqual([arrived, [f.ada.id]]);
+  });
+
   it('a world with a welcome under way, and one with its record, continues exactly; two identical runs give the same world', () => {
     const run = (tag: string) => {
       const f = scene(260, { tag, group: 'couple' });

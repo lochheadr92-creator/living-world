@@ -1,3 +1,4 @@
+import { sowed, harvested } from './wellbeing';
 import { practiceGain } from './experiment';
 import { conditionAt, cultivationPressure, fieldResting, hasEcology, tendCondition } from './ecology';
 import { notePractice } from './apprentice';
@@ -128,6 +129,7 @@ registerHandler('plant', {
     plot.care = 0.6;
     plot.careAcc = 0.6;
     plot.sownTick = world.tick;
+    sowed(world,p,plot.id);
     plot.lastTended = world.tick;
     p.stats.farmed++;
     p.skills.farm = Math.min(1.8, p.skills.farm + practiceGain(world, 0.008));
@@ -214,7 +216,9 @@ registerHandler('harvest', {
     a.progress++;
     if (a.progress % 14 === 7) addFx(world, 'pick', a.tx, a.ty, 0);
     if (a.progress < a.duration) return 'continue';
+    const plantedAt=plot.sownTick;
     const got = harvestPlot(world, plot, p);
+    harvested(world,p,plot.id,plantedAt,got.grain);
     a.cycle = got.grain + got.seeds;
     p.stats.farmed++;
     p.skills.farm = Math.min(1.8, p.skills.farm + practiceGain(world, 0.012));

@@ -1,3 +1,6 @@
+import { beliefsOf, anyBelief } from './belief_reads';
+import { hyp } from './util';
+import type { Belief } from './types';
 import type {Activity,Person,Pile,Tool,World,GearState} from './types';
 import type {WorkResult} from './activities';
 import {newActivity,registerHandler} from './activities';
@@ -93,12 +96,21 @@ export function gearTick(w:World):void{
   }
  }
 }
-export function knowsSetGear(ctx:Ctx,kind:'net'|'trap'):boolean{return Object.values(ctx.p.beliefs).some(b=>b.gear?.kind===kind&&b.gear.hhId===ctx.p.hhId);}
+export function knowsSetGear(ctx:Ctx,kind:'net'|'trap'):boolean{return anyBelief(ctx.p,'pile',b=>b.gear?.kind===kind&&b.gear.hhId===ctx.p.hhId);}
 /** Ground known from a bounded dated sighting, never the animal's current hidden position. */
 export function knownTrapGround(ctx:Ctx){
- const {p}=ctx,trees=Object.values(p.beliefs).filter(b=>b.kind==='tree').sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y));
- const sightings=Object.values(p.beliefs).filter(b=>b.kind==='prey').sort((a,b)=>b.seen-a.seen||b.id-a.id);
- for(const sight of sightings){const ground=trees.filter(b=>Math.hypot(b.x-sight.x,b.y-sight.y)<=6).sort((a,b)=>Math.hypot(a.x-sight.x,a.y-sight.y)-Math.hypot(b.x-sight.x,b.y-sight.y))[0];if(ground)return {ground,sight};}
+ const {p}=ctx;
+ const sightings=beliefsOf(p,'prey').slice().sort((a,b)=>b.seen-a.seen||b.id-a.id);
+ // The tree nearest the sighting, then the one nearest this person, then the lowest id.
+ for(const sight of sightings){
+  let ground:Belief|undefined,gap=0,walk=0;
+  for(const b of beliefsOf(p,'tree')){
+   const d=hyp(b.x-sight.x,b.y-sight.y);if(!(d<=6)||ground&&d>gap)continue;
+   const mine=hyp(p.x-b.x,p.y-b.y);if(ground&&d===gap&&mine>=walk)continue;
+   ground=b;gap=d;walk=mine;
+  }
+  if(ground)return {ground,sight};
+ }
 }
 export function gearOptions(ctx:Ctx):void{
  const {world:w,p}=ctx;if(!hasGear(w)||ctx.stage==='child'||ctx.dangers.length)return;
@@ -108,7 +120,7 @@ export function gearOptions(ctx:Ctx):void{
  };
  for(const t of toolsHeldBy(w,p.id).filter(isGear)){
   if(t.loan||t.wear>=100||t.ownerHh!==p.hhId||knowsSetGear(ctx,t.kind as 'net'|'trap'))continue;
-  const candidates=Object.values(p.beliefs).filter(b=>b.kind===(t.kind==='net'?'fish_spot':'tree')).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y));
+  const candidates=beliefsOf(p,t.kind==='net'?'fish_spot':'tree').slice().sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y));
   if(t.kind==='trap'&&runsRulesVersion(w,127)){
    const target=knownTrapGround(ctx);if(target){const {ground,sight}=target;offer('place',ground.id,ground.x+1,ground.y,35,t.id,`set a trap near a deer sighting from ${w.tick-sight.seen} ticks ago`);}
    // Like keepCurrent, retain one already-selected journey in the candidate set.
@@ -118,7 +130,7 @@ export function gearOptions(ctx:Ctx):void{
     offer('place',selected.id,selected.x+1,selected.y,35,t.id,a!.goal);
   }else{const b=candidates[0];if(b)offer('place',b.id,b.x+(t.kind==='trap'?1:0),b.y,35,t.id);}
  }
- for(const b of Object.values(p.beliefs)){
+ for(const b of beliefsOf(p,'pile')){
   const g=b.gear;if(!g||g.hhId!==p.hhId)continue;
   if(g.state==='armed'){if(w.tick>=g.readyAt)offer('check',b.id,b.x,b.y,42);continue;}
   if(runsRulesVersion(w,150)&&g.kind==='trap'&&g.checked&&g.bodyId){

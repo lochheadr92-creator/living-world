@@ -45,7 +45,7 @@ const sameRoom = (w: World, type: HousingKind, other: BuildingType): boolean =>
  * `beliefs` are the planner's, `hhId` the household's. With every part off, or below rules 291, this is the rules 267 to 290 test exactly:
  * no belief of the household's of this kind, and at least one remembered animal, wild or the household's own, of a species the kind houses.
  */
-export function housingWanted(w: World, beliefs: Belief[], hhId: number, type: HousingKind): Belief[] | null {
+export function housingWanted(w: World, beliefs: readonly Belief[], hhId: number, type: HousingKind): Belief[] | null {
   const owned = partOn(w, 'owned');
   const stock = beliefs.filter((b) => b.sheep && (owned ? b.sheep.hhId === hhId && !b.sheep.housing : !b.sheep.hhId || b.sheep.hhId === hhId));
   const have = beliefs.filter((b) => b.hh === hhId && b.btype !== undefined && sameRoom(w, type, b.btype as BuildingType));

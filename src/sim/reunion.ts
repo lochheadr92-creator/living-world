@@ -213,7 +213,7 @@ export function reunionBegin(w: World, p: Person, a: Activity): string | undefin
   addEvent(w, 'social', `${p.name} ran to meet ${q.name}, back after ${apart}.`, [p.id, q.id], q.x, q.y);
   for (const [x, y] of [[p, q], [q, p]] as [Person, Person][]) {
     adjustRel(x, y.id, w.tick, { aff: REUNION_AFFINITY, fam: REUNION_FAMILIARITY, note: x === p ? `ran to meet ${y.name} after ${apart}` : `${p.name} ran to meet me after ${apart}` });
-    think(w, x, 'reunion', REUNION_GLAD, REUNION_GLAD_FOR, x === p ? `${y.name} is back` : `${p.name} ran to meet me`);
+    think(w, x, 'reunion', REUNION_GLAD, REUNION_GLAD_FOR, x === p ? `${y.name} is back` : `${p.name} ran to meet me`, y.id);
     x.cooldowns['reunion' + y.id] = w.tick + REUNION_REST;
   }
   if (q.reunion?.with === p.id) delete q.reunion;

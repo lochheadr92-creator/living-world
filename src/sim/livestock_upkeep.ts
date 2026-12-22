@@ -44,6 +44,7 @@
 //           resident at the trough.
 //
 // Nothing saved, no random draw. Rich worlds at rules 297 and later only; below 297, and with every part off, rules 296 is unchanged.
+import { beliefsOf } from './belief_reads';
 import { DAY } from './constants';
 import { FARM_SPECIES, houses, housingCapacity, speciesOf } from './farm_species';
 import { valuesHerd } from './herd_value';
@@ -78,7 +79,7 @@ export const PEN_STORES: readonly string[] = ['water', 'grain', 'hay', 'stock_fe
  */
 export function penStoreKept(w: World, p: Person, b: Belief, item: string): boolean {
   if (!isHousing(b) || !PEN_STORES.includes(item) || !livestockUpkeepOn(w, 'pantry')) return false;
-  const known = Object.values(p.beliefs).filter((o) => o.kind === 'livestock' && o.sheep);
+  const known = beliefsOf(p, 'livestock').filter((o) => o.sheep);
   const ours = known.filter((o) => o.sheep!.hhId === p.hhId);
   if (ours.some((o) => o.sheep!.housing === b.id)) return true;
   return valuesHerd(w) && known.some((o) => !o.sheep!.hhId && !!o.sheep!.species && houses(b.btype as BuildingType, o.sheep!.species)) || ownWaiting(w, ours, b.btype as string);

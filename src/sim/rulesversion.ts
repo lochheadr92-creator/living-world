@@ -352,6 +352,11 @@ import type { World } from './types';
 // Version320: a full store, food spoken for, and food that will not keep (docs/RULES_320.md), three parts (src/sim/rules_320.ts). Part overflow: a deposit that stops because the store's weight cap is full is remembered, and the next choice is another known store with room, the household pile, or a site that still needs it. Part claim: food in a home, a granary or a cellar can be spoken for by a called meal, a care errand or a winter reserve, and a housemate cannot take those units until the errand ends or the claim runs out. Part spoil: a meal still passes over raw grain, and among the rest leans a little toward what spoils sooner. A store claim and an overflow note are saved. No random number is drawn. Rules 319 and earlier, authored worlds and the switch thrown are unchanged.
 // Version321: a portion for the trip, a roof that starts to fail, and a promise said aloud (docs/RULES_321.md), three parts (src/sim/rules_321.ts). Part travel: a haul, a layout or a gather outside home range takes one unclaimed portion from the household home while the person is still there; food spoken for stays, and a public storehouse is not used. Part leak: rain or a storm that carries a building's condition across 25 wakes whoever is asleep under it, before the collapse at 0. Part excuse: starvation, care of a hungry, cold or hurt child, or a roof repair in a storm, said within speaking range, closes the promise as interrupted with "I can't make it" instead of waiting for the deadline. Nothing new is saved. No random number is drawn. Rules 320 and earlier, authored worlds and the switch thrown are unchanged.
 // Version 322: local food decisions, breakfast entitlements and overflow-carrier memory (docs/STORE_INTEGRITY_322.md).
+// Version 329: anticipation (rules_329.ts, one switch, lab arm rich-no-329). A person looks forward to a gathering in their own rules 324 knowledge from a day before it starts, keeping how they learned of it, and to their own hope once it is 80% reached; never from the world's schedule. A small mood lift in one slot under the 326 ceilings, and attending such a gathering within a stroll is worth up to 2 more under the rules 327 guards. Missing a gathering they looked forward to for at least an hour is a small disappointment, once; nothing pays for a cancellation. No appraisal record is created. p.looking is absent below 329 (docs/ANTICIPATION_329.md).
+// Version 328: emotional memories (rules_328.ts, one switch, lab arm rich-no-328). An appraisal record (rules 327) whose outcome was strong, a first, a loss or a narrow escape becomes one of at most 16 memories, with its place cell and the person it was with, pointing at the record and never copying grief, grievance, relation or object state; repeats merge. Recall happens only when an activity in the memory's area starts at its place or the person it is about newly comes into sight, once a day per memory, with a mood echo that shrinks each time and creates no record. Warm or sore memories of a person move approaching them by at most 3, under the rules 327 guards. No leisure destination is chosen from memory. p.memories is absent below 328 (docs/MEMORIES_328.md).
+// Version 327: learned personal preferences (rules_327.ts, one switch, lab arm rich-no-327). An outcome a person lived whose cause names an area (a mood thought from mood.ts think, or their own activity failing in activities.ts endActivity) becomes one bounded appraisal record; the preference consumer credits each record once and tilts that area's legal options by at most 6 in decision.ts rankLegal, never while a need presses or danger is near. Recent completions in a liked area cancel part of its pull (fatigue), old evidence fades. Nothing is drawn; p.taste is absent below 327 (docs/PREFERENCES_327.md).
+// Version 326: experienced wellbeing, support and recognition (wellbeing.ts).
+// Version 325: tool completion and locally witnessed work (tool_pride.ts).
 // Version 324: a person knows a gathering is on only by being the one it is for, by invitation or being told, or by seeing it open (docs/PLAN_GATHERING_KNOWLEDGE_324.md, src/sim/gathering_knowledge.ts).
 // Version 323: cart batch plans get a seven-day inactivity timeout refreshed while plan-owned work is active, capped at 21 days from adoption, plus a bounded 25-point nudge on their own steps; other batches keep three days and other plans keep the ordinary 14-point nudge.
 export const AUDIT_LINKS_FROM = 317;
@@ -367,10 +372,41 @@ export const CART_BATCH_PATIENCE_FROM = 323;
 export const CART_PLAN_NUDGE_FROM = 323;
 /** A person knows a gathering is on only by being its organiser, being invited or told, or seeing it open. See docs/PLAN_GATHERING_KNOWLEDGE_324.md. */
 export const GATHERING_KNOWLEDGE_VERSION_FROM = 324;
-export const CURRENT_RULES_VERSION = 324;
+export const TOOL_PRIDE_FROM = 325;
+export const WELLBEING_FROM = 326;
+/** Learned personal preferences from lived outcomes. See docs/PREFERENCES_327.md. */
+export const RULES_327_FROM = 327;
+/** Emotional memories formed from appraisal records and recalled on events. See docs/MEMORIES_328.md. */
+export const RULES_328_FROM = 328;
+/** Anticipation of known gatherings and a hope nearly reached. See docs/ANTICIPATION_329.md. */
+export const RULES_329_FROM = 329;
+/** One longer-lived personal milestone on the current hope. See docs/FULFILMENT_330.md. */
+export const RULES_330_FROM = 330;
+/** Familiar experiences and renewed appreciation, with personal memory sources. */
+export const RULES_331_FROM = 331;
+export const RULES_340_FROM = 340;
+export const RULES_341_FROM = 341;
+export const RULES_342_FROM = 342;
+export const RULES_343_FROM = 343;
+export const RULES_344_FROM = 344;
+export const RULES_345_FROM = 345;
+export const RULES_346_FROM = 346;
+export const RULES_347_FROM = 347;
+export const RULES_348_FROM = 348;
+export const RULES_349_FROM = 349;
+export const RULES_350_FROM = 350;
+export const RULES_351_FROM = 351;
+export const RULES_352_FROM = 352;
+export const RULES_353_FROM = 353;
+export const RULES_354_FROM = 354;
+export const RULES_355_FROM = 355;
+export const RULES_356_FROM = 356;
+export const RULES_357_FROM = 357;
+export const RULES_358_FROM = 358;
+export const CURRENT_RULES_VERSION = 358;
 
 /** Every version this build can actually run. A save naming anything else is refused rather than quietly reinterpreted. */
-export const SUPPORTED_RULES_VERSIONS: readonly number[] = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 190, 191, 192, 193, 194, 195, 196, 200, 201, 202, 203, 204, 205, 206, 207, 208, 210, 211, 212, 213, 214, 215, 216, 220, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 302, 303, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324];
+export const SUPPORTED_RULES_VERSIONS: readonly number[] = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 190, 191, 192, 193, 194, 195, 196, 200, 201, 202, 203, 204, 205, 206, 207, 208, 210, 211, 212, 213, 214, 215, 216, 220, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 302, 303, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358];
 
 /**
  * The rules-version number of the unintegrated experimental mood-ranking candidate. Not supported here.

@@ -1,4 +1,8 @@
 import { DAY } from './constants';
+import { stillTooCold, validateColdWake } from './cold_waking';
+import { recallsPatch, validatePatch, type InterruptedPatch } from './home_maintenance';
+import { markWarmthStrategy, describeWarmthExperience, validateWarmthExperience } from './task_warmth';
+import type { ThermalObservation } from './task_warmth';
 import { FLOOD_ROUTE_GAVE_UP } from './flood_access';
 import { runsRulesVersion } from './rulesversion';
 import type { Option } from './optutil';
@@ -26,6 +30,13 @@ interface Failure extends Task {
   preparation?: Task;
 }
 export interface TaskExperience {
+  patch?: InterruptedPatch;
+  /** Rules 346. Removed on physically warming enough to sleep again. */
+  coldWake?: number;
+  /** Rules 341: at most six actual local thermal spans; completion remains a separate record. */
+  thermal?: ThermalObservation[];
+  /** A real selected change of thermal strategy, not merely considering an option. */
+  thermalUntil?: number;
   failures: Failure[];
   successes: (Task & { tick: number; pack: string; place: string })[];
   pending?: { failure: number; step?: Task; after?: string };
@@ -74,6 +85,7 @@ export function prepareTaskAttempt(w: World, p: Person, a: Activity, o: Option):
   if (active(w)) {
     a.data.taskAttempt = { ...task(o), pack: contents(p.inv) } satisfies Attempt;
     a.data.taskPlace = place(p, o.targetId);
+    markWarmthStrategy(w, p, a, o);
   }
 }
 export function prepareDirectAttempt(w: World, p: Person, a: Activity): void {
@@ -180,6 +192,9 @@ export function validateTaskExperience(w: World): void {
   const contextValid = (s: { tick: number; pack: string; place: string }) => Number.isSafeInteger(s.tick)
     && s.tick >= 0 && s.tick <= w.tick && text(s.pack) && text(s.place);
   for (const p of w.persons) {
+    validateWarmthExperience(w, p);
+    validateColdWake(w, p);
+    validatePatch(w, p);
     for (const a of [p.activity, p.suspended]) {
       if (!a || (a.data.taskAttempt === undefined && a.data.taskPlace === undefined)) continue;
       if (!eligible(w) || !taskValid(a.data.taskAttempt) || !text(a.data.taskAttempt.pack) || !text(a.data.taskPlace))
@@ -208,6 +223,10 @@ export function describeTaskExperience(w: World, p: Person): string[] {
   const failures = memory.failures.filter(f => w.tick - f.tick <= lifetime).slice(-3).reverse();
   const successes = memory.successes.filter(s => w.tick - s.tick <= lifetime).slice(-3).reverse();
   return [
+    ...(memory.patch && recallsPatch(w, p, p.beliefs[memory.patch.home])
+      ? [`Interrupted at tick ${memory.patch.tick} while going to mend home #${memory.patch.home}. The roof still needed work when last seen.`] : []),
+    ...(stillTooCold(w, p) ? [`Woke from the cold at tick ${memory.coldWake}. Still too cold to sleep.`] : []),
+    ...describeWarmthExperience(w, p),
     ...failures.map(f => {
       let text = `Tried “${f.label}” at tick ${f.tick}. ${f.reason}.`;
       if (f.alternative) text += ` Afterwards completed “${f.alternative.label}”.`;

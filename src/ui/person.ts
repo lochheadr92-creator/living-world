@@ -14,6 +14,7 @@ import { icon, itemIconName, needIconName, type IconName } from './icons';
 import { iconButton, itemChip, makeBar, makeSection, type BarHandle, type ItemChipHandle, type SectionHandle } from './widgets';
 import { createCharacterBlock, createDebugBlock, createHistoryBlock, createKnowledgeBlock, createPeopleBlock, createPlansBlock } from './person_sections';
 import { createPersonSocial } from './person_social';
+import { createConnectedHistory } from './connected_history';
 import { starToggle } from '../app/prefs';
 import type { UICtx } from './context';
 
@@ -327,6 +328,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
   const social = createPersonSocial({ game, section: (id, title, hint) => makeSection({ id, title, hint, open: ctx.state.sections[id] ?? true, onToggle: (open) => { ctx.state.sections[id] = open; ctx.saveState(); hooks.onSectionToggle(); } }), onNavigate: hooks.onNavigate });
   const people = createPeopleBlock(ctx, sectionHooks, social.els);
   const history = createHistoryBlock(ctx, sectionHooks);
+  const connected = createConnectedHistory(ctx, hooks.onNavigate);
   const character = createCharacterBlock(ctx, sectionHooks);
   const debug = createDebugBlock();
   const secNow = mk('now', 'Now', 'What they are doing, what is on their mind, and what they carry.', nowBody);
@@ -350,7 +352,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
 
   const uptoSlotCard = h('div', { class: 'upto-slot' });
   card.insertBefore(uptoSlotCard, urgent);
-  const body = h('div', { class: 'p-body scroll' }, h('div', { class: 'secs person-view' }, overview, details.el));
+  const body = h('div', { class: 'p-body scroll' }, h('div', { class: 'secs person-view' }, overview, connected.el, details.el));
   const el = h('div', { class: 'insp-person', 'data-depth': depth }, head, body);
 
   function syncDepth(): void {
@@ -379,6 +381,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
 
   // ───────── rendering ─────────
   function update(v: PersonView): void {
+    connected.update(v.connectedHistory);
     last = v;
 
     // header
@@ -450,12 +453,12 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     if (secNow.isOpen()) {
       setHidden(thoughtsEl, v.thoughts === null);
       if (v.thoughts) {
-        const sig = v.thoughts.map((t) => `${t.why}|${Math.round(t.value)}`).join(';');
+        const sig = v.thoughts.map((t) => `${t.why}|${t.value}`).join(';');
         if (sig !== thoughtsSig) {
           thoughtsSig = sig;
           thoughtsList.replaceChildren(
             ...(v.thoughts.length
-              ? v.thoughts.map((t) => h('div', { class: 'thought' }, h('span', { class: `thought-v num ${t.value < 0 ? 'neg' : 'pos'}` }, `${t.value > 0 ? '+' : ''}${Math.round(t.value)}`), h('span', { class: 'thought-why' }, cap(t.why))))
+              ? v.thoughts.map((t) => h('div', { class: 'thought' }, h('span', { class: `thought-v num ${t.value < 0 ? 'neg' : 'pos'}` }, `${t.value > 0 ? '+' : ''}${t.value}`), h('span', { class: 'thought-why' }, cap(t.why))))
               : [h('div', { class: 'thought none' }, 'Nothing in particular.')]),
           );
         }
@@ -515,6 +518,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     reset() {
       last = null;
       details.setOpen(false);
+      connected.reset();
       debug.reset();
       thoughtsSig = '';
       body.scrollTop = 0;

@@ -1,3 +1,4 @@
+import { beliefsOf } from './belief_reads';
 import type {Activity,Animal,CarcassPart,Person,Pile,World} from './types';
 import { adultMeatPortions, farmEnabled, FARM_SPECIES, speciesOf, maturity } from './farm_species';
 import {keepsWolfSkin,takeWolfSkin,wolfSkinWorth} from './wolf_skin';
@@ -97,8 +98,8 @@ export function carcassTick(w:World):void{
 export function carcassOptions(ctx:Ctx):void{
  const {world:w,p}=ctx;if(!hasCarcasses(w)||ctx.stage==='child'||ctx.dangers.length)return;
  let waits:string|null|undefined; // rules 299 (living_first.ts) part living: read once, and only for a body of the household's own animal
- for(const b of Object.values(p.beliefs)){
-  if(b.kind!=='pile'||b.state!=='carcass'||!b.carcassParts||(b.hh!==0&&b.hh!==p.hhId)||recentFailure(w,p,b.id,240))continue;
+ for(const b of beliefsOf(p,'pile')){
+  if(b.state!=='carcass'||!b.carcassParts||(b.hh!==0&&b.hh!==p.hhId)||recentFailure(w,p,b.id,240))continue;
   const distance=Math.hypot(b.x-p.x,b.y-p.y),travel=distance/Math.max(.03,ctx.speed);
   for(const part of PARTS){
    if((b.carcassParts[part]??0)<1||weightOf(p.inv)+WEIGHT[part]>carryCap(w,p))continue;

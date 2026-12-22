@@ -9,7 +9,26 @@ been measured (section 8).
 Status labels: VERIFIED means read in the code or checked by a test in this repository; LIKELY means inferred from the code and
 not yet exercised; UNKNOWN means not determined.
 
-Current observation update (2026-10-28): observation **12**, protocols **21/22**, add
+## Animal sightings, 22 December 2026
+
+Observation **20** uses protocols **43–46** for plain, memory, profile and
+profile with memory respectively. The [observation builder](../src/agent/observe.ts)
+takes the location from the person's sighting and the name from their own
+belief. A deer hunt, remembered animal and nearby sighting use the same name.
+A missing species stays unknown. A danger sighting identifies a wolf only
+where the simulation already distinguishes deer from danger. Seeing a herd
+does not grant access to the live animals or to a forgotten species.
+
+New packets carry `seen.animals` with id, name (`what`), coordinates, distance
+and direction. Historical observations 1–19 retain `seen.wolves` and their
+original wording for replay, including mistaken labels. Protocols 39–42
+still select observation 19. The [manual reader](../scripts/inhabit/live.mjs)
+can display either list and retains the stock guidance, profile and notes.
+The [regression tests](../tests/inhabit_animals_20.test.ts) include fixed
+outputs from the live Rules 358 code before the change and fresh scripted
+replays in all four modes.
+
+Earlier observation update (2026-10-28): observation **12**, protocols **21/22**, add
 an optional personal `selectionReason` for tool-material helpers. The reason is
 derived from the asker's own relationship and shown on the manual button as well
 as in the restricted option. Protocols 19/20 still map to observation 11, without
@@ -120,7 +139,7 @@ and the tests for them.
 | Own position, time of day, light, weather, temperature | `p.x/y`; `world.tick`, `world.light`, `world.weather` (felt by everyone) |
 | Household: name, members' names and kin, own home as remembered | `householdOf(p)`, `membersOf`, `p.beliefs[hh.homeId]`, `p.partnerId/parents/children` |
 | What is going on: activity, a suspended one, the conversation the person is in, the last result, the last choice | `p.activity`, `p.suspended`, `p.convId`, `p.lastResult`, `p.lastDecision` |
-| In sight: people (name, where, visible state flags, what they are visibly doing, what they carry) and wolves | `p.seen` |
+| People in sight (name, location, visible state, action and load) and animal sightings | `p.seen` and the observer's `p.beliefs` for recorded species |
 | Known places: nearest of each kind, with believed and estimated amount, age, seen/told (by whom, hops), kind-specific extras as remembered; totals per kind | `p.beliefs` |
 | People: relations as felt, last seen where, worries, own requests, own promises | `p.relations`, `p.whereabouts`, `p.concerns`, `world.requests` filtered to `from/to === p.id`, `p.commitments` |
 | Recent memory, recent failures | `p.log`, `p.failures` |

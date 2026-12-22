@@ -191,6 +191,7 @@ export function createPlansBlock(ctx: UICtx, hooks: BlockHooks): Block & { wants
       setText(r.what, cap(o.what));
       setText(r.dist, `${Math.round(o.distance)} tiles`);
       setText(r.detail, o.detail);
+      r.el.classList.toggle('thermal-response', o.thermalResponse === true);
       r.el.setAttribute('data-tip', `${cap(o.what)}: ${o.detail}\nClick to show it on the map.`);
       r.el.setAttribute('aria-label', `${label}: ${o.what}. ${o.detail} Show on the map.`);
     },
@@ -246,7 +247,7 @@ export function createPlansBlock(ctx: UICtx, hooks: BlockHooks): Block & { wants
 }
 
 // ───────────────────────── what they know ─────────────────────────
-interface KnowRow { el: HTMLButtonElement; src: HTMLElement; check: HTMLElement; label: HTMLElement; meta: HTMLElement; item: KnowledgeItemView | null }
+interface KnowRow { el: HTMLButtonElement; src: HTMLElement; check: HTMLElement; label: HTMLElement; meta: HTMLElement; stock: HTMLElement; item: KnowledgeItemView | null }
 interface WhereRow { el: HTMLButtonElement; name: HTMLElement; meta: HTMLElement; badge: HTMLElement; item: WhereaboutsView | null }
 
 const CHECK_BADGE: Record<KnowledgeItemView['worldCheck'], [tone: string, label: string, tip: string] | null> = {
@@ -284,12 +285,16 @@ export function createKnowledgeBlock(ctx: UICtx, hooks: BlockHooks): Block {
       const check = h('span', { class: 'badge', hidden: true });
       const label = h('span', { class: 'opp-what' });
       const meta = h('div', { class: 'opp-detail know-meta' });
-      const row: KnowRow = { el: h('button', { type: 'button', class: 'row know-row' }, h('div', { class: 'row-top' }, src, label, check), meta), src, check, label, meta, item: null };
+      const stock = h('div', { class: 'know-stock', style: 'white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.4;max-width:100%' });
+      const row: KnowRow = { el: h('button', { type: 'button', class: 'row know-row' }, h('div', { class: 'row-top' }, src, label, check), meta, stock), src, check, label, meta, stock, item: null };
       row.el.addEventListener('click', () => { if (row.item) game.flyTo(row.item.x, row.item.y); });
       return row;
     },
     (r, k) => {
       r.item = k;
+      r.el.setAttribute('data-entity-id', String(k.id));
+      setText(r.stock, k.stockText ?? '');
+      setHidden(r.stock, !k.stockText);
       const stale = k.stale;
       setText(r.src, k.src === 'told' ? (stale ? 'Hearsay, old' : 'Hearsay') : stale ? 'Seen, old' : 'Seen');
       setState(r.src, 't-', k.src === 'told' ? (stale ? 'muted' : 'accent') : stale ? 'muted' : 'info');
@@ -301,7 +306,7 @@ export function createKnowledgeBlock(ctx: UICtx, hooks: BlockHooks): Block {
       setText(r.meta, `${k.src === 'told' ? `told by ${k.from} ${k.learnedAgo}` : `seen ${k.seenAgo}`}${stale ? ' · possibly out of date' : ''} · at ${k.x.toFixed(0)}, ${k.y.toFixed(0)}`);
       toggle(r.el, 'is-stale', stale);
       toggle(r.el, 'is-wrong', k.worldCheck === 'gone' || k.worldCheck === 'empty');
-      r.el.setAttribute('aria-label', `${k.label}. ${r.meta.textContent}. Show on the map.`);
+      r.el.setAttribute('aria-label', `${k.label}. ${r.meta.textContent}. ${k.stockText ?? ''} Show on the map.`);
     },
   );
   itemMore.el.addEventListener('more', () => hooks.onSectionToggle());
@@ -364,7 +369,7 @@ export function createKnowledgeBlock(ctx: UICtx, hooks: BlockHooks): Block {
 }
 
 // ───────────────────────── people and relationships ─────────────────────────
-interface RelRow { el: HTMLElement; name: HTMLButtonElement; label: HTMLElement; hh: HTMLElement; avoid: HTMLElement; neg: HTMLElement; pos: HTMLElement; aff: HTMLElement; recent: HTMLElement; item: RelationView | null }
+interface RelRow { el: HTMLElement; name: HTMLButtonElement; label: HTMLElement; hh: HTMLElement; avoid: HTMLElement; neg: HTMLElement; pos: HTMLElement; aff: HTMLElement; favor: HTMLElement; recent: HTMLElement; item: RelationView | null }
 interface ReqRow { el: HTMLElement; dir: HTMLElement; text: HTMLElement; badge: HTMLElement; note: HTMLElement }
 
 /** what an affinity figure means, in a word, so the number never stands alone */
@@ -410,8 +415,9 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
       const neg = h('i', { class: 'neg' });
       const pos = h('i', { class: 'pos' });
       const aff = h('span', { class: 'aff-val num' });
+      const favor = h('div', { class: 'rel-recent rel-favor', hidden: true });
       const recent = h('div', { class: 'rel-recent' });
-      const row: RelRow = { el: h('div', { class: 'row rel' }, h('div', { class: 'row-top' }, name, label, hh, avoid, h('div', { class: 'aff' }, h('span', { class: 'aff-track', role: 'presentation' }, neg, pos, h('b', { class: 'mid' })), aff)), recent), name, label, hh, avoid, neg, pos, aff, recent, item: null };
+      const row: RelRow = { el: h('div', { class: 'row rel' }, h('div', { class: 'row-top' }, name, label, hh, avoid, h('div', { class: 'aff' }, h('span', { class: 'aff-track', role: 'presentation' }, neg, pos, h('b', { class: 'mid' })), aff)), favor, recent), name, label, hh, avoid, neg, pos, aff, favor, recent, item: null };
       name.addEventListener('click', () => { if (row.item) hooks.onNavigate(row.item.id); });
       return row;
     },
@@ -429,6 +435,9 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
       setText(r.aff, affinityWord(a));
       toggle(r.aff, 'neg', a < -0.5);
       toggle(r.aff, 'pos', a > 0.5);
+      // The model records a temporary tie, not its particular origin or a new friend label.
+      setText(r.favor, v.favorWarmth ? cap(v.favorWarmth) : '');
+      setHidden(r.favor, !v.favorWarmth);
       setText(r.recent, v.recent ? cap(v.recent) : '');
       setHidden(r.recent, !v.recent);
     },
@@ -615,6 +624,11 @@ export function createCharacterBlock(ctx: UICtx, hooks: BlockHooks): Block & {
         ...v.techniques,
         v.trade ? `Their trade: ${v.trade}.` : '',
         ...v.winterPractice,
+        ...(v.preferences ?? []),
+        ...(v.emotionalMemories ?? []),
+        ...(v.anticipation ?? []),
+        ...(v.fulfilment ?? []),
+        ...(v.adaptation ?? []),
         ...v.dailyRoutines,
         ...(v.taskExperience ?? []),
         ...v.hauling,

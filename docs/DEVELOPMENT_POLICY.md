@@ -93,6 +93,52 @@ references and every rules-version requirement in this file apply exactly as wri
 broader acceptance wording elsewhere reads as "one kind of evidence covers every claim", it is
 revised by this section rather than by quietly dropping a check.
 
+## Life outcomes and regressions
+
+Ryan's decision of 21 December 2026 applies across Living World. It supersedes
+outcome-only pass, fail and hold language in older plans, prompts, reports and
+handoffs. Preserve the original measurements and dated decisions. A separate
+hold on a particular change stays in place until addressed on its own terms.
+
+**A life can end badly and the mechanic can still pass.** There is no acceptable
+death quota, minimum surviving population or guarantee of a thriving settlement.
+Ordinary risk, illness, scarcity, bad decisions, chance deaths and extinction are
+possible outcomes. A person who survives can still expose a bug.
+
+1. **Test what the change promises.** Check what the person knew, the options
+   actually available, the choice, work, interruptions, costs and consequences.
+   Distinguish being able to try from completing the work and from benefiting.
+2. **Report what happened.** Include adverse, neutral and favourable results.
+   Count deaths by recorded cause and examine contributing events where possible.
+   Keep the registered draws. Identify repeated histories separately and give
+   denominators, time windows and uncertainty. Keep individual and settlement
+   results visible even when a pooled average moves the other way.
+3. **Investigate signals.** Changes in mortality, population, exposure, travel,
+   free time, mood, production, concentration or repetition can point to a
+   problem. Look for evidence such as impossible knowledge, a missing legal
+   choice, a retry loop, or a new rule systematically displacing necessary
+   work. A single trace can prove a broken contract. To attribute a wider
+   regression, establish a substantial unintended pattern and a credible causal
+   link using comparable histories, traces or a controlled comparison. Record
+   unresolved causes as unknown. Avoid assuming either a defect or bad luck.
+4. **Give separate findings.** Fail behaviour for a broken contract, demonstrated
+   defect or substantial unintended systemic regression. A numerical flag alone
+   never fails, holds or demands a new approval. Benefits still need evidence
+   appropriate to the claim. Do not change the simulation, retry seeds, omit
+   adverse draws or move a reference to obtain a preferred outcome.
+
+`scripts/gates.ts` compares compatible ensembles. `scripts/stage_check.mjs`
+reports programme comparisons, including both historical death references at
+day 36. `scripts/repetition_check.mjs` separates unusual repetition from a
+preference overriding a critical choice. `INVESTIGATE` identifies evidence to
+examine. An in-band result also gives no guarantee of correctness.
+
+Determinism, save and replay compatibility, conservation, provenance, truthful
+observations and applicable tests remain requirements. Invalid evidence cannot
+support a verdict. Report engineering limits separately, including the existing
+life-phase budgets of +10% runtime and +15% save size. Respect the measurement
+protocol and distinguish a batch observation from an acceptance decision.
+
 ## When a change becomes standard
 
 1. State the intended observable behavior and the subsystem that owns it.
@@ -114,7 +160,7 @@ Four version-like things exist here and they are not interchangeable:
 | | what it says | where |
 |---|---|---|
 | **rules version** | which generation of behaviour a world runs | `settings.rulesVersion`, `src/sim/rulesversion.ts` |
-| **save format** | how the bytes are written | `VERSION` in `src/app/save.ts` (product format 5; stable diagnostic encoding 4) |
+| **save format** | how the bytes are written | `VERSION` in `src/app/save.ts` (product format 6, stable diagnostic encoding 4) |
 | **dynamics** | which family of rules: current (`rich`) or legacy (`authored`/absent) | `settings.dynamics` |
 | **replay fingerprint / lab intervention** | that one run reproduced another; a deliberate experimental change | `scripts/statediff.ts`, `scripts/lab/lab.ts` |
 
@@ -211,7 +257,7 @@ the rules version as well, so a gate cannot silently check one generation agains
 source provenance: two runs of the same version from different revisions are still different experiments, so use a fresh
 directory after any source change and record HEAD and the diff.
 
-**The first change at a new rules version cannot be gated, and the policy should say so.** `scripts/gates.ts` compares
+**A new rules version needs a matching reference.** `scripts/gates.ts` compares
 like with like and refuses otherwise, rules version included. Every recorded baseline (`docs/gates.json`,
 `docs/gates-rich.json`) is unversioned, so the first run at a new version is refused by name - correctly, since "both
 rich" has never meant "the same rules". Recording a baseline from the candidate and then checking the candidate against
@@ -219,7 +265,7 @@ it is not acceptance; it is a comparison with itself. What stands in its place, 
 (`gate_v2_unversioned/FINDING.md`): the older generation proved unchanged by the goldens, the version-1 continuation
 reference and an unversioned ensemble at the gated profile; the test suite; a bounded ablation of the new behaviour
 against a nudge floor; and the browser checks. A baseline for the new version is recorded AFTER the merge, so that the
-next change at that version can be gated properly.
+next change at that version can be compared on the same basis.
 
 **Changing behaviour from here on.** A change that is meant to alter outcomes - a new decision rule, or a tuned parameter that
 moves them - raises `CURRENT_RULES_VERSION` and adds the new number to `SUPPORTED_RULES_VERSIONS`. The new behaviour is gated

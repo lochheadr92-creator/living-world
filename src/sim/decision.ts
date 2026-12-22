@@ -1,3 +1,5 @@
+import { offerFireCheck } from './fire_check';
+import { reconsiderWinterFuel } from './winter_fuel';
 import { weighGatheringAdvice } from './gathering_advice';
 import { loanStoreOptions } from './household_loans';
 import { menderOptions } from './mending';
@@ -53,7 +55,12 @@ import type { Activity, ActivityKind, Intention, NeedKey, OptionSummary, Person,
 
 import { hyp } from './util';
 import {prepareTaskAttempt,weighTaskExperience} from './task_experience';
+import { prioritizeWarmthResponse, warmthReconsideration } from './task_warmth';
 import {prepareRoutine,tiltRoutineChoices} from './daily_routines';
+import {tiltPreferences} from './rules_327';
+import {tiltMemories} from './rules_328';
+import {tiltAnticipation} from './rules_329';
+import {tiltFulfilment} from './rules_330';
 import {scopeWorkOptions} from './action_scope';
 import {journeyOptions} from './journey';
 import {EAT_IN_HAND_REASON,eatInHand} from './eat_in_hand';
@@ -79,7 +86,7 @@ export function generateOptions(world: World, p: Person, collect = false, observ
 
 function collectOptions(world: World, p: Person, collect: boolean, observer: boolean): Ctx {
   const ctx = makeCtx(world, p, collect, observer);
-  survivalOptions(ctx);
+  const fireToCheck = survivalOptions(ctx);
   workOptions(ctx);
   occupationStoreOption(ctx);
   productionOptions(ctx);
@@ -90,6 +97,8 @@ function collectOptions(world: World, p: Person, collect: boolean, observer: boo
   placeOptions(ctx);
   relocationOptions(ctx);
   oldShelterOptions(ctx);
+  // Wait for hearth work as well as clothing, fire and shelter before offering a last resort.
+  if (fireToCheck) offerFireCheck(ctx, fireToCheck);
   applyRouteExperience(ctx);
   journeyOptions(ctx);
   scopeWorkOptions(ctx);
@@ -126,7 +135,7 @@ export function setOptionChooser(mode: OptionChooser): void {
 }
 
 /** Candidate options in preference order, after the hard filters (children's limits, critical needs). */
-export function rankOptions(ctx: Ctx): Option[] {
+export function rankOptions(ctx: Ctx, compare?: (neutral: string, bare: string | undefined, changed: boolean) => void): Option[] {
   const { world, p } = ctx;
   // A plan's own next step stays a candidate even when it scores poorly. Scoring low means "not worth much just now", which is not
   // the same thing as being impossible, and dropping it here is what made a plan impossible to carry across several activities.
@@ -150,33 +159,53 @@ export function rankOptions(ctx: Ctx): Option[] {
   // do not repeat something that has just fallen through
   const fresh = opts.filter((o) => (p.cooldowns['opt:' + o.key] ?? 0) <= world.tick);
   if (fresh.length) opts = fresh;
-  const moody = p.mood !== undefined && world.settings.dynamics === 'rich';
+  if (compare && p.mood && chooser !== 'random' && opts.length) {
+    const alternate = (level: number) => rankLegal(ctx, opts.map(o => ({ ...o })),
+      { ...p, mood: { ...p.mood!, level } })[0]?.key ?? '';
+    compare(alternate(0), p.mood.withoutPride === undefined ? undefined : alternate(p.mood.withoutPride),
+      opts.some(o => o.util !== 0 && moodWeight(p,o.kind) !== 1));
+  }
+  return rankLegal(ctx, opts, p);
+}
+
+// Only the mood weight sees the alternate level. Never re-run option generation or make().
+function rankLegal(ctx: Ctx, opts: Option[], emotional: Person): Option[] {
+  const { world, p } = ctx;
+  const moody = emotional.mood !== undefined && world.settings.dynamics === 'rich';
   // the plan's nudge is bounded and never applies when the lab is choosing at random
   const scored = opts.map((o) => ({
     o,
     // the plan's nudge and the trade's are both bounded and both off when the lab is choosing at random
-    s: chooser === 'random' ? hashUnit(p.id, world.tick >> 5, hashKey(o.key) ^ 0x5bd1e995) : (moody ? o.util * moodWeight(p, o.kind) : o.util) + intentBonus(intentFor(p, o), o, world) + tradeNudge(world, p, o) + goalNudge(world, p, o) + crewNudge(world, p, o) + gravityPull(ctx, o) + thinStorePull(ctx, thinStoreOptionKind(world, o)) + duskPull(world, p, o) + hashUnit(p.id, world.tick >> 5, hashKey(o.key)) * 1.4,
+    s: chooser === 'random' ? hashUnit(p.id, world.tick >> 5, hashKey(o.key) ^ 0x5bd1e995) : (moody ? o.util * moodWeight(emotional, o.kind) : o.util) + intentBonus(intentFor(p, o), o, world) + tradeNudge(world, p, o) + goalNudge(world, p, o) + crewNudge(world, p, o) + gravityPull(ctx, o) + thinStorePull(ctx, thinStoreOptionKind(world, o)) + duskPull(world, p, o) + hashUnit(p.id, world.tick >> 5, hashKey(o.key)) * 1.4,
   }));
   // Compare the same legal choices, plans and learned preferences without mood. Clone options
   // because preference explanations belong to the actual ranking, not this counterfactual.
   const neutral = chooser !== 'random' && moody && runsRulesVersion(world, 145)
-    && scored.some(x => (x.o.kind === 'rest' || x.o.kind === 'wander') && moodWeight(p, x.o.kind) > 1)
-    ? scored.map(x => ({ o: { ...x.o }, s: x.s - x.o.util * moodWeight(p, x.o.kind) + x.o.util })) : null;
+    && scored.some(x => (x.o.kind === 'rest' || x.o.kind === 'wander') && moodWeight(emotional, x.o.kind) > 1)
+    ? scored.map(x => ({ o: { ...x.o }, s: x.s - x.o.util * moodWeight(emotional, x.o.kind) + x.o.util })) : null;
   if (neutral) {
     tiltWorkChoices(world, p, neutral);
     tiltRoutineChoices(ctx, neutral);
     weighTaskExperience(world,p,neutral);
+    tiltPreferences(ctx, neutral); // rules 327
+    tiltMemories(ctx, neutral); // rules 328
+    tiltAnticipation(ctx, neutral); // rules 329
+    tiltFulfilment(ctx, neutral);
   }
   if (chooser !== 'random') tiltWorkChoices(world, p, scored);
   if (chooser !== 'random') {
     tiltRoutineChoices(ctx,scored);
     weighTaskExperience(world,p,scored);
+    tiltPreferences(ctx, scored); // rules 327 (rules_327.ts): learned enjoyment, bounded, after every hard filter
+    tiltMemories(ctx, scored); // rules 328 (rules_328.ts): remembered times with a person, bounded, same guards
+    tiltAnticipation(ctx, scored); // rules 329 (rules_329.ts): a gathering looked forward to, bounded, same guards
+    tiltFulfilment(ctx, scored);
   }
   if (neutral) {
     const baseline = new Map(neutral.map(x => [x.o.key, x.s]));
     const survival = scored.filter(x => x.o.need !== null && x.o.need !== 'social' && x.o.kind !== 'rest' && x.o.kind !== 'wander');
     for (const idle of scored) {
-      if ((idle.o.kind !== 'rest' && idle.o.kind !== 'wander') || moodWeight(p, idle.o.kind) <= 1) continue;
+      if ((idle.o.kind !== 'rest' && idle.o.kind !== 'wander') || moodWeight(emotional, idle.o.kind) <= 1) continue;
       for (const need of survival) {
         if (baseline.get(need.o.key)! > baseline.get(idle.o.key)! && idle.s >= need.s) idle.s = need.s - 1e-6;
       }
@@ -184,7 +213,7 @@ export function rankOptions(ctx: Ctx): Option[] {
   }
   scored.sort((a, b) => b.s - a.s);
   const ranked = scored.map((x) => x.o);
-  return chooser === 'random' ? ranked : preferBatchStep(ctx, ranked);
+  return chooser === 'random' ? ranked : prioritizeWarmthResponse(ctx, preferBatchStep(ctx, ranked));
 }
 
 /**
@@ -194,16 +223,16 @@ export function rankOptions(ctx: Ctx): Option[] {
  */
 export function because(o: Option, plan: Intention | null = null, trade = ''): string {
   const forPlan = planReason(plan, o);
-  const lead = [forPlan, trade, o.workTasteReason, o.selectionReason, o.routineReason, o.taskExperienceReason, o.gravityReason, o.duskReason].filter(Boolean).join(' · ');
+  const lead = [forPlan, trade, o.workTasteReason, o.selectionReason, o.routineReason, o.preferenceReason, o.memoryReason, o.anticipationReason, o.fulfilmentReason, o.taskExperienceReason, o.gravityReason, o.duskReason].filter(Boolean).join(' · ');
   if (!o.parts.length) return lead ? `${lead} · ${o.goal}` : o.goal;
   const top = [...o.parts].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
   const parts = top.map(([n, v]) => `${n} ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}`).join(' · ');
   return lead ? `${lead} · ${parts}` : parts;
 }
 
-function record(world: World, p: Person, ctx: Ctx, ranked: Option[], chosen: Option | null, trigger: string, why?: string, act: Activity | null = null): void {
+function record(world: World, p: Person, ctx: Ctx, ranked: Option[], chosen: Option | null, trigger: string, why?: string, act: Activity | null = null, autonomous = false): void {
   // rules 103 (decision_ledger.ts): the same decision, kept with the activity it launched, for the inspector's history
-  ledgerDecision(world, p, ctx, ranked, chosen, trigger, act);
+  ledgerDecision(world, p, ctx, ranked, chosen, trigger, act, autonomous && chooser === 'utility');
   const alts = ranked.filter((o) => o !== chosen).slice(0, 4).map(summarize);
   // The record keeps only the first six blocked options, and the housing question lands late in a long list because
   // `optPlanBuild` runs near the end. "Why is this household not building?" is the one a viewer most often wants, so from
@@ -224,11 +253,16 @@ function record(world: World, p: Person, ctx: Ctx, ranked: Option[], chosen: Opt
   };
 }
 
-function launch(world: World, p: Person, ctx: Ctx, trigger: string): boolean {
-  const ranked = rankOptions(ctx);
+function launch(world: World, p: Person, ctx: Ctx, trigger: string, autonomous = false): boolean {
+  let neutral = '', bare: string | undefined, changed = false;
+  const ranked = rankOptions(ctx, world.hooks?.onMoodChoice ? (n,b,c) => {
+    neutral = n; bare = b; changed = c;
+  } : undefined);
+  world.hooks?.onLegalRanking?.(ctx, ranked, trigger);
   for (let i = 0; i < Math.min(ranked.length, 5); i++) {
     const o = ranked[i];
     const act = o.make!();
+    world.hooks?.onOptionSetup?.(p, o, act, trigger);
     if (!act) {
       // could not even set it up (no standing spot…): remember, so we do not retry it at once
       if (o.targetId) noteFailure(world, p, o.targetId, 'could not get a foothold there');
@@ -243,7 +277,8 @@ function launch(world: World, p: Person, ctx: Ctx, trigger: string): boolean {
     // this activity IS the plan's current step, so the inspector can tell a step under way from a step merely settled on
     if (plan) act.data.forPlan = plan.id;
     if (probe.on && o.kind === 'wander') whyWander(ctx, ranked, i);
-    record(world, p, ctx, ranked, o, trigger, why, act);
+    if (neutral && i === 0) world.hooks?.onMoodChoice?.(p, o.key, neutral, bare ?? o.key, changed);
+    record(world, p, ctx, ranked, o, trigger, why, act, autonomous);
     startActivity(world, p, act);
     return true;
   }
@@ -276,6 +311,7 @@ export function decide(world: World, p: Person, trigger: string): void {
   const ctx = generateOptions(world, p, true);
   // a private plan is taken up, carried on, set aside, finished or given up here, before anything is ranked (rich worlds only)
   reviewIntentions(ctx);
+  reconsiderWinterFuel(ctx);
   // and a trade is taken up, kept, changed or given up, from their own skills and what they can see others doing (rich only)
   reviewTrade(ctx);
   // rules 52 (techniques.ts): when a procedure first stands in the way of wanted work, the decision notes it; the trial reads the age
@@ -285,7 +321,7 @@ export function decide(world: World, p: Person, trigger: string): void {
     externalDecide(world, p, ctx, trigger, ext);
     return;
   }
-  if (!launch(world, p, ctx, trigger)) {
+  if (!launch(world, p, ctx, trigger, true)) {
     p.nextThink = world.tick + 15;
   }
 }
@@ -374,6 +410,7 @@ function externalDecide(world: World, p: Person, ctx: Ctx, trigger: string, ext:
       continue;
     }
     const act = o.make!();
+    world.hooks?.onOptionSetup?.(p, o, act, trigger);
     if (!act) {
       if (o.targetId) noteFailure(world, p, o.targetId, 'could not get a foothold there');
       reason = 'could not get a foothold there';
@@ -452,6 +489,7 @@ export function reviewActivity(world: World, p: Person): void {
   if (probe.on) probe.reviews++;
   const ctx = generateOptions(world, p, false);
   const ranked = rankOptions(ctx);
+  world.hooks?.onReviewRanking?.(ctx, ranked);
   const best = ranked[0];
   p.nextThink = world.tick + REVIEW_EVERY + Math.floor(hashUnit(p.id, world.tick, 5) * 20);
   if (a.phase === 'travel' && world.hooks?.onTravelReview) {
@@ -467,6 +505,7 @@ export function reviewActivity(world: World, p: Person): void {
   const inHand = eatInHand(world, a, ctx, ranked);
   if (inHand) {
     const act = inHand.make!();
+    world.hooks?.onOptionSetup?.(p, inHand, act, 'urgent need');
     if (act) {
       act.data.optKey = inHand.key;
       prepareTaskAttempt(world,p,act,inHand);
@@ -515,6 +554,10 @@ export function reviewActivity(world: World, p: Person): void {
   // deadlier need, minimum commitment or an outside controller has already settled the question.
   if (!!key && !currentPresent && best.util > 3 && !danger && !criticalMismatch && !committed && !external) cur = keptRunningUtility(world, p, a, key) ?? cur;
   const better = !external && best.util > cur * SWITCH_MARGIN + 3;
+  // Rules 341: a personal, comparable warmth experience can justify a limited trial.
+  // The same legal options, real make/travel path, minimum commitment and urgent guards still apply.
+  const thermalWhy = !external && !committed && !danger && !criticalMismatch
+    ? warmthReconsideration(world, p, a, best) : null;
   if (probe.on && walkReview && currentPresent && best.key !== key) {
     if (danger || criticalMismatch) probe.walkReviewUrgent++;
     else if (committed) probe.walkReviewCommitted++;
@@ -522,10 +565,11 @@ export function reviewActivity(world: World, p: Person): void {
     else if (better) probe.walkReviewBeaten++;
     else probe.walkReviewHeld++;
   }
-  if (danger || criticalMismatch || (!committed && better)) {
+  if (danger || criticalMismatch || (!committed && (better || thermalWhy))) {
     const act = best.make!();
+    world.hooks?.onOptionSetup?.(p, best, act, 'review');
     if (!act) return;
-    const why = danger ? 'danger nearby' : criticalMismatch ? `a more urgent need (${ctx.critical})` : foundEmpty(world, a, ctx) ? FOUND_EMPTY_REASON : 'something better came up'; // rules 161 (found_empty.ts)
+    const why = danger ? 'danger nearby' : criticalMismatch ? `a more urgent need (${ctx.critical})` : thermalWhy ?? (foundEmpty(world, a, ctx) ? FOUND_EMPTY_REASON : 'something better came up'); // rules 161 (found_empty.ts)
     if (probe.on && walkReview && !danger && !criticalMismatch && !committed && !external) {
       if (currentPresent && better) probe.walkDropMargin++;
       else if (!currentPresent) probe.walkDropAbsent++;
@@ -537,7 +581,7 @@ export function reviewActivity(world: World, p: Person): void {
     prepareRoutine(world,p,act,best);
     act.data.why = because(best, null, tradeReason(world, p, best));
     if (probe.on && best.kind === 'wander') probeWander((ctx.stage === 'child' ? 'child ' : 'adult ') + 'review');
-    record(world, p, ctx, ranked, best, danger ? 'danger' : criticalMismatch ? 'urgent need' : 'review', undefined, act);
+    record(world, p, ctx, ranked, best, danger ? 'danger' : criticalMismatch ? 'urgent need' : 'review', undefined, act, !external);
     if (danger || criticalMismatch) markSetAside(world, p);
     // being driven off from a place is remembered, so the same trip is not repeated at once
     if (danger && a.targetId && (a.kind === 'drink' || a.kind === 'gather' || a.kind === 'fetch_water')) noteFailure(world, p, a.targetId, 'a wolf came too close');

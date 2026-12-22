@@ -25,7 +25,7 @@ export function rememberGrave(w:World,p:Person,g:Grave):void{
  retain(w,p,{kind:'grave',x:g.x+.5,y:g.y+.5,since,until,strength:r.kin?1:.6,about:g.death.id,name:g.name,graveId:g.id});
 }
 export function rememberedDanger(w:World,p:Person,x:number,y:number,r:number):number{
- if(!hasPersonalPlaces(w))return 0;return (p.placeMemories??[]).reduce((n,m)=>m.kind==='danger'?Math.max(n,placeHold(w,m)*Math.max(0,1-Math.hypot(x-m.x,y-m.y)/r)):n,0);
+ if(!p.placeMemories?.length||!hasPersonalPlaces(w))return 0;return p.placeMemories.reduce((n,m)=>m.kind==='danger'?Math.max(n,placeHold(w,m)*Math.max(0,1-Math.hypot(x-m.x,y-m.y)/r)):n,0);
 }
 export function describePlaces(w:World,p:Person):string[]{return (p.placeMemories??[]).filter(m=>placeHold(w,m)>0).map(m=>m.kind==='danger'?`Remembers being bitten near (${Math.floor(m.x)}, ${Math.floor(m.y)}); caution is fading.`:`Remembers ${m.name}'s grave${m.visited===undefined?'':'; has paid respects'}.`);}
 export function validatePlaces(w:World):void{

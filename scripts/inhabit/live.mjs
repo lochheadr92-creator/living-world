@@ -22,10 +22,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const j = (x) => JSON.stringify(x);
 
 function compact(user) {
-  const m = /<observation>\s*([\s\S]*?)\s*<\/observation>\s*<your_notes>\s*([\s\S]*?)\s*<\/your_notes>/.exec(user);
+  // Stock guidance, a profile and experiences may separate the packet and notes.
+  const m = /<observation>\s*([\s\S]*?)\s*<\/observation>([\s\S]*?)<your_notes>\s*([\s\S]*?)\s*<\/your_notes>/.exec(user);
   if (!m) return user;
   let o, notes;
-  try { o = JSON.parse(m[1]); notes = JSON.parse(m[2]); } catch { return user; }
+  try { o = JSON.parse(m[1]); notes = JSON.parse(m[3]); } catch { return user; }
   const L = [];
   const t = o.time, s = o.self;
   L.push(`TIME  tick ${t.tick}, day ${t.day} ${t.clock} ${t.phase}, ${t.light}, ${t.weather}, ${t.tempC}C`);
@@ -36,7 +37,9 @@ function compact(user) {
   L.push(`HOUSEHOLD  ${j(o.household)}`);
   L.push(`DOING  ${j(o.doing)}`);
   const sp = o.seen.people.map((p) => `#${p.id} ${p.name} ${p.distance} ${p.direction}${p.looks.length ? ' [' + p.looks.join('/') + ']' : ''}, ${p.doing}${p.talking ? ' (talking)' : ''}, carrying ${p.carrying.join('/') || 'nothing'}, ${p.relation}`);
-  L.push(`IN SIGHT  ${sp.length} people${sp.length ? ':\n  ' + sp.join('\n  ') : ''}${o.seen.wolves.length ? `\n  WOLVES: ${j(o.seen.wolves)}` : ''}`);
+  L.push(`IN SIGHT  ${sp.length} people${sp.length ? ':\n  ' + sp.join('\n  ') : ''}`);
+  if (o.seen.animals?.length) L.push(`  ANIMALS: ${j(o.seen.animals)}`);
+  if (o.seen.wolves?.length) L.push(`  WOLVES: ${j(o.seen.wolves)}`);
   const strip = (p) => {
     const q = { ...p };
     delete q.x; delete q.y; delete q.source; delete q.stale;
@@ -60,6 +63,7 @@ function compact(user) {
   L.push(`SET ASIDE ${o.setAside.map((a) => `${a.label} (${a.reason}; ${a.target ?? 'no target'})`).join('; ') || 'nothing'}`);
   L.push(`PLANS ${j(o.plans)}`);
   if (o.canPropose && o.canPropose.items.length) L.push(`CAN PROPOSE ${j(o.canPropose)}   CAN REVISE ${j(o.canRevise)}`);
+  if (m[2].trim()) L.push(m[2].trim());
   L.push(`YOUR NOTES ${j(notes)}`);
   // anything the world says after the notes (a refused pick, why) comes before the standing "propose a project" paragraph
   const tail = user.slice(user.indexOf('</your_notes>') + '</your_notes>'.length).split('Instead of picking an option')[0].trim();

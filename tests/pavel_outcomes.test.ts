@@ -56,8 +56,8 @@ it('prices a seated rest by its work duration, rather than five ticks',()=>{
  const o=generateOptions(w,p,true,true).options.find(o=>o.key==='rest:here');expect(o).toBeTruthy();expect(o!.eta).toBe(180);expect(o!.make?.()?.amount).toBe(180);
 });
 
-it('fresh sight replaces not-found with present availability, then permits an actual delivery',()=>{
- const s=stage('pavel-seen'),w=s.w;w.settings.dynamics='rich';w.settings.rulesVersion=CURRENT_RULES_VERSION;w.tick=1000;
+it.each([343, CURRENT_RULES_VERSION])('fresh sight replaces not-found with present availability, then permits an actual delivery at rules %i',version=>{
+ const s=stage('pavel-seen'),w=s.w;w.settings.dynamics='rich';w.settings.rulesVersion=version;w.tick=1000;
  const p=addPerson(s,'Pavel',40,40,{age:71,inv:{wood:2},hunger:100,thirst:100,energy:100}),q=addPerson(s,'Talia',42,40,{age:30});done(s);updateEnvironment(w);pin(q);
  const req=createRequest(w,q,p,{kind:'wood',item:'wood',amount:2});noteCustomer(w,p,q,req,'making');
  p.intentions=[{id:w.nextId++,kind:'tool',goal:'make a pick',since:1000,until:5000,status:'active',step:'get stone',stepKind:'get',stepItem:'stone',stepTarget:0,stepKey:null,aboutId:0,wants:{wood:2,stone:2},makes:'pick',sheltered:0,worked:0,blocked:'',reason:'',setAside:0,ended:0}];
@@ -68,7 +68,10 @@ it('fresh sight replaces not-found with present availability, then permits an ac
  expect(busy.blocked.some(b=>b.blocked?.includes('looked for them lately'))).toBe(false);
  q.convId=0;perceive(w,p);const offered=generateOptions(w,p,true,true).options.find(o=>o.label==='Bring Talia the wood they asked for');expect(offered).toBeTruthy();
  startActivity(w,p,offered!.make!()!);for(let n=0;n<400&&!p.lastInteraction;n++)stepWorld(w);
- expect(q.inv.wood).toBe(2);expect(p.inv.wood??0).toBe(0);expect(p.lastInteraction?.outcome).toBe('received gift');expect(p.customers?.[0].units).toBe(2);expect(conservationReport(w).ok).toBe(true);
+ expect(q.inv.wood).toBe(2);expect(p.inv.wood??0).toBe(0);
+ expect(p.lastInteraction?.outcome).toBe(version===343?'received gift':'gave gift');
+ expect(q.lastInteraction?.outcome).toBe('received gift');
+ expect(p.customers?.[0].units).toBe(2);expect(conservationReport(w).ok).toBe(true);
 });
 it('puts a one-unit surplus into its reserve through the ordinary deposit activity',()=>{
  // Pinned to rules 204, on the owner's instruction of 11 November 2026: the scene stages a hungry elder who keeps three of his four fruit, so

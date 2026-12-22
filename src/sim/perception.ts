@@ -1,3 +1,6 @@
+import { meetChild } from './family_news';
+import { hasStockCost } from './stock_cost';
+import { lostHome } from './wellbeing';
 import { FARM_FOODS } from './constants';
 import {runsRulesVersion} from './rulesversion';
 import {hasPromiseTargets,observePromiseTarget} from './promise_targets';
@@ -8,27 +11,30 @@ import { hasBirthHelp, hasVigil } from './hearth_scenes';
 import { hasGriefSitting, hasSettling } from './kin_scenes';
 import { hasFetching } from './together_scenes';
 import { lapseReunion, noteReunion } from './reunion';
-import { hasVisibleNeed, STARVING_BELOW, PARCHED_BELOW } from './visible_need';
+import { hasVisibleNeed, STARVING_BELOW, PARCHED_BELOW, HUNGRY_BELOW, THIRSTY_BELOW } from './visible_need';
 import { waterSupplyNear } from './water_access';
 import { observeFlood } from './flood';
 import { SENSE_RADIUS } from './constants';
 import { indoorHome, sameSpace } from './habitation';
-import { ACCESS_CELL, delBelief, learn, observe, putBelief, snapshotEntity, waterBeliefId } from './knowledge';
+import { ACCESS_CELL, delBelief, learn, observe, putBelief, snapshotEntity, waterBeliefId, type Look } from './knowledge';
+import { doubtsSource } from './source_learning';
 import { noteCraftSeen } from './mending';
 import { isRich } from './mood';
 import { rememberRoomContact } from './resident_contact';
 import { stageOf } from './people';
 import { probe } from './probe';
 import { visibleWork } from './trade';
-import { distToFootprint, gridQuery, isWaterAccess } from './registry';
-import type { Animal, Building, ItemKind, Person, SeenEntity, World } from './types';
+import { noteBeliefWrite } from './transmission';
+import { firesOf, gridQuery, gridQueryStanding, isWaterAccess } from './registry';
+import { markHolders } from './toolreg';
+import type { Animal, BeliefKind, Building, ItemKind, Person, SeenEntity, World } from './types';
 
 import { hyp } from './util';
 export function nearLitFire(world: World, x: number, y: number, r: number): Building | null {
   let best: Building | null = null;
   let bd = r;
-  for (const b of world.buildings) {
-    if (b.type !== 'fire' || b.fuel <= 0) continue;
+  for (const b of firesOf(world)) {
+    if (b.fuel <= 0) continue;
     const d = hyp(b.x + 0.5 - x, b.y + 0.5 - y);
     if (d < bd) {
       bd = d;
@@ -50,6 +56,10 @@ export function senseRadius(world: World, p: Person): number {
 
 const CARRY_KEYS: ItemKind[] = ['berries', 'fruit', 'fish', 'grain', 'bread', 'meat', 'seeds', 'water', 'wood', 'stone', 'clay', 'ore', 'planks', 'handles', 'bricks', 'charcoal', 'iron', 'flour', 'axe', 'pick', 'hoe', 'basket', 'hammer', 'saw', 'jar', 'spear', 'dried_fish', 'smoked_fish', 'dried_meat', 'smoked_meat', 'rendered_fat', ...FARM_FOODS, 'fibre', 'garment', 'blanket', 'bedding'];
 
+// Requests can pick the first food the observer saw. Preserve the existing
+// display order regardless of the order in which the person acquired it.
+const carryOrder = new Map(CARRY_KEYS.map((kind, index) => [kind, index]));
+
 function describeSeenPerson(world: World, e: Person): SeenEntity {
   const carrying: ItemKind[] = [];
   // In a rich world a watcher also sees the difference between somebody carrying a thing and somebody carrying an armful of it.
@@ -57,37 +67,58 @@ function describeSeenPerson(world: World, e: Person): SeenEntity {
   const rich = isRich(world);
   const plenty: ItemKind[] | undefined = rich ? [] : undefined;
   const work = rich ? visibleWork(world, e) : null;
-  for (const k of CARRY_KEYS) {
+  if (plenty && hasStockCost(world)) {
+    // Re-read the actual load at each encounter. Items can move between
+    // two observations even within one tick.
+    for (const field in e.inv) {
+      const k = field as ItemKind;
+      if (!((e.inv[k] ?? 0) > 0)) continue;
+      const rank = carryOrder.get(k);
+      if (rank === undefined) continue;
+      // put it in its place among the few already found
+      let i = carrying.length;
+      for (; i > 0 && carryOrder.get(carrying[i - 1])! > rank; i--) carrying[i] = carrying[i - 1];
+      carrying[i] = k;
+    }
+    for (let i = 0; i < carrying.length; i++) if (e.inv[carrying[i]]! > 1) plenty.push(carrying[i]);
+  } else for (const k of CARRY_KEYS) {
     const n = e.inv[k] ?? 0;
     if (n > 0) carrying.push(k);
     if (plenty && n > 1) plenty.push(k);
   }
-  return {
+  // Written field by field, in the order a saved sight has always had: this runs for every pair of people in view of each other,
+  // and the optional signs were each a temporary object to be spread, nearly always an empty one.
+  const needs = e.needs, a = e.activity;
+  const seen = {
     id: e.id,
     ent: 'person',
     x: e.x,
     y: e.y,
-    hungry: e.needs.hunger < 42,
-    thirsty: e.needs.thirst < 40,
-    tired: e.needs.energy < 25,
-    cold: e.needs.warmth < 35,
+    hungry: needs.hunger < HUNGRY_BELOW,
+    thirsty: needs.thirst < THIRSTY_BELOW,
+    tired: needs.energy < 25,
+    cold: needs.warmth < 35,
     hurt: e.health < 60,
-    ...(hasFeverSign(world) && looksFeverish(e) ? { feverish: true } : {}),
-    ...(hasVisibleNeed(world) && e.needs.hunger < STARVING_BELOW ? { starving: true } : {}),
-    ...(hasVisibleNeed(world) && e.needs.thirst < PARCHED_BELOW ? { parched: true } : {}),
-    child: stageOf(world, e) === 'child',
-    carrying,
-    ...(plenty && plenty.length ? { plenty } : {}),
-    ...(work ? { work } : {}),
-    ...(e.activity?.data.walk && hasCourting(world) ? { walkingOut: true } : {}), // rules 260 (courting.ts)
-    ...(e.activity?.data.lyingIn !== undefined && hasBirthHelp(world) ? { lyingIn: true } : {}), // rules 261 (birth_help.ts)
-    ...(e.activity?.data.vigil !== undefined && hasVigil(world) ? { sittingUp: true } : {}), // rules 261 (vigil.ts)
-    ...((e.activity?.data.grief !== undefined && hasGriefSitting(world)) || (e.activity?.data.settle !== undefined && hasSettling(world)) ? { sittingWith: true } : {}), // rules 263 (grief_sit.ts, settle_child.ts)
-    ...(e.activity?.data.fetch?.found !== undefined && hasFetching(world) ? { fetching: true } : {}), // rules 264 (fetch_home.ts)
-    asleep: e.pose === 'sleep',
-    act: e.activity ? e.activity.kind : '',
-    busyTalking: e.convId !== 0,
-  };
+  } as SeenEntity;
+  if (e.illness && hasFeverSign(world) && looksFeverish(e)) seen.feverish = true;
+  if (needs.hunger < STARVING_BELOW && hasVisibleNeed(world)) seen.starving = true;
+  if (needs.thirst < PARCHED_BELOW && hasVisibleNeed(world)) seen.parched = true;
+  seen.child = stageOf(world, e) === 'child';
+  seen.carrying = carrying;
+  if (plenty && plenty.length) seen.plenty = plenty;
+  if (work) seen.work = work;
+  if (a) {
+    const d = a.data;
+    if (d.walk && hasCourting(world)) seen.walkingOut = true; // rules 260 (courting.ts)
+    if (d.lyingIn !== undefined && hasBirthHelp(world)) seen.lyingIn = true; // rules 261 (birth_help.ts)
+    if (d.vigil !== undefined && hasVigil(world)) seen.sittingUp = true; // rules 261 (vigil.ts)
+    if ((d.grief !== undefined && hasGriefSitting(world)) || (d.settle !== undefined && hasSettling(world))) seen.sittingWith = true; // rules 263 (grief_sit.ts, settle_child.ts)
+    if (d.fetch?.found !== undefined && hasFetching(world)) seen.fetching = true; // rules 264 (fetch_home.ts)
+  }
+  seen.asleep = e.pose === 'sleep';
+  seen.act = a ? a.kind : '';
+  seen.busyTalking = e.convId !== 0;
+  return seen;
 }
 
 function describeSeenAnimal(e: Animal): SeenEntity {
@@ -146,6 +177,7 @@ export function perceive(world: World, p: Person): void {
     for (const q of world.persons) {
       if (q !== p && q.alive && sameSpace(world, p, q)) {
         const seen=describeSeenPerson(world,q);p.seen.push(seen);rememberRoomContact(world,p,seen,q.hhId===p.hhId,q.name);
+        meetChild(world, p, q);
         rememberSigns(world,p,seen); // rules 106: a sight indoors keeps how they looked as a sight outdoors does
         noteCraftSeen(world, p, seen, q); // rules 295 (mending.ts): somebody known, seen at craft work, is remembered for it
       }
@@ -154,11 +186,11 @@ export function perceive(world: World, p: Person): void {
     return;
   }
 
-  gridQuery(world.grid, p.x, p.y, r + 2.5, (e) => {
-    if (distToFootprint(e, p.x, p.y) > r) return;
+  const look: Look = { holds: markHolders(world), doubts: doubtsSource(world, p) };
+  gridQueryStanding(world.grid, p.x, p.y, r, 2.5, (e) => {
     if (e.ent === 'source' && e.type === 'tree' && e.amount < 1) return;
     if (probe.on) probe.perceiveStatic++;
-    if (observe(world, p, e)) fresh++;
+    if (observe(world, p, e, look)) fresh++;
   });
 
   gridQuery(world.pgrid, p.x, p.y, r + 1, (e) => {
@@ -169,9 +201,15 @@ export function perceive(world: World, p: Person): void {
       if (hyp(e.x - p.x, e.y - p.y) > r) return;
       const seenPerson = describeSeenPerson(world, e);
       p.seen.push(seenPerson);
+      meetChild(world, p, e);
       const before = p.whereabouts[e.id]; // rules 262 (reunion.ts): their own last sighting, read before this one replaces it
-      p.whereabouts[e.id] = { x: e.x, y: e.y, tick: world.tick };
       noteReunion(world, p, e, before);
+      if (before && before.from === undefined && before.room === undefined) {
+        // their own earlier sighting of the same person out of doors is brought up to date where it stands
+        before.x = e.x;
+        before.y = e.y;
+        before.tick = world.tick;
+      } else p.whereabouts[e.id] = { x: e.x, y: e.y, tick: world.tick };
       // rules 106 (remembered_need.ts): how they looked goes with the note of where they were
       rememberSigns(world, p, seenPerson);
       noteCraftSeen(world, p, seenPerson, e); // rules 295 (mending.ts): somebody known, seen at craft work, is remembered for it
@@ -215,6 +253,15 @@ export function perceive(world: World, p: Person): void {
       const old = p.beliefs[id];
       if (!old) fresh++;
       const supply=waterSupplyNear(world,tx+0.5,ty+0.5);
+      if (old && old.kind === 'water' && old.src === 'seen' && old.from === 0 && old.origin === undefined && old.hops === undefined && !old.waterSupply === !supply) {
+        // the same shore seen again (knowledge.ts, "looking again"): `learned` keeps its first date, as below
+        old.x = tx + 0.5;
+        old.y = ty + 0.5;
+        old.seen = world.tick;
+        if (supply) old.waterSupply = supply;
+        noteBeliefWrite();
+        continue;
+      }
       putBelief(p, { id, kind: 'water', x: tx + 0.5, y: ty + 0.5, amount: 0, max: 0, seen: world.tick, src: 'seen', from: 0, learned: old ? old.learned : world.tick, ...(supply?{waterSupply:supply}:{}) });
     }
   }
@@ -259,17 +306,27 @@ export function refreshBeliefs(world: World, p: Person): void {
   if(hasPromiseTargets(world)&&(p.pose==='sleep'||p.activity?.kind==='sleep'))return;
   if (indoorHome(world, p)) return; // cannot inspect the outside world through walls
   const r = senseRadius(world, p) * 0.92;
-  for (const key of Object.keys(p.beliefs)) {
-    const id = Number(key);
+  // Read through the per-kind index: nothing here concerns water or floods, and nothing is changed while a list is being read.
+  const faded: number[] = [], gone: number[] = [];
+  for (const id of p.bykind.danger ?? []) {
     const b = p.beliefs[id];
-    if (b.kind === 'danger') {
-      if (world.tick - b.seen > 1600) delBelief(p, id);
-      else if (b.amount > 0 && hyp(b.x - p.x, b.y - p.y) < r && !p.seen.some((s) => s.id === id)) b.amount = 0; // they looked, it is gone
-      continue;
+    if (world.tick - b.seen > 1600) faded.push(id);
+    else if (b.amount > 0 && hyp(b.x - p.x, b.y - p.y) < r && !p.seen.some((s) => s.id === id)) b.amount = 0; // they looked, it is gone
+  }
+  for (const kind in p.bykind) {
+    if (kind === 'danger' || kind === 'water' || kind === 'flood') continue;
+    const ids = p.bykind[kind as BeliefKind]!;
+    for (let i = 0; i < ids.length; i++) {
+      if (world.byId.has(ids[i])) continue;
+      const b = p.beliefs[ids[i]];
+      if (hyp(b.x - p.x, b.y - p.y) < r) gone.push(ids[i]);
     }
-    if (b.kind === 'water' || b.kind === 'flood') continue;
-    if (!world.byId.has(id)) {
-      if (hyp(b.x - p.x, b.y - p.y) < r) {observePromiseTarget(world,p,id,b.x,b.y);delBelief(p, id);}
-    }
+  }
+  for (const id of faded) delBelief(p, id);
+  // Each loss can be noted in the person's own record, so they are taken in the order of the memory itself: lowest id first.
+  if (gone.length > 1) gone.sort((a, b) => a - b);
+  for (const id of gone) {
+    const b = p.beliefs[id];
+    lostHome(world,p,id);observePromiseTarget(world,p,id,b.x,b.y);delBelief(p, id);
   }
 }

@@ -1,3 +1,7 @@
+import { hasHomeMaintenance, patchRefusal, pauseHomePatch } from './home_maintenance';
+import { recordCommunityOperation } from './settlement_economy';
+import { lift } from './mood';
+import { completedTool } from './tool_pride';
 import { practiceGain } from './experiment';
 import {farmEnabled,housingCapacity} from './farm_species';
 import { noteToyMade, takeToyWood } from './toys';
@@ -142,7 +146,7 @@ registerHandler('build', {
     site.status = 'under construction';
     a.progress++;
     a.cycle++;
-    wearFor(world, p, 'build', 1);
+    wearFor(world, p, 'build', 1, site.work > previousWork);
     if (a.cycle % 50 === 0) riskOfHarm(world, p, 'build', 0.003);
     if (site.contrib) site.contrib[p.hhId] = (site.contrib[p.hhId] ?? 0) + 1 / 25;
     p.skills.build = Math.min(SKILL_MAX, p.skills.build + practiceGain(world, 0.0004));
@@ -189,6 +193,8 @@ registerHandler('repair', {
       return 'it is gone';
     }
     observe(world, p, b);
+    const refused = patchRefusal(world, p, a, b);
+    if (refused) return refused;
     if (!repairMaterial(b, hasRepairDuty(world)?repairSupplies(world,p,b.id):p.inv)) return hasRepairDuty(world)?'nothing available to patch it with':'nothing to patch it with';
     if (b.condition > 90) return 'it is in good shape already';
     a.tx = b.x + b.w / 2;
@@ -198,6 +204,11 @@ registerHandler('repair', {
   work(world, p, a): WorkResult {
     const b = world.byId.get(a.targetId);
     if (!b || b.ent !== 'building') {observePromiseTarget(world,p,a.targetId,a.tx,a.ty);return 'fail:it is gone';}
+    const refused = patchRefusal(world, p, a, b);
+    if (refused) {
+      observe(world, p, b);
+      return a.cycle ? `partial:${refused}` : `fail:${refused}`;
+    }
     if(hasRepairDuty(world)&&b.condition>90)return a.cycle>0?'partial:it is in good shape already':'fail:it is in good shape already';
     faceToward(p, a.tx, a.ty);
     a.progress++;
@@ -210,7 +221,14 @@ registerHandler('repair', {
     b.condition = Math.min(100, b.condition + mat.gain);
     // the plan learns what this person's own hands actually put back, where it happens
     creditRepair(p, b.id, b.condition - before);
-    wearFor(world, p, 'repair', a.duration);
+    if (p.taskExperience?.patch?.home === b.id && hasHomeMaintenance(world)) delete p.taskExperience.patch;
+    recordCommunityOperation(world, p, b, a, 'repair', b.condition - before);
+    if(b.condition>before){
+      const home=!!p.hhId&&b.hhId===p.hhId&&isHomeType(b.type);
+      if(home&&before<25&&b.condition>=25)lift(world,p,'relief','shelter',8,4800,'Made our damaged shelter usable again.');
+      else lift(world,p,'pride','repair',home?4:3,home?2400:1200,home?'Repaired our home.':'Repaired a building.','diligence',2400);
+    }
+    wearFor(world, p, 'repair', a.duration, b.condition > before);
     a.cycle++;
     if(hasPromiseKnowledge(world))for(const c of p.commitments)if(c.status==='active'&&c.kind==='work'&&c.destKind==='building'&&c.destId===b.id&&c.milestone!=='fire kept')c.contrib=(c.contrib??0)+40;
     a.progress = 0;
@@ -221,7 +239,8 @@ registerHandler('repair', {
     if (!repairMaterial(b, hasRepairDuty(world)?repairSupplies(world,p,b.id):p.inv)) return hasRepairDuty(world)&&repairMaterial(b,p.inv)?'partial:remaining repair materials are reserved':'partial:ran out of materials';
     return 'continue';
   },
-  onEnd(world, p, a) {
+  onEnd(world, p, a, outcome) {
+    if (outcome === 'interrupted') pauseHomePatch(world, p, a);
     const b = world.byId.get(a.targetId);
     if (a.cycle > 0 && b && b.ent === 'building') {
       if(!hasPromiseKnowledge(world))for (const c of p.commitments) if (c.status === 'active' && c.kind === 'work' && c.destKind === 'building' && c.destId === b.id) c.contrib = (c.contrib ?? 0) + 40 * a.cycle;
@@ -278,7 +297,7 @@ registerHandler('craft', {
     if (!craftedToolFits(world, p, tool)) return 'fail:no room to carry it';
     consume(world, p.inv, 'wood', r.wood, 'crafting: ' + tool);
     consume(world, p.inv, 'stone', r.stone, 'crafting: ' + tool);
-    mintTool(world, tool, 0, p.hhId, p.id, p.inv, p.id, 'crafted: ' + tool);
+    completedTool(world, p, mintTool(world, tool, 0, p.hhId, p.id, p.inv, p.id, 'crafted: ' + tool));
     // a plan that meant to make this learns that these hands made it, here, where it happened
     world.hooks?.onProduction?.('output', tool, 1);
     creditMade(p, tool);

@@ -24,13 +24,69 @@ function cellIndex(g: SpatialGrid, x: number, y: number): number {
 }
 
 export function gridInsert(g: SpatialGrid, e: Entity, x: number, y: number): void {
-  g.cells[cellIndex(g, x, y)].push(e);
+  const cell = g.cells[cellIndex(g, x, y)];
+  cell.push(e);
+  gridCellChanged(cell);
 }
 
 export function gridRemove(g: SpatialGrid, e: Entity, x: number, y: number): void {
   const arr = g.cells[cellIndex(g, x, y)];
   const i = arr.indexOf(e);
   if (i >= 0) arr.splice(i, 1);
+  gridCellChanged(arr);
+}
+
+// The ground each thing of a cell stands on, side by side in one array (x0, y0, x1, y1 for each, in the order of the cell). What
+// stands on the ground never moves, so this is worked out once per cell and thrown away when the cell gains or loses something.
+// Kept beside the cell and not in it: never saved, and a loaded world has its own cells.
+const footprints = new WeakMap<Entity[], Float64Array>();
+/** Whoever changes a cell without gridInsert or gridRemove has to say so. */
+export function gridCellChanged(cell: Entity[]): void {
+  footprints.delete(cell);
+}
+function footprintsOf(cell: Entity[]): Float64Array {
+  let f = footprints.get(cell);
+  if (f && f.length === cell.length * 4) return f;
+  f = new Float64Array(cell.length * 4);
+  for (let i = 0; i < cell.length; i++) {
+    const e = cell[i];
+    const wide = e.ent === 'building' || e.ent === 'site';
+    f[i * 4] = e.x;
+    f[i * 4 + 1] = e.y;
+    f[i * 4 + 2] = e.x + (wide ? e.w : 1);
+    f[i * 4 + 3] = e.y + (wide ? e.h : 1);
+  }
+  footprints.set(cell, f);
+  return f;
+}
+
+/**
+ * For the grid of things that stand still (`world.grid`): call cb for everything whose footprint is within `r` of the point, in the
+ * order gridQuery(g, x, y, r + margin) meets it. It is that query with `distToFootprint(e, x, y) > r` turned away beforehand, which
+ * is three things in four, and without having to look at the thing itself to turn it away. cb must not add to or take from the grid.
+ */
+export function gridQueryStanding(g: SpatialGrid, x: number, y: number, r: number, margin: number, cb: (e: Entity) => void): void {
+  const reach = r + margin;
+  const x0 = Math.max(0, Math.floor((x - reach) / g.cell));
+  const x1 = Math.min(g.cw - 1, Math.floor((x + reach) / g.cell));
+  const y0 = Math.max(0, Math.floor((y - reach) / g.cell));
+  const y1 = Math.min(g.ch - 1, Math.floor((y + reach) / g.cell));
+  for (let cy = y0; cy <= y1; cy++) {
+    for (let cx = x0; cx <= x1; cx++) {
+      const arr = g.cells[cy * g.cw + cx];
+      const n = arr.length;
+      if (!n) continue;
+      const f = footprintsOf(arr);
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        // the arithmetic of distToFootprint
+        const dx = Math.max(f[j] - x, 0, x - f[j + 2]);
+        if (dx > r) continue;
+        const dy = Math.max(f[j + 1] - y, 0, y - f[j + 3]);
+        if (dy > r || hyp(dx, dy) > r) continue;
+        cb(arr[i]);
+      }
+    }
+  }
 }
 
 /** Call cb for every entity whose cell overlaps the square [x±r, y±r]. Caller filters by true distance. */
@@ -116,6 +172,7 @@ export function unregisterSource(world: World, s: Source): void {
 
 export function registerBuilding(world: World, b: Building): void {
   world.buildings.push(b);
+  buildingsChanged(world);
   world.byId.set(b.id, b);
   gridInsert(world.grid, b, b.x + b.w / 2, b.y + b.h / 2);
   // rules 300 (open_paddock.ts): a paddock's ground is not solid, and stays the paddock's
@@ -150,10 +207,31 @@ function buildPenTiles(world: World): Uint8Array | undefined {
   return penTiles.get(world);
 }
 
+// What can shelter or warm somebody who is out of doors: a few of the buildings, asked about for everybody on every tick.
+interface OpenAir { of: Building[]; n: number; fires: Building[]; roofs: Building[] }
+const openAir = new WeakMap<World, OpenAir>();
+/** A building was put up, taken down or rebuilt as another kind (buildings.ts completeSite). */
+export function buildingsChanged(world: World): void {
+  openAir.delete(world);
+}
+function openAirOf(world: World): OpenAir {
+  let o = openAir.get(world);
+  if (!o || o.of !== world.buildings || o.n !== world.buildings.length) {
+    o = { of: world.buildings, n: world.buildings.length, fires: world.buildings.filter((b) => b.type === 'fire'), roofs: world.buildings.filter((b) => b.type === 'lean_to' || b.type === 'hall') };
+    openAir.set(world, o);
+  }
+  return o;
+}
+/** Every fire, lit or not, in the order of world.buildings. */
+export const firesOf = (world: World): readonly Building[] => openAirOf(world).fires;
+/** Every lean-to and hall, in the order of world.buildings: the roofs one can stand under without going indoors. */
+export const openRoofsOf = (world: World): readonly Building[] => openAirOf(world).roofs;
+
 export function unregisterBuilding(world: World, b: Building): void {
   reconcileRemovedStore(world, b.id);
   const i = world.buildings.indexOf(b);
   if (i >= 0) world.buildings.splice(i, 1);
+  buildingsChanged(world);
   world.byId.delete(b.id);
   gridRemove(world.grid, b, b.x + b.w / 2, b.y + b.h / 2);
   setFootprint(world, b, false, false);

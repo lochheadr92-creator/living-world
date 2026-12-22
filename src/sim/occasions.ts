@@ -3,6 +3,8 @@ import { marketMayBeCalled } from './company';
 import {runsPreservation} from './preservation';
 import {PRESERVED_FOODS} from './constants';
 import { continuingOccasion } from './occasion_participation';
+import { settleArrival } from './rules_329';
+import { rememberGathering } from './rules_331';
 import { hasLocalMarket, presentAt, togetherAt } from './market_contact';
 import { hasLocalDeath, knowsDeath } from './death_knowledge';
 import { gatheringKnowledgeTick, hasGatheringKnowledge, knowsGathering } from './gathering_knowledge'; // rules 324
@@ -16,6 +18,7 @@ import { gatheringKnowledgeTick, hasGatheringKnowledge, knowsGathering } from '.
 // What it is NOT: nobody is made to go, nothing is created from nothing (the market only moves food that exists, by the ordinary
 // transfer that records it), and an authored world calls no occasion at all - `world.occasions` is never created there, so its
 // saves and fingerprints are untouched.
+import { attendanceAccessFailure, hasGatheringAccess } from './gathering_access';
 import { faceToward, newActivity, registerHandler, standSpotFor } from './activities';
 import type { WorkResult } from './activities';
 import { DAY, DAYS_PER_YEAR, NUTRITION, START_FRAC, WEIGHT } from './constants';
@@ -23,7 +26,7 @@ import { transfer, invWeight } from './economy';
 import { surplusOf, valueOf } from './social';
 import { dayNumber } from './environment';
 import { addEvent, addLog } from './events';
-import { isRich, think } from './mood';
+import { isRich, think, hasWellbeing, lift } from './mood';
 import { Scorer, addOption, eta, pen } from './optutil';
 import type { Ctx } from './optutil';
 import { carryCap } from './people';
@@ -313,8 +316,9 @@ export function attendOptions(ctx: Ctx): void {
           targetType: 'occasion',
           tx: o.x,
           ty: o.y,
-          spotX: spot.x + 0.5,
-          spotY: spot.y + 0.5,
+          // standSpotFor already returns world coordinates. Preserve recorded older journeys.
+          spotX: spot.x + (hasGatheringAccess(world) ? 0 : 0.5),
+          spotY: spot.y + (hasGatheringAccess(world) ? 0 : 0.5),
           utility: sc.total,
           minCommit: 60,
           maxTicks: 900,
@@ -331,6 +335,8 @@ function arrive(world: World, p: Person, o: Occasion): void {
   if (o.attended.includes(p.id)) return;
   const there = o.attended.slice(0, MEET_AT_MOST);
   o.attended.push(p.id);
+  settleArrival(world, p, o.id);
+  rememberGathering(world, p, o);
   for (const id of there) {
     const q = personById(world, id);
     if (!q || !q.alive || hasLocalMarket(world)&&!togetherAt(world,p,q,o)) continue;
@@ -341,6 +347,10 @@ function arrive(world: World, p: Person, o: Occasion): void {
   const close = closeness(world, p, o);
   if (o.kind === 'funeral') think(world, p, 'mourning', close > 0 ? 4 : 1, DAY, close > 0 ? 'grief shared at the funeral' : 'paid respects at the funeral');
   else if (o.kind === 'market') think(world, p, 'market', 3, DAY, 'market day');
+  else if(hasWellbeing(world)&&o.kind==='wedding'&&o.about.includes(p.id)){
+    lift(world,p,'bond','wedding',12,3*DAY,'Celebrated my wedding.',undefined,undefined,
+      p.partnerId && o.about.includes(p.partnerId) ? p.partnerId : undefined);
+  }
   else think(world, p, 'feast', 6 + 4 * close, DAY, `the ${labelOf(o)}`);
   addLog(world, p, 'social', `Went to the ${labelOf(o)} at ${o.placeName}${there.length ? ` (${there.length} already there)` : ''}.`);
   if (o.kind === 'market') {
@@ -442,13 +452,17 @@ registerHandler('attend', {
   pose: (a) => dancePose(a), // rules 262 (dance.ts): walking while they step in the ring, standing otherwise
   begin(world, p, a) {
     const o = occasionsOf(world).find((x) => x.id === a.data.occasion);
-    if (!o || o.status === 'done') return 'it was over by the time I got there';
+    if (!o || o.status === 'done' || hasGatheringAccess(world) && world.tick >= o.until) return 'it was over by the time I got there';
+    const lost = attendanceAccessFailure(world, p, o);
+    if (lost) return lost;
     a.duration = 90 + Math.round(hashUnit(p.id, o.id, 3) * 150);
     if (o.status === 'gathering') arrive(world, p, o);
   },
   work(world, p, a): WorkResult {
     const o = occasionsOf(world).find((x) => x.id === a.data.occasion);
-    if (!o || o.status === 'done') return a.progress > 10 ? 'done' : 'fail:it is over';
+    const lost = o ? attendanceAccessFailure(world, p, o) : null;
+    if (lost) return `fail:${lost}`;
+    if (!o || o.status === 'done' || hasGatheringAccess(world) && world.tick >= o.until) return a.progress > 10 ? 'done' : 'fail:it is over';
     faceToward(p, o.x, o.y);
     // early: wait at the place until it begins (the wait counts for nothing)
     if (o.status !== 'gathering') return 'continue';

@@ -46,6 +46,10 @@ export function createViewerControls(ctx: UICtx, slots: Slots, rail: Rail): Part
     const controlsBottom = Math.max(0, topBottom - origin.top) + 8;
     slots.banner.style.top = `${controlsBottom}px`;
     root.style.setProperty('--viewer-controls-bottom', `${controlsBottom}px`);
+    // Caption and inspector clearance follows the actual compact control rows.
+    const bottom = slots.bottom.getBoundingClientRect();
+    const bottomClearance = bottom.width > 0 && bottom.height > 0 ? Math.max(0, origin.bottom - bottom.top) + 8 : 62;
+    root.style.setProperty('--viewer-bottom-clearance', `${Math.ceil(bottomClearance)}px`);
     // A long staged-scene title or larger text must not hide the inspector's close/follow controls on a phone.
     const banner = root.querySelector<HTMLElement>('.scene-banner');
     const bannerBottom = banner && !banner.hidden ? banner.getBoundingClientRect().bottom - origin.top + 8 : 0;
@@ -60,6 +64,6 @@ export function createViewerControls(ctx: UICtx, slots: Slots, rail: Rail): Part
   return {
     onGame(event) { if (event === 'viewer') { sync(); measurePanels(); } },
     update(dt) { if (beat.step(dt)) measurePanels(); },
-    dispose() { controls.remove(); slots.banner.style.removeProperty('top'); game.viewOcclusions = []; systemMotion.removeEventListener('change', sync); },
+    dispose() { controls.remove(); slots.banner.style.removeProperty('top'); root.style.removeProperty('--viewer-bottom-clearance'); game.viewOcclusions = []; systemMotion.removeEventListener('change', sync); },
   };
 }

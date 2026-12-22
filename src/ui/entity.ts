@@ -15,6 +15,7 @@ import { cap, h, KeyedList, legible, round1, setHidden, setText, toggle } from '
 import { icon, itemIconName, setIcon, type IconName } from './icons';
 import { iconButton, itemChip, makeBar, makeSection, type BarHandle, type ItemChipHandle, type SectionHandle } from './widgets';
 import type { UICtx } from './context';
+import { createConnectedHistory } from './connected_history';
 
 export interface EntityPanel {
   el: HTMLElement;
@@ -135,6 +136,7 @@ interface SecComp {
 export function createEntityPanel(ctx: UICtx, hooks: { onClose(): void; onNavigate(id: number): void }): EntityPanel {
   const { game } = ctx;
   let last: EntityView | null = null;
+  const connected = createConnectedHistory(ctx, hooks.onNavigate);
 
   // ───────── header ─────────
   const tile = icon('cube', 20, 'e-ico');
@@ -382,7 +384,7 @@ export function createEntityPanel(ctx: UICtx, hooks: { onClose(): void; onNaviga
     (c, sec) => c.update(sec),
   );
 
-  const body = h('div', { class: 'e-body scroll' }, purpose, residents, siteCard, shopCard, rowsBox, barsBox, itemsWrap, notesBox, sectionsBox);
+  const body = h('div', { class: 'e-body scroll' }, purpose, residents, siteCard, shopCard, rowsBox, barsBox, itemsWrap, notesBox, connected.el, sectionsBox);
   const el = h('div', { class: 'insp-entity' }, head, body);
 
   // ───────── workshop ─────────
@@ -491,6 +493,7 @@ export function createEntityPanel(ctx: UICtx, hooks: { onClose(): void; onNaviga
   }
 
   function update(v: EntityView, world: World): void {
+    connected.update(v.connectedHistory);
     last = v;
     const e = world.byId.get(v.id);
     const inside = e?.ent === 'building' ? world.persons.filter(p => p.alive && p.indoors === e.id) : [];
@@ -597,6 +600,7 @@ export function createEntityPanel(ctx: UICtx, hooks: { onClose(): void; onNaviga
     update,
     reset() {
       last = null;
+      connected.reset();
       body.scrollTop = 0;
     },
   };

@@ -3,9 +3,10 @@ import {runsRulesVersion} from './rulesversion';
 import {completionContact} from './promise_knowledge';
 import {relOf} from './relations';
 import {learn} from './knowledge';
+import {hasStockObservation,tellStockObservation} from './stock_observation';
 import {addLog} from './events';
 import {DAY} from './constants';
-import type {Intention,ItemKind,Person,World} from './types';
+import type {Belief,Intention,ItemKind,Person,World} from './types';
 export interface HeardUndertaking {
  planId:number;from:number;name:string;householdId:number;heardAt:number;conversationId:number;
  kind:'shelter'|'tool'|'stock'|'batch';aboutId:number;makes:string;recipe?:string;forSite?:number;worked:number;goal:string;
@@ -38,7 +39,15 @@ export function hearUndertaking(w:World,a:Person,b:Person,planId:number,conversa
  r.workHeard=[...(r.workHeard??[]).filter(x=>x.planId!==planId),k].slice(-2);
  said.workTold=[...(said.workTold??[]).filter(x=>x.planId!==planId),{planId,tick:w.tick,conversationId}].slice(-2);
  // A dated place report, copied from the speaker's memory, never refreshed from the world.
- for(const id of [i.aboutId,i.forSite]){const known=id?a.beliefs[id]:undefined;if(known&&(!b.beliefs[known.id]||known.seen>b.beliefs[known.id].seen))learn(b,{...structuredClone(known),src:'told',from:a.id,learned:w.tick,hops:(known.hops??0)+1,origin:known.origin??a.id});}
+ for(const id of [i.aboutId,i.forSite]){
+  const known=id?a.beliefs[id]:undefined;
+  if(known&&(!b.beliefs[known.id]||known.seen>b.beliefs[known.id].seen)){
+   const copy:Belief={...structuredClone(known),src:'told',from:a.id,learned:w.tick,hops:(known.hops??0)+1,origin:known.origin??a.id};
+   // Contents may be older than the exterior sight; retain their capture date and report their actual teller.
+   if(hasStockObservation(w))tellStockObservation(w,a,b,known,copy);
+   learn(b,copy);
+  }
+ }
  addLog(w,b,'social',`Heard ${a.name}'s undertaking #${planId}${k.via==='meal'?` at our supper #${conversationId}`:''}: ${k.goal}; reported progress ${Math.round(k.worked)} at tick ${w.tick}. This is information, not my promise.`);
  return `I am working to ${k.goal}; I have done ${Math.round(k.worked)} work so far.`;
 }

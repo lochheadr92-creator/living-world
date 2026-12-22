@@ -15,7 +15,7 @@ import { addEvent, addFx } from './events';
 import { isFacilityType, newOps } from './recipes';
 import { hashUnit } from './rng';
 import { retagTools } from './toolreg';
-import { newId, registerBuilding, registerSite, unregisterBuilding, unregisterSite, isFreeLand, isWalkable, registerGeneric } from './registry';
+import { buildingsChanged, newId, registerBuilding, registerSite, unregisterBuilding, unregisterSite, isFreeLand, isWalkable, registerGeneric } from './registry';
 import type { Building, BuildingType, Household, Items, Person, Pile, Site, World } from './types';
 import { T } from './types';
 import { noteThanksDue } from './praise';
@@ -210,6 +210,7 @@ export function completeSite(world: World, site: Site, builder: Person | null): 
         return old;
       }
       old.type = site.type;
+      buildingsChanged(world);
       delete old.upgrading;
       old.condition = 100;
       old.store.cap = BUILD_DEF[site.type].cap;

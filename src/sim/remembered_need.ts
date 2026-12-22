@@ -19,6 +19,7 @@ export const hasRememberedNeed=(w:World)=>enabled&&w.settings.dynamics==='rich'&
 /** Perception only: the visible signs go with the whereabouts note of the same sight. */
 export function rememberSigns(w:World,p:Person,seen:SeenEntity):void{
  if(!hasRememberedNeed(w))return;const note=p.whereabouts[seen.id];if(!note)return;
+ // Always a new record: a sighting passed on (birth_help.ts, responsibilities.ts) shares this part with the one it was copied from.
  note.seen={hungry:seen.hungry,thirsty:seen.thirsty,cold:seen.cold};
 }
 /** Pure. What the carer remembers of a dependant not in sight, or null when they never noted how they looked. */

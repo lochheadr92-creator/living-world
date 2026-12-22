@@ -43,7 +43,7 @@ import { tellBelief } from './news';
 import type { Ctx } from './optutil';
 import { carryCap, stageOf } from './people';
 import { adjustRel } from './relations';
-import { runsRulesVersion } from './rulesversion';
+import { RULES_331_FROM, runsRulesVersion } from './rulesversion';
 import { onGift, surplusOf } from './social';
 import { hasVisibleNeed, visibleHunger } from './visible_need';
 import { rememberedDry, rememberedWaterCost } from './water_access';
@@ -210,8 +210,12 @@ export function completeWelcome(w: World, c: Conversation, A: Person, B: Person)
   think(w, B, 'welcomed', GLAD, GLAD_FOR, 'was welcomed');
   addLog(w, A, 'social', `Welcomed ${B.name}${toldWater ? ' and told them where to find water' : ''}${gave ? ' and gave them food' : ''}.`);
   addLog(w, B, 'social', `${A.name} welcomed me${toldWater ? ' and told me where to find water' : ''}${gave ? ' and gave me food' : ''}.`);
-  const by = (hh.welcomed ??= []);
-  if (by.length < WELCOMERS_MAX && !by.includes(A.id)) by.push(A.id);
+  // A home can clear the arrival during the talk. Finish the exchange without
+  // recreating a partial arrival record. Earlier versions retain their saved state.
+  if (hh.arrived !== undefined || !runsRulesVersion(w, RULES_331_FROM)) {
+    const by = (hh.welcomed ??= []);
+    if (by.length < WELCOMERS_MAX && !by.includes(A.id)) by.push(A.id);
+  }
   A.cooldowns.welcome = w.tick + WELCOME_WAIT;
   addEvent(w, 'social', `${A.name} ${first ? 'was the first to welcome' : 'welcomed'} ${who}${toldWater ? ' and told them where to find water' : ''}${gave ? ' and gave them food' : ''}.`, [A.id, ...ids], B.x, B.y);
 }

@@ -1,3 +1,4 @@
+import { completedTool } from './tool_pride';
 import { addItem, consume, ledgerCreate, weightOf } from './economy';
 import { WEIGHT, isHomeType } from './constants';
 import { reservedFor } from './reserved_goods';
@@ -33,6 +34,7 @@ export function processProducts(w:World,p:Person,r:Recipe){
   if(r.output==='garment'||r.output==='gloves'||r.output==='shoes'){
     const tool=mintTool(w,r.output,0,p.hhId,p.id,p.inv,p.id,r.label);
     if(r.output==='garment')tool.textile!.material='hide';
+    completedTool(w,p,tool);
   }else{
     addItem(p.inv,r.output,1);
     ledgerCreate(w,r.output,1,r.label);

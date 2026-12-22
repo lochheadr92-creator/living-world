@@ -13,6 +13,7 @@
 //           A full lean-to (three) or a full fire (four sitters) says why it was passed over.
 //
 // The lab arms are `rich-no-319` (all three off, equal to rules 318) and `rich-no-319-<part>` (one part off).
+import { beliefsOf, beliefsOfKinds } from './belief_reads';
 import { isHomeType, SUNSET } from './constants';
 import { invRoom } from './economy';
 import { dayFraction, lightAt } from './environment';
@@ -135,7 +136,7 @@ function nearer(p: Person, a: Belief | null, b: Belief): Belief {
 export function lowFireFetch(world: World, p: Person): LowFireFetch | null {
   if (!has319(world, 'fetch')) return null;
   let off: Belief | null = null;
-  for (const b of Object.values(p.beliefs)) {
+  for (const b of beliefsOfKinds(p, ['building', 'pile'])) {
     if ((b.items?.offcuts ?? 0) < 1) continue;
     const pile = b.kind === 'pile' && mayTakeKnownPile(p, b);
     const held = b.kind === 'building' && (b.btype === 'storehouse' || (b.hh === p.hhId && isHomeType(b.btype)));
@@ -146,8 +147,8 @@ export function lowFireFetch(world: World, p: Person): LowFireFetch | null {
     if (amount >= 1) return { belief: off, item: 'offcuts', amount, kind: 'withdraw' };
   }
   let tree: Belief | null = null;
-  for (const b of Object.values(p.beliefs)) {
-    if (b.kind === 'tree' && b.amount >= 1) tree = nearer(p, tree, b);
+  for (const b of beliefsOf(p, 'tree')) {
+    if (b.amount >= 1) tree = nearer(p, tree, b);
   }
   if (!tree || invRoom(world, p, 'wood') < 1) return null;
   return { belief: tree, item: 'wood', amount: 1, kind: 'gather' };

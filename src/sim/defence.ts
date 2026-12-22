@@ -354,7 +354,7 @@ function resolve(world: World, p: Person, a: Animal, act: { data: Record<string,
       const q = world.byId.get(forWhom);
       if (q && q.ent === 'person' && q.alive) {
         addLog(world, q, 'danger', `${p.name} killed the wolf that was after me.`);
-        think(world, q, 'rescued', 8, DAY, `${p.name} killed a wolf that was after me`);
+        think(world, q, 'rescued', 8, DAY, `${p.name} killed a wolf that was after me`, p.id);
         thankRescuer(world, p, q, true); // rules 260 (praise.ts)
       }
     }
@@ -372,7 +372,7 @@ function resolve(world: World, p: Person, a: Animal, act: { data: Record<string,
     const q = world.byId.get(forWhom);
     if (q && q.ent === 'person' && q.alive) {
       addLog(world, q, 'danger', `${p.name} drove the wolf off me.`);
-      think(world, q, 'rescued', 8, DAY, `${p.name} drove a wolf off me`);
+      think(world, q, 'rescued', 8, DAY, `${p.name} drove a wolf off me`, p.id);
       thankRescuer(world, p, q, false); // rules 260 (praise.ts)
     }
   }

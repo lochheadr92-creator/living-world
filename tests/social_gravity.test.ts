@@ -376,3 +376,17 @@ it('the removal arm and an authored world add nothing, and a short 314 run stays
   relOf(refused.ada, refused.bea.id).favorWarmth = { until: refused.w.tick + 10, strength: 4 };
   expect(() => deserializeWorld(serializeWorld(refused.w))).toThrow(/Unsupported social gravity/);
 });
+
+it('preserves the exact expiry boundary for next-step removal but refuses older notes', () => {
+  const {w,ada,bea}=pair('expiry-boundary',325);
+  w.tick=100;
+  const r=relOf(ada,bea.id);
+  r.favorWarmth={until:w.tick,strength:FAVOR_STRENGTH};
+  const data=serializeWorld(w);
+  const loaded=deserializeWorld(data);
+  expect(serializeWorld(loaded)).toBe(data);
+  socialGravityStep(loaded);
+  expect(loaded.persons.find(p=>p.id===ada.id)!.relations[bea.id].favorWarmth).toBeUndefined();
+  r.favorWarmth.until--;
+  expect(()=>deserializeWorld(serializeWorld(w))).toThrow(/Invalid favor warmth/);
+});

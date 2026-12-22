@@ -1,3 +1,5 @@
+import { listChanged } from './belief_reads';
+import { reconsiderPatch } from './home_maintenance';
 import { farmEnabled, speciesOf, maturity } from './farm_species';
 import {rememberGrave} from './personal_places';
 import {ownedGearRules,ownedGearIn} from './gear_stock';
@@ -8,6 +10,8 @@ import { wildPlenty } from './plenty';
 import {correctSourceExperience} from './source_learning';
 import { checkAccount } from './checked_accounts';
 import { glancedItems } from './seen_stock';
+import { hasStockObservation, recordStockObservation } from './stock_observation';
+import { hasStockCost, retainSimpleInterior } from './stock_cost';
 import { facilitySnapshot,usableUnits } from './facilities';
 import {textileGoods} from './textile_stock';
 import { toolsHeldBy } from './toolreg';
@@ -17,10 +21,12 @@ import { SOURCE_NOUN } from './labels';
 import { isEmptyFood } from './empty_news';
 import { waterIdBase } from './id_ranges';
 import { runsRulesVersion } from './rulesversion';
-import { keepUnseenInterior } from './home_interior';
+import { interiorHidden, keepUnseenInterior } from './home_interior';
+import { confirmedFood } from './wellbeing';
 import { ownStoreItems } from './own_stores';
 import { cullsAtAll } from './culling_parts';
-import type { Belief, BeliefKind, Entity, Items, Person, Source, Tool, World } from './types';
+import type { SheepMemory } from './livestock';
+import type { Belief, BeliefKind, Building, Entity, Items, Person, Plot, Source, Tool, World } from './types';
 
 /** synthetic belief ids for coarse water-access cells (ids below 1e6 are real entities) */
 export const WATER_ID_BASE = 1_000_000;
@@ -39,6 +45,25 @@ function blank(id: number, kind: BeliefKind, x: number, y: number, tick: number)
   return { id, kind, x, y, amount: 0, max: 0, seen: tick, src: 'seen', from: 0, learned: tick };
 }
 
+function buildingExterior(e: Building, tick: number): Belief {
+  const b = blank(e.id, 'building', e.x + e.w / 2, e.y + e.h / 2, tick);
+  b.btype = e.type;
+  b.hh = e.hhId;
+  b.cond = e.condition;
+  b.fuel = e.fuel;
+  if (e.hearth) b.hearth = { fuel: null, heat: null, seen: tick };
+  return b;
+}
+
+function buildingSight(world: World, e: Building, tick: number, held?: Tool[], counted?: Items): Belief {
+  const b = buildingExterior(e, tick);
+  b.items = counted ?? glancedItems(world, e.store.items, e.store.cap);
+  if (e.ops) b.ops = facilitySnapshot(world, e);
+  const racked = held ?? toolsHeldBy(world, e.id);
+  if (racked.length) b.tools = racked.map(t => t.kind);
+  return b;
+}
+
 /**
  * Snapshot an entity as it is right now. Used when a person actually observes it. `held`, when given, is toolsHeldBy(world, e.id)
  * as the caller has just read it, so that one sight of a building scans the tool records once.
@@ -52,19 +77,7 @@ export function snapshotEntity(world: World, e: Entity, tick: number, held?: Too
       if (hasEcology(world) && biological(e)) b.ecology = ecologicalSign(conditionAt(world, e.x, e.y));
       return b;
     }
-    case 'building': {
-      const b = blank(e.id, 'building', e.x + e.w / 2, e.y + e.h / 2, tick);
-      b.btype = e.type;
-      b.hh = e.hhId;
-      b.cond = e.condition;
-      b.fuel = e.fuel;
-      if(e.hearth)b.hearth={fuel:null,heat:null,seen:tick};
-      b.items = glancedItems(world, e.store.items, e.store.cap);
-      if (e.ops) b.ops = facilitySnapshot(world, e);
-      const racked = held ?? toolsHeldBy(world, e.id);
-      if (racked.length) b.tools = racked.map((t) => t.kind);
-      return b;
-    }
+    case 'building': return buildingSight(world, e, tick, held);
     case 'cart': {
       const b = blank(e.id, 'cart', e.x, e.y, tick);
       b.items = glancedItems(world, e.load, e.cap);
@@ -108,7 +121,16 @@ export function snapshotEntity(world: World, e: Entity, tick: number, held?: Too
       return blank(e.id, 'grave', e.x + 0.5, e.y + 0.5, tick);
     }
     case 'animal': {
-      if(e.sheep){const s=e.sheep,b=blank(e.id,'livestock',e.x,e.y,tick);b.sheep={hhId:s.hhId,sex:s.sex,...(farmEnabled(world)?{species:speciesOf(e), housing:s.housing, ready:(s.produceWork??0)>=DAY&&(e.type==='chicken'||(s.lactatingUntil??0)>tick)}:{}),...(cullsAtAll(world)?{born:s.born,...(s.parents.length?{dam:s.parents[0]}:{})}:{}),adult:s.growth>=maturity(world,e),hungry:s.food<=22,thirsty:s.water<=1,wool:s.wool,tether:s.tether?.condition??0,pregnant:!!s.pregnancy,breedAfter:s.breedAfter};return b;}
+      if(e.sheep){
+        const s=e.sheep,b=blank(e.id,'livestock',e.x,e.y,tick);
+        // field by field in the order a saved memory has them
+        const m={hhId:s.hhId,sex:s.sex} as SheepMemory;
+        if(farmEnabled(world)){m.species=speciesOf(e);m.housing=s.housing;m.ready=(s.produceWork??0)>=DAY&&(e.type==='chicken'||(s.lactatingUntil??0)>tick);}
+        if(cullsAtAll(world)){m.born=s.born;if(s.parents.length)m.dam=s.parents[0];}
+        m.adult=s.growth>=maturity(world,e);m.hungry=s.food<=22;m.thirsty=s.water<=1;m.wool=s.wool;m.tether=s.tether?.condition??0;m.pregnant=!!s.pregnancy;m.breedAfter=s.breedAfter;
+        b.sheep=m;
+        return b;
+      }
       if(e.type==='deer'&&world.settings.dynamics==='rich'&&runsRulesVersion(world,127)){const b=blank(e.id,'prey',e.x,e.y,tick);b.amount=1;b.max=1;return b;}
       const b = blank(e.id, 'danger', e.x, e.y, tick);
       b.amount = 1;
@@ -135,11 +157,13 @@ export function putBelief(p: Person, b: Belief): void {
   noteBeliefWrite(); // diagnostics only (transmission.ts); a no-op unless a run has switched them on
   const old = p.beliefs[b.id];
   p.beliefs[b.id] = b;
+  listChanged(p, b.kind);
   if (!old) {
     (p.bykind[b.kind] ??= []).push(b.id);
   } else if (old.kind !== b.kind) {
     const arr = p.bykind[old.kind];
     if (arr) arr.splice(arr.indexOf(b.id), 1);
+    listChanged(p, old.kind);
     (p.bykind[b.kind] ??= []).push(b.id);
   }
   // Moving animals are remembered as four dated sightings, not a growing global herd map.
@@ -164,6 +188,7 @@ export function delBelief(p: Person, id: number): void {
   const old = p.beliefs[id];
   if (!old) return;
   delete p.beliefs[id];
+  listChanged(p, old.kind);
   const arr = p.bykind[old.kind];
   if (arr) {
     const i = arr.indexOf(id);
@@ -187,7 +212,7 @@ export function forget(p: Person, id: number): void {
 }
 
 /** rules 32+: log it when a source the person believed held 2+ units turns out bare or at most half full. */
-function noteDepletedSource(world: World, p: Person, e: Source, b: Belief): void {
+function noteDepletedSource(world: World, p: Person, e: Source, b: Pick<Belief, 'amount'>): void {
   const old = p.beliefs[e.id];
   if (!old || old.amount < 2) return;
   if (b.amount * 2 > old.amount) return; // still more than half of what they believed
@@ -199,37 +224,145 @@ function noteDepletedSource(world: World, p: Person, e: Source, b: Belief): void
   addLog(world, p, 'info', `The ${SOURCE_NOUN[e.type] ?? e.type} ${who} (about ${old.amount}, ${age} min old) ${state} when I got close.`);
 }
 
+// ───────── looking again at what one has already seen for oneself ─────────
+//
+// Nearly every sight is of something the person saw a moment ago, and the only thing new about it is the date. A second look used
+// to build the whole record again and put it in the place of the first. Where the record would come out with the same fields, the
+// one they have is brought up to date instead. Three things have to hold, and each is checked:
+//   * the record is this person's own first-hand sight of the same thing. Anything told, or found by the loader to lack an origin,
+//     is replaced by a new record, as it always was;
+//   * the new record would have exactly the same optional fields. The order of fields is part of a save, and a field that appears
+//     or goes has its place;
+//   * only plain fields of the record itself are written. Things that hold goods (buildings, carts, heaps, sites) always get a new
+//     record: what hangs from one (`items`, `need`) can be shared with somebody who was told, and each sight of it stands by itself.
+const ownSight = (p: Person, old: Belief | undefined, kind: BeliefKind): old is Belief =>
+  old !== undefined && old.src === 'seen' && old.origin === p.id && old.hops === 0 && old.kind === kind;
+
+function seenAgain(world: World, old: Belief): false {
+  noteBeliefWrite();
+  old.seen = world.tick;
+  old.learned = world.tick;
+  return false;
+}
+
+function observeSource(world: World, p: Person, e: Source, doubts: boolean): boolean {
+  const old = p.beliefs[e.id];
+  const signed = hasEcology(world) && biological(e);
+  const again = ownSight(p, old, e.type) && (old.ecology !== undefined) === signed;
+  const b = again ? null : snapshotEntity(world, e, world.tick)!;
+  if (b) {
+    b.origin = p.id;
+    b.hops = 0;
+  }
+  if (doubts) correctSourceExperience(world,p,e.id,e.amount);
+  // rules 107 (checked_accounts.ts): a told account of this place, now seen in person, is held to its teller on grounds
+  if (old && old.src === 'told') checkAccount(world, p, old, e.amount, estimatedAmount(world, old));
+  if (runsRulesVersion(world, 32)) noteDepletedSource(world, p, e, e);
+  let learned = false;
+  if (b) learned = learn(p, b);
+  else {
+    old.x = e.x + 0.5;
+    old.y = e.y + 0.5;
+    old.amount = e.amount;
+    old.max = e.max;
+    if (signed) old.ecology = ecologicalSign(conditionAt(world, e.x, e.y));
+    seenAgain(world, old);
+  }
+  const now = b ?? old;
+  if (world.hooks?.onNews && isEmptyFood(now)) world.hooks.onNews({ kind: 'direct-empty', beliefId: now.id, seen: now.seen, age: 0, origin: p.id, from: p.id, hops: 0 });
+  return learned;
+}
+
+function observePlot(world: World, p: Person, e: Plot): boolean {
+  const old = p.beliefs[e.id];
+  const seeds = world.settings.dynamics === 'rich' && runsRulesVersion(world, 309) && e.state === 'ripe';
+  const signed = hasEcology(world);
+  const fallow = signed && e.fallowUntil !== undefined;
+  if (ownSight(p, old, 'plot') && (old.cropSeeds !== undefined) === seeds && (old.ecology !== undefined) === signed && (old.fallowUntil !== undefined) === fallow
+    && !(seeds && e.seedStock === undefined)) {
+    old.state = e.state;
+    old.progress = e.progress;
+    old.hh = e.hhId;
+    old.amount = e.stock;
+    if (seeds) old.cropSeeds = e.seedStock;
+    if (signed) old.ecology = ecologicalSign(conditionAt(world, e.x, e.y));
+    if (fallow) old.fallowUntil = e.fallowUntil;
+    return seenAgain(world, old);
+  }
+  const b = snapshotEntity(world, e, world.tick)!;
+  b.origin = p.id;
+  b.hops = 0;
+  return learn(p, b);
+}
+
+/**
+ * What somebody looking at everything around them finds out once for the whole look, instead of again for each thing in it. Nothing
+ * a look does can change either answer from no to yes, and it is thrown away when the look is over.
+ */
+export interface Look {
+  /** toolreg.ts markHolders: does this place hold any tool at all? */
+  holds: (holderId: number) => boolean;
+  /** source_learning.ts doubtsSource: is there anywhere they once found empty, for a sight of it to correct? */
+  doubts: boolean;
+}
+
 /** Direct observation of one entity by one person. Returns true if this was new to them. */
-export function observe(world: World, p: Person, e: Entity): boolean {
+export function observe(world: World, p: Person, e: Entity, look?: Look): boolean {
+  if (e.ent === 'source') return observeSource(world, p, e, !look || look.doubts);
+  if (e.ent === 'plot') return observePlot(world, p, e);
+  if (p.taskExperience?.patch && e.ent === 'building') reconsiderPatch(world, p, e);
   if (hasLocalDeath(world) && e.ent==='grave' && e.death && !p.indoors && p.pose!=='sleep' && Math.hypot(p.x-e.x,p.y-e.y)<=10) deathStory(world,p,e.death,'grave');
   if(e.ent==='grave')rememberGrave(world,p,e);
   // One scan of the tool records serves the rack of a building and both counts of owned gear below (it was three scans). Nothing
   // between here and those counts moves, makes or lends a tool: the calls in between only read.
   const gearSeen = ownedGearRules(world,'net')&&(e.ent==='building'||e.ent==='cart'||e.ent==='pile')&&!(e.ent==='pile'&&e.gear);
-  const held = e.ent === 'building' || gearSeen ? toolsHeldBy(world, e.id) : undefined;
-  const b = snapshotEntity(world, e, world.tick, held);
+  const direct = e.ent === 'building' && hasStockObservation(world);
+  const hidden = direct && interiorHidden(world, p, e);
+  const compact = (direct || gearSeen) && hasStockCost(world);
+  if (hidden && compact && !e.ops) {
+    const exterior = buildingExterior(e, world.tick);
+    if (retainSimpleInterior(exterior, p.beliefs[e.id], gearSeen)) {
+      exterior.origin = p.id;
+      exterior.hops = 0;
+      return learn(p, exterior);
+    }
+  }
+  const held = e.ent === 'building' || gearSeen ? (look && !look.holds(e.id) ? [] : toolsHeldBy(world, e.id)) : undefined;
+  // An exact household count replaces a glance at the same contents.
+  const own = e.ent === 'building' && !hidden ? ownStoreItems(world, p, e) : null;
+  const b = compact && own && e.ent === 'building'
+    ? buildingSight(world, e, world.tick, held, own)
+    : snapshotEntity(world, e, world.tick, held);
   if (!b) return false;
-  if (e.ent === 'building') { const own = ownStoreItems(world, p, e); if (own) b.items = own; } // rules 245 (own_stores.ts): a household's own store is remembered exactly, not by the glance
-  if(e.ent==='building'&&world.settings.dynamics==='rich'&&runsRulesVersion(world,124)&&textileGoods(world).some(k=>(e.store.items[k]??0)>0)){
-    b.textileStock={observer:p.id,items:Object.fromEntries(textileGoods(world).map(k=>[k,usableUnits(world,e,p,k)]))};
+  if (own) {
+    b.items = own;
+    if(p.wellbeing?.scarcity!==undefined)confirmedFood(world,p,e.id,(own.bread??0)+(own.fish??0)+(own.berries??0)+(own.fruit??0));
+  }
+  if(e.ent==='building'&&world.settings.dynamics==='rich'&&runsRulesVersion(world,124)){
+    const goods=textileGoods(world),store=e.store.items;
+    let any=false;
+    for(let i=0;i<goods.length&&!any;i++)any=(store[goods[i]]??0)>0;
+    if(any){
+      const items:Items={};
+      for(const k of goods)items[k]=usableUnits(world,e,p,k);
+      b.textileStock={observer:p.id,items};
+    }
   }
   if(e.ent==='building'&&e.hearth){
     if(p.indoors===e.id)b.hearth={...e.hearth,seen:world.tick};
     else if(p.beliefs[e.id]?.hearth)b.hearth={...p.beliefs[e.id].hearth!};
   }
-  if(gearSeen&&held){
+  if (gearSeen && held && compact && !held.length) {
+    // Without any tool records neither kind can be held for this household.
+    b.gearStock = { observer: p.id, items: { net: 0, trap: 0 } };
+  } else if(gearSeen&&held){
     b.gearStock={observer:p.id,items:Object.fromEntries((['net','trap'] as const).map(k=>[k,Math.min(ownedGearIn(held,p,k).length,e.ent==='building'?usableUnits(world,e,p,k):Infinity)]))};
   }
-  if (e.ent === 'building') keepUnseenInterior(world, p, e, b); // rules 184: a home's contents are not seen from the yard
+  if (!hidden) recordStockObservation(world, p, e, b);
+  if (e.ent === 'building' && (!direct || hidden)) keepUnseenInterior(world, p, e, b);
   b.origin = p.id;
   b.hops = 0;
-  if(e.ent==='source')correctSourceExperience(world,p,e.id,e.amount);
-  // rules 107 (checked_accounts.ts): a told account of this place, now seen in person, is held to its teller on grounds
-  if (e.ent === 'source') { const told = p.beliefs[e.id]; if (told && told.src === 'told') checkAccount(world, p, told, e.amount, estimatedAmount(world, told)); }
-  if (runsRulesVersion(world, 32) && e.ent === 'source') noteDepletedSource(world, p, e, b);
-  const learned = learn(p, b);
-  if (world.hooks?.onNews && e.ent === 'source' && isEmptyFood(b)) world.hooks.onNews({ kind: 'direct-empty', beliefId: b.id, seen: b.seen, age: 0, origin: p.id, from: p.id, hops: 0 });
-  return learned;
+  return learn(p, b);
 }
 
 /** People understand roughly how fast things regrow, so a stale "empty" memory slowly turns hopeful. */

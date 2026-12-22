@@ -30,3 +30,16 @@ export function planPackSummary(obs: InhabitantObservation): string {
   if (Object.keys(obs.self.spokenFor ?? {}).length) parts.push("Promises and actions serving the plan may use reserved goods; each offered action has its own limits.");
   return parts.join(' · ');
 }
+
+
+/** A bounded supplies summary from the controller's packet alone; the raw packet retains every included place. */
+export function stockKnowledgeSummary(obs: InhabitantObservation, limit = 4): string {
+  if (obs.version < 19) return '';
+  const food = new Set(['berries', 'fruit', 'fish', 'grain', 'bread', 'meat', 'dried_fish', 'smoked_fish', 'dried_meat', 'smoked_meat', 'rendered_fat', 'milk', 'cheese', 'egg', 'pork', 'bacon', 'water']);
+  const rows = obs.remembered.places.filter(place => place.stock).map(place => ({
+    place,
+    target: obs.options.some(o => o.key.split(/[:#]/).includes(String(place.id))),
+    food: place.stock!.quantities.some(q => food.has(q.item)),
+  })).filter(row => row.target || row.food).sort((a, b) => Number(b.target) - Number(a.target) || a.place.distance - b.place.distance || a.place.id - b.place.id);
+  return rows.slice(0, limit).map(({place}) => place.what + ' (' + place.distance + ' tiles ' + place.direction + '): ' + place.stock!.summary).join('\n');
+}

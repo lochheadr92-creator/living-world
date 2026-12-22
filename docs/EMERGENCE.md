@@ -8,28 +8,33 @@ The goal is an autonomous village in the spirit of RimWorld and Dwarf Fortress: 
 events that cascade into stories, readable in the inspector and testable in the lab. It is not strict open-ended invention (see the
 novel-need result in `SCALING.md`: the action space is closed and authored, and no unauthored behaviour appeared in 24 seeds).
 
-Decisions: seeded randomness stays (replay, inspection, the lab); the golden fingerprints no longer constrain a change that is meant to alter
-behaviour (re-record `tests/golden.expected.json` in the commit that changes rules, or retire it); the ensemble gates below are the
-acceptance test for such a change; the current rules stay selectable so a new version can be compared against them.
+Seeded randomness supports replay, inspection and lab comparisons. Re-record
+`tests/golden.expected.json` with intentional behaviour changes while keeping historical
+rules reproducible. Under [Ryan's 21 December 2026 decision](DEVELOPMENT_POLICY.md#life-outcomes-and-regressions),
+ensemble bands identify changes worth investigating. Older gate results below describe
+the original experiments. They impose no required outcome on a settlement.
 
 ## Stages
 
 | # | Stage | Measure | Stop if |
 |---|---|---|---|
-| 0 | Ensemble gates replace byte-identity | gates pass on today's world, fail on a damaged one | – |
+| 0 | Ensemble comparisons | Detect changes in deliberately disrupted worlds and examine causes | – |
 | 1 | Cascade tracer and coupling audit | how much one thing leads to another | the systems prove almost uncoupled (then stage 2 is bigger) |
-| 2 | Coupling and individuality: lasting consequences, stakes, differences between people | story density up, no collapse | chains stay shallow |
+| 2 | Coupling and individuality: lasting consequences, stakes, differences between people | Story density and causes of settlement change | chains stay shallow |
 | 3 | Learning: each person's own estimates of what pays | specialisation, differing between seeds | no more than random choice |
 | 4 | Social transmission of knowledge | camps end with different knowledge | all camps identical |
 | 5 | Composable actions (properties of items and sources) | the novel-need test shows new behaviour | the solution space is enumerable, or identical in every seed |
 
 ## Stage 0: the gates
 
-`node scripts/lab.mjs --out gate_run --seeds 8 --fork 0 --days 12 --dynamics authored --branches none`, then `npx vite-node scripts/gates.ts -- gate_run`
-(exit code 1 on failure; `--record` writes `docs/gates.json`). A metric passes when the run's mean is within 3 standard errors of the
-recorded mean (standard error from both samples, with a floor of 0.5 on the spread), and every seed keeps at least 50 people.
+Use `npx vite-node scripts/gates.ts -- gate_run --file <matching-baseline.json>` on comparable
+lab output. The program reports means outside three standard errors of the recorded mean
+(spread from both samples, floor 0.5) and names seeds below 50 living people, including
+extinct settlements. These signals leave the exit code at zero. Invalid data or incompatible
+experiments still return an error. Recording needs an explicit `--record --file <path>`.
+Current rules cannot be checked against an unversioned baseline.
 
-VERIFIED: recorded from 8 seeds (Large, day 0 to 12). The same code on 4 of those seeds passes (not independent: same seeds, and
+Historical result recorded from 8 seeds (Large, day 0 to 12). The same code on 4 of those seeds passes (not independent: same seeds, and
 the runs are deterministic). A deliberately damaged world, random choice from day 0 on 4 seeds, fails 5 of 9 gates (workplaces 6.8
 against 17.8, solid homes 16.8 against 31.1, buildings 65.8 against 94.8, plots, homeless) and still passes people and deaths, so a gate
 is a smoke alarm for building and settlement, not for survival. LIKELY: the bands will need re-recording whenever a stage intentionally

@@ -41,6 +41,8 @@ export function loadUIState(): UIState {
 }
 
 export interface UICtx {
+  /** The live inhabitant UI must not show new viewer-wide history. */
+  inhabitMode?: boolean;
   game: Game;
   /** the #ui mount point */
   root: HTMLElement;

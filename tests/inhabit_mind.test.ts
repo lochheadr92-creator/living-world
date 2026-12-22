@@ -11,10 +11,13 @@ import { renderExperience, usageAndCost } from '../src/agent/experience_report';
 import { stubModel } from '../src/agent/model';
 import { mindProfile, validateProfile } from '../src/agent/profile';
 import {
-  PROTOCOL_V35,
   PROTOCOL_V36,
   PROTOCOL_V37,
   PROTOCOL_V38,
+  PROTOCOL_V43,
+  PROTOCOL_V44,
+  PROTOCOL_V45,
+  PROTOCOL_V46,
   buildPrompt,
   experiencesFromPrompt,
   profileFromPrompt,
@@ -56,13 +59,13 @@ describe('experimental inhabitant identity', () => {
     expect(social.socialTendencies).not.toEqual(solitary.socialTendencies);
   });
 
-  it('adds identity only to protocols 37 and 38 without changing the legacy pair', () => {
+  it('keeps identity in current profile protocols and preserves explicit legacy profile prompts', () => {
     const obs = observation();
     const profile = mindProfile(obs.self.name, 'neighbourly');
-    expect(protocolFor(false)).toBe(PROTOCOL_V35);
-    expect(protocolFor(true)).toBe(PROTOCOL_V36);
-    expect(protocolFor(false, true)).toBe(PROTOCOL_V37);
-    expect(protocolFor(true, true)).toBe(PROTOCOL_V38);
+    expect(protocolFor(false)).toBe(PROTOCOL_V43);
+    expect(protocolFor(true)).toBe(PROTOCOL_V44);
+    expect(protocolFor(false, true)).toBe(PROTOCOL_V45);
+    expect(protocolFor(true, true)).toBe(PROTOCOL_V46);
     expect(protocolHasProfile(PROTOCOL_V37)).toBe(true);
     expect(protocolHasProfile(PROTOCOL_V38)).toBe(true);
     expect(protocolHasProfile(PROTOCOL_V36)).toBe(false);
@@ -125,7 +128,7 @@ describe('outcome-grounded experimental memory', () => {
     });
     const live = await runLive(w, ben.id, model, { until: w.tick + 200, memory: true, profile });
     expect(calls).toBeGreaterThan(1);
-    expect(live.transcript.header.protocol).toBe(PROTOCOL_V38);
+    expect(live.transcript.header.protocol).toBe(PROTOCOL_V46);
     expect(live.transcript.calls.some((c) => c.result?.status === 'rejected')).toBe(true);
     const experiences = live.world.inhabitants![ben.id].experiences!;
     expect(experiences.some((x) => x.label === 'teleport:anywhere' && x.outcome === 'rejected')).toBe(true);

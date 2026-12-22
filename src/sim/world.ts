@@ -1,4 +1,9 @@
-import { STORE_INTEGRITY_FROM, runsRulesVersion } from './rulesversion';
+import { stockFingerprint } from './stock_observation';
+import { wellbeingTick } from './wellbeing';
+import { recallOnSight, seenIds, watchesFaces } from './rules_328';
+import { anticipationTick } from './rules_329';
+import { appraiseHope } from './rules_330';
+import { STORE_INTEGRITY_FROM, TOOL_PRIDE_FROM, runsRulesVersion } from './rulesversion';
 import { quietCompanyStep } from './quiet_company';
 import { socialGravityStep } from './social_gravity';
 import { runsSeenBuilders } from './bench_access';
@@ -56,7 +61,7 @@ import { CONCEPTION_CHECK_EVERY, LIFE_CHECK_EVERY, adoptOrphans, conceptionTick,
 import { updateNeeds } from './needs';
 import { perceive, refreshBeliefs } from './perception';
 import { fetchTick } from './fetch_home';
-import { rebuildMobileGrid } from './registry';
+import { gridCellChanged, rebuildMobileGrid } from './registry';
 import { decayGrievances } from './grievance';
 import { driftRelations } from './relations';
 import { bondWorkers, checkCommitments, excuseInPassing, flushDelayedBubbles, passingGreetings, updateConversations, updateRequests } from './social';
@@ -158,10 +163,14 @@ function stepPerson(world: World, p: Person): void {
   updateNeeds(world, p);
   if (tick % 60 === p.id % 60) updateRelocationPressure(world, p);
   if (tick % 60 === p.id % 60) reviewParticipation(world, p);
+  if (tick % 60 === p.id % 60) anticipationTick(world, p); // rules 329 (rules_329.ts): what they look forward to, from their own records
+  wellbeingTick(world,p);
   updateMood(world, p);
   illnessTick(world, p);
   apprenticeTick(world, p);
   lifeTickRich(world, p);
+  // A first-hand sighting may confirm the home later. Other hopes need only their original check.
+  if (p.goal?.done && (p.goal.done === tick || (p.goal.kind === 'home' && tick % 60 === p.id % 60))) appraiseHope(world, p);
   crowdTick(world, p);
   if (p.health <= 0) {
     killPerson(world, p, deathCauseOf(p));
@@ -174,7 +183,12 @@ function stepPerson(world: World, p: Person): void {
   const careEnded=reviewCareJourney(world,p);
   if(careEnded&&p.careJourney)cancelCareAcquisition(world,p,p.careJourney.to,p.careJourney.seen,careEnded);
   if ((tick + p.id) % PERCEIVE_EVERY === 0) fetchTick(world, p); // rules 264 (fetch_home.ts): a search out after dark is watched over here, every third tick, before they look about them
-  if ((tick + p.id) % PERCEIVE_EVERY === 0) perceive(world, p);
+  if ((tick + p.id) % PERCEIVE_EVERY === 0) {
+    // rules 328 (rules_328.ts): someone a memory is about coming newly into sight brings it back; only people with such memories pay for the check
+    const faces = watchesFaces(world, p) ? seenIds(p) : null;
+    perceive(world, p);
+    if (faces) recallOnSight(world, p, faces);
+  }
   if ((tick + p.id) % BELIEF_REFRESH_EVERY === 0) refreshBeliefs(world, p);
   if ((tick + p.id) % 12 === 5) noteConcerns(world, p);
   if (p.speech && p.speech.until < tick) p.speech = null;
@@ -355,7 +369,7 @@ export function spoilGoods(world: World): void {
       if (i >= 0) world.piles.splice(i, 1);
       world.byId.delete(pile.id);
       const cell = world.grid.cells.find((c) => c.includes(pile));
-      if (cell) cell.splice(cell.indexOf(pile), 1);
+      if (cell) { cell.splice(cell.indexOf(pile), 1); gridCellChanged(cell); }
     }
   }
 }
@@ -424,6 +438,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const b of world.buildings) if (b.wolfSkins) push('SkinHung' + b.id + ':' + b.wolfSkins);
   if (world.flood) push('Flood' + JSON.stringify(world.flood));
   for(const p of world.persons)for(const b of Object.values(p.beliefs))if(b.kind==='flood')push('FloodMemory'+p.id+':'+JSON.stringify(b));
+  for (const p of world.persons) for (const b of Object.values(p.beliefs)) if (b.stockObservation) push('StockMemory' + p.id + ':' + b.id + ':' + stockFingerprint(world, b));
   for (const p of world.persons) for (const b of Object.values(p.beliefs)) if (b.waterSupply !== undefined) push('WaterMemory' + p.id + ':' + b.id + ':' + b.seen + ':' + b.waterSupply);
   for (const pl of world.plots) if (pl.fallowUntil !== undefined) push('FieldRest' + pl.id + ':' + pl.fallowUntil);
   for (const p of world.persons) for (const b of Object.values(p.beliefs)) if (b.ecology !== undefined || b.fallowUntil !== undefined) push('EcologyMemory' + p.id + ':' + b.id + ':' + b.seen + ':' + b.ecology + ':' + b.fallowUntil);
@@ -459,6 +474,20 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.failedMend) push('FailedMend'+p.id+':'+id+':'+r.failedMend.at);
   // rules 314 (social_gravity.ts): a recent kindness between two people; absent until one is noted, so an older world hashes as it did
   for (const p of world.persons) for (const [id,r] of Object.entries(p.relations)) if(r.favorWarmth) push('FavorWarmth'+p.id+':'+id+':'+r.favorWarmth.until+':'+r.favorWarmth.strength);
+  for (const p of world.persons) if (p.wellbeing) push('Wellbeing'+p.id+JSON.stringify([p.wellbeing,p.mood,
+    Object.entries(p.cooldowns).filter(([k])=>k.startsWith('lift:'))]));
+  for (const t of world.tools) if(t.wornOnce||t.freshlyMended)push('Worn'+t.id+':'+Number(!!t.wornOnce)+':'+Number(!!t.freshlyMended));
+  // rules 327 (rules_327.ts): learned preferences; absent below 327, so an older world hashes as it did
+  for (const p of world.persons) if (p.taste) push('Taste'+p.id+JSON.stringify(p.taste));
+  // rules 328 (rules_328.ts): emotional memories; absent below 328
+  for (const p of world.persons) if (p.memories) push('Memories'+p.id+JSON.stringify(p.memories));
+  // rules 329 (rules_329.ts): anticipation; absent below 329
+  for (const p of world.persons) if (p.looking) push('Looking'+p.id+JSON.stringify(p.looking));
+  for (const p of world.persons) if (p.goal?.fulfilment) push('Fulfilment'+p.id+JSON.stringify(p.goal.fulfilment));
+  if (runsRulesVersion(world, TOOL_PRIDE_FROM)) {
+    for (const p of world.persons) if (p.workmanship) push('Pride'+p.id+JSON.stringify([p.workmanship,p.mood]));
+    for (const t of world.tools) push('Maker'+t.id+':'+t.maker+':'+Number(!!t.prideWitnessed));
+  }
   for (const t of world.tools) push(`W${t.id}:${t.kind},${t.tier},${r4(t.wear)},${t.holder},${t.ownerHh},${t.loan ? t.loan.borrower : 0}`);
   for (const c of world.carts) push(`K${c.id}:${r4(c.x)},${r4(c.y)},${c.puller},${r4(c.wear)},${JSON.stringify(c.load)}`);
   for (const b of world.buildings) {
@@ -556,6 +585,11 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) if (p.heard?.some(r => r.relationshipApplied)) push(`CountedStories${p.id}:${JSON.stringify(p.heard)}`);
   if (world.birthCount !== undefined) push(`Births${world.birthCount}`);
   for (const p of world.persons) {
+    for (const id of p.children) {
+      const account = p.relations[id]?.birth;
+      if (account) push('BirthKnowledge' + p.id + ':' + id + ':' + JSON.stringify(account));
+    }
+    if (p.heard?.some(r => r.birth)) push('BirthStories' + p.id + ':' + JSON.stringify(p.heard));
     for (const [id,r] of Object.entries(p.relations)) if (r.deathKnown) push(`DeathKnowledge${p.id}:${id}:${JSON.stringify(r.deathKnown)}`);
     if(p.heard?.some(r=>r.death)) push(`DeathStories${p.id}:${JSON.stringify(p.heard)}`);
   }
@@ -608,6 +642,15 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for(const p of world.persons)if(p.techniques)push(`Techniques${p.id}:${JSON.stringify(p.techniques)}`);
   for(const p of world.persons)if(p.trials)push(`Trials${p.id}:${JSON.stringify(p.trials)}`);
   for(const c of world.conversations)if(c.lesson)push(`Lesson${c.id}:${JSON.stringify(c.lesson)}`);
+  for (const c of world.conversations) if (c.mealTalk) push('MealTalk' + c.id + ':' + JSON.stringify(c.mealTalk));
+  for (const c of world.conversations) if (c.data.returnHelpAt !== undefined)
+    push('ReturnOffer' + c.id + ':' + JSON.stringify([c.data.returnHelpAt, c.data.items]));
+  for (const p of world.persons) {
+    for (const [id, r] of Object.entries(p.relations)) if (r.receivedHelp)
+      push('ReceivedHelp' + p.id + ':' + id + ':' + JSON.stringify(r.receivedHelp));
+    for (const a of [p.activity, p.suspended]) if (a?.data.conv?.returnHelpAt !== undefined)
+      push('OfferJourney' + a.id + ':' + JSON.stringify(a.data.conv));
+  }
   for(const c of world.conversations)if(c.childhood)push(`ChildTime${c.id}:${JSON.stringify(c.childhood)}`);
   if (world.inhabitants) for (const k of Object.keys(world.inhabitants).sort((a, b) => Number(a) - Number(b))) push(`E${k}:${JSON.stringify(world.inhabitants[Number(k)])}`);
   push(JSON.stringify(world.ledger.created) + JSON.stringify(world.ledger.consumed) + JSON.stringify(world.ledger.spoiled));

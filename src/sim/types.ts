@@ -110,6 +110,8 @@ export interface Belief {
   waterSupply?: import('./hydrology').WaterSign;
   fallowUntil?: number;
   items?: Items;
+  /** Contents-specific precision, date and provenance; the item proxy itself retains its historical meaning. */
+  stockObservation?: import('./stock_observation').StockMemory;
   need?: Items;
   state?: string;
   /** Dated observation of parts still inside a carcass, not withdrawable goods. */
@@ -161,6 +163,7 @@ export interface Relation {
   failedMend?: { at: number };
   /** rules 314 (social_gravity.ts): a recent help between this pair, kept a few days and then dropped; absent until one is noted */
   favorWarmth?: { until: number; strength: number };
+  receivedHelp?: import('./return_help').ReceivedHelp;
   /** rules 295 (mending.ts): the last time this person saw the other, of another household, at craft, carpentry, smith or kiln work, and which; kept 20 days */
   craftSeen?: import('./mending').CraftSeen;
   /** rules 260 (courting.ts): how many walks out this pair has made, and when the last was; on both sides, absent until the first */
@@ -170,6 +173,7 @@ export interface Relation {
   childhood?: import('./childhood').ChildhoodExperience[];
   company?: import('./companionship').CompanyExperience;
   deathKnown?: { learned: number; source: 'witness' | 'told' | 'grave'; via: number };
+  birth?: import('./family_news').BirthKnowledge;
   affinity: number;
   trust: number;
   familiarity: number;
@@ -535,6 +539,8 @@ export interface Payoff {
 /** what a person hopes for (life.ts; rich worlds only): the hope, since when, how far along (read from the world), when reached (0: not yet) */
 export type GoalKind = 'home' | 'family' | 'trade' | 'stocked' | 'respected';
 export interface Goal {
+  /** Rules 330. One appraisal credit, retained as the hope changes. */
+  fulfilment?: import('./rules_330').Fulfilment;
   /** An elder reconsidered an unmet family hope after actually experiencing continuing company. */
   companyHope?: {since:number;from:number};
   /** Earlier fulfilled hopes; at most one per kind, added only by rules 38 onward. */
@@ -611,6 +617,7 @@ export type RumourKind = 'generous' | 'brave' | 'reliable' | 'quarrelsome' | 'un
 export interface DeathNotice { id: number; name: string; hhId: number; tick: number }
 export interface Rumour {
   death?: DeathNotice;
+  birth?: import('./family_news').BirthNotice;
   /** This observer already changed their relation for the event; do not count it again as reputation. */
   relationshipApplied?: boolean;
   about: number;
@@ -842,6 +849,14 @@ export interface Person {
   lastInteraction: InteractionRecord | null;
   /** how they are doing, summed from what has happened to them (rich dynamics only; absent otherwise) */
   mood?: Mood;
+  wellbeing?: import('./wellbeing').Wellbeing;
+  workmanship?: { ids: number[]; completions: number[]; sightings: number[] };
+  /** rules 327 (rules_327.ts): learned enjoyment by area, its appraisal records and credited ids; absent below 327 */
+  taste?: import('./rules_327').Taste;
+  /** rules 328 (rules_328.ts): up to 16 emotional memories, each pointing at its appraisal record; absent below 328 */
+  memories?: import('./rules_328').Memory[];
+  /** rules 329 (rules_329.ts): what they look forward to and why; absent below 329 */
+  looking?: import('./rules_329').Looking[];
 }
 
 /** One thing that is weighing on, or lifting, a person for a while. */
@@ -854,6 +869,7 @@ export interface Thought {
   why: string;
 }
 export interface Mood {
+  withoutPride?: number;
   /** -100 (miserable) .. 100 (buoyant); refreshed every few seconds */
   level: number;
   thoughts: Thought[];
@@ -1037,6 +1053,9 @@ export interface Tool {
   loan: { lender: number; borrower: number; due: number; home?: number } | null;
   madeTick: number;
   maker: number;
+  prideWitnessed?: true;
+  wornOnce?: true;
+  freshlyMended?: true;
   /** rules 294 (mending.ts): the mark of a mend that held: who last mended it, when, and how many mends it has had; absent on a tool never mended by a mender */
   mended?: { by: number; at: number; times: number };
   /** rules 294 (mending.ts): present only while the tool is in a mender's hands (the custody is the ordinary `loan`, owner as lender): the material set aside, whose it was, when it was taken in, and how the work went once done */
@@ -1323,6 +1342,7 @@ export type ConvPurpose =
   | 'learn_skill';
 
 export interface Conversation {
+  mealTalk?: import('./remembered_meal').MealTalk;
   skillLesson?: import('./skill_coaching').SkillLesson;
   childhood?: import('./childhood').ChildhoodSession;
   /** Version 18: current lesson only; completed knowledge belongs to the learner. */
@@ -1568,7 +1588,18 @@ export interface World {
   inhabitants?: Record<number, InhabitantState>;
   /** optional hooks (tests / debug). Never required by the simulation. */
   hooks?: {
+    /** Read-only lab trace of the exact alternatives before the first setup attempt. */
+    onLegalRanking?: (ctx: import('./optutil').Ctx, ranked: readonly import('./optutil').Option[], trigger: string) => void;
+    /** Read-only diagnostics at review and actual setup; never saved or used to choose. */
+    onReviewRanking?: (ctx: import('./optutil').Ctx, ranked: readonly import('./optutil').Option[]) => void;
+    onOptionSetup?: (p: Person, option: import('./optutil').Option, activity: Activity | null, trigger: string) => void;
+    onAppraisal?: (p: Person, app: import('./rules_327').Appraisal, why: string, previous: number) => void;
+    onAdaptation?: (p: Person, source: 'memory' | 'anticipation', app: number,
+      response: import('./rules_331').Response, admitted: boolean) => void;
     /** Read-only review measurement, before any choice is made. */
+    onMoodChoice?: (p: Person, selected: string, neutral: string, withoutPride: string, changedScore: boolean) => void;
+    onThoughtChange?: (p: Person, added: Thought, removed?: Thought) => void;
+    onCraftEvidence?: (p: Person, tool: Tool, event: string) => void;
     onTravelReview?: (p: Person, a: Activity, option: 'present' | 'absent' | 'unkeyed') => void;
     onTravelReviewSwitch?: (p: Person, from: Activity, to: Activity, reason: string) => void;
     onFoodDemand?: (p: Person, stage: Stage, demand: number, unmet: number) => void;
@@ -1580,6 +1611,7 @@ export interface World {
     onNetCatch?: (toolId: number, fish: number) => void;
     onNetCatchLoss?: (toolId: number, fish: number, reason: string) => void;
     onActivityStart?: (p: Person, a: Activity) => void;
+    onMealTalk?: (c: Conversation, result: string, a: Person | null, b: Person | null) => void;
     /** Observation only; called once at the ordinary ending boundary, after claims are released. Never saved. */
     onActivityEnd?: (p: Person, a: Activity, outcome: 'success' | 'failed' | 'interrupted' | 'partial', detail: string) => void;
     /** Observation only, including a fatal bite before the person leaves the live registry. */

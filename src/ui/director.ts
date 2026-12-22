@@ -12,6 +12,7 @@ import { clampCamera } from '../render/camera';
 import { project } from '../render/iso';
 import { dayNumber } from '../sim/environment';
 import { agoText } from '../sim/inspect';
+import { connectedReel, type ConnectedStory } from '../sim/connected_history';
 import type { WorldEvent } from '../sim/types';
 import { Every, h, KeyedList, setBool, setHidden, setText, setVar, toggle } from './dom';
 import { icon } from './icons';
@@ -68,12 +69,13 @@ export function createDirector(ctx: UICtx, slots: Slots): Part & { toggle(): voi
   }
   const reelList = h('ul', { class: 'dir-list scroll', 'aria-label': `Notable events of the last ${REEL_DAYS} days` });
   const reelEmpty = h('p', { class: 'empty dir-empty' }, 'Nothing notable in the last three days.');
+  const connectedList = h('div', { class: 'dir-connected-list' });
+  const connectedBox = h('section', { class: 'dir-connected', 'aria-label': 'Connected histories', hidden: true }, h('h3', { class: 'cap' }, 'Follow a connection'), h('p', { class: 'muted' }, 'Retained contributions and what followed; choose one to look inside.'), connectedList);
   const reelPop = h(
     'section',
     { class: 'dir-reel glass', id: 'lw-dir-reel', 'aria-label': 'What happened', hidden: true },
-    h('header', { class: 'dir-reel-head' }, h('span', { class: 'cap' }, 'What happened'), h('span', { class: 'muted' }, 'the last three days')),
-    reelList,
-    reelEmpty,
+    h('header', { class: 'dir-reel-head' }, h('span', { class: 'cap' }, 'What happened'), h('span', { class: 'muted' }, 'events: last three days')),
+    h('div', { class: 'dir-reel-content scroll' }, reelList, reelEmpty, connectedBox),
   );
   const watchLabel = h('span', { class: 'ochip-label' }, 'Who to watch');
   const watchRow = h('div', { class: 'pill ochips glass', role: 'group', 'aria-label': 'Who to watch', hidden: true }, watchLabel);
@@ -181,8 +183,33 @@ export function createDirector(ctx: UICtx, slots: Slots): Part & { toggle(): voi
       row.btn.setAttribute('aria-label', `${ev.text} (day ${dayNumber(ev.tick)}). Look at it.`);
     },
   );
+  const connectionRows = new KeyedList<ConnectedStory, { el: HTMLButtonElement; story: ConnectedStory | null }>(
+    connectedList,
+    () => {
+      const el = h('button', { type: 'button', class: 'dir-row dir-connected-row' });
+      const row: { el: HTMLButtonElement; story: ConnectedStory | null } = { el, story: null };
+      el.addEventListener('click', () => {
+        const story = row.story; if (!story || !game.world.byId.has(story.targetId)) return;
+        if (on) setOn(false, 'viewer');
+        setReel(false);
+        game.focusEntity(story.targetId);
+        const panel = root.querySelector<HTMLElement>(game.world.byId.get(story.targetId)?.ent === 'person' ? '.insp-person' : '.insp-entity');
+        const findCard = () => [...(panel?.querySelectorAll<HTMLElement>('.connected-card') ?? [])].find(card => card.dataset.storyKey === story.key);
+        if (!findCard()) panel?.querySelector<HTMLButtonElement>('.connected-more')?.click();
+        const card = findCard();
+        const button = card?.querySelector<HTMLButtonElement>('.connected-summary');
+        if (button?.getAttribute('aria-expanded') === 'false') button.click();
+        findCard()?.scrollIntoView({ block: 'nearest' });
+      });
+      return row;
+    },
+    (row, story) => { row.story = story; row.el.dataset.storyKey = story.key; row.el.dataset.storyKind = story.kind; setText(row.el, story.title); row.el.setAttribute('aria-label', `${story.title}. ${story.connection} Look inside.`); },
+  );
   function refreshReel(): void {
     const events = reelOf(game.world, starsNow());
+    const connections = connectedReel(game.world);
+    connectionRows.sync(connections, story => story.key);
+    setHidden(connectedBox, connections.length === 0);
     rows.sync(events, (ev) => String(ev.id));
     setHidden(reelEmpty, events.length > 0);
     setHidden(reelList, events.length === 0);
