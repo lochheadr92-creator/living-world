@@ -75,4 +75,37 @@ The switch is `rich-no-found-missing`.
 the middle, refused saves, and the removal arm against 358 over three River days.
 The [360 pin](../tests/v360_continuation.test.ts) is gen-2 at ticks 600 and 720.
 
-Ordinary-world results: pending.
+## Ordinary-world results
+
+**No notice followed a theft, because there was no theft.** Normal rich worlds,
+immigration on, 60 days each, one run per seed and arm, at `a1ee48db`, counted by
+[the observer](../scripts/found_missing_observe.ts).
+
+| | Meadow | River | Forest | Total |
+|---|---|---|---|---|
+| Real thefts, seen or not | 0 | 0 | 0 | 0 |
+| Notices | 10 | 7 | 6 | 23 |
+| Explained by a housemate (once after a worry) | 6 | 3 | 3 | 12 |
+| Somebody at home was never asked, let go | 3 | 3 | 1 | 7 |
+| Household left that store | 1 | 1 | 1 | 3 |
+| Worries | 1 | 0 | 1 | 2 |
+| Worries with no theft behind them | 1 | 0 | 1 | 2 |
+| Still open at day 60 | 0 | 0 | 0 | 0 |
+| Names given, people asked by name | 0 | 0 | 0 | 0 |
+
+That is about one notice in eight world-days and one worry in 90. One worry was a
+housemate's meal, cleared half a day later. The other was three portions that had
+turned, never explained. With `rich-no-found-missing` there were no notices and no
+thefts. The arms diverge, so no life outcome is attributed. The allowances were
+adjusted after looking at these same seeds, so the false alarm figures are fitted to
+them and are not an independent estimate.
+
+A staged check took four portions from unattended homes, in the same seeds over
+24 days, at `a87fe9ca`. Only four homes qualified, all of one or two people, and two
+losses were noticed. That is too few for a rate.
+
+**Is it worth having?** As a story about theft, not on this evidence: names, denials
+and amends were only ever seen in staged tests. What ordinary worlds show is a
+small household misunderstanding about once a week, usually settled at home and
+usually only in the log. In a larger household a theft of four or five portions is
+mostly put down to ordinary meals.
