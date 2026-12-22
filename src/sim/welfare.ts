@@ -22,6 +22,7 @@ import { hasKnownWorry } from './known_worry';
 import { hasKnownWelfare, knownDependent } from './known_welfare';
 import { fetchBegin, fetchEnd, fetchWork, hasFetchData } from './fetch_home';
 import { personById } from './registry';
+import { PARENT_UNSEEN, noteParentVisit, parentsLeft } from './leaving_home';
 import { isFood, onGift, surplusOf } from './social';
 import type { Concern, ItemKind, Items, Person, World } from './types';
 
@@ -145,6 +146,13 @@ export function welfareOptions(ctx: Ctx): void {
     const known = concerns.some((c) => c.about === d.id);
     if (unseen && !known && (p.cooldowns['check' + d.id] ?? 0) <= world.tick) concerns.push({ about: d.id, kind: 'missing', seen: world.tick - 600, src: 'seen', from: p.id, checked: -99999 });
   }
+  // rules 359 (leaving_home.ts): so are the parents somebody left when they set up a home of their own
+  const left = parentsLeft(world, p);
+  for (const id of left) {
+    if (knowsDeath(p, id)) continue;
+    const wh = p.whereabouts[id];
+    if (world.tick - Math.max(wh?.tick ?? 0, p.leavingHome!.ended!) > PARENT_UNSEEN && !concerns.some((c) => c.about === id) && (p.cooldowns['check' + id] ?? 0) <= world.tick) concerns.push({ about: id, kind: 'missing', seen: world.tick - 600, src: 'seen', from: p.id, checked: -99999 });
+  }
   if (concerns.length > MAX_CONCERNS) concerns.length = MAX_CONCERNS;
   for (const c of concerns) {
     const subject = personById(world, c.about);
@@ -168,7 +176,7 @@ export function welfareOptions(ctx: Ctx): void {
       addBlocked(ctx, 'visit', `Check on ${name}`, c.about, 'they are not close enough to go looking', 'care');
       continue;
     }
-    const supplies = c.kind === 'missing' || c.kind === 'bereaved' || c.kind === 'newborn' ? null : suppliesFor(world, p, c.kind);
+    const supplies = c.kind === 'missing' && left.includes(c.about) ? suppliesFor(world, p, 'hurt') : c.kind === 'missing' || c.kind === 'bereaved' || c.kind === 'newborn' ? null : suppliesFor(world, p, c.kind);
     if (c.kind !== 'missing' && c.kind !== 'bereaved' && c.kind !== 'newborn' && !supplies) {
       addBlocked(ctx, 'visit', `Bring something to ${name}`, c.about, `has nothing to spare for someone ${KIND_WORD[c.kind]}`, 'care');
       continue;
@@ -386,6 +394,7 @@ registerHandler('visit', {
       addLog(world, p, 'social', `Looked in on ${t.name}: they were fine.`);
       a.data.outcome = 'fine';
       a.cycle = 1;
+      noteParentVisit(world, p, t);
       return 'done';
     }
     let moved = 0;
@@ -400,13 +409,15 @@ registerHandler('visit', {
     if (moved > 0) {
       onGift(world, p, t, got, 'care');
       const what = (Object.keys(got) as ItemKind[]).map((k) => `${got[k]} ${k}`).join(' and ');
-      addEvent(world, 'social', `${p.name} looked in on ${t.name}, who had looked ${KIND_WORD[(a.data.concern as Concern['kind'] | undefined) ?? concern?.kind ?? 'hungry']}, and brought ${what}.`, [p.id, t.id], t.x, t.y);
+      if (a.data.concern === 'missing' && parentsLeft(world, p).includes(t.id)) addEvent(world, 'social', `${p.name} went back to look in on ${t.name} and brought ${what}.`, [p.id, t.id], t.x, t.y);
+      else addEvent(world, 'social', `${p.name} looked in on ${t.name}, who had looked ${KIND_WORD[(a.data.concern as Concern['kind'] | undefined) ?? concern?.kind ?? 'hungry']}, and brought ${what}.`, [p.id, t.id], t.x, t.y);
       t.cooldowns.fedUntil = world.tick + 120;
       noteFed(world, p, t, (Object.keys(got) as ItemKind[]).some((k) => isFood(k) && (got[k] ?? 0) > 0)); // rules 214 (child_feeding.ts)
       p.concerns = p.concerns.filter((c) => c.about !== t.id);
       p.cooldowns['check' + t.id] = world.tick + CHECK_COOLDOWN;
       a.data.outcome = 'helped';
       a.cycle = 1;
+      noteParentVisit(world, p, t, a.data.concern === 'missing');
       return 'done';
     }
     // in need, and nothing to give after all

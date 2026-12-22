@@ -12,6 +12,7 @@ import {placeOptions} from './options_places';
 import {runsRulesVersion} from './rulesversion';
 import { reviewedOffer } from './gather_review';
 import { relocationOptions } from './relocation';
+import { leavingHomeOptions } from './leaving_home';
 import { oldShelterOptions } from './retire_lean_to';
 import {applyRouteExperience} from './route_learning';
 import { whileObserving } from './lifechanges';
@@ -97,6 +98,7 @@ function collectOptions(world: World, p: Person, collect: boolean, observer: boo
   placeOptions(ctx);
   relocationOptions(ctx);
   oldShelterOptions(ctx);
+  leavingHomeOptions(ctx); // rules 359 (leaving_home.ts)
   // Wait for hearth work as well as clothing, fire and shelter before offering a last resort.
   if (fireToCheck) offerFireCheck(ctx, fireToCheck);
   applyRouteExperience(ctx);

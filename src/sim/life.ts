@@ -3,6 +3,7 @@ import {companyProgress} from './companionship';
 import {hasLivedLife} from './lived_life';
 import { runsRulesVersion } from './rulesversion';
 import { hasAchievementAftermath } from './achievement';
+import { underParentsRoof } from './leaving_home';
 // A life of one's own (rich worlds only): what a person hopes for, what hurts them, and how age tells.
 //
 // * LIFE GOALS. On coming of age (or, for the founders, at the start) each adult takes up one hope from their nature: a home of
@@ -120,6 +121,7 @@ export function goalProgress(world: World, p: Person, g: Goal): number {
     case 'home': {
       const home = homeOf(world, householdOf(world, p));
       if (!home) return 0;
+      if (underParentsRoof(world, p)) return 0.25; // rules 359: shelter, but a parent's home and not their own
       return isSolidHome(home.type) ? Math.min(1, home.condition / 60) : 0.25;
     }
     case 'family':

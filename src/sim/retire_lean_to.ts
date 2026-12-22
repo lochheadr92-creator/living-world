@@ -7,6 +7,7 @@ import { delBelief, noteFailure, recentFailure } from './knowledge';
 import { addOption, beliefsByKind, eta, pen, spotNear, type Ctx } from './optutil';
 import { isWalkable, unregisterBuilding } from './registry';
 import { currentRelocation } from './relocation';
+import { isLeaversHome } from './leaving_home';
 import { runsRulesVersion } from './rulesversion';
 import type { Building, ItemKind, Person, World } from './types';
 
@@ -19,15 +20,18 @@ function knowsReplacement(ctx: Ctx): boolean {
   return !!home && home.hh === ctx.hh.id && isSolidHome(home.btype) && home.cond !== 0;
 }
 
-export function remembersRetiredShelter(ctx: Ctx, b: { btype?: string; hh?: number }): boolean {
-  return b.btype === 'lean_to' && b.hh === ctx.p.hhId && knowsReplacement(ctx);
+/** rules 359 (leaving_home.ts): the lean-to a member who told us they are leaving is about to live in */
+const leavers = (ctx: Ctx, b: { x?: number; y?: number; btype?: string }): boolean => b.x !== undefined && b.y !== undefined && isLeaversHome(ctx.world, ctx.p.hhId, { x: b.x, y: b.y, btype: b.btype });
+
+export function remembersRetiredShelter(ctx: Ctx, b: { x?: number; y?: number; btype?: string; hh?: number }): boolean {
+  return b.btype === 'lean_to' && b.hh === ctx.p.hhId && knowsReplacement(ctx) && !leavers(ctx, b);
 }
 
 export function oldShelterOptions(ctx: Ctx): void {
   const { world, p } = ctx;
   if (!knowsReplacement(ctx)) return;
   for (const old of beliefsByKind(p, ['building'])) {
-    if (old.btype !== 'lean_to' || old.hh !== p.hhId) continue;
+    if (old.btype !== 'lean_to' || old.hh !== p.hhId || leavers(ctx, old)) continue;
     ctx.options = ctx.options.filter(o => !(o.targetId === old.id && o.kind === 'deposit' && o.tag === 'store'));
     if (ctx.stage === 'child' || ctx.critical || recentFailure(world, p, old.id, 320)) continue;
     const items = old.items ?? {};
@@ -59,7 +63,7 @@ export function clearanceBlocker(w: World, p: Person, b: Building): string | und
   if (!enabled(w) || !hh || b.type !== 'lean_to' || b.hhId !== hh.id ||
       home?.ent !== 'building' || home.hhId !== hh.id || !isSolidHome(home.type) ||
       home.condition <= 0 || !isWalkable(w, home.doorX, home.doorY) ||
-      w.households.some(h => h.homeId === b.id)) reason = 'the household still needs this shelter';
+      w.households.some(h => h.homeId === b.id) || isLeaversHome(w, hh.id, b)) reason = 'the household still needs this shelter';
   else if (currentRelocation(hh) || b.upgrading || occupancy(w, b).length ||
       w.meals.some(m => m.placeId === b.id && m.status !== 'done' && m.status !== 'cancelled') ||
       w.persons.some(q => q.alive && (q.indoors === b.id ||

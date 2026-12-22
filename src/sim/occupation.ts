@@ -92,7 +92,7 @@ function workRole(p: Person, job: Work, activity?: Activity): Occupation | undef
     case 'explore': case 'search': return 'Scout';
     case 'fuel_fire': return 'Firekeeper';
     case 'converse': case 'argue': case 'alone': case 'wander': case 'visit': case 'attend':
-    case 'attend_meal': case 'claim_home': case 'relocate': case 'pay_respects':
+    case 'attend_meal': case 'claim_home': case 'leave_home': case 'relocate': case 'pay_respects':
     case 'eat': case 'eat_store': case 'drink': case 'sleep': case 'rest': case 'warm': case 'flee':
       return undefined;
     default: { const missing: never = kind; return missing; }

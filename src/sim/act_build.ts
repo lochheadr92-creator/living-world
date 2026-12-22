@@ -22,6 +22,7 @@ import {hearthInstallBlock,isHearthAction,hearthFuelBegin,hearthFuelWork} from '
 import {hasPromiseTargets,observePromiseTarget,finishedSiteHere} from './promise_targets';
 import {hasPromiseKnowledge} from './promise_knowledge';
 import {homeLayoutConflict} from './home_replacement';
+import {mayLayOutOwnHome,noteLeavingSite} from './leaving_home';
 import { preservesAccess, allSitesNeedAccess } from './construction_access';
 import { footprintOccupied, hasLayoutClaims, layoutClaimBlock, LAYOUT_OCCUPANCY_WAIT } from './layout_claims';
 import { proposeProject, creditProject, mayWorkProject, hasTownships } from './townships';
@@ -347,7 +348,7 @@ export function openSitesNear(world: World, near?: Spot): number {
 }
 
 /** The settlement is only so big: the rules that stop a duplicate or a pile-up of projects. Returns why not, or null. */
-export function siteConflict(world: World, type: Building['type'], hh: number, upgradeOf = 0, depositId = 0, at?: Spot): string | null {
+export function siteConflict(world: World, type: Building['type'], hh: number, upgradeOf = 0, depositId = 0, at?: Spot, leaver = false): string | null {
   if(housingCapacity(type)){
     if(!farmEnabled(world))return 'livestock housing is unavailable under these rules';
     if(world.buildings.some(b=>b.hhId===hh&&b.type===type)||world.sites.some(s=>s.hhId===hh&&s.type===type))return 'the household already has that livestock housing';
@@ -356,7 +357,7 @@ export function siteConflict(world: World, type: Building['type'], hh: number, u
   {const block=workshopSiteProblem(world,type,depositId,at?.x??NaN,at?.y??NaN);if(block)return block;}
   if(type==='cellar'){const why=cellarSiteConflict(world,hh);if(why)return why;}
   if(type==='well'){const why=wellSiteConflict(world,at?.x??NaN,at?.y??NaN);if(why)return why;}
-  const housing=homeLayoutConflict(world,type,hh,upgradeOf);if(housing)return housing;
+  const housing=homeLayoutConflict(world,type,hh,upgradeOf,leaver);if(housing)return housing;
   const rules = rulesOf(world);
   if (isFacilityType(type) || upgradeOf) {
     if (projectsUnderWay(world, !!upgradeOf, at) >= projectLimit(world)) return 'enough improvement projects are under way already';
@@ -401,8 +402,9 @@ registerHandler('plan_site', {
       const block=hearthInstallBlock(world,p,up);if(block)return block;
     }
     if (!up) for (let yy = sy; yy < sy + d.h; yy++) for (let xx = sx; xx < sx + d.w; xx++) if (!isFreeLand(world, xx, yy)) return 'the spot is no longer free';
+    if (a.data.leaving && !mayLayOutOwnHome(world, p, a)) return 'is no longer setting up a home of their own'; // rules 359 (leaving_home.ts)
     // someone may have started a project while this person was walking over
-    const why = siteConflict(world, type, a.data.hh as number, up, (a.data.depositId as number) ?? 0, { x: sx + d.w / 2, y: sy + d.h / 2 });
+    const why = siteConflict(world, type, a.data.hh as number, up, (a.data.depositId as number) ?? 0, { x: sx + d.w / 2, y: sy + d.h / 2 }, mayLayOutOwnHome(world, p, a));
     if (why) return why;
     a.duration = 26;
     a.tx = sx + d.w / 2;
@@ -418,7 +420,8 @@ registerHandler('plan_site', {
     const sy = a.data.sy as number;
     const up = (a.data.upgradeOf as number) ?? 0;
     if (!up) for (let yy = sy; yy < sy + d.h; yy++) for (let xx = sx; xx < sx + d.w; xx++) if (!isFreeLand(world, xx, yy)) return 'fail:someone built there first';
-    const why = siteConflict(world, type, a.data.hh as number, up, (a.data.depositId as number) ?? 0, { x: sx + d.w / 2, y: sy + d.h / 2 });
+    if (a.data.leaving && !mayLayOutOwnHome(world, p, a)) return 'fail:is no longer setting up a home of their own';
+    const why = siteConflict(world, type, a.data.hh as number, up, (a.data.depositId as number) ?? 0, { x: sx + d.w / 2, y: sy + d.h / 2 }, mayLayOutOwnHome(world, p, a));
     if (why) return `fail:${why}`;
     const claimBlock = layoutClaimBlock(world, p, a);
     if (claimBlock) return `fail:${claimBlock}`;
@@ -439,6 +442,7 @@ registerHandler('plan_site', {
     if(a.data.communal&&!mayShareType(world,type))return 'fail:this building cannot be a shared project';
     const site = createSite(world, type, sx, sy, type==='well'||a.data.communal?0:a.data.hh as number, p.id, { upgradeOf: up || undefined, depositId: (a.data.depositId as number) || undefined,...(a.data.improvement==='hearth'?{improvement:'hearth' as const}:{}) });
     proposeProject(world, p, site, a.goal, a.data.communal===true);
+    noteLeavingSite(p, a, site); // rules 359
     observe(world, p, site);
     const hh = householdOf(world, p);
     const verb = site.improvement==='hearth'?'marked out an indoor hearth for the':up ? `marked out the rebuilding of their ${buildingLabel((world.byId.get(up) as Building).type)} as a` : 'marked out a';

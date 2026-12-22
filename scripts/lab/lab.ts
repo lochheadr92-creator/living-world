@@ -79,6 +79,7 @@ import { fulfilmentOn, setFulfilment } from '../../src/sim/rules_330';
 import { homeProtectionOn, setHomeProtection } from '../../src/sim/rules_340';
 import { winterPickupOn, setWinterPickup } from '../../src/sim/winter_pickup';
 import { fireCheckOn, setFireCheck } from '../../src/sim/fire_check';
+import { leavingHomeOn, setLeavingHome } from '../../src/sim/leaving_home';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -1037,6 +1038,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = winterPickupOn();
       setWinterPickup(false);
       return () => setWinterPickup(was);
+    },
+  };
+  if (kind === 'rich-no-leaving-home') return {
+    spec: label, summary: 'nobody sets up a home of their own on leaving their parents; no effect below rules 359', apply: () => 'leaving home off',
+    install() {
+      const was = leavingHomeOn();
+      setLeavingHome(false);
+      return () => setLeavingHome(was);
     },
   };
   if (kind === 'rich-no-fire-check') return {
