@@ -79,6 +79,7 @@ import { fulfilmentOn, setFulfilment } from '../../src/sim/rules_330';
 import { homeProtectionOn, setHomeProtection } from '../../src/sim/rules_340';
 import { winterPickupOn, setWinterPickup } from '../../src/sim/winter_pickup';
 import { fireCheckOn, setFireCheck } from '../../src/sim/fire_check';
+import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -1037,6 +1038,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = winterPickupOn();
       setWinterPickup(false);
       return () => setWinterPickup(was);
+    },
+  };
+  if (kind === 'rich-no-shelf-count') return {
+    spec: label, summary: 'project planner counts a workshop from the glance again', apply: () => 'shelfCount off',
+    install() {
+      const was = shelfCountOn();
+      setShelfCount(false);
+      return () => setShelfCount(was);
     },
   };
   if (kind === 'rich-no-fire-check') return {

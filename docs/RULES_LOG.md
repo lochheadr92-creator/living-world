@@ -16,6 +16,8 @@ that cite either file for a rules checkpoint mean this file.
 
 ## Checkpoints (newest first)
 
+**Rules 361 checkpoint (23 December 2026).** The project planner counts what a workshop's own record shows lying there, as production has since rules 229, so a cart plan can see that it has the wood it needs. VERIFIED on three saved worlds continued from day 24 to day 50, one draw each: 6 carts with the change, 0 with it off, conservation holding in all six. Total walking, a nearly full yard and guests at a household yard are not addressed. See [Counting the bench for a plan](SHELF_COUNT_361.md), the removal arm `rich-no-shelf-count` and `tests/v361_continuation.test.ts`.
+
 **Rules 358 checkpoint (21 December 2026).** A critically cold person with no positive warmth option can walk to check one remembered fire. Sight alone refreshes the belief. Ordinary warming, danger, interruption and cooldowns still apply. In two staged forks Ulric warmed at fire 993 and Yusuf reached the heat of 1102 before hunger interrupted his approach. Both were alive but critically cold at their cutoffs. HOLD on deaths and runtime. See [Checking a remembered fire](FIRE_CHECK_358.md), the removal arm `rich-no-fire-check` and the [358 pin](../tests/v358_continuation.test.ts).
 
 **Rules 357 checkpoint (21 December 2026).** Repair for the meadow storage and step limits missed at 356. Keep direct contents observations in a short lossless form on disk. Avoid rebuilding the contents of a closed home when the earlier memory suffices. Firsthand dates, witnesses, access and exact counts retain the same meaning. No change to balance or memory duration. See [Cost of remembering stock](STOCK_COST_357.md), the removal arm `rich-no-357` and `tests/v357_continuation.test.ts`.

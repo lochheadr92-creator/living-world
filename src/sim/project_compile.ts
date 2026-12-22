@@ -4,6 +4,7 @@ import {toolRecipe} from './wooden_spear';
 import {isBodyPart,knownCarcassUnits} from './carcass_supply';
 import {CARCASS_WORK} from './carcass';
 import {knownTextileStock} from './textile_stock';
+import {shelfCount} from './shelf_count';
 // Build a finite prerequisite tree from personal knowledge. Compilation creates no action, reservation or material.
 import {TOOL_DEFS,isHomeType} from './constants';
 import {hasKnownResource} from './intent';
@@ -35,7 +36,7 @@ export function compileProject(ctx:Ctx,goal:ProjectGoal,ownPlan?:Pick<Intention,
   const key=item+':'+tier+':'+destination;if(path.has(key))throw new Error('cyclic production dependency for '+item);
   const chain=new Set(path);chain.add(key);
   const node:ProjectNode={id:nodes.length+1,item,quantity,tier,destination,method:'present',place:0,recipe:'',dependencies:[],alternatives:[],estimatedTicks:0};nodes.push(node);
-  const shelf=destination?knownTextileStock(world,p,p.beliefs[destination],item as ItemKind):0;
+  const shelf=destination?shelfCount(world,p,p.beliefs[destination],item as ItemKind):0;
   const held=item==='cart'?0:tier===1?toolsHeldBy(world,p.id,item as ToolKind).filter(t=>t.tier===1).length:availableForProject(world,p,ownPlan,item);
   if(shelf+held>=quantity)return node.id;
   if(item!=='cart'&&isBodyPart(item)&&knownCarcassUnits(ctx,item)>=quantity-shelf-held){node.method='supply';node.estimatedTicks=CARCASS_WORK*(quantity-shelf-held);return node.id;}
