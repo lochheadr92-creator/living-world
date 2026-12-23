@@ -1,3 +1,4 @@
+import { shoreTellable } from './hard_news';
 import { nearestHub } from './settlements';
 import { hashUnit } from './rng';
 import { compass } from './labels';
@@ -200,6 +201,11 @@ export function infoLine(world: World, b: Belief, a: number, c: number): string 
   if (b.amount <= 0 && (b.kind === 'berry_bush' || b.kind === 'fruit_tree' || b.kind === 'wild_grain' || b.kind === 'fish_spot')) {
     const what = b.kind === 'berry_bush' ? 'berry bushes' : b.kind === 'fruit_tree' ? 'fruit trees' : b.kind === 'wild_grain' ? 'wild grain' : 'fishing spot';
     return saying(['Don’t bother with the {thing} {where}: picked clean.', 'The {thing} {where} are bare now.', 'Nothing left at the {thing} {where}.'], a, c, 29, { thing: what, where: placeWords(world, b) });
+  }
+  // rules 363 (hard_news.ts): a low or dry shore is said to be so
+  if (shoreTellable(world, b)) {
+    const lines = b.waterSupply === 'dry' ? ['The water {where} has run dry.', 'Don’t go to the water {where}. It is gone.'] : ['The water {where} is getting low.', 'Not much water left {where}.'];
+    return saying(lines, a, c, 31, { where: placeWords(world, b) });
   }
   const noun = b.kind === 'berry_bush' ? 'berry bushes' : b.kind === 'fruit_tree' ? 'fruit trees' : b.kind === 'wild_grain' ? 'wild grain' : b.kind === 'fish_spot' ? 'good fishing' : b.kind === 'rock' ? 'stone' : b.kind === 'tree' ? 'good timber' : beliefNoun(world, b.kind);
   const lists = ['There’s {thing} {where}.', 'I saw {thing} {where}, {ago}.', 'Try {where} — {thing}, {ago}.'];

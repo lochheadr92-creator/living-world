@@ -82,6 +82,7 @@ import { fireCheckOn, setFireCheck } from '../../src/sim/fire_check';
 import { leavingHomeOn, setLeavingHome } from '../../src/sim/leaving_home';
 import { foundMissingOn, setFoundMissing } from '../../src/sim/found_missing';
 import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
+import { seasonNewsOn, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -1079,6 +1080,22 @@ export function parseIntervention(specIn: string): Intervention {
       const was = fireCheckOn();
       setFireCheck(false);
       return () => setFireCheck(was);
+    },
+  };
+  if (kind === 'rich-no-shore-news') return {
+    spec: label, summary: 'a low or dry shore stays a personal memory, as before rules 363; no effect below it', apply: () => 'rich-no-shore-news',
+    install() {
+      const was = shoreNewsOn();
+      setShoreNews(false);
+      return () => setShoreNews(was);
+    },
+  };
+  if (kind === 'rich-no-season-news') return {
+    spec: label, summary: 'a dry spell, lean season or flood reaches everyone at once, as before rules 363; no effect below it', apply: () => 'rich-no-season-news',
+    install() {
+      const was = seasonNewsOn();
+      setSeasonNews(false);
+      return () => setSeasonNews(was);
     },
   };
   if (kind === 'rich-no-found-missing') return {
