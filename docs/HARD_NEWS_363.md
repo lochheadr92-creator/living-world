@@ -17,3 +17,10 @@
 - The thought still ends when the season really ends, which nobody could know in advance. That was so before.
 - The public event line ("A dry spell sets in") is for the viewer and still appears at once. Winter is unchanged.
 - These thoughts change mood. No new preparation follows from them.
+
+## Ordinary worlds
+
+Measured 23 December 2026 with `scripts/batch_362_observe.ts`, one draw per arm. Output: `C:/dev/lw_labs/batch-362-20261223`.
+
+- **Season**, four fresh worlds to day 60: 1,328 times somebody came to feel a season or a flood, and 195 of those were by being told.
+- **Shore**, the same four worlds: never told, because no shore ran low. In rules-358 saves shores run low only in older, larger worlds. From the aspen save of day 180, with a shore low throughout, 7 shore reports reached 2 people in a day and a half. In meadow, low for a third of a day from day 228, none was told. Most people see the same lake for themselves, so there is rarely anybody left to tell. No dry shore was met, and no benefit is claimed.

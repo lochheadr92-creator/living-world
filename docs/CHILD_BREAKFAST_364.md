@@ -11,3 +11,18 @@ A child who has accepted a breakfast is offered the same walk to the table a gro
 ## Limits
 
 The host still asks one housemate for a breakfast, so a larger family does not sit down together because of this rule.
+
+## Ordinary worlds
+
+Measured 23 December 2026 with `scripts/batch_362_observe.ts`, one draw per arm. Output: `C:/dev/lw_labs/batch-362-20261223`.
+
+Four fresh worlds to day 40 (meadow, river, gen-1, forest):
+
+| Rule | Children who said yes | Ate |
+|---|---|---|
+| on | 53 | 43 |
+| off | 59 | 0 |
+
+**Open.** In three old, crowded worlds (rules-358 saves of days 180 and 228, a day and a half each) only 1 of 38 ate, and 32 were put down as "did not arrive". The cause is UNKNOWN. It was not compared with grown guests.
+
+An earlier 60-day run of the same script counted finished breakfasts again and again. Its breakfast totals are wrong and are not used.

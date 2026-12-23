@@ -7,6 +7,7 @@ import { DAY } from '../src/sim/constants';
 import { conservationReport } from '../src/sim/economy';
 import { setGraveAccess } from '../src/sim/grave_site';
 import { setSeasonNews, setShoreNews } from '../src/sim/hard_news';
+import { waterSign } from '../src/sim/hydrology';
 import { stageOf } from '../src/sim/people';
 import { stepWorld } from '../src/sim/world';
 import { argsOf, worldFromArgs } from './world_args';
@@ -20,9 +21,11 @@ if (off.includes('breakfast')) setChildBreakfast(false);
 const { w, startDay } = worldFromArgs(opt);
 const end = Number(opt('to', '60')) * DAY;
 const n = { shoreTold: 0, shoreHops: 0, shoreListeners: 0, seasons: 0, seasonFelt: 0, seasonHeard: 0, childInvited: 0, childAte: 0, childMissed: 0, graves: 0, gravesInGaps: 0 };
-const listeners = new Set<number>(), told = new Set<string>(), heardLog = new Set<string>(), meals = new Map<number, { child: number }>();
+const listeners = new Set<number>(), counted = new Set<number>(), told = new Set<string>(), heardLog = new Set<string>(), meals = new Map<number, { child: number }>();
 const graves = new Set(w.graves.map((g) => g.id));
 let lastHard = '';
+const missedWhy: Record<string, number> = {};
+let lowTicks = 0;
 const felt = new Set<string>();
 while (w.tick < end) {
   stepWorld(w);
@@ -33,17 +36,18 @@ while (w.tick < end) {
     if (!preservesAccess(w, g.x, g.y, 1, 1)) n.gravesInGaps++;
   }
   if (w.tick % 10) continue;
+  if (w.waterBodies?.some((b) => waterSign(b) !== 'wet')) lowTicks += 10;
   const hard = w.hardship ? `${w.hardship.kind}:${w.hardship.since}` : '';
   if (hard && hard !== lastHard) n.seasons++;
   lastHard = hard;
-  for (const m of w.meals) if (m.breakfast) for (const id of m.accepted) {
+  for (const m of w.meals) if (m.breakfast && !counted.has(m.id)) for (const id of m.accepted) {
     const p = w.persons.find((q) => q.id === id);
-    if (p && stageOf(w, p) === 'child' && !meals.has(m.id)) { meals.set(m.id, { child: id }); n.childInvited++; }
+    if (p && stageOf(w, p) === 'child' && !counted.has(m.id)) { counted.add(m.id); meals.set(m.id, { child: id }); n.childInvited++; }
   }
   for (const [id, r] of meals) {
     const m = w.meals.find((x) => x.id === id);
     if (m && m.status !== 'done' && m.status !== 'cancelled') continue;
-    if (m?.ate.includes(r.child)) n.childAte++; else n.childMissed++;
+    if (m?.ate.includes(r.child)) n.childAte++; else { n.childMissed++; const why = m?.missed[r.child] ?? m?.end ?? 'forgotten'; missedWhy[why] = (missedWhy[why] ?? 0) + 1; }
     meals.delete(id);
   }
   for (const p of w.persons) {
@@ -68,4 +72,4 @@ while (w.tick < end) {
 n.shoreListeners = listeners.size;
 const causes: Record<string, number> = {};
 for (const d of w.deceased ?? []) { const c = String((d as { cause?: string }).cause ?? 'unknown'); causes[c] = (causes[c] ?? 0) + 1; }
-console.log(JSON.stringify({ seed: w.settings.seed, from: startDay, day: w.tick / DAY, rules: w.settings.rulesVersion, off, alive: w.persons.filter((p) => p.alive).length, ...n, causes, conservation: conservationReport(w).ok }));
+console.log(JSON.stringify({ seed: w.settings.seed, from: startDay, day: w.tick / DAY, rules: w.settings.rulesVersion, off, alive: w.persons.filter((p) => p.alive).length, ...n, lowWaterDays: Number((lowTicks / DAY).toFixed(2)), missedWhy, causes, conservation: conservationReport(w).ok }));
