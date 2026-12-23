@@ -82,6 +82,7 @@ import { fireCheckOn, setFireCheck } from '../../src/sim/fire_check';
 import { leavingHomeOn, setLeavingHome } from '../../src/sim/leaving_home';
 import { foundMissingOn, setFoundMissing } from '../../src/sim/found_missing';
 import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
+import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfast';
 import { seasonNewsOn, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
@@ -1096,6 +1097,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-child-breakfast') return {
+    spec: label, summary: 'a child invited to breakfast has no way to go to it, as before rules 364; no effect below it', apply: () => 'rich-no-child-breakfast',
+    install() {
+      const was = childBreakfastOn();
+      setChildBreakfast(false);
+      return () => setChildBreakfast(was);
     },
   };
   if (kind === 'rich-no-found-missing') return {
