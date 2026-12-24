@@ -16,8 +16,9 @@ import type { FrameFault, FrameStage } from './frameloop';
 export const SPEEDS = [0.5, 1, 2, 4, 8, 16] as const;
 export const MAX_STEPS_PER_FRAME = 40;
 /**
- * Real milliseconds a frame may spend running ticks beyond what a smooth 60 fps frame owes at the speed asked for. Counting ticks alone
- * let a heavy world (Huge at 16x) spend 40 ticks, over a third of a second, in every frame, so the page answered three times a second.
+ * Real milliseconds a frame may spend running ticks before it stops to draw. A frame that is owed a tick always runs one, however long
+ * it takes. Counting ticks alone let a heavy world (Huge at 16x) spend 40 ticks, over a third of a second, in every frame, so the page
+ * answered three times a second; letting a 60 fps frame's share through first did the same in an old world, at 4 ticks of 73 ms.
  * What is owed past this is given up and counted, like a stall: the world slows down instead of the page freezing.
  */
 export const MAX_STEP_MS = 12;
@@ -166,11 +167,10 @@ export class Game {
       this.acc = this.acc % 1; // too far behind: skip the backlog rather than spiral
     } else this.acc -= n;
     let ran = 0;
-    // a smooth frame's share is always run; past it, the frame stops once it has spent MAX_STEP_MS stepping
-    const smooth = Math.ceil((this.speed * TPS) / 60) + 1;
-    const started = n > smooth ? this.clock() : 0;
+    // one tick is always run; after it, the frame stops once it has spent MAX_STEP_MS stepping
+    const started = n > 1 ? this.clock() : 0;
     for (let i = 0; i < n; i++) {
-      if (ran >= smooth && this.clock() - started >= MAX_STEP_MS) {
+      if (ran > 0 && this.clock() - started >= MAX_STEP_MS) {
         this.giveUp(n - ran);
         break;
       }

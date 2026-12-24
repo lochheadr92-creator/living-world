@@ -116,9 +116,8 @@ describe('a frame has a stepping budget in time, not only in ticks', () => {
     g.setSpeed(16);
     const dropped = g.playbackStats().dropped;
     const ran = g.advance(MAX_FRAME_DT); // owes 40 ticks
-    const smooth = Math.ceil((16 * TPS) / 60) + 1;
-    expect(ran).toBe(smooth); // its smooth share already took longer than MAX_STEP_MS
-    expect(g.playbackStats().dropped - dropped).toBe(40 - smooth);
+    expect(ran).toBe(2); // 10 ms, then 20: the second tick took it past MAX_STEP_MS
+    expect(g.playbackStats().dropped - dropped).toBe(40 - ran);
     expect(g.world.tick).toBe(ran);
   });
 
@@ -126,14 +125,40 @@ describe('a frame has a stepping budget in time, not only in ticks', () => {
     const g = heavy('budget-light', 0.1);
     g.setSpeed(16);
     expect(g.advance(MAX_FRAME_DT)).toBe(40);
-    const slow = heavy('budget-mid', 2); // 2 ms a tick: the budget allows a few past the smooth share
+    const slow = heavy('budget-mid', 2); // 2 ms a tick: the budget allows six
     slow.setSpeed(16);
     const ran = slow.advance(MAX_FRAME_DT);
-    expect(ran).toBeGreaterThan(Math.ceil((16 * TPS) / 60) + 1);
-    expect(ran).toBeLessThanOrEqual(Math.ceil((16 * TPS) / 60) + 1 + Math.ceil(MAX_STEP_MS / 2));
+    expect(ran).toBe(Math.ceil(MAX_STEP_MS / 2));
   });
 
-  it('a smooth 60 fps frame always gets its share, however slow its ticks', () => {
+  it('asking a heavy world to run faster never costs frames, and the speed it really gets is told', () => {
+    // each frame takes as long as its ticks and its drawing did, as on a real page
+    const play = (speed: number, tickMs: number, drawMs: number) => {
+      const g = heavy('budget-frames', tickMs);
+      g.setSpeed(speed);
+      let frames = 0, last = 0;
+      while (g.clock() < 20_000) {
+        const now = g.clock();
+        g.advance((now - last) / 1000);
+        last = now;
+        const after = g.clock() + drawMs;
+        g.clock = () => after;
+        let t = after;
+        g.clock = () => t;
+        g.tickHooks = { afterTick: () => ((t += tickMs), true) };
+        frames++;
+      }
+      return { fps: frames / 20, stats: g.playbackStats() };
+    };
+    const [two, sixteen] = [play(2, 73, 8), play(16, 73, 8)];
+    expect(two.fps).toBeGreaterThan(11);
+    expect(sixteen.fps).toBeGreaterThanOrEqual(two.fps * 0.95); // at 2x the odd frame is owed no tick at all, and is a short one
+    expect(sixteen.stats.achieved).toBeGreaterThan(1.1); // the world runs about as fast as it can either way
+    expect(sixteen.stats.achieved).toBeLessThan(1.5);
+    expect(sixteen.stats.behind).toBe(true);
+  });
+
+  it('a frame that is owed a tick always gets one, however slow its ticks', () => {
     const g = heavy('budget-smooth', 50);
     g.setSpeed(4);
     let ticks = 0;
