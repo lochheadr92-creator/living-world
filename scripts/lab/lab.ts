@@ -83,6 +83,7 @@ import { leavingHomeOn, setLeavingHome } from '../../src/sim/leaving_home';
 import { foundMissingOn, setFoundMissing } from '../../src/sim/found_missing';
 import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
 import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfast';
+import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { seasonNewsOn, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
@@ -1097,6 +1098,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-broken-promise') return {
+    spec: label, summary: 'hearing that a promise lapsed changes nothing, as before rules 365; no effect below it', apply: () => 'rich-no-broken-promise',
+    install: () => {
+      const was = brokenPromiseOn();
+      setBrokenPromise(false);
+      return () => setBrokenPromise(was);
     },
   };
   if (kind === 'rich-no-child-breakfast') return {

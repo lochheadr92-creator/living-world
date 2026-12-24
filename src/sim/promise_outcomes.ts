@@ -2,6 +2,7 @@ import {hasPromiseTargets,describeTargetEvidence,validateTargetEvidence,type Pro
 import {hasPromiseExpectations,storeKnownReport} from './promise_expectations';
 // Failed execution and knowledge of its outcome belong to the person who attempted the promise.
 import {DAY} from './constants';
+import {hearLapse} from './broken_promise';
 import {runsRulesVersion} from './rulesversion';
 import {completionContact,pendingCompletionReports} from './promise_knowledge';
 import {addLog} from './events';
@@ -66,6 +67,7 @@ export function receiveOutcomeReport(w:World,speaker:Person,listener:Person,requ
   const t=m.task,k=m.resolution;
   storeKnownReport(w,listener,{requestId,otherId:speaker.id,siteId:m.siteId,tick:w.tick,outcome:m.outcome,reason:`${speaker.name} reported: ${m.reason}`,role:'asker',...(t?{task:{kind:t.kind,item:t.item,asked:t.asked,...(t.offered!==undefined?{offered:t.offered}:{})}}:{}),resolution:{source:'helper report',tick:w.tick,from:speaker.id,resolvedAt:k.resolvedAt,commitmentId:k.commitmentId,...(k.targetEvidence?{targetEvidence:{...k.targetEvidence}}:{}),...(k.attempt?{attempt:{...k.attempt}}:{}),conversationId}});
   if(memories.length>32)memories.shift();
+  hearLapse(w,speaker,listener,m.outcome,m.reason);
  }
  addLog(w,listener,'social',`Heard ${speaker.name}'s explanation for request #${requestId}; this is their account, not an independently witnessed cause.`);
  if(m.resolution.targetEvidence)return m.resolution.targetEvidence.source==='observed completion'?'I saw the completed building where the site stood. I did not complete all of my promised contribution.':m.resolution.targetEvidence.source==='completed here'?'I finished the building work at the site, but did not deliver all the materials I had promised. There is no longer a site to receive them.':`The ${m.resolution.targetEvidence.kind} I promised to help with was no longer there when I looked. I do not know what happened.`;

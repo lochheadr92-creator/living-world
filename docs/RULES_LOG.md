@@ -451,3 +451,5 @@ Rules version 33 lets a person short of wood or stone whose pack has no room lea
 version collisions, verified scope and unrun measurements. Candidate version 8 courier
 and version 9 table eating are applied at version 11 on the local-main lineage.
 Untagged 8/9 saves are refused as ambiguous; never relabel them.
+
+**Rules 365**: a lapsed promise is felt when the other person hears of it from the helper, and a lapse with no reason leaves an apology owed. See BROKEN_PROMISE_365.md. Switch `rich-no-broken-promise`.

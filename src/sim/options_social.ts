@@ -72,6 +72,7 @@ import { MAKING_NOTE, MAX_ACTIVE_COMMITMENTS, activeCommitments, helpersOn, outs
 import { outstandingForPlan, projectAsksOn } from './intent';
 import { attendOptions } from './occasions';
 import { wantsAmends } from './grievance';
+import { promiseDoubt } from './broken_promise';
 import { mealOptions } from './meals';
 import { welfareOptions, seekCarerOptions } from './welfare';
 import type { ConvData } from './social';
@@ -514,6 +515,7 @@ function optRequest(ctx: Ctx): void {
         if (stall > 0) sc.add('the site has stood waiting', stall);
         const experience=helperExperience(world,p,c.q.id,materialRequestKind(item),item);
         sc.add('personally received this material on an earlier request',experience.bonus);
+        const doubt=promiseDoubt(world,p,c.q.id);if(doubt)sc.add('they let me down and gave no reason',-doubt);
         mkSocial(
           ctx,
           c,
