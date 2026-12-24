@@ -6,7 +6,7 @@ import { createWorld } from '../src/sim/factory';
 import { currentWorldSettings } from '../src/sim/profiles';
 import { stepWorld } from '../src/sim/world';
 
-// Recorded on the rules 366 change before its successor.
+// Recorded on the rules 366 change, and again on 24 December 2026 with its repair, before 366 landed and before its successor.
 // Never re-record to make a later change pass.
 it('continues the recorded rules-366 gen-2 world', () => {
   const w = createWorld({ ...currentWorldSettings('normal', 'gen-2', { immigration: true }), rulesVersion: 366 });
@@ -18,8 +18,8 @@ it('continues the recorded rules-366 gen-2 world', () => {
   const at600 = hash(saved);
   const at720 = hash(serializeWorld(w));
   console.log('v366 continuation baseline', JSON.stringify({ at600, at720, conservation: conservationReport(w).ok }));
-  expect(at600).toBe('12b617bb098628be7e2479fbfa0ac8f697b637e6af52671bfa378688f27c86fc');
+  expect(at600).toBe('71f69860feef328520fe83408bb6ee30a8672442f9256f3f6a81811aed5470d4');
   expect(serializeWorld(back)).toBe(serializeWorld(w));
-  expect(at720).toBe('77c9bc4054fb4590ee34cda20da14559387bca8ad5cd74f604401b38a29e8bbe');
+  expect(at720).toBe('7fd10bc5e1e45668a10d48099226cf3bcdeb1625a9aec1f4cb291917597b9d59');
   expect(conservationReport(w).ok).toBe(true);
 }, 120000);

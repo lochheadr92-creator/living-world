@@ -1,6 +1,7 @@
 import { DAY } from './constants';
 import { quarrelFactor } from './mood';
 import { addEvent, addLog } from './events';
+import { amendName } from './lasting_name';
 import { relOf } from './relations';
 import type { GrievanceCause, Person, World } from './types';
 
@@ -73,7 +74,8 @@ export function settleBoth(world: World, a: Person, b: Person, how: string): voi
 
 /** A gift to someone who is sore at the giver eases it in proportion to how much it mattered. */
 export function endGrievanceOnGift(world: World, giver: Person, receiver: Person, severity: number): void {
-  easeGrievance(world, receiver, giver, 8 + 14 * severity, 'a gift');
+  const cause = receiver.relations[giver.id]?.grievance?.cause;
+  if (easeGrievance(world, receiver, giver, 8 + 14 * severity, 'a gift') && cause) amendName(world, receiver, giver.id, cause); // rules 366
   easeGrievance(world, giver, receiver, 4, 'giving something');
   const rr = receiver.relations[giver.id];
   if (rr && !rr.grievance) rr.avoidUntil = 0;

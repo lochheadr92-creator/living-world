@@ -56,6 +56,7 @@ function keep(world: World, p: Person, r: Rumour): boolean {
   // the same story told twice is one story (the fresher telling kept); the same kind of deed a day apart is another story
   const same = list.find((x) => sameStory(x,r));
   if (same) {
+    if (r.hops === 0 && same.hops > 0) noteLasting(world, p, r, WEIGHT[r.kind]); // rules 366: heard of, and now seen
     if (r.hops < same.hops) Object.assign(same, r);
     if (singleCountFor(world) && r.relationshipApplied) same.relationshipApplied = true;
     return false;
