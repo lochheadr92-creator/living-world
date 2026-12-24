@@ -23,5 +23,10 @@ Lab switch: `rich-no-broken-promise`.
 
 Limit: a helper who was held up once, early on, and then had plenty of time still has that as their reason.
 
+Ordinary worlds, 24 December 2026, after the repair: four fresh seeds to day 60, two draws each (`scripts/batch_r1_observe.ts`).
+40 lapses were heard of: 26 tried and could not, 13 did only part, 1 had to see to their own needs, and none gave no reason. So the
+heavy cost, the apology owed and the doubt when asking again did not happen once. Before the repair, 2 of 9 reports in three worlds
+to day 40 gave no reason. Those paths are now shown only in staged tests.
+
 Not covered: somebody who never hears a report feels nothing. Theft (the rest of G69) and refusals (the rest of G74) are unchanged.
 The amend is the ordinary apology, so it carries no goods.
