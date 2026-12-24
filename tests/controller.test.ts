@@ -52,6 +52,7 @@ describe('the clock: simulation results do not depend on frame rate', () => {
   it('one second of real time at speed s runs about s x TPS ticks, capped per frame', () => {
     for (const s of SPEEDS) {
       const g = new Game({ seed: 'speed-count' });
+      g.clock = () => 0; // the count owed, whatever this machine is busy with (the time limit has its own test, frame_loop.test.ts)
       g.setSpeed(s);
       let ticks = 0;
       for (let i = 0; i < 60; i++) ticks += g.advance(1 / 60);

@@ -1,18 +1,18 @@
-# Owner workflow rules
+# Workflow rules
 
-Owner decision: 2026-10-21. This is the authoritative repository workflow for both
-Codex and Claude. The project is maintained by one owner working with an AI agent.
-This decision persists across sessions; do not ask the owner to reconfirm it.
+Ryan's decision, 2026-10-21. This is the authoritative repository workflow for both
+Codex and Claude. Ryan is the only developer and works with AI agents.
+This decision persists across sessions; do not ask him to reconfirm it.
 
 ## Default delivery
 
 Implement the authorized change, inspect the diff, run appropriate checks, fix concrete
-findings, record the result, and commit/push within the owner's authorized scope.
+findings, record the result, and commit/push within the scope Ryan authorized.
 When integration is authorized, integrate directly into main and push normally.
 Do not ask for permission again when the current task already provides it.
 Explicit read-only, no-commit, no-push or other task boundaries still apply.
 
-- No mandatory pull requests. Open a PR only when the owner explicitly requests one.
+- No mandatory pull requests. Open a PR only when Ryan explicitly asks for one.
 - No mandatory second reviewer, independent approval or approval round.
 - Review is part of the work. Record findings and their resolution; do not turn the
   record into another approval gate.
@@ -35,7 +35,7 @@ actual protections. Keep the difference between mechanism evidence and measured 
 ## Preventing workflow drift
 
 Do not add PR requirements, required reviewers, repeated approval gates, or a blanket
-"never merge" policy unless the owner explicitly changes this decision.
+"never merge" policy unless Ryan explicitly changes this decision.
 This supersedes conflicting workflow instructions in older handoffs, PR descriptions,
 branch-specific notes, copied prompts, and earlier repository policy.
 Historical review verdicts remain historical evidence, not current delivery requirements.
@@ -44,5 +44,4 @@ Historical review verdicts remain historical evidence, not current delivery requ
 This is a committed agent workflow policy, not a GitHub branch-protection ruleset.
 GitHub was verified on 2026-10-21 to have no rulesets applying to main and main was
 unprotected. If that changes, identify the actual restriction rather than silently
-creating a PR or bypassing it. Any change to this owner policy requires an explicit
-owner instruction.
+creating a PR or bypassing it. Any change to this policy needs Ryan to ask for it.

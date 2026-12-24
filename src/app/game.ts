@@ -16,11 +16,15 @@ import type { FrameFault, FrameStage } from './frameloop';
 export const SPEEDS = [0.5, 1, 2, 4, 8, 16] as const;
 export const MAX_STEPS_PER_FRAME = 40;
 /**
- * Real milliseconds a frame may spend running ticks beyond what a smooth 60 fps frame owes at the speed asked for. Counting ticks alone
- * let a heavy world (Huge at 16x) spend 40 ticks, over a third of a second, in every frame, so the page answered three times a second.
+ * Real milliseconds a frame may spend running ticks before it stops to draw. A frame that is owed a tick always runs one, however long
+ * it takes, and may run a smooth 60 fps frame's share past this limit while the whole frame, drawing included, stays inside FRAME_MS.
+ * Counting ticks alone let a heavy world (Huge at 16x) spend 40 ticks, over a third of a second, in every frame, so the page answered
+ * three times a second; always letting the smooth share through did the same in an old world, at 4 ticks of 73 ms.
  * What is owed past this is given up and counted, like a stall: the world slows down instead of the page freezing.
  */
 export const MAX_STEP_MS = 12;
+/** 20 frames a second. Measured on 24 December 2026: with a flat 12 ms, a day-60 town at 16x lost a third of its speed to go from 18 to 23 */
+export const FRAME_MS = 50;
 /** the longest stretch of real time one frame may account for; a longer gap (hidden tab, a stalled frame) is a stall, not a debt */
 export const MAX_FRAME_DT = 0.25;
 /** real seconds over which the achieved playback rate is measured */
@@ -81,6 +85,8 @@ export class Game {
   /** fractional ticks owed (0..1): the renderer interpolates between the previous and current tick by this much */
   alpha = 0;
   private acc = 0;
+  /** real milliseconds the last frame spent running ticks */
+  private lastStepMs = 0;
   selectedId = 0;
   following = false;
   debug = false;
@@ -166,11 +172,13 @@ export class Game {
       this.acc = this.acc % 1; // too far behind: skip the backlog rather than spiral
     } else this.acc -= n;
     let ran = 0;
-    // a smooth frame's share is always run; past it, the frame stops once it has spent MAX_STEP_MS stepping
+    // one tick is always run; after it, the frame stops once it has spent MAX_STEP_MS stepping, or for a smooth frame's share once
+    // that would make the whole frame longer than FRAME_MS, going by what the last one spent on everything else
     const smooth = Math.ceil((this.speed * TPS) / 60) + 1;
-    const started = n > smooth ? this.clock() : 0;
+    const room = Math.max(MAX_STEP_MS, FRAME_MS - (real * 1000 - this.lastStepMs));
+    const started = this.clock();
     for (let i = 0; i < n; i++) {
-      if (ran >= smooth && this.clock() - started >= MAX_STEP_MS) {
+      if (ran > 0 && this.clock() - started >= (ran < smooth ? room : MAX_STEP_MS)) {
         this.giveUp(n - ran);
         break;
       }
@@ -187,6 +195,7 @@ export class Game {
         break;
       }
     }
+    this.lastStepMs = this.clock() - started;
     n = ran;
     this.alpha = this.acc;
     this.lastFrameTicks = n;

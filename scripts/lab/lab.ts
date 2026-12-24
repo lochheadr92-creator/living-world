@@ -252,7 +252,7 @@ import { setTownships, townshipsOn } from '../../src/sim/townships';
 // A world is deterministic and a save round trip is exact (tests/save.test.ts), so a fork is a true "same world, one difference" pair.
 // But the world is also chaotic: any change, however small, moves every later random draw, so one pair proves nothing. Two things make
 // the comparison usable:
-//   * the NOISE FLOOR: a `nudge` branch changes nothing but one random draw. Whatever it does to the outcome is what chance alone does.
+//   * the NOISE FLOOR: a `nudge` branch changes nothing but the random stream (nudge.ts). Whatever it does to the outcome is what chance alone does.
 //   * the ENSEMBLE: the same pair is made for many seeds and compared as paired differences (scripts/lab/stats.ts).
 // An effect is only worth reporting if it is systematic across seeds (its confidence interval excludes 0) and larger than the nudge's.
 //
@@ -304,6 +304,7 @@ import { unregisterSource } from '../../src/sim/registry';
 import type { SourceType, World } from '../../src/sim/types';
 import { setWolfSearchMemory } from '../../src/sim/wildlife';
 import { hashWorld, stepWorld } from '../../src/sim/world';
+import { nudgeWorld } from './nudge';
 
 /** What a branch is allowed to change. `apply` edits the forked copy; `install` flips a module-level switch and returns how to flip it back. */
 export interface Intervention {
@@ -338,7 +339,7 @@ const ALIASES: Record<string, string> = {
 export const DEFAULT_BRANCHES = ['nudge:1', 'nudge:2', 'no-wolf-memory', 'random-choice', 'no-wood', 'no-food', 'no-clay'];
 
 /**
- * Specs: `control`; `nudge:N` (draw N random numbers and change nothing else: the noise floor); `remove:<type+type>:<radius>` (delete
+ * Specs: `control`; `nudge:N` (give the world its Nth new random stream and change nothing else: the noise floor); `remove:<type+type>:<radius>` (delete
  * those sources within the radius of any settlement); `random-choice` (rank options by a hash, not by utility); `no-wolf-memory`
  * (switch off an optimisation that is meant to be exact: a branch that is not identical to the control would be a bug).
  * `rich-no-night` (alias `rich-no-plans`) is rich with private plans removed altogether - night preparation AND the projects
@@ -787,12 +788,13 @@ export function parseIntervention(specIn: string): Intervention {
   if (kind === 'rich-no-metabolism') return { spec: label, summary: 'restore the base drains of 0.03 hunger and 0.04 thirst a tick (rules 194 and earlier) and nothing else; no effect below rules 195', install() { const was = metabolismOn(); setMetabolism(false); return () => setMetabolism(was); } };
   if (kind === 'nudge') {
     const n = Number(a ?? 1);
+    if (!Number.isSafeInteger(n) || n < 1) throw new Error(`nudge:N wants a whole number from 1, not ${spec}`);
     return {
       spec: label,
-      summary: `${n} extra random draw${n === 1 ? '' : 's'} at the fork and nothing else (the noise floor)`,
+      summary: `a new random stream (number ${n}) from the fork and nothing else (the noise floor)`,
       apply: (w) => {
-        for (let i = 0; i < n; i++) w.rng.next();
-        return `${n} draws`;
+        nudgeWorld(w, n);
+        return `stream ${n}`;
       },
     };
   }

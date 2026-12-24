@@ -1,4 +1,15 @@
-# Roadmap execution handoff — rules 161
+# Handoff: where to look
+
+This file does not hold the present state. In this order:
+
+1. `AGENTS.md`, which starts with the work list and says how to claim from it.
+2. The last section of the brain note `projects/claude-living-world`: what was built, checked and left open, with the commit it was true at.
+3. The newest `docs/HANDOFF_*.md`, and `docs/RULES_LOG.md` for what each rules version changed.
+4. Git, for the branch, the head and uncommitted work.
+
+Everything below is history, from rules 161 (November 2026) back. Its stop notes, questions and next steps are closed. Do not act on them.
+
+# History: roadmap execution handoff, rules 161
 
 **Stop, 9 November 2026, before any commit or push.** The preserve-and-push task stopped at Stage 0 step 4. Two simulation workers were running, so Stages A–E were not started. Nothing was committed or pushed. `origin/main` is still `449a5f336930f035f6071df0946032db68f85f44`. Local `main` is still `e019cb33c0a94c8aadec96d17648255cac6c1d56`, 25 commits ahead, and `git merge-base --is-ancestor origin/main main` exited 0. This HANDOFF edit is uncommitted. It was not part of the dirty set found at the start.
 

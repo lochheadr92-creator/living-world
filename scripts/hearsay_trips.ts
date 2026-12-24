@@ -1,7 +1,7 @@
 // P1.2 measurement (rules 154): wasted trips to told food places per 100 food trips.
 // Usage: vite-node scripts/hearsay_trips.ts <seed> <arm> <out.json> [forkDays=5] [days=20]
 // Arms: control | nudge:N | rich-no-confidence. Every arm forks the same ordinary Normal arrivals-on world at the same
-// tick; a nudge changes one random draw (the noise floor), the removal changes only rules-154 weighing.
+// tick; a nudge changes only the random stream (the noise floor), the removal changes only rules-154 weighing.
 // Observation only: hooks record activity starts/ends; nothing is written to the world.
 import {writeFileSync} from 'node:fs';
 import {createWorld} from '../src/sim/factory';

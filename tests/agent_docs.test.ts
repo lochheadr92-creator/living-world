@@ -21,6 +21,25 @@ describe('agent instruction files', () => {
     expect(Buffer.byteLength(claude, 'utf8')).toBeLessThan(600);
   });
 
+  it('AGENTS.md gives the work list first, in batches, as the list itself does', () => {
+    const start = text('AGENTS.md').split('\n## Start here: the work list\n')[1]?.split('\n## ')[0] ?? '';
+    expect(start).toContain('knowledge/living-world/2026-12-23-full-works-list');
+    expect(start).toContain('first batch');
+    expect(start).not.toMatch(/one at a time/i);
+  });
+
+  it('HANDOFF.md opens by pointing to the present state, not with an old stop note', () => {
+    const top = text('HANDOFF.md').split('\n# History')[0];
+    expect(top.length).toBeLessThan(1500);
+    expect(top).toContain('AGENTS.md');
+    expect(top).not.toMatch(/uncommitted\. It was|PID/);
+  });
+
+  it('the instruction files speak of Ryan, never of an owner apart from him', () => {
+    for (const file of ['AGENTS.md', 'WORKFLOW.md', 'PRODUCT_VISION.md', 'docs/DEVELOPMENT_POLICY.md'])
+      expect(text(file).match(/^.*\b(?:the|an?|one|explicit) owner\b.*$|^.*\bOwner (?:decision|workflow)\b.*$|^.*\bowner (?:decision|instruction|policy)\b.*$/gm) ?? [], file).toEqual([]);
+  });
+
   it('the rules log exists and takes new entries under its first heading', () => {
     expect(text('docs/RULES_LOG.md')).toContain('\n## Checkpoints (newest first)\n');
   });

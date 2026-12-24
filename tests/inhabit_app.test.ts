@@ -14,6 +14,7 @@ const DAY = 2400;
 describe('the clock\'s tick hooks', () => {
   it('run around every tick, and a false from afterTick ends the frame', () => {
     const game = new Game({ seed: 'hooks' });
+    game.clock = () => 0; // the hooks end the frame here, not the time limit
     let before = 0;
     let after = 0;
     game.tickHooks = {

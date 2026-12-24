@@ -7,8 +7,9 @@ every session, so it stays short.
 Ryan, 23 December 2026: every agent reads the work list before anything else, and "proceed with next work" means work down it.
 - The list: brain note `knowledge/living-world/2026-12-23-full-works-list`, on disk at
   `C:\dev\brain\knowledge\living-world\2026-12-23-full-works-list.md`. It holds the order, the state of each item and how to claim one.
-- Take the first item in its work order that is not ticked, claimed or blocked. One at a time. A task Ryan names himself comes first.
-- It covers building, testing and committing on the item's own branch, not merging into `main`.
+- Take the first batch in its work order that still has open items, 3 to 5 items at a time (Ryan, 24 December 2026). Skip a blocked item and
+  say why beside it. A task Ryan names himself comes first.
+- Use one branch per batch and one commit per item. It covers building, testing and committing there, not merging into `main`.
 - For choosing what comes next it replaces `docs/GROWTH_PLAN.md`, `docs/DEPENDENCY_CHAIN_PROGRAMME.md`, `docs/GAP_LEDGER.md`, older
   handoffs and older queues. They stay as evidence.
 - If you cannot read the brain vault, say so and ask. Do not pick work from another list.
@@ -29,7 +30,7 @@ Add nothing per version to this file. Older documents that cite `AGENTS.md` or `
 
 **Before planning, editing, committing or pushing:** read `WORKFLOW.md` and `PRODUCT_VISION.md`, including
 [Feature increments: new capability and stronger connections](PRODUCT_VISION.md#feature-increments-new-capability-and-stronger-connections).
-Owner decision, 1 November 2026: each feature increment must add one meaningful new
+Ryan, 1 November 2026: each feature increment must add one meaningful new
 inhabitant mechanic/capability and strengthen existing systems through the same observable
 causal chain. Name both outcomes, complete the necessary connecting implementation and
 repairs, and verify both. Dedicated repairs, compatibility, performance and documentation
@@ -39,9 +40,9 @@ Branch lifecycle: [docs/BRANCH_LIFECYCLE.md](docs/BRANCH_LIFECYCLE.md). Use main
 
 Two files govern how work happens here, and both come before the technical map below.
 
-- **[WORKFLOW.md](WORKFLOW.md) — delivery rules.** The owner's standing workflow: no mandatory
+- **[WORKFLOW.md](WORKFLOW.md) — delivery rules.** Ryan's standing workflow: no mandatory
   PR, second reviewer or repeat-approval loop. It supersedes older workflow instructions and must
-  not be changed without an explicit owner instruction.
+  not be changed unless Ryan asks for it.
 - **[PRODUCT_VISION.md](PRODUCT_VISION.md) — product direction.** What is being built and how to
   judge whether a change delivered it. Read it before planning any behavioural feature.
 
@@ -88,10 +89,10 @@ Scaling and performance history: `docs/SCALING.md`.
   deaths and adverse or favourable changes. Investigate causes and uncertainty. No death count, population floor or other
   life outcome alone fails or holds work. Act on broken contracts, demonstrated defects or substantial unintended systemic
   regressions. Keep engineering limits and evidence integrity separate. Never retune a world to clear an outcome flag.
-- One current simulation: new product worlds use the integrated rules (`settings.dynamics = 'rich'` internally), with no player-facing mode toggle. Accepted improvements become standard. The 2026-10-17 owner decision in `docs/DEVELOPMENT_POLICY.md` supersedes the old rich-only/off-by-default product policy.
+- One current simulation: new product worlds use the integrated rules (`settings.dynamics = 'rich'` internally), with no player-facing mode toggle. Accepted improvements become standard. Ryan's decision of 2026-10-17 in `docs/DEVELOPMENT_POLICY.md` supersedes the old rich-only/off-by-default product policy.
 - Preserve recorded save/replay semantics; `authored` and absent dynamics remain compatibility/diagnostic values, not a second product to develop indefinitely. Use `currentWorldSettings` for new product worlds. Keep experiments in the lab; require evidence of effectiveness before claiming benefit. Historical goldens protect compatibility, not a freeze on current behavior.
-- One branch, one purpose; one commit per problem. Open a PR only when explicitly requested by the owner. Integrate and push normally when the owner authorizes integration; do not invent an additional PR or approval step. Never force-push, rewrite history, expose secrets, or bypass actual repository protections.
-- Owner workflow decision (2026-10-21): record review findings and their fixes once. A fixed finding with appropriate regression evidence does not automatically require another independent review. Repeat review or verification only for relevant changes, new evidence or unresolved defects. See `docs/DEVELOPMENT_POLICY.md`.
+- One branch, one purpose; one commit per problem. Open a PR only when Ryan asks for one. Integrate and push normally when Ryan authorizes integration; do not invent an additional PR or approval step. Never force-push, rewrite history, expose secrets, or bypass actual repository protections.
+- Workflow decision (Ryan, 2026-10-21): record review findings and their fixes once. A fixed finding with appropriate regression evidence does not automatically require another independent review. Repeat review or verification only for relevant changes, new evidence or unresolved defects. See `docs/DEVELOPMENT_POLICY.md`.
 - Decision D-1 (2026-11-10, answers HANDOFF Q1): The foreground lab rule is withdrawn. The empty-food prompt's requirement of a foreground run, at most two `lab_seed` workers and no hidden launch no longer applies. The lab procedure in this file governs: long labs may run hidden, on all cores, through `scripts/lab.mjs`. The ground rules in section 11 of the 9 November 2026 review packet (a chat deliverable, not stored in the repo: ask before running, two-worker cap, no scheduled tasks, no resuming suspended threads, no deleting worktrees) are withdrawn as constraints, and labs and suites may be run as the agent sees fit. The 72-cell empty-food matrix was produced under the withdrawn procedure and remains valid as measured (see `docs/EMPTY_FOOD_CORRECTIONS.md`).
 - Decision D-2 (2026-11-10, answers HANDOFF Q2): Measurement from a frozen separate worktree is permitted, and "touch no worktree but integrate" no longer forbids measurement checkouts. Decision D2 (2026-11-02, one rules-changing stream at a time) is withdrawn. The 2026-11-02 entry stays, and the brain record `decisions/manual/claude-living-world/2026-11-10-parallel-streams-supersede-d2` supersedes it and states how parallel streams avoid colliding on `CURRENT_RULES_VERSION` (claimed ranges), immutable continuation pins (a per-stream "record the pin before the successor", with unlanded pins re-recorded after a lower range lands) and lab baselines (named by stream). This unblocks the throwaway-worktree-per-commit bisect of the nine failing test files (review packet H1). It does not authorise running it.
 - Decision D-3 (2026-11-10, answers HANDOFF Q4): The Stage B zero-failure full-suite requirement is withdrawn. The known `zz_review_e_famine_trace` gitignored-fixture failure and the nine assertion files failing at `e019cb33` no longer block Stage B on their own. A stage passes when (1) the full suite was run and its result is recorded (count, duration, workers); (2) every failure is listed and classified as known fixture, timeout under load, or regression; (3) no failure is new relative to the previous accepted baseline unless it has a first-bad commit and a named stream or task responsible for it; (4) the fixture test is either skipped explicitly or a tiny fixture is committed, so "known" does not mean machine-specific. It was adopted provisionally and stands unless a later dated decision revises it. The per-commit rule (a failing test is allowed only if it also fails at the previous commit) is unchanged and is not the Stage B rule.
@@ -149,7 +150,7 @@ Scaling and performance history: `docs/SCALING.md`.
   ranking), `mediation.ts` (+ conversation purpose 'mediate'; `quarrelsFor`, `mediate`), `responsibilities.ts` (request kinds 'watch'
   and 'fire' for the laid up; the watch is a `visit` with `data.watch`, the fire a `fuel_fire` that fulfils). Tests:
   `tests/{temperament,lifechanges,traditions,crews,mediation,responsibilities}.test.ts`.
-- `scripts/lab/` (fork a saved world, change one thing, compare against control and a one-draw "nudge"), `scripts/lab.mjs` (runs the lab on
+- `scripts/lab/` (fork a saved world, change one thing, compare against control and a "nudge", the same world with a new random stream), `scripts/lab.mjs` (runs the lab on
   every core; `--saves A.save.json,B.save.json [--rules-up N]` runs it from saved settlements instead of fresh seeds), `scripts/lab_report.ts` (`--vs A:B` adds a direct paired contrast of two branches), `scripts/gates.ts`, `scripts/cascade.ts` (cascade tracer), `scripts/coupling.ts` (static audit),
   `scripts/activity_mix.ts`, `scripts/novelneed_all.mjs`, `scripts/bench.ts`.
 - Lab interventions: `nudge:N`, `remove:<types>:<radius>` (aliases no-wood, no-food, no-clay), `random-choice`, `no-wolf-memory`, `rich`, `rich-stakes-only` (stakes, moods change nothing), `rich-mood-only` (moods count, no stakes), `rich-no-plans` (rich with every private plan removed), `rich-no-ask` (rich with plans kept and only the D1 project ask removed; the D1 attribution branch), `rich-no-learning` (rich with Stage 3's estimates of what pays removed), `rich-no-trades` (rich with the trade people settle on removed), `rich-no-stock` (rules version 2 with household food preparation removed and nothing else; it changes nothing below version 2), `rich-no-defence` (the defensive action only), `rich-no-fatal-hold` (rules version 6 with the fatal-injury hold removed and nothing else; it changes nothing below version 6), `rich-no-shelter` (rules version 7 with only the plan to fetch a household home site's missing material removed; laying the site out, building, ownership and habitation stay, and it changes nothing below version 7), `rich-no-work-tastes` (rules version 31 personal work taste removed only; no effect below 31), `rich-no-leisure` (rules version 28 with the single idle fallback restored and nothing else; it changes nothing below version 28), `rich-no-leave-heaviest` (rules version 33 leaving a left-over to free the hands removed only; it changes nothing below version 33), `rich-no-remembered-need` (rules version 106 with care for an out-of-sight dependant judged from live needs again, as before 106; nothing else), `rich-no-checked-accounts` (rules version 107 with a checked first-hand account no longer held to its teller; nothing else).
@@ -196,7 +197,8 @@ halves every estimate: the plans ensemble was predicted at 20 minutes and took 2
 - `pkill -f` / `pgrep -f` with a pattern that appears in your own command line kills your own shell. Use the bracket trick (`'[l]ab_seed'`).
 - Node `fetch` refuses port 4190. Chromium: `CHROME_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome CHROME_FLAGS=--no-sandbox`.
 - Compare a lab branch with the mean of the control and the nudges, never one control alone (one control is one chaotic draw).
-- The two-draw nudge ends identical to the control in some seeds: the world's random state re-synchronises within about 60 ticks; cause unknown.
+- `nudge:N` gives the world a new random stream (`scripts/lab/nudge.ts`, 24 December 2026). Before that it drew N extra numbers and could
+  fall back into step with the control, 4 of 16 arms on eight seeds. Never compare nudge arms made before that date with later ones.
 
 ## Keep token cost down
 Write long output to a file and show only the table that matters; read one line of a baseline, not a whole report; do not re-explore code the

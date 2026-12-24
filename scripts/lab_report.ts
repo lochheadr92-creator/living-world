@@ -43,8 +43,10 @@ const specs = [...new Set(seeds.flatMap((s) => [...bySeed.get(s)!.keys()]))].fil
 const nudgeSpecs = specs.filter((s) => s.startsWith('nudge'));
 // The reference a branch is compared with, per seed: the mean of the control and every nudge branch other than the branch itself. One control
 // alone is one draw from a chaotic process: if it happened to be lucky or unlucky, every branch would seem to differ from it the same way.
+// A nudge that ended as the control itself is the control's draw over again: it is in neither the reference nor the noise floor.
+const echo = (r: Row): boolean => r.spec.startsWith('nudge') && r.finalHash === bySeed.get(r.seed)!.get('control')!.finalHash;
 const refMean = (seed: string, spec: string, m: Metric): number =>
-  mean([...bySeed.get(seed)!.values()].filter((r) => (r.spec === 'control' || r.spec.startsWith('nudge')) && r.spec !== spec).map((r) => r.outcome[m]));
+  mean([...bySeed.get(seed)!.values()].filter((r) => (r.spec === 'control' || r.spec.startsWith('nudge') && !echo(r)) && r.spec !== spec).map((r) => r.outcome[m]));
 const num = (v: number, d = 1) => (Math.abs(v) < 10 ** -d / 2 ? '0' : (v > 0 ? '+' : '') + v.toFixed(d));
 
 const fromSaves = allRows.some((r) => r.fromSave);
@@ -72,20 +74,22 @@ console.log(first.generationComparison?'Generation comparison: control and nudge
 console.log('Civilisation metrics: retained records are lower bounds within their retention windows, not lifetime totals. AtEnd means living/present at the end. Production distance uses only towns with at least three recorded days in the last eight; zero with fewer than two eligible towns is not evidence of sameness.');
 if (missing.length) console.log(`(${missing.join(', ')}: not recorded by this run, which predates the metric)`);
 
-// the noise floor: how far a one-draw nudge moves each metric in a single seed
+// the noise floor: how far a nudge moves each metric in a single seed
 const noise = {} as Record<Metric, number>;
 for (const m of metrics) {
   const d: number[] = [];
   for (const s of seeds) for (const n of nudgeSpecs) {
     const r = bySeed.get(s)!.get(n);
-    if (r) d.push(r.outcome[m] - refMean(s, n, m));
+    if (r && !echo(r)) d.push(r.outcome[m] - refMean(s, n, m));
   }
   noise[m] = sd(d);
 }
-console.log('\nNoise floor: spread (sd) of the difference a one-draw nudge makes in one seed, and when it parts from the control');
+console.log('\nNoise floor: spread (sd) of the difference a nudge makes in one seed, and when it parts from the control');
 const nd = nudgeSpecs.flatMap((n) => seeds.map((s) => bySeed.get(s)!.get(n)?.divergedAfterTicks).filter((x): x is number | null => x !== undefined));
 const parted = nd.filter((x): x is number => x !== null);
 console.log(`  nudge branches parted from the control in ${parted.length}/${nd.length} runs, median ${parted.length ? (parted.sort((a, b) => a - b)[parted.length >> 1] / 2400).toFixed(2) : '-'} days after the fork`);
+const echoes = seeds.flatMap((s) => nudgeSpecs.map((n) => bySeed.get(s)!.get(n)).filter((r): r is Row => !!r && echo(r)));
+if (echoes.length) console.log(`  left out of the reference and the noise floor, because they ended as the control itself: ${echoes.map((r) => `${r.spec} in ${r.seed}`).join(', ')}`);
 console.log('  ' + metrics.map((m) => `${m} ±${noise[m].toFixed(1)}`).join('   '));
 const flat = metrics.filter((m) => !(noise[m] > 0));
 if (flat.length) console.log(`  no noise floor for ${flat.join(', ')} (no measurable spread in the nudge differences): no effect on these is called larger than chance`);
@@ -127,7 +131,8 @@ for (const spec of specs) {
 // seed's own luck, the stakes both carry) cancels in the difference. The noise floor is rescaled: a nudge is measured against the mean of
 // k other runs (variance σ²(1 + 1/k)), while two single branches differ with variance 2σ², so the sd grows by sqrt(2 / (1 + 1/k)).
 // That assumes the runs are independent draws of equal spread, which is the same assumption the nudge floor already makes.
-const contrastScale = nudgeSpecs.length ? Math.sqrt(2 / (1 + 1 / nudgeSpecs.length)) : 1;
+const usable = mean(seeds.map((s) => nudgeSpecs.filter((n) => { const r = bySeed.get(s)!.get(n); return !!r && !echo(r); }).length)); // k, averaged over the seeds
+const contrastScale = usable > 0 ? Math.sqrt(2 / (1 + 1 / usable)) : 1;
 for (const pair of vsArg ? vsArg.split(',') : []) {
   const [a, b] = pair.split(':');
   const have = ['control', ...specs];

@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { runLab, parseIntervention } from '../scripts/lab/lab';
 import { paired, verdict } from '../scripts/lab/stats';
+import { nudgeWorld } from '../scripts/lab/nudge';
+import { RNG } from '../src/sim/rng';
 import { hashWorld } from '../src/sim/world';
 import { natural, run } from './helpers/util';
 
@@ -20,7 +22,19 @@ describe('the counterfactual lab', () => {
     expect(by('control').divergedAfterTicks).toBeNull();
   });
 
-  it('a one-draw nudge parts from the control, and an exact optimisation switched off does not', () => {
+  it('a nudge\'s stream is one the control\'s never reaches, so it cannot turn back into the control', () => {
+    const draws = (n: number) => {
+      const w = { rng: new RNG(7) };
+      nudgeWorld(w, n);
+      return Array.from({ length: 5000 }, () => w.rng.next());
+    };
+    const own = new Set(draws(0).map((_, i, all) => all.slice(i, i + 3).join()));
+    for (const n of [1, 2, 3, 4]) expect(draws(n).some((_, i, all) => own.has(all.slice(i, i + 3).join())), `nudge:${n}`).toBe(false);
+    expect(draws(2)).toEqual(draws(2));
+    for (const bad of ['nudge:0', 'nudge:-1', 'nudge:1.5', 'nudge:x']) expect(() => parseIntervention(bad)).toThrow('nudge');
+  });
+
+  it('a nudge parts from the control, and an exact optimisation switched off does not', () => {
     expect(by('nudge:1').finalHash).not.toBe(by('control').finalHash);
     expect(by('nudge:1').divergedAfterTicks).not.toBeNull();
     expect(by('no-wolf-memory').finalHash).toBe(by('control').finalHash);

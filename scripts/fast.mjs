@@ -13,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { bundleForNode } from './lab/bundle.mjs';
 
 const argv = process.argv.slice(2);
 const at = argv.findIndex((a) => a.endsWith('.ts'));
@@ -31,10 +32,10 @@ const dir = join('node_modules', '.cache', 'fast');
 mkdirSync(dir, { recursive: true });
 // one bundle per script path, so two runs of different scripts at once do not write the same file
 const file = join(dir, `${basename(script, '.ts')}-${createHash('sha1').update(resolve(script)).digest('hex').slice(0, 8)}-${process.pid}.mjs`);
-const built = spawnSync(process.execPath, [join('node_modules', 'esbuild', 'bin', 'esbuild'), script, '--bundle', '--platform=node', '--format=esm', '--target=node22', `--outfile=${file}`, '--log-level=error'], { stdio: ['ignore', 'inherit', 'inherit'] });
-if (built.status !== 0 || !existsSync(file)) {
-  console.error(`could not bundle ${script}; run it with vite-node instead`);
-  process.exit(built.status || 1);
+const wrong = await bundleForNode(script, file);
+if (wrong) {
+  console.error(`could not bundle ${script}; run it with vite-node instead: ${wrong}`);
+  process.exit(1);
 }
 const run = spawnSync(process.execPath, [...nodeOptions, file, ...rest], { stdio: 'inherit' });
 rmSync(file, { force: true });
