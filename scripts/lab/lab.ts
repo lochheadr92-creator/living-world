@@ -85,7 +85,7 @@ import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
 import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfast';
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
-import { seasonNewsOn, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -1099,6 +1099,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-poor-sign') return {
+    spec: label, summary: 'any bush, grain or field seen is a sign of a hard season, as before rules 367; no effect below it', apply: () => 'rich-no-poor-sign',
+    install() {
+      const was = poorSignOn();
+      setPoorSign(false);
+      return () => setPoorSign(was);
     },
   };
   if (kind === 'rich-no-lasting-name') return {

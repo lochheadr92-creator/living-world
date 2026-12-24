@@ -11,7 +11,11 @@
 
 **Season.** The thought comes to somebody awake who has seen a wild bush, wild grain or a field for themselves at least a quarter of a day after the season began, or flooded or recovering ground after a flood. Otherwise it comes when somebody who knows tells them. Relief at the end goes to those who felt it.
 
+**Rules 367: the sign has to look poor.** At 363 any bush, wild grain or field seen six hours into the season was enough, even a bush holding all its berries, so people still knew by the calendar. From 367 the bush or grain has to be nearly bare: a quarter of what it can hold, or less. A field no longer counts, because what a person remembers of a field does not say how the season treats it. Floods are unchanged. Switch `rich-no-poor-sign`.
+
 ## Limits
+
+- From 367 a bush picked bare by somebody looks the same as one the season left bare. Either counts, but only while a season is under way.
 
 - Wells and stored water are not covered. That water has come back is not told; the memory of a dry shore simply runs out after half a day.
 - The thought still ends when the season really ends, which nobody could know in advance. That was so before.
