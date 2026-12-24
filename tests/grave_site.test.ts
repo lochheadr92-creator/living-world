@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSite } from '../src/sim/buildings';
 import { canEnterHome, doorPoint, enterHome, leaveHome } from '../src/sim/habitation';
-import { graveMayTake, isDoorTile, setGraveSite } from '../src/sim/grave_site';
+import { graveMayTake, isDoorTile, setGraveAccess, setGraveSite } from '../src/sim/grave_site';
 import { killPerson } from '../src/sim/lifecycle';
 import { isWalkable } from '../src/sim/registry';
 import { CURRENT_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from '../src/sim/rulesversion';
@@ -97,5 +97,42 @@ describe('a death on a doorstep', () => {
     expect([g.x, g.y]).toEqual([50, 50]);
     const raw = serializeWorld(f.w);
     expect(serializeWorld(deserializeWorld(raw))).toBe(raw);
+  });
+});
+
+describe('rules 362: a grave never shuts walkable ground in', () => {
+  afterEach(() => setGraveAccess(true));
+
+  /** solid everywhere except one horizontal 1-tile corridor along row 30; a grave in the corridor would cut it in two */
+  function corridor(version: number) {
+    const s = stage(`grave-access-${version}`);
+    s.w.settings = { ...s.w.settings, dynamics: 'rich', rulesVersion: version };
+    done(s);
+    s.w.solid.fill(1);
+    for (let x = 0; x < s.w.W; x++) s.w.solid[30 * s.w.W + x] = 0;
+    return s.w;
+  }
+
+  it('at 362 a grave cannot take the one tile that would cut the corridor; at 361 it can', () => {
+    for (const version of [361, 362]) {
+      const w = corridor(version);
+      expect(isWalkable(w, 40, 30)).toBe(true);
+      expect(graveMayTake(w, 40, 30), `grave may take the corridor tile at rules ${version}`).toBe(version < 362);
+    }
+  });
+
+  it('with the switch off a rules-362 world marks the corridor grave as before', () => {
+    setGraveAccess(false);
+    const w = corridor(362);
+    expect(graveMayTake(w, 40, 30)).toBe(true);
+  });
+
+  it('an authored world keeps the old placement (it has no indoor habitation to shut in)', () => {
+    const s = stage('grave-access-authored');
+    s.w.settings = { ...s.w.settings, dynamics: 'authored', rulesVersion: 362 };
+    done(s);
+    s.w.solid.fill(1);
+    for (let x = 0; x < s.w.W; x++) s.w.solid[30 * s.w.W + x] = 0;
+    expect(graveMayTake(s.w, 40, 30)).toBe(true);
   });
 });

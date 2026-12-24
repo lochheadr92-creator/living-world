@@ -1,4 +1,5 @@
 import { noteHomeUse } from './found_missing';
+import { childMayGo, hasChildBreakfast } from './child_breakfast';
 import { breakfastOption, breakfastStore, hasBreakfast } from './breakfast';
 import { FARM_FOODS } from './constants';
 import {hasBrewing,layMealDrinks,sipMealDrink} from './brewing';
@@ -129,7 +130,12 @@ function hostingWindow(ctx: Ctx): boolean {
 export function mealOptions(ctx: Ctx): void {
   const { world, p } = ctx;
   if (!workRules(world.settings.scene)) return;
-  if (ctx.stage === 'child') return;
+  if (ctx.stage === 'child') {
+    if (!hasChildBreakfast(world)) return;
+    const breakfast = mealOf(world, p);
+    if (childMayGo(ctx, breakfast)) guestOptions(ctx, breakfast); // rules 364
+    return;
+  }
   const mine = mealOf(world, p);
   if (mine) {
     // a meal already called is kept unless something truly pressing has come up

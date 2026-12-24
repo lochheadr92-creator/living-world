@@ -1,5 +1,6 @@
 import { hasWaterBudget } from './hydrology';
 import { beginFlood, floodAt, hasFloodAccess } from './flood';
+import { feels, hasSeasonNews, noticeTroubles } from './hard_news';
 // Stakes: want and danger that reach people. Only in worlds with rich dynamics; every function here returns the neutral value (1 or 0)
 // in any other, so those worlds are unchanged to the last digit.
 //
@@ -47,13 +48,14 @@ export function updateHardship(world: World): void {
     }
   }
   floodTick(world);
+  noticeTroubles(world); // rules 363
   const h = world.hardship;
   if (h) {
     if (world.tick >= h.until) {
       delete world.hardship;
       if (h.kind === 'dry') addEvent(world, 'nature', 'Rain at last: the dry spell is over.');
       else addEvent(world, 'nature', 'The lean season is over: the land is giving again.');
-      for (const p of world.persons) if (p.alive) think(world, p, 'relief', 6, DAY, h.kind === 'dry' ? 'the dry spell is over' : 'the lean season is over');
+      for (const p of world.persons) if (p.alive && (!hasSeasonNews(world) || feels(p, h.kind, h.since))) think(world, p, 'relief', 6, DAY, h.kind === 'dry' ? 'the dry spell is over' : 'the lean season is over');
     }
     // rules 220: a hardship that ends on the very morning a lean year's season is due does not swallow that season
     if (world.hardship || !leanYearsOn(world)) return;
@@ -71,7 +73,7 @@ export function updateHardship(world: World): void {
     const length = Math.round((2 + 3 * hashUnit(key, day, 0xd218)) * DAY);
     world.hardship = { kind: 'dry', since: world.tick, until: world.tick + length };
     addEvent(world, 'nature', hasWaterBudget(world) ? 'A dry spell sets in: bushes parch, fields crack and natural water evaporates faster.' : 'A dry spell sets in: the bushes parch and the fields crack; the water still runs.');
-    for (const p of world.persons) if (p.alive) think(world, p, 'dry', -4, length, 'the dry spell');
+    if (!hasSeasonNews(world)) for (const p of world.persons) if (p.alive) think(world, p, 'dry', -4, length, 'the dry spell');
     return;
   }
   if (!leanSeasonsOn()) return;
@@ -79,7 +81,7 @@ export function updateHardship(world: World): void {
   const length = Math.round((3 + 3 * hashUnit(key, day, 0x1ea8)) * DAY);
   world.hardship = { kind: 'lean', since: world.tick, until: world.tick + length };
   addEvent(world, 'nature', 'A lean season begins: wild food and crops come slowly.');
-  for (const p of world.persons) if (p.alive) think(world, p, 'lean', -6, length, 'the lean season');
+  if (!hasSeasonNews(world)) for (const p of world.persons) if (p.alive) think(world, p, 'lean', -6, length, 'the lean season');
 }
 
 /** chance, per day of high summer, that a dry spell begins; how much slower the land gives and crops grow through it (fish are untouched) */
@@ -120,7 +122,8 @@ function floodTick(world: World): void {
     hit++;
   }
   addEvent(world, 'nature', `The storm brings the water up over the shore${hit ? `: ${hit} ${hit === 1 ? 'shelter is' : 'shelters are'} damaged` : ''}${lost ? `${hit ? ' and' : ':'} ${lost} units of goods left by the water are lost` : ''}.`);
-  for (const p of world.persons) if (p.alive) think(world, p, 'flood', -5, DAY, 'the flood');
+  // rules 363 (hard_news.ts): from then on a flood is seen or heard of; without flooded ground to see, everyone hears as before
+  if (!hasSeasonNews(world) || !hasFloodAccess(world)) for (const p of world.persons) if (p.alive) think(world, p, 'flood', -5, DAY, 'the flood');
 }
 
 // * WINTER. A year is DAYS_PER_YEAR days; its last WINTER_LENGTH days are winter, the same every year (nothing random, and the first

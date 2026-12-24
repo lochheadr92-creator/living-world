@@ -31,6 +31,7 @@ import {recordCompany} from './companionship';
 import {hasChildhood} from './childhood_rules';
 import {hasLivedLife} from './lived_life';
 import { rememberedDry } from './water_access';
+import { tellTrouble } from './hard_news';
 import { hasSuspendedEndings } from './suspended_endings';
 import {hasMeetingKnowledge,receiveMeetingCancellation,acknowledgeMeetingCancellation} from './meeting_knowledge';
 import {hasContinuityKnowledge,hearUndertaking,acknowledgeUndertaking} from './continuity_knowledge';
@@ -2131,6 +2132,12 @@ function phaseNews(world: World, S: Person, L: Person): void {
   shareRumour(world, S, L);
   const news = pickNews(world, S, L, 2);
   let shown = false;
+  // rules 363 (hard_news.ts): a dry spell, a lean season or a flood the listener has not heard of
+  const trouble = tellTrouble(world, S, L);
+  if (trouble && !lost && !S.speech && !(hasSpokenOrder(world) && S.convId && isChildTime(convOf(world, S.convId)?.purpose ?? 'chat'))) {
+    shown = true;
+    bubble(world, S, trouble, 'say', 62);
+  }
   let learned = 0;
   for (const b of news) {
     const isNew = observeOffer(world, 'news', S, L, b, () => tellBelief(world, S, L, b));

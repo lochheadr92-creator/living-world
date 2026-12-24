@@ -82,6 +82,8 @@ import { fireCheckOn, setFireCheck } from '../../src/sim/fire_check';
 import { leavingHomeOn, setLeavingHome } from '../../src/sim/leaving_home';
 import { foundMissingOn, setFoundMissing } from '../../src/sim/found_missing';
 import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
+import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfast';
+import { seasonNewsOn, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -119,6 +121,7 @@ import { CULLING_PARTS, cullingPartOn, setCulling } from '../../src/sim/culling'
 import { HIDE_SEEK_PARTS, hideSeekPartOn, setHideSeek } from '../../src/sim/hide_seek';
 import { MEAL_DANGER_PARTS, mealDangerPartOn, setMealDanger } from '../../src/sim/meal_danger';
 import { SAPLING_SITE_PARTS, saplingSitePartOn, setSaplingSite } from '../../src/sim/sapling_site';
+import { setGraveAccess } from '../../src/sim/grave_site';
 import type { SaplingSitePart } from '../../src/sim/sapling_site';
 import { BIRTH_ASK_LATE_PARTS, birthAskLatePartOn, setBirthAskLate } from '../../src/sim/birth_ask_late';
 import type { BirthAskLatePart } from '../../src/sim/birth_ask_late';
@@ -905,6 +908,20 @@ export function parseIntervention(specIn: string): Intervention {
       },
     };
   }
+  if (kind === 'rich-no-grave-access') {
+    return {
+      spec: label,
+      summary: 'current dynamics with the rules-362 grave access check removed: a grave may again be marked on a tile that shuts walkable ground in, as at rules 358 (the cedar collapse). The rules-190 door check is unchanged, and below rules 362 nothing changes',
+      apply: (w) => {
+        w.settings.dynamics = 'rich';
+        return 'rich dynamics on, grave access check off';
+      },
+      install: () => {
+        setGraveAccess(false);
+        return () => setGraveAccess(true);
+      },
+    };
+  }
   if (kind === 'rich-unsafe-sites') return {spec:label,summary:'restore pre-19 siting (public storehouse safeguard remains)',apply:()=> 'general siting guard off',install(){const was=constructionSafetyOn();setConstructionSafety(false);return ()=>setConstructionSafety(was);}};
   if (kind === 'rich-no-night-wait-boundary') return {spec:label,summary:'restart night rest after conversation as before rules 27',apply:()=> 'night wait boundary disabled',install(){const was=nightWaitBoundaryOn();setNightWaitBoundary(false);return ()=>setNightWaitBoundary(was);}};
   if (kind === 'rich-no-memory-retention') return {spec:label,summary:'retain expired operational timers and duplicate stump marks',apply:()=> 'bounded retention disabled',install(){const was=memoryRetentionOn();setMemoryRetention(false);return ()=>setMemoryRetention(was);}};
@@ -1064,6 +1081,30 @@ export function parseIntervention(specIn: string): Intervention {
       const was = fireCheckOn();
       setFireCheck(false);
       return () => setFireCheck(was);
+    },
+  };
+  if (kind === 'rich-no-shore-news') return {
+    spec: label, summary: 'a low or dry shore stays a personal memory, as before rules 363; no effect below it', apply: () => 'rich-no-shore-news',
+    install() {
+      const was = shoreNewsOn();
+      setShoreNews(false);
+      return () => setShoreNews(was);
+    },
+  };
+  if (kind === 'rich-no-season-news') return {
+    spec: label, summary: 'a dry spell, lean season or flood reaches everyone at once, as before rules 363; no effect below it', apply: () => 'rich-no-season-news',
+    install() {
+      const was = seasonNewsOn();
+      setSeasonNews(false);
+      return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-child-breakfast') return {
+    spec: label, summary: 'a child invited to breakfast has no way to go to it, as before rules 364; no effect below it', apply: () => 'rich-no-child-breakfast',
+    install() {
+      const was = childBreakfastOn();
+      setChildBreakfast(false);
+      return () => setChildBreakfast(was);
     },
   };
   if (kind === 'rich-no-found-missing') return {

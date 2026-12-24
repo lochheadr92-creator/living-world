@@ -77,3 +77,6 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Checking a remembered fire | 358 | 358 | 2026-12-21 | open | Critical warmth fallback from remembered evidence. See FIRE_CHECK_358.md. No integration approval. |
 | A home of one's own | 359 | 359 | 2026-12-22 | open | Branch `claude/leaving-home-359`. A grown person leaves a parent's household for a home of their own. See LEAVING_HOME_359.md. No integration approval. |
 | Cart plan counts the bench | 361 | 361 | 2026-12-23 | open | Work list item 1. See SHELF_COUNT_361.md. |
+| Grave access | 362 | 362 | 2026-12-23 | open | Work list item 1, branch `claude/next-batch-362`. First written uncommitted on `rules-325-358`; carried onto main after 361. See GRAVE_ACCESS.md. No integration approval. |
+| Low water and hard seasons as news | 363 | 363 | 2026-12-23 | open | Work list item 2 (G27, G114), branch `claude/next-batch-362`. See HARD_NEWS_363.md. No integration approval. |
+| Children at the breakfast table | 364 | 364 | 2026-12-23 | open | Work list item 3 (G88, breakfast only), branch `claude/next-batch-362`. See CHILD_BREAKFAST_364.md. No integration approval. |

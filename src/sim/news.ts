@@ -1,3 +1,4 @@
+import { correctsShore, hasShoreNews, sameShore, SHORE_NEWS_HORIZON, shoreTellable, shoreWorth } from './hard_news';
 import { rememberedDry, rememberedWaterCost } from './water_access';
 import { nearestHub } from './settlements';
 import * as D from './dialogue';
@@ -37,8 +38,20 @@ export function pickNews(world: World, S: Person, L: Person, max = 2): Belief[] 
   const rel = S.relations[L.id];
   if ((rel?.affinity ?? 0) < -10) return [];
   const scored: { b: Belief; score: number }[] = [];
+  const shoreNews = hasShoreNews(world);
+  let shore: { b: Belief; score: number } | null = null;
   for (const k in S.beliefs) {
     const b = S.beliefs[k as unknown as number];
+    // rules 363 (hard_news.ts): at most one low or dry shore in a talk, so that a long shore does not crowd out everything else
+    if (shoreNews && b.kind === 'water') {
+      if (!shoreTellable(world, b)) continue;
+      const at = S.told[toldKey(world, L.id, b.id)];
+      if (at !== undefined && world.tick - at < SHORE_NEWS_HORIZON) continue;
+      const camp = nearestHub(world, b.x, b.y);
+      const score = shoreWorth(b, L, hyp(b.x - camp.x, b.y - camp.y)) - hearsayNewsCost(world, S, b) + hashUnit(S.id, b.id, world.tick >> 6) * 1.2;
+      if (score > 1.2 && (!shore || score > shore.score)) shore = { b, score };
+      continue;
+    }
     const wgt = NEWS_WEIGHT[b.kind];
     if (!wgt) continue;
     if (b.kind === 'building' && !(b.btype === 'storehouse' || (b.btype && isFacilityType(b.btype as BuildingType)))) continue;
@@ -72,6 +85,7 @@ export function pickNews(world: World, S: Person, L: Person, max = 2): Belief[] 
     if (hyp(b.x - L.x, b.y - L.y) < 6) score -= 3; // they can see it for themselves
     if (score > 1.2) scored.push({ b, score });
   }
+  if (shore) scored.push(shore);
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, max).map((s) => s.b);
 }
@@ -84,7 +98,7 @@ export function tellBelief(world: World, S: Person, L: Person, b: Belief): boole
   const old = L.beliefs[b.id];
   // rules 174: a strictly newer empty food sighting can correct a positive memory inside the ordinary 200-tick gap.
   // learn() would also refresh an equal-time snapshot and then return false, so a refused report is not passed to it.
-  const isNew = !old || acceptsToldReport(world, b, old);
+  const isNew = !old || acceptsToldReport(world, b, old) || correctsShore(world, b, old); // the last from rules 363
   if (!isNew) {
     noteEmptyRejected(world, S, L.id, b);
     if (world.hooks?.onNews && isEmptyFood(b)) {
@@ -104,6 +118,16 @@ export function tellBelief(world: World, S: Person, L: Person, b: Belief): boole
   learn(L, copy);
   noteFoodAccepted(world, S, L.id, b);
   if (world.hooks?.onNews && isEmptyFood(b)) world.hooks.onNews({ kind: 'accepted', beliefId: b.id, seen: b.seen, age: world.tick - copy.seen, origin: copy.origin, from: S.id, hops: copy.hops ?? 0, listener: L.id });
+  if (shoreTellable(world, b)) {
+    // rules 363: the rest of the same stretch of shore, each place with the date and first witness it already had
+    for (const o of sameShore(world, S, b)) {
+      S.told[toldKey(world, L.id, o.id)] = world.tick;
+      const known = L.beliefs[o.id];
+      if (!known || o.seen > known.seen) learn(L, { ...o, src: 'told', from: S.id, learned: world.tick, origin: o.origin ?? S.id, hops: (o.hops ?? 0) + 1 });
+    }
+    addLog(world, L, 'info', `${S.name} told me the water ${D.placeWords(world, b)} ${b.waterSupply === 'dry' ? 'has run dry' : 'is running low'}.`);
+    return true;
+  }
   const noun = beliefNoun(world, b.kind);
   if (b.kind === 'danger') {
     L.needs.safety = Math.max(0, L.needs.safety - 8);
