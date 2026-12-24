@@ -722,7 +722,7 @@ nearly every one recorded here, are unaffected. Saved `lab_*.jsonl` files keep t
 
 Known weaknesses: (1) with one control per seed, small discrete metrics (people, deaths) are flagged "systematic" by the bootstrap too often
 (3 of 22 nudge cells), and no-wood shares the identical people/deaths flags with nudge:1, which is the control's own luck; only
-"larger than chance" verdicts are reliable. Fix: compare with the mean of the control and the nudge branches. (2) UNRESOLVED: the two-draw
+"larger than chance" verdicts are reliable. Fix: compare with the mean of the control and the nudge branches. (2) RESOLVED 24 December 2026, see `scripts/lab/nudge.ts` (it was: the two-draw
 nudge ends identical to the control in 5 of 24 seeds. In a direct test the shared random state of a two-draw-shifted world is equal to
 the control's again within 60 ticks, so something returns the generator to the same state; it was not found (no `setState` or
 reassignment in `src/sim`). It affects how the noise floor is read, not the other results.

@@ -1,6 +1,6 @@
 // Stage 1c step 3 of the plan of 17 November 2026: the lab starts from a saved settlement (scripts/lab_seed.ts --load, scripts/lab.mjs --saves).
 // In process: a control (and a nudge) run from a save by the lab's own branch runner ends in the same state as the same save continued by
-// the measuring scripts' own steps (scripts/world_args.ts worldFromArgs, then N draws for a nudge, then the steps, as generation_trace.ts
+// the measuring scripts' own steps (scripts/world_args.ts worldFromArgs, then a new stream for a nudge, then the steps, as generation_trace.ts
 // does), and as the world that wrote the save continuing without a save at all. Out of process: the runners refuse a fresh-world option
 // beside --load or --saves rather than quietly ignoring it. The end to end check on a real day 48 save is in
 // review_evidence/stage1c-20261118/RESULT_from_save.txt.
@@ -15,6 +15,7 @@ import { createWorld } from '../src/sim/factory';
 import { currentWorldSettings } from '../src/sim/profiles';
 import { hashWorld, stepWorld } from '../src/sim/world';
 import { parseIntervention, runBranch, runLab } from '../scripts/lab/lab';
+import { nudgeWorld } from '../scripts/lab/nudge';
 import { worldFromArgs } from '../scripts/world_args';
 
 const DAYS = 0.25; // 600 ticks: enough for a nudge to part from the control, short enough for a test
@@ -29,10 +30,10 @@ function savedWorld() {
 }
 const optOf = (o: Record<string, string>) => (name: string, dflt: string) => o[name] ?? dflt;
 
-/** what scripts/generation_trace.ts does with a save: load it, draw `nudge` numbers, step the days */
+/** what scripts/generation_trace.ts does with a save: load it, give it the nudge's stream, step the days */
 function traceHash(path: string, days: number, nudge: number): string {
   const { w } = worldFromArgs(optOf({ load: path }));
-  for (let k = 0; k < nudge; k++) w.rng.next();
+  nudgeWorld(w, nudge);
   const end = w.tick + days * DAY;
   while (w.tick < end) stepWorld(w);
   return hashWorld(w);

@@ -9,7 +9,7 @@
 // --load continues a save point (scripts/world_args.ts `worldFromArgs`: the seed, rules version and arrivals are the save's own) and writes
 // the same JSON as a fresh run, from the save's day. With --load, --days is the number of days to CONTINUE (a day-96 save and --days 48
 // stop at day 144), and every `day` in the JSON is the world's own day. --rules-up N raises the loaded world's rules version (only above the
-// save's own). --nudge N draws N random numbers before the first step and changes nothing else: the lab's `nudge:N`, the noise floor. The
+// save's own). --nudge N gives the world its Nth new random stream before the first step and changes nothing else: the lab's `nudge:N`, the noise floor. The
 // life counters (`life`) and the `origin` of each person count from the save: someone already alive at the save is `born` (born in the
 // world, birth after day 0) or `saved` (a founder or an arrival, not told apart), and `hash60` is empty unless the run covers day 60.
 // `died`, `causes` and `deaths` count only the run's own deaths, not those the save already holds (`priorDeaths` says how many).
@@ -28,6 +28,7 @@ import { hashWorld, stepWorld } from '../src/sim/world';
 import { ageYears, stageOf } from '../src/sim/people';
 import { TECHNIQUE_KINDS } from '../src/sim/techniques';
 import { LifeTally } from './lab/lab';
+import { nudgeWorld } from './lab/nudge';
 import { refillForest } from './forest_refill';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -50,8 +51,8 @@ const seed = w.settings.seed;
 const arrivals = w.settings.immigration;
 const startTick = w.tick;
 const endDay = startDay + days;
-// the lab's `nudge:N`: N extra draws from the world's random state at the start, and nothing else
-for (let k = 0; k < nudge; k++) w.rng.next();
+// the lab's `nudge:N`: a new random stream from the start, and nothing else
+nudgeWorld(w, nudge);
 // said in the JSON only when the run was not a plain fresh one, so a fresh run's JSON is as it was
 const provenance = loaded ? { loaded, startDay, endDay, rulesUp: opt('rules-up', ''), nudge, forestRefill, priorDeaths: w.deceased.length } : nudge > 0 ? { nudge } : {};
 

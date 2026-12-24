@@ -34,6 +34,7 @@ import type {Activity, Person} from '../src/sim/types';
 import {hasFireCheck} from '../src/sim/fire_check';
 
 import {parseIntervention} from './lab/lab';
+import {nudgeWorld} from './lab/nudge';
 import {conservationReport} from '../src/sim/economy';
 import {validateRulesVersion} from '../src/sim/rulesversion';
 const args=process.argv.slice(2).filter(x=>x!=='--');
@@ -46,9 +47,9 @@ if(removal) parseIntervention(removal).install!();
 const DAYS=Number(daysArg);
 mkdirSync(out,{recursive:true});
 const w=createWorld({...currentWorldSettings('normal',seed,{immigration:true}),rulesVersion:Number(rules)});
-// nudge:N as in scripts/lab/lab.ts with --fork 0: N extra draws on the world's stream before the first tick, nothing else
+// nudge:N as in scripts/lab/lab.ts with --fork 0: a new random stream before the first tick, nothing else
 const nudge=branch.startsWith('nudge:')?Number(branch.split(':')[1]):0;
-for(let i=0;i<nudge;i++)w.rng.next();
+nudgeWorld(w,nudge);
 const trace=traceMode?emotionalTrace(w):undefined;
 const ordinary=lifeMode?lifeTrace(w):undefined;
 writeFileSync(out+'/meta.json',JSON.stringify({settings:w.settings,days:DAYS,branch,removal,traceMode,lifeMode:lifeMode||undefined,git:gitProvenance()}));
