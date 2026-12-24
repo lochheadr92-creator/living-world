@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { cpus } from 'node:os';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { bundleForNode } from './lab/bundle.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -142,23 +143,26 @@ if (!existsSync(provenancePath)) writeFileSync(provenancePath, JSON.stringify(pr
 const runner = opt('runner', 'bundle');
 if (runner !== 'bundle' && runner !== 'vite') throw new Error('--runner must be bundle or vite');
 const bundles = new Map();
-const bundleOf = (script) => {
+const bundleOf = async (script) => {
   if (runner !== 'bundle') return null;
   if (bundles.has(script)) return bundles.get(script);
   const file = join(out, 'bundle', basename(script).replace(/\.ts$/, '.mjs'));
-  const built = spawnSync(process.execPath, [join('node_modules', 'esbuild', 'bin', 'esbuild'), script, '--bundle', '--platform=node', '--format=esm', '--target=node22', `--outfile=${file}`, '--log-level=error'], { encoding: 'utf8' });
-  const ok = built.status === 0 && existsSync(file);
-  if (!ok) console.error(`could not bundle ${script}; running it through vite-node: ${(built.stderr || '').trim()}`);
-  bundles.set(script, ok ? file : null);
-  return bundles.get(script);
+  // kept as a promise, so that workers started together wait for the one build
+  const built = bundleForNode(script, file).then((wrong) => {
+    if (wrong) console.error(`could not bundle ${script}; running it through vite-node: ${wrong}`);
+    return wrong ? null : file;
+  });
+  bundles.set(script, built);
+  return built;
 };
-const node = (script, rest, stdout) =>
-  new Promise((resolve) => {
-    const bundle = bundleOf(script);
+const node = async (script, rest, stdout) => {
+  const bundle = await bundleOf(script);
+  return new Promise((resolve) => {
     const p = spawn(process.execPath, bundle ? [bundle, '--', ...rest] : [vite, script, '--', ...rest], { stdio: ['ignore', stdout ? 'pipe' : 'inherit', 'inherit'] });
     if (stdout) p.stdout.pipe(stdout);
     p.on('exit', (code) => resolve(code));
   });
+};
 
 if (emotional) {
   const { runEmotional } = await import('./lab/emotional.mjs');

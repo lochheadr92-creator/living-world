@@ -3,19 +3,25 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+// @ts-expect-error a plain JavaScript module, shared with the lab runner
+import { bundleForNode } from '../scripts/lab/bundle.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'lw-experiment-comparison-'));
 let entry = ['node_modules/vite-node/dist/cli.mjs', 'scripts/experiment_compare.ts', '--'];
 
-beforeAll(() => {
+beforeAll(async () => {
   // Match the lab runner. Bundle once where available, otherwise use the project's TS entrypoint.
-  const esbuild = 'node_modules/esbuild/bin/esbuild';
-  if (existsSync(esbuild)) {
+  if (existsSync('node_modules/esbuild')) {
     const bundle = join(root, 'runner.mjs');
-    const build = spawnSync(process.execPath, [esbuild, 'scripts/experiment_compare.ts', '--bundle',
-      '--platform=node', '--format=esm', '--outfile=' + bundle], { encoding: 'utf8' });
-    expect(build.status, build.stderr).toBe(0);
+    expect(await bundleForNode('scripts/experiment_compare.ts', bundle)).toBe('');
     entry = [bundle];
+  }
+});
+
+it('nothing runs esbuild\'s own program with node: on Linux and macOS that file is a native one', () => {
+  for (const dir of ['scripts', 'scripts/lab', 'tests']) for (const f of readdirSync(dir)) {
+    if (!/\.(mjs|ts)$/.test(f) || f === 'experiment_compare.test.ts' || f === 'bundle.mjs') continue;
+    expect(readFileSync(join(dir, f), 'utf8'), join(dir, f)).not.toMatch(/'bin', 'esbuild'|esbuild\/bin\/esbuild/);
   }
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
