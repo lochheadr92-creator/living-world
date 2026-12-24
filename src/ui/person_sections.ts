@@ -461,6 +461,21 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
     },
   );
 
+  const regardHead = h('div', { class: 'sub-h cap' }, 'How others see them');
+  const regardBox = h('div', { class: 'list heard' });
+  const regardList = new KeyedList<{ text: string; good: boolean }, { el: HTMLElement; text: HTMLElement }>(
+    regardBox,
+    () => {
+      const text = h('span', { class: 'thought-why' });
+      return { el: h('div', { class: 'thought' }, text), text };
+    },
+    (c, r) => {
+      setText(c.text, r.text + '.');
+      c.el.classList.toggle('neg', !r.good);
+      c.el.classList.toggle('pos', r.good);
+    },
+  );
+
   const famHead = h('div', { class: 'sub-h cap' }, 'Family');
   const famBox = h('dl', { class: 'fam' });
   const famEmpty = emptyNote('No family nearby that they know of.');
@@ -470,7 +485,7 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
     (c, f) => { setText(c.el.firstElementChild as HTMLElement, f.label); setText(c.el.lastElementChild as HTMLElement, f.names.join(', ')); },
   );
 
-  const el = h('div', { class: 'blk' }, ...socialEls, reqHead, reqBox, relHead, relHint, relBox, relEmpty, relMore.el, heardHead, heardBox, famHead, famBox, famEmpty);
+  const el = h('div', { class: 'blk' }, ...socialEls, reqHead, reqBox, relHead, relHint, relBox, relEmpty, relMore.el, regardHead, regardBox, heardHead, heardBox, famHead, famBox, famEmpty);
   return {
     el,
     update(v) {
@@ -484,6 +499,9 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
       heardList.sync(v.heard, (r) => `${r.about}:${r.text}`);
       setHidden(heardHead, v.heard.length === 0);
       setHidden(heardBox, v.heard.length === 0);
+      regardList.sync(v.regard, (r) => r.text);
+      setHidden(regardHead, v.regard.length === 0);
+      setHidden(regardBox, v.regard.length === 0);
       famList.sync(v.family, (f) => f.label);
       setHidden(famEmpty, v.family.length > 0);
     },

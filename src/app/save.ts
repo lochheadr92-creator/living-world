@@ -101,6 +101,7 @@ import { peopleForSave, restoreStockRecords } from './stock_save';
 import { packRecords, unpackRecords, type RecordTable } from './save_records';
 import {validateRouteExperience} from '../sim/route_learning';
 import {validateHelperLearning} from '../sim/helper_learning';
+import { validateLastingName } from '../sim/lasting_name';
 import { validateGoalHistory } from '../sim/life';
 import { validateHouseholdPractices } from '../sim/household_practices';
 import { validateAlignments } from '../sim/political_alignment';
@@ -549,6 +550,7 @@ export function deserializeWorld(json: string): World {
   validateWinterFuel(w);
   validateFamilyNews(w);
   validateHelperLearning(w);
+    validateLastingName(w);
   validatePromiseKnowledge(w);
   validateDecisionLedger(w);
   validateLocationQuestions(w);

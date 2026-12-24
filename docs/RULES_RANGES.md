@@ -81,3 +81,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Low water and hard seasons as news | 363 | 363 | 2026-12-23 | open | Work list item 2 (G27, G114), branch `claude/next-batch-362`. See HARD_NEWS_363.md. No integration approval. |
 | Children at the breakfast table | 364 | 364 | 2026-12-23 | open | Work list item 3 (G88, breakfast only), branch `claude/next-batch-362`. See CHILD_BREAKFAST_364.md. No integration approval. |
 | Broken promise felt | 365 | 365 | 2026-12-24 | open | Work list item 4, branch `claude/batch-b-365`. See BROKEN_PROMISE_365.md. No integration approval. |
+| Lasting name | 366 | 366 | 2026-12-24 | open | Work list item 12, branch `claude/batch-b-365`. See LASTING_NAME_366.md. No integration approval. |

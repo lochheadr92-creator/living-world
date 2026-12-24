@@ -453,3 +453,5 @@ and version 9 table eating are applied at version 11 on the local-main lineage.
 Untagged 8/9 saves are refused as ambiguous; never relabel them.
 
 **Rules 365**: a lapsed promise is felt when the other person hears of it from the helper, and a lapse with no reason leaves an apology owed. See BROKEN_PROMISE_365.md. Switch `rich-no-broken-promise`.
+
+**Rules 366**: a small part of a good or bad name outlasts its stories, the person card shows how others see somebody, and a mend that holds is a story. See LASTING_NAME_366.md. Switch `rich-no-lasting-name`.

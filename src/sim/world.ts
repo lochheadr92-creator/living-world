@@ -554,6 +554,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
     // a request outstanding for someone's own project: who asked whom for what, and where it has got to
     for (const r of world.requests) if (r.planId && (r.status === 'pending' || r.status === 'promised')) push(`J${r.id}:${r.from},${r.to},${r.item ?? '-'},${r.amount},${r.status},${r.planId}`);
     for (const p of world.persons) if (p.thanksOwed) push('ThanksOwed' + p.id + ':' + JSON.stringify(p.thanksOwed)); // rules 260 (praise.ts)
+    for (const p of world.persons) if (p.lasting) push('LastingName' + p.id + ':' + JSON.stringify(p.lasting)); // rules 366 (lasting_name.ts)
     for (const b of world.buildings) if (b.thanksDue !== undefined) push('ThanksDue' + b.id + ':' + b.thanksDue);
     for (const h of world.households) if (h.arrived !== undefined || h.welcomed) push('Arrived' + h.id + ':' + JSON.stringify([h.arrived, h.welcomed])); // rules 260 (welcome.ts)
     for (const p of world.persons) if (p.lyingIn !== undefined || p.attended !== undefined || p.namedAfter !== undefined || p.birthAsked !== undefined) push('Hearth' + p.id + ':' + JSON.stringify([p.lyingIn, p.attended, p.namedAfter, p.birthAsked])); // rules 261 (birth_help.ts, naming.ts)

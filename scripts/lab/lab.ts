@@ -84,6 +84,7 @@ import { foundMissingOn, setFoundMissing } from '../../src/sim/found_missing';
 import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
 import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfast';
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
+import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { seasonNewsOn, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
@@ -1098,6 +1099,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-lasting-name') return {
+    spec: label, summary: 'a name fades wholly with its stories, as before rules 366; no effect below it', apply: () => 'rich-no-lasting-name',
+    install: () => {
+      const was = lastingNameOn();
+      setLastingName(false);
+      return () => setLastingName(was);
     },
   };
   if (kind === 'rich-no-broken-promise') return {
