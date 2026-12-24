@@ -53,7 +53,7 @@ that reads well on screen but misrepresents the state underneath is worse than n
 
 ## Feature increments: new capability and stronger connections
 
-Owner decision, 1 November 2026. Read this before planning or implementing a feature.
+Ryan's decision, 1 November 2026. Read this before planning or implementing a feature.
 
 **Each feature increment must add one meaningful new inhabitant mechanic/capability and
 strengthen existing systems through the same coherent, observable situation.** New capability

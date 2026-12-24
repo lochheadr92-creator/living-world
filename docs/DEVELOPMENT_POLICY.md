@@ -1,24 +1,24 @@
 # One evolving Living World
 
-Decision: 2026-10-17, at the owner's request. This supersedes the earlier requirement to maintain authored and rich as separate product modes.
+Decision: 2026-10-17, at Ryan's request. This supersedes the earlier requirement to maintain authored and rich as separate product modes.
 
 ## Delivery workflow
 
 The authoritative standing rules are in [WORKFLOW.md](../WORKFLOW.md), loaded by both
-`AGENTS.md` and `CLAUDE.md`. Only an explicit owner instruction may change those rules.
+`AGENTS.md` and `CLAUDE.md`. Those rules change only when Ryan asks for it.
 
-Owner decision, 2026-10-21: PRs and repeated independent reviews are not mandatory project
+Ryan's decision, 2026-10-21: PRs and repeated independent reviews are not mandatory project
 steps. Implement the bounded change, inspect it, fix concrete findings, run appropriate
 checks, and record the outcome. Once a finding is repaired and covered by relevant
 regression evidence, close it; do not automatically impose another independent review.
 Revisit it when relevant code changes, new evidence or an unresolved defect warrant it.
 
-Use a branch when isolation helps. Commit logical changes and, when the owner authorizes
+Use a branch when isolation helps. Commit logical changes and, when Ryan authorizes
 integration, integrate into main and push normally. Open a PR only when explicitly
-requested by the owner. A review record is evidence, not an approval
+requested by Ryan. A review record is evidence, not an approval
 gate. Do not fabricate independent approval, weaken tests, rewrite history, force-push,
 expose secrets or bypass repository protections. If GitHub requires a PR, identify that
-actual setting so the owner can decide whether to change it.
+actual setting so Ryan can decide whether to change it.
 
 This supersedes the old branch-specific "draft PR; never merge" instruction and the
 automatic re-review requirement added to the wolf-defence handoff. It does not change
@@ -26,7 +26,7 @@ simulation acceptance criteria, compatibility obligations or evidence limits.
 
 ## Product direction
 
-Owner decision, 1 November 2026: before planning or implementing a feature, apply
+Ryan's decision, 1 November 2026: before planning or implementing a feature, apply
 [Feature increments: new capability and stronger connections](../PRODUCT_VISION.md#feature-increments-new-capability-and-stronger-connections).
 Each feature adds one meaningful new inhabitant capability and strengthens existing systems
 through the same causal chain, with evidence for both outcomes. Necessary connecting repairs
@@ -34,7 +34,7 @@ belong to that feature; unrelated work does not. Dedicated repair, compatibility
 and documentation tasks do not require a new mechanic. This adds no approval process and
 does not change the compatibility or evidence rules below.
 
-The authoritative product brief is [PRODUCT_VISION.md](../PRODUCT_VISION.md) (owner decision,
+The authoritative product brief is [PRODUCT_VISION.md](../PRODUCT_VISION.md) (Ryan's decision,
 2026-10-22): Living World is an autonomous world game with few direct controls, supported by a
 causal, deterministic simulation. People live their own lives; the viewer follows individuals,
 households, relationships, places and changes over time. The simulation is the foundation and the
@@ -177,7 +177,7 @@ Nothing else was retuned: winter, lean seasons, hunger, yields, spoilage and sta
 
 **Version 3** (2026-10-19) adds actual hut/house occupancy: entry through the
 door, indoor sleep/rest/refuge, exit before outdoor work, and physical indoor protection and perception.
-See `docs/HABITATION.md`. The owner chose habitation first. Version-2 continuation is pinned by `tests/v2_continuation.expected.json`,
+See `docs/HABITATION.md`. Ryan chose habitation first. Version-2 continuation is pinned by `tests/v2_continuation.expected.json`,
 captured from `1a13408` before habitation was implemented.
 
 **Version 4** (implemented 2026-10-20; integration into main verified 2026-10-21 at `9a082d6`) adds owned spears and active

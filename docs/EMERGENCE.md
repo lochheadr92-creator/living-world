@@ -725,7 +725,7 @@ Known weaknesses: (1) with one control per seed, small discrete metrics (people,
 "larger than chance" verdicts are reliable. Fix: compare with the mean of the control and the nudge branches. (2) RESOLVED 24 December 2026, see `scripts/lab/nudge.ts` (it was: the two-draw
 nudge ends identical to the control in 5 of 24 seeds. In a direct test the shared random state of a two-draw-shifted world is equal to
 the control's again within 60 ticks, so something returns the generator to the same state; it was not found (no `setState` or
-reassignment in `src/sim`). It affects how the noise floor is read, not the other results.
+reassignment in `src/sim`). It affects how the noise floor is read, not the other results).
 
 ## Wolf defence with habitation (2026-10-20, branch evidence)
 
