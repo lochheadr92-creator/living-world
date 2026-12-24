@@ -156,6 +156,12 @@ describe('a frame has a stepping budget in time, not only in ticks', () => {
     expect(sixteen.stats.achieved).toBeGreaterThan(1.1); // the world runs about as fast as it can either way
     expect(sixteen.stats.achieved).toBeLessThan(1.5);
     expect(sixteen.stats.behind).toBe(true);
+    // the two towns measured in Chrome on 24 December 2026. Day 120, 22 ms a tick and 35 to draw: 8.5 frames a second before
+    expect(play(16, 22, 35).fps).toBeGreaterThan(16);
+    // day 60, 7.2 ms a tick and 26 to draw: usable as it was, so it keeps its speed
+    const town = play(16, 7.2, 26);
+    expect(town.fps).toBeGreaterThan(17);
+    expect(town.stats.achieved).toBeGreaterThan(6.8);
   });
 
   it('a frame that is owed a tick always gets one, however slow its ticks', () => {
