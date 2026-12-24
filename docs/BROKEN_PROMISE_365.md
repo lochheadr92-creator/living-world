@@ -13,8 +13,15 @@ From 365, in rich worlds, the cost comes when the helper tells them:
 | Did only part | -1 | -0.3 | no |
 | No reason | -6 | -2 | yes, through the ordinary apology |
 
+The reason is the last thing recorded as stopping them: their own needs, a failed attempt or something in the way. It counts
+however long before the deadline it was. Until the repair of 24 December 2026 a reason was dropped after 900 ticks (own needs) or
+600 ticks (something in the way), so the same helper lost 1 trust at 899 ticks and 6 at 901. "No reason" now means that nothing
+was ever recorded as stopping them. Below 365 and with the switch off the old windows stay.
+
 A lapse with no reason also counts 3 against asking that person for materials again, for 12 days.
 Lab switch: `rich-no-broken-promise`.
+
+Limit: a helper who was held up once, early on, and then had plenty of time still has that as their reason.
 
 Not covered: somebody who never hears a report feels nothing. Theft (the rest of G69) and refusals (the rest of G74) are unchanged.
 The amend is the ordinary apology, so it carries no goods.
