@@ -6,6 +6,8 @@
 // season: a dry spell, a lean season or a flood weighs on somebody once they have seen a sign of it or been told. Before, the
 //   thought came to every living person on the same tick.
 //
+// Rules 367: the sign has to look like one. From 363 any bush, grain or field seen six hours in was enough, a full one included.
+//
 // Nothing new is saved: a shore is an ordinary dated belief, and having noticed is the thought itself.
 import { DAY } from './constants';
 import { addLog } from './events';
@@ -18,12 +20,16 @@ import { hyp } from './util';
 
 let shoreOn = true;
 let seasonOn = true;
-/** Lab switches (never saved or hashed): `rich-no-shore-news`, `rich-no-season-news`. */
+let poorOn = true;
+/** Lab switches (never saved or hashed): `rich-no-shore-news`, `rich-no-season-news`, `rich-no-poor-sign`. */
 export const shoreNewsOn = (): boolean => shoreOn;
 export function setShoreNews(on: boolean): void { shoreOn = on; }
 export const seasonNewsOn = (): boolean => seasonOn;
 export function setSeasonNews(on: boolean): void { seasonOn = on; }
 export const hasShoreNews = (w: World): boolean => shoreOn && hasWaterBudget(w) && runsRulesVersion(w, 363);
+export const poorSignOn = (): boolean => poorOn;
+export function setPoorSign(on: boolean): void { poorOn = on; }
+const hasPoorSign = (w: World): boolean => poorOn && runsRulesVersion(w, 367);
 export const hasSeasonNews = (w: World): boolean => seasonOn && isRich(w) && runsRulesVersion(w, 363);
 
 /** The same half day for which a remembered dry shore keeps somebody away (water_access.ts rememberedDry). */
@@ -68,6 +74,8 @@ const SAYS: Record<Trouble, string> = {
 /** Parched bushes and thin crops do not show on the first morning. */
 const SHOWS_AFTER = DAY / 4;
 const SIGNS = ['berry_bush', 'wild_grain', 'plot'] as const;
+/** Rules 367: nearly bare, by what the person saw there. A field is no sign: what is remembered of it does not say how it fares. */
+const looksPoor = (b: Belief): boolean => b.kind !== 'plot' && b.amount <= b.max / 4;
 
 /** What is troubling the land now, with the tick it began and the tick its weight lifts. */
 function troubles(w: World): { kind: Trouble; since: number; until: number }[] {
@@ -80,11 +88,11 @@ function troubles(w: World): { kind: Trouble; since: number; until: number }[] {
 
 export const feels = (p: Person, kind: Trouble, since: number): boolean => !!p.mood?.thoughts.some((t) => t.kind === kind && t.since >= since);
 
-function sawSign(p: Person, kind: Trouble, since: number): boolean {
+function sawSign(w: World, p: Person, kind: Trouble, since: number): boolean {
   if (kind === 'flood') return (p.bykind.flood ?? []).some((id) => p.beliefs[id].seen >= since && p.beliefs[id].state !== 'clear');
   for (const k of SIGNS) for (const id of p.bykind[k] ?? []) {
     const b = p.beliefs[id];
-    if (b.src === 'seen' && b.seen >= since + SHOWS_AFTER) return true;
+    if (b.src === 'seen' && b.seen >= since + SHOWS_AFTER && (!hasPoorSign(w) || looksPoor(b))) return true;
   }
   return false;
 }
@@ -93,7 +101,7 @@ function sawSign(p: Person, kind: Trouble, since: number): boolean {
 export function noticeTroubles(w: World): void {
   if (w.tick % 60 !== 11 || !hasSeasonNews(w)) return;
   for (const t of troubles(w)) for (const p of w.persons) {
-    if (p.alive && p.pose !== 'sleep' && !feels(p, t.kind, t.since) && sawSign(p, t.kind, t.since)) think(w, p, t.kind, WEIGHT[t.kind], t.until - w.tick, WHY[t.kind]);
+    if (p.alive && p.pose !== 'sleep' && !feels(p, t.kind, t.since) && sawSign(w, p, t.kind, t.since)) think(w, p, t.kind, WEIGHT[t.kind], t.until - w.tick, WHY[t.kind]);
   }
 }
 

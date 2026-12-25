@@ -83,7 +83,11 @@ import { leavingHomeOn, setLeavingHome } from '../../src/sim/leaving_home';
 import { foundMissingOn, setFoundMissing } from '../../src/sim/found_missing';
 import { setShelfCount, shelfCountOn } from '../../src/sim/shelf_count';
 import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfast';
-import { seasonNewsOn, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
+import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
+import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { lookTurnOn, setLookTurn } from '../../src/sim/look_turn';
+import { placeMemoryOn, setPlaceMemory } from '../../src/sim/place_memory';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -1099,6 +1103,46 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-look-turn') return {
+    spec: label, summary: 'everybody looks over everything every third tick, as before rules 369; no effect below it', apply: () => 'rich-no-look-turn',
+    install() {
+      const was = lookTurnOn();
+      setLookTurn(false);
+      return () => setLookTurn(was);
+    },
+  };
+  if (kind === 'rich-no-place-memory') return {
+    spec: label, summary: 'every tree, plot, heap and home ever seen stays remembered, as before rules 368; no effect below it', apply: () => 'rich-no-place-memory',
+    install() {
+      const was = placeMemoryOn();
+      setPlaceMemory(false);
+      return () => setPlaceMemory(was);
+    },
+  };
+  if (kind === 'rich-no-poor-sign') return {
+    spec: label, summary: 'any bush, grain or field seen is a sign of a hard season, as before rules 367; no effect below it', apply: () => 'rich-no-poor-sign',
+    install() {
+      const was = poorSignOn();
+      setPoorSign(false);
+      return () => setPoorSign(was);
+    },
+  };
+  if (kind === 'rich-no-lasting-name') return {
+    spec: label, summary: 'a name fades wholly with its stories, as before rules 366; no effect below it', apply: () => 'rich-no-lasting-name',
+    install: () => {
+      const was = lastingNameOn();
+      setLastingName(false);
+      return () => setLastingName(was);
+    },
+  };
+  if (kind === 'rich-no-broken-promise') return {
+    spec: label, summary: 'hearing that a promise lapsed changes nothing, as before rules 365; no effect below it', apply: () => 'rich-no-broken-promise',
+    install: () => {
+      const was = brokenPromiseOn();
+      setBrokenPromise(false);
+      return () => setBrokenPromise(was);
     },
   };
   if (kind === 'rich-no-child-breakfast') return {

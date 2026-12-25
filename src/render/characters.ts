@@ -596,6 +596,21 @@ export class CharacterRenderer {
     this.frameSerial++;
   }
 
+  /** Everyone giving something now, listed once a frame: each person drawn asks who is giving to them. */
+  private giversNow(world: World): readonly Person[] {
+    if (this.giversSerial !== this.frameSerial || this.giversWorld !== world || this.giversTick !== world.tick) {
+      this.givers = world.persons.filter((q) => q.activity?.kind === 'give');
+      this.giversSerial = this.frameSerial;
+      this.giversWorld = world;
+      this.giversTick = world.tick;
+    }
+    return this.givers;
+  }
+  private givers: readonly Person[] = [];
+  private giversSerial = -1;
+  private giversWorld: World | null = null;
+  private giversTick = -1;
+
   /** A scrub or a load jumped the clock. The pose finishes instead of blending across the gap. */
   noteCut(): void {
     this.frameSnap = true;
@@ -798,7 +813,7 @@ export class CharacterRenderer {
         if (layout.held === 'basket' && s.carry < 0.35) blendHold(out, CRADLE, 1);
         else if (shoulderLoad && !frontLoad && out[R.SIT] < 0.5 && !isRestingFigure(pose, anim)) blendHold(out, SHOULDER_HAND, 1, true);
       }
-      const hand: HandoverFace | null = pose === 'pull' || pose === 'run' ? null : handoverFace(world, p);
+      const hand: HandoverFace | null = pose === 'pull' || pose === 'run' ? null : handoverFace(world, p, this.giversNow(world));
       if (hand) s.handRole = hand.role;
       const step = this.frameSnap ? 1 : clamp((simT - s.turnT) / POSE_BLEND_S, 0, 1);
       s.turnT = simT;

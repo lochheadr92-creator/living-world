@@ -76,6 +76,8 @@ import { updateWolfSkin } from './wolf_skin';
 import { LEAK_REASON, asleepUnder, has321, roofCrossed } from './rules_321';
 import type { Building, ItemKind, Person, World } from './types';
 import { SPOIL_PACK, SPOIL_PILE, SPOIL_STORE, keyAt, keyMix, keyUnit, keyedOn, spoilPrefix } from './keyed_draws';
+import { lookNow } from './look_turn';
+import { placeMemoryTick } from './place_memory';
 import { registerActivities } from './activity_register';
 
 registerActivities();
@@ -186,13 +188,15 @@ function stepPerson(world: World, p: Person): void {
   const careEnded=reviewCareJourney(world,p);
   if(careEnded&&p.careJourney)cancelCareAcquisition(world,p,p.careJourney.to,p.careJourney.seen,careEnded);
   if ((tick + p.id) % PERCEIVE_EVERY === 0) fetchTick(world, p); // rules 264 (fetch_home.ts): a search out after dark is watched over here, every third tick, before they look about them
-  if ((tick + p.id) % PERCEIVE_EVERY === 0) {
+  const looking = lookNow(world, p); // rules 369 (look_turn.ts); every third tick before
+  if (looking) {
     // rules 328 (rules_328.ts): someone a memory is about coming newly into sight brings it back; only people with such memories pay for the check
     const faces = watchesFaces(world, p) ? seenIds(p) : null;
-    perceive(world, p);
+    perceive(world, p, looking === 'all');
     if (faces) recallOnSight(world, p, faces);
   }
   if ((tick + p.id) % BELIEF_REFRESH_EVERY === 0) refreshBeliefs(world, p);
+  placeMemoryTick(world, p); // rules 368 (place_memory.ts)
   if ((tick + p.id) % 12 === 5) noteConcerns(world, p);
   if (p.speech && p.speech.until < tick) p.speech = null;
   passingGreetings(world, p);
@@ -554,6 +558,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
     // a request outstanding for someone's own project: who asked whom for what, and where it has got to
     for (const r of world.requests) if (r.planId && (r.status === 'pending' || r.status === 'promised')) push(`J${r.id}:${r.from},${r.to},${r.item ?? '-'},${r.amount},${r.status},${r.planId}`);
     for (const p of world.persons) if (p.thanksOwed) push('ThanksOwed' + p.id + ':' + JSON.stringify(p.thanksOwed)); // rules 260 (praise.ts)
+    for (const p of world.persons) if (p.lasting) push('LastingName' + p.id + ':' + JSON.stringify(p.lasting)); // rules 366 (lasting_name.ts)
     for (const b of world.buildings) if (b.thanksDue !== undefined) push('ThanksDue' + b.id + ':' + b.thanksDue);
     for (const h of world.households) if (h.arrived !== undefined || h.welcomed) push('Arrived' + h.id + ':' + JSON.stringify([h.arrived, h.welcomed])); // rules 260 (welcome.ts)
     for (const p of world.persons) if (p.lyingIn !== undefined || p.attended !== undefined || p.namedAfter !== undefined || p.birthAsked !== undefined) push('Hearth' + p.id + ':' + JSON.stringify([p.lyingIn, p.attended, p.namedAfter, p.birthAsked])); // rules 261 (birth_help.ts, naming.ts)

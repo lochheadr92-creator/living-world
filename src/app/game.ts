@@ -113,6 +113,8 @@ export class Game {
   clock: () => number = () => performance.now();
   /** the latest frame stage that threw since this world began (src/app/frameloop.ts); a world fault also stops the autosave. Never saved */
   fault: FrameFault | null = null;
+  /** the world stands still for a moment while a copy of it is taken (src/app/background_save.ts); frames are still drawn. Never saved */
+  holding = false;
   /** true once the world's own clock has thrown in this world: its state may be part-way through a tick */
   worldFaulted = false;
   private faultsLogged = new Set<string>();
@@ -156,6 +158,13 @@ export class Game {
       return 0;
     }
     const real = Math.max(dt, 0);
+    if (this.holding) {
+      // the time is not played and not owed; the speed readout sees it
+      this.lastFrameTicks = 0;
+      this.lastStepMs = 0;
+      this.recent.push({ dt: real, ticks: 0 });
+      return 0;
+    }
     let owed = Math.min(real, MAX_FRAME_DT);
     if (real > MAX_FRAME_DT) {
       // a stall (hidden tab, a long frame): the world does not run to catch up. The time is simply not played, and counted.

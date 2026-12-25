@@ -2,7 +2,7 @@ import './styles.css';
 import { Autosaver } from './app/autosave';
 import { startFrameLoop } from './app/frameloop';
 import { Game } from './app/game';
-import { autosaveGame } from './app/save';
+import { backgroundAutosave, type SaverThread } from './app/background_save';
 import { InhabitDriver, inhabitConfigFromUrl, settingsFromConfig } from './app/inhabit';
 import { loadPrefs } from './app/prefs';
 import { project } from './render/iso';
@@ -50,5 +50,7 @@ if (driver) void driver.start();
 
 // a throw in the world's clock, the picture or the interface pauses the world and is shown; it never ends the loop (src/app/frameloop.ts).
 // An outside model's run is its own record, so only an ordinary viewer's world is autosaved.
-const autosaver = driver || small ? null : new Autosaver(game, autosaveGame);
+const autosave = backgroundAutosave(() => new Worker(new URL('./app/save_worker.ts', import.meta.url), { type: 'module' }) as unknown as SaverThread);
+(window as unknown as Record<string, unknown>).__autosave = () => autosave(game);
+const autosaver = driver || small ? null : new Autosaver(game, () => autosave(game));
 startFrameLoop(game, { frame: (dt) => renderer.frame(dt), update: (dt) => ui.update(dt) }, requestAnimationFrame, performance.now(), autosaver ? (dt) => autosaver.frame(dt) : undefined);

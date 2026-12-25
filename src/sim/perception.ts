@@ -164,8 +164,9 @@ export function stampExplored(world: World, p: Person, r: number): void {
 /**
  * world state -> local perception.
  * Only things within the person's sensing radius become observations; everything seen is snapshotted into beliefs.
+ * Without `places` only people, carts and animals are looked at (rules 369, look_turn.ts).
  */
-export function perceive(world: World, p: Person): void {
+export function perceive(world: World, p: Person, places = true): void {
   if (p.reunion) lapseReunion(world, p); // rules 262 (reunion.ts)
   observeFlood(world,p);
   const r = senseRadius(world, p);
@@ -173,7 +174,7 @@ export function perceive(world: World, p: Person): void {
   let fresh = 0;
   const home = indoorHome(world, p);
   if (home) {
-    if (observe(world, p, home)) fresh++;
+    if (places && observe(world, p, home)) fresh++;
     for (const q of world.persons) {
       if (q !== p && q.alive && sameSpace(world, p, q)) {
         const seen=describeSeenPerson(world,q);p.seen.push(seen);rememberRoomContact(world,p,seen,q.hhId===p.hhId,q.name);
@@ -186,12 +187,14 @@ export function perceive(world: World, p: Person): void {
     return;
   }
 
-  const look: Look = { holds: markHolders(world), doubts: doubtsSource(world, p) };
-  gridQueryStanding(world.grid, p.x, p.y, r, 2.5, (e) => {
-    if (e.ent === 'source' && e.type === 'tree' && e.amount < 1) return;
-    if (probe.on) probe.perceiveStatic++;
-    if (observe(world, p, e, look)) fresh++;
-  });
+  if (places) {
+    const look: Look = { holds: markHolders(world), doubts: doubtsSource(world, p) };
+    gridQueryStanding(world.grid, p.x, p.y, r, 2.5, (e) => {
+      if (e.ent === 'source' && e.type === 'tree' && e.amount < 1) return;
+      if (probe.on) probe.perceiveStatic++;
+      if (observe(world, p, e, look)) fresh++;
+    });
+  }
 
   gridQuery(world.pgrid, p.x, p.y, r + 1, (e) => {
     if (e === p) return;
@@ -230,7 +233,20 @@ export function perceive(world: World, p: Person): void {
     }
   });
 
-  // coarse water-access cells
+  if (places) fresh += lookAtShores(world, p, r);
+
+  stampExplored(world, p, r);
+  p.lastPercept = { tick: world.tick, seen: p.seen.length, newBeliefs: fresh };
+  if (probe.on) {
+    probe.perceives++;
+    probe.perceiveMobile += p.seen.length;
+    probe.perceiveFresh += fresh;
+  }
+}
+
+/** The coarse water-access cells in sight. Returns how many were new to them. */
+function lookAtShores(world: World, p: Person, r: number): number {
+  let fresh = 0;
   const cw = Math.ceil(world.W / ACCESS_CELL);
   const c0x = Math.max(0, Math.floor((p.x - r) / ACCESS_CELL));
   const c1x = Math.min(cw - 1, Math.floor((p.x + r) / ACCESS_CELL));
@@ -265,14 +281,7 @@ export function perceive(world: World, p: Person): void {
       putBelief(p, { id, kind: 'water', x: tx + 0.5, y: ty + 0.5, amount: 0, max: 0, seen: world.tick, src: 'seen', from: 0, learned: old ? old.learned : world.tick, ...(supply?{waterSupply:supply}:{}) });
     }
   }
-
-  stampExplored(world, p, r);
-  p.lastPercept = { tick: world.tick, seen: p.seen.length, newBeliefs: fresh };
-  if (probe.on) {
-    probe.perceives++;
-    probe.perceiveMobile += p.seen.length;
-    probe.perceiveFresh += fresh;
-  }
+  return fresh;
 }
 
 /** Re-pick the usable shore tile of one coarse cell (the old one was built over). Returns its index, or -1 if the cell has no shore left. */

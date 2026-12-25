@@ -164,17 +164,22 @@ export function crowdPlaces(
   }
 
   const ids = bodies.map((b) => b.id).sort((a, b) => a - b);
+  // every pair is looked at on every pass and every frame, so places and seats are read from lists here, not looked up by id
+  const at = ids.map((id) => pos.get(id)!);
+  const seated = ids.map((id) => locked.has(id));
   for (let iter = 0; iter < ITERS; iter++) {
     let moved = false;
     for (let i = 0; i < ids.length; i++) {
+      const a = at[i];
+      const aLocked = seated[i];
       for (let j = i + 1; j < ids.length; j++) {
-        const aLocked = locked.has(ids[i]);
-        const bLocked = locked.has(ids[j]);
-        if (aLocked && bLocked) continue;
-        const a = pos.get(ids[i])!;
-        const b = pos.get(ids[j])!;
+        const b = at[j];
         let dx = b.x - a.x;
+        if (dx >= BODY_CLEAR || dx <= -BODY_CLEAR) continue;
         let dy = b.y - a.y;
+        if (dy >= BODY_CLEAR || dy <= -BODY_CLEAR) continue;
+        const bLocked = seated[j];
+        if (aLocked && bLocked) continue;
         let d = Math.hypot(dx, dy);
         if (d >= BODY_CLEAR - 1e-6) continue;
         if (d < 1e-4) {

@@ -80,3 +80,8 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Grave access | 362 | 362 | 2026-12-23 | open | Work list item 1, branch `claude/next-batch-362`. First written uncommitted on `rules-325-358`; carried onto main after 361. See GRAVE_ACCESS.md. No integration approval. |
 | Low water and hard seasons as news | 363 | 363 | 2026-12-23 | open | Work list item 2 (G27, G114), branch `claude/next-batch-362`. See HARD_NEWS_363.md. No integration approval. |
 | Children at the breakfast table | 364 | 364 | 2026-12-23 | open | Work list item 3 (G88, breakfast only), branch `claude/next-batch-362`. See CHILD_BREAKFAST_364.md. No integration approval. |
+| Broken promise felt | 365 | 365 | 2026-12-24 | open | Work list item 4, branch `claude/batch-b-365`. See BROKEN_PROMISE_365.md. No integration approval. |
+| Lasting name | 366 | 366 | 2026-12-24 | open | Work list item 12, branch `claude/batch-b-365`. See LASTING_NAME_366.md. No integration approval. |
+| A sign has to look poor | 367 | 367 | 2026-12-24 | open | Work list item R3, branch `claude/batch-b-365`. See HARD_NEWS_363.md, "Rules 367". No integration approval. |
+| Memory of ordinary places | 368 | 368 | 2026-12-25 | open | Work list item R8, branch `claude/batch-r3-old-worlds`, built on 367. See PLACE_MEMORY_368.md. No integration approval. |
+| Looking on a turn | 369 | 369 | 2026-12-25 | open | Work list item R9, branch `claude/batch-r3-old-worlds`. See LOOK_TURN_369.md. No integration approval. |

@@ -799,6 +799,8 @@ export interface Person {
   trade: Trade | null;
   /** what they have seen and been told of other people (reputation.ts; rich only, never created in an authored world) */
   heard?: Rumour[];
+  /** rules 366 (lasting_name.ts): what outlasts the stories, by the person it is about */
+  lasting?: Record<number, import('./lasting_name').LastingName>;
   /** the fever they have now (illness.ts; rich only, never created in an authored world) and until when they are safe from another */
   illness?: Illness;
   immuneUntil?: number;

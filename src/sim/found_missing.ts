@@ -19,6 +19,7 @@ import { knowsDeath } from './death_knowledge';
 import { foodUnits, transfer } from './economy';
 import { addEvent, addLog } from './events';
 import { closeGrievance, openGrievance } from './grievance';
+import { amendName } from './lasting_name';
 import { spoilStore } from './hardship';
 import { householdById } from './households';
 import { think } from './mood';
@@ -314,6 +315,7 @@ function ownUp(w: World, S: Person, Q: Person, n: number, ask: string): MissingT
   addLog(w, Q, 'social', `I told ${S.name} I had taken ${n} food from their store${back ? ` and gave back ${back}` : ''}.`);
   addEvent(w, 'social', `${S.name} asked ${Q.name} about missing food. ${Q.name} owned up to taking it${back ? ` and gave back ${back}` : ''}.`, [S.id, Q.id], S.x, S.y);
   adjustRel(S, Q.id, w.tick, { aff: back ? -1 : -4, trust: back ? -3 : -6, note: `${Q.name} owned up to taking food from our store` });
+  if (back) amendName(w, S, Q.id, 'harm'); // rules 366: owned up and gave some back
   if (!back) openGrievance(w, S, Q, 'harm', `${Q.name} owned up to taking food from our store`, 25);
   settle(w, S, 'owned-up', Q.id);
   return { ask, reply: back ? 'It was me. I was hungry. Take this back.' : 'It was me. I was hungry. I am sorry.' };

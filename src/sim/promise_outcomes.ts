@@ -2,6 +2,7 @@ import {hasPromiseTargets,describeTargetEvidence,validateTargetEvidence,type Pro
 import {hasPromiseExpectations,storeKnownReport} from './promise_expectations';
 // Failed execution and knowledge of its outcome belong to the person who attempted the promise.
 import {DAY} from './constants';
+import {hasBrokenPromise,hearLapse} from './broken_promise';
 import {runsRulesVersion} from './rulesversion';
 import {completionContact,pendingCompletionReports} from './promise_knowledge';
 import {addLog} from './events';
@@ -38,6 +39,14 @@ export function outstandingAttempt(c:Commitment):PromiseAttempt|undefined{
 export function deadlineOutcome(w:World,c:Commitment,frac:number):void{
  const attempt=outstandingAttempt(c);
  if(frac>0){c.status='expired';c.reason=`only ${Math.round(frac*100)}% was done in time`;}
+ else if(hasBrokenPromise(w)){
+  // rules 365: from here a lapse costs trust, so the last thing that stopped them counts however long before the deadline it was
+  const aside=c.setAside??-1,tried=attempt?.tick??-1,blocked=c.blockedAt??-1;
+  if(aside>=0&&aside>=tried&&aside>=blocked){c.status='interrupted';c.reason='put aside while seeing to their own needs';}
+  else if(attempt&&tried>=blocked){c.status='failed';c.reason=`attempt at tick ${attempt.tick}: ${attempt.reason}`;}
+  else if(blocked>=0){c.status='failed';c.reason=c.blocked??'could not be done';}
+  else {c.status='expired';c.reason='not completed in time; cause not established';}
+ }
  else if(c.setAside!==undefined&&w.tick-c.setAside<900){c.status='interrupted';c.reason='put aside while seeing to their own needs';}
  else if(attempt){c.status='failed';c.reason=`attempt at tick ${attempt.tick}: ${attempt.reason}`;}
  else if(c.blockedAt!==undefined&&w.tick-c.blockedAt<600){c.status='failed';c.reason=c.blocked??'could not be done';}
@@ -66,6 +75,7 @@ export function receiveOutcomeReport(w:World,speaker:Person,listener:Person,requ
   const t=m.task,k=m.resolution;
   storeKnownReport(w,listener,{requestId,otherId:speaker.id,siteId:m.siteId,tick:w.tick,outcome:m.outcome,reason:`${speaker.name} reported: ${m.reason}`,role:'asker',...(t?{task:{kind:t.kind,item:t.item,asked:t.asked,...(t.offered!==undefined?{offered:t.offered}:{})}}:{}),resolution:{source:'helper report',tick:w.tick,from:speaker.id,resolvedAt:k.resolvedAt,commitmentId:k.commitmentId,...(k.targetEvidence?{targetEvidence:{...k.targetEvidence}}:{}),...(k.attempt?{attempt:{...k.attempt}}:{}),conversationId}});
   if(memories.length>32)memories.shift();
+  hearLapse(w,speaker,listener,m.outcome,m.reason);
  }
  addLog(w,listener,'social',`Heard ${speaker.name}'s explanation for request #${requestId}; this is their account, not an independently witnessed cause.`);
  if(m.resolution.targetEvidence)return m.resolution.targetEvidence.source==='observed completion'?'I saw the completed building where the site stood. I did not complete all of my promised contribution.':m.resolution.targetEvidence.source==='completed here'?'I finished the building work at the site, but did not deliver all the materials I had promised. There is no longer a site to receive them.':`The ${m.resolution.targetEvidence.kind} I promised to help with was no longer there when I looked. I do not know what happened.`;
