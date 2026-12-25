@@ -285,7 +285,7 @@ function reviveExploredMask(n: unknown, runs: unknown): Uint8Array {
   return out;
 }
 
-function reviver(_key: string, value: unknown): unknown {
+export function reviver(_key: string, value: unknown): unknown {
   if (value && typeof value === 'object') {
     const v = value as Record<string, any>;
     if (v.__ta === 'u8mask') return reviveExploredMask(v.n, v.r);
@@ -308,7 +308,7 @@ function reviver(_key: string, value: unknown): unknown {
 }
 
 /** world properties that are derived indexes or hooks: not saved, rebuilt (or absent) on load */
-const NOT_SAVED = new Set(['byId', 'grid', 'pgrid', 'hooks']);
+export const NOT_SAVED: ReadonlySet<string> = new Set(['byId', 'grid', 'pgrid', 'hooks']);
 
 interface PersonColumns {
   __cols: string[];
@@ -971,36 +971,45 @@ export async function autosaveGame(game: SaveTarget): Promise<boolean> {
     if (game.worldFaulted) return false;
     const settings = { ...game.settings };
     if (!validateRulesVersion(settings.rulesVersion).ok) return false;
-    const text = serializeWorld(game.world, VERSION);
-    const info: SaveInfo = {
-      seed: settings.seed,
-      day: Math.floor(game.world.tick / 2400) + 1,
-      tick: game.world.tick,
-      population: game.world.persons.length,
-      savedAt: Date.now(),
-      scene: settings.scene,
-      where: 'indexeddb',
-      bytes: 0,
-    };
-    const bytes = await verifiedBytes(text);
-    info.bytes = bytes.length;
-    try {
-      await dbPut({ settings, gz: bytes }, DB_AUTO_KEY);
-    } catch {
-      return false; // a put that did not commit leaves the older autosave, and its description, as they were
-    }
-    try {
-      localStorage.setItem(AUTO_META, JSON.stringify(info));
-      return true;
-    } catch {
-      try {
-        localStorage.removeItem(AUTO_META); // it would describe the copy just replaced
-      } catch {
-        // storage is blocked: there is no description to correct
-      }
-      return false;
-    }
+    const info = autosaveInfoOf(game);
+    return describeAutosave({ ...info, bytes: await storeAutosave(game.world, settings) });
   } catch {
+    return false; // nothing was stored: the older autosave, and its description, are as they were
+  }
+}
+
+/** what the autosave of this world, as it is now, will be described as */
+export function autosaveInfoOf(game: SaveTarget): SaveInfo {
+  return {
+    seed: game.settings.seed,
+    day: Math.floor(game.world.tick / 2400) + 1,
+    tick: game.world.tick,
+    population: game.world.persons.length,
+    savedAt: Date.now(),
+    scene: game.settings.scene,
+    where: 'indexeddb',
+    bytes: 0,
+  };
+}
+
+/** Write a world as the autosave record, checked to read back and load; its size in bytes. The text is taken before the first await. Runs on either thread. */
+export async function storeAutosave(world: World, settings: Settings): Promise<number> {
+  const bytes = await verifiedBytes(serializeWorld(world, VERSION));
+  await dbPut({ settings, gz: bytes }, DB_AUTO_KEY);
+  return bytes.length;
+}
+
+/** Say what is now in the autosave record. The page's own thread only: a second thread has no localStorage. */
+export function describeAutosave(info: SaveInfo): boolean {
+  try {
+    localStorage.setItem(AUTO_META, JSON.stringify(info));
+    return true;
+  } catch {
+    try {
+      localStorage.removeItem(AUTO_META); // it would describe the copy just replaced
+    } catch {
+      // storage is blocked: there is no description to correct
+    }
     return false;
   }
 }
