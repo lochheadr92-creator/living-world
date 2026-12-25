@@ -20,3 +20,26 @@ If an item misses its bar, that is written here and Ryan decides whether it stay
 ## W1. The reading at rules 369
 
 To be added.
+
+## W2. Calling across (rules 370, `src/sim/call_across.ts`)
+
+Somebody used to cross the ground and learn at arm's length that the other was too busy to stop. Now, with the other in sight and between 3 and 8 tiles away, they raise a hand and call. The answer is the one they would have had on arrival (`acceptsTalk` in `src/sim/social.ts`).
+
+- **A nod** is kept until they arrive, and is not decided again. Somebody walking past within 4 tiles waits for them.
+- **A shake of the head** ends it where they stand. The same person can be tried again after the time a refusal has always taken.
+- A warning goes over whatever the answer, and so does somebody plainly starving or parched.
+- The nod is an ordinary dated note of the one who gave it, saved with them. Switch: `rich-no-call-across`.
+
+Limits: nobody calls into or out of a house, and somebody first seen from further away walks until they are within 8 tiles. A person can still start another talk between nodding and being reached.
+
+**Result: it meets its bar.** Four new worlds, days 12 to 48, one run an arm.
+
+| | Before | With it |
+|---|---|---|
+| walks to somebody too busy or already talking, minutes a person a day | 11.6 | 4.2 |
+| talks held, a person a day | 1.78 | 1.87 |
+| gifts given, a person a day | 0.29 | 0.34 |
+| all walking, minutes a person a day | 529 | 521 |
+| free time, share of waking time | 13.8% | 13.6% |
+
+The minutes saved went on other work and walking, as the November tests led us to expect.

@@ -3,6 +3,7 @@
 //   npx vite-node scripts/day_reading.ts -- --seed meadow --windows 12,24,36,48 --len 2 --out <file.jsonl> [--off call,water,clear]
 //   npx vite-node scripts/day_reading.ts -- --load <save> --rules-up 369 --windows now --len 2 --out <file.jsonl>
 import { appendFileSync, writeFileSync } from 'node:fs';
+import { setCallAcross } from '../src/sim/call_across';
 import { DAY } from '../src/sim/constants';
 import { conservationReport } from '../src/sim/economy';
 import { ageYears } from '../src/sim/people';
@@ -16,7 +17,7 @@ import { argsOf, worldFromArgs } from './world_args';
 const { opt } = argsOf(process.argv);
 const out = opt('out', ''), len = Number(opt('len', '2')), off = opt('off', '').split(',').filter(Boolean);
 if (!out) throw new Error('--out <file.jsonl> is required');
-const SWITCHES: Record<string, () => void> = {};
+const SWITCHES: Record<string, () => void> = { call: () => setCallAcross(false) };
 for (const o of off) { if (!SWITCHES[o]) throw new Error('unknown part: ' + o); SWITCHES[o](); }
 const { w, loaded, startDay } = worldFromArgs(opt, 'meadow');
 const windows = opt('windows', '12,24,36,48').split(',').map((d) => d === 'now' ? startDay : Number(d));
@@ -32,14 +33,14 @@ const units = (i: Record<string, number> | null | undefined): number => Object.v
 
 function read(day: number): void {
   const trips = new TripShape(), detach = trips.attach(w), free = emptyTally();
-  const asks: Record<string, number> = {}, said: Record<string, number> = {}, operate: Record<string, number> = {}, drinks: Record<string, number> = {}, starts = new Map<number, { room: string }>();
+  const asks: Record<string, number> = {}, said: Record<string, number> = {}, operate: Record<string, number> = {}, drinks: Record<string, number> = {}, cargo = new Map<number, { asked: number; had: number }>();
   const last = new Map<number, string>(), seen = new Set<number>();
   let water = 0, homes = 0, samples = 0, given = 0;
   // the trip watcher holds the hooks; what it does not keep is read beside it, by polling activities as they appear and go
-  const live = new Map<number, { p: Person; a: Activity }>();
   const begin = (p: Person, a: Activity): void => {
     if (a.kind === 'drink') add(drinks, `${last.get(p.id) === 'sleep' ? 'on waking' : 'later'}, ${a.data.fromStore ? 'from the store at home' : p.indoors ? 'carried or other, indoors' : 'at a well or shore'}`);
-    void starts;
+    // what a trip to a store set out to leave there, and how much of those same goods was in the pack
+    if (a.kind === 'deposit') { const items = (a.data.items ?? {}) as Record<string, number>; cargo.set(a.id, { asked: units(items), had: Object.keys(items).reduce((n, k) => n + ((p.inv as Record<string, number>)[k] ?? 0), 0) }); }
   };
   const hooks = w.hooks ?? {}, ended = hooks.onActivityEnd;
   w.hooks = { ...hooks, onActivityEnd(p, a, outcome, detail) {
@@ -64,7 +65,6 @@ function read(day: number): void {
       seen.add(a.id);
       if (ageYears(w, p) >= 12) begin(p, a);
       last.set(p.id, a.kind);
-      live.set(p.id, { p, a });
     }
     stepWorld(w);
     for (const c of w.conversations) if (!convs.has(c.id)) { convs.add(c.id); talks++; }
@@ -90,12 +90,11 @@ function read(day: number): void {
   for (const list of byPerson.values()) for (let i = 0; i < list.length; i++) {
     const t = list[i];
     if (t.kind !== 'deposit' || t.outcome !== 'arrived_did_job') continue;
-    const n = t.moved?.units ?? 0, want = t.wantedGoods, asked = units(want);
+    const n = t.moved?.units ?? 0, load = cargo.get(t.actId);
     stores++;
     add(put, n <= 0 ? '0' : n === 1 ? '1' : n === 2 ? '2' : n <= 4 ? '3 to 4' : '5 or more');
     if (n > 2) continue;
-    const had = Object.keys(want ?? {}).reduce((s, k) => s + (t.packStart?.items[k] ?? 0), 0);
-    add(small, asked > n ? 'the store took less than was brought' : had <= asked ? 'it was all they had of it' : 'they kept some of it back');
+    add(small, !load ? 'set out before the window' : load.asked > 2 ? 'set out to leave more, and less was taken' : load.had <= load.asked ? 'it was all they had of it' : `kept ${load.had - load.asked > 2 ? 'more than 2' : '1 or 2'} of it back`);
     add(kinds, plain(t.goal));
     let j = i - 1; while (j >= 0 && list[j].actId === t.actId) j--;
     add(before, j < 0 ? 'nothing in the window' : `${list[j].kind}, ${(list[j].moved?.units ?? 0) <= 2 ? '2 or fewer' : 'more than 2'}`);

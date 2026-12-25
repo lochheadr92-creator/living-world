@@ -85,3 +85,6 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | A sign has to look poor | 367 | 367 | 2026-12-24 | open | Work list item R3, branch `claude/batch-b-365`. See HARD_NEWS_363.md, "Rules 367". No integration approval. |
 | Memory of ordinary places | 368 | 368 | 2026-12-25 | open | Work list item R8, branch `claude/batch-r3-old-worlds`, built on 367. See PLACE_MEMORY_368.md. No integration approval. |
 | Looking on a turn | 369 | 369 | 2026-12-25 | open | Work list item R9, branch `claude/batch-r3-old-worlds`. See LOOK_TURN_369.md. No integration approval. |
+| Calling across | 370 | 370 | 2026-12-26 | open | Work list item W2, branch `claude/batch-w-walking`. See WALKING_BATCH_W.md. No integration approval. |
+| Water kept at home | 371 | 371 | 2026-12-26 | open | Work list item W3, same branch and record. No integration approval. |
+| Clearing a full yard | 372 | 372 | 2026-12-26 | open | Work list item W4, same branch and record. No integration approval. |

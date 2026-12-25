@@ -66,7 +66,7 @@ import { gridCellChanged, rebuildMobileGrid } from './registry';
 import { decayGrievances } from './grievance';
 import { tendMissing } from './found_missing';
 import { driftRelations } from './relations';
-import { bondWorkers, checkCommitments, excuseInPassing, flushDelayedBubbles, passingGreetings, updateConversations, updateRequests } from './social';
+import { bondWorkers, checkCommitments, excuseInPassing, flushDelayedBubbles, callAcross, passingGreetings, updateConversations, updateRequests } from './social';
 import { resumeSuspended } from './activities';
 import { updateSources } from './sources';
 import { releaseStaleBench } from './tools';
@@ -199,6 +199,7 @@ function stepPerson(world: World, p: Person): void {
   placeMemoryTick(world, p); // rules 368 (place_memory.ts)
   if ((tick + p.id) % 12 === 5) noteConcerns(world, p);
   if (p.speech && p.speech.until < tick) p.speech = null;
+  callAcross(world, p); // rules 370 (call_across.ts)
   passingGreetings(world, p);
   excuseInPassing(world, p);
   bondWorkers(world, p);

@@ -86,6 +86,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { callAcrossOn, setCallAcross } from '../../src/sim/call_across';
 import { lookTurnOn, setLookTurn } from '../../src/sim/look_turn';
 import { placeMemoryOn, setPlaceMemory } from '../../src/sim/place_memory';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
@@ -1103,6 +1104,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-call-across') return {
+    spec: label, summary: 'nobody calls across: whether somebody will stop is learned on arrival, as before rules 370; no effect below it', apply: () => 'rich-no-call-across',
+    install() {
+      const was = callAcrossOn();
+      setCallAcross(false);
+      return () => setCallAcross(was);
     },
   };
   if (kind === 'rich-no-look-turn') return {
