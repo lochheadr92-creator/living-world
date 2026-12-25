@@ -84,3 +84,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Lasting name | 366 | 366 | 2026-12-24 | open | Work list item 12, branch `claude/batch-b-365`. See LASTING_NAME_366.md. No integration approval. |
 | A sign has to look poor | 367 | 367 | 2026-12-24 | open | Work list item R3, branch `claude/batch-b-365`. See HARD_NEWS_363.md, "Rules 367". No integration approval. |
 | Memory of ordinary places | 368 | 368 | 2026-12-25 | open | Work list item R8, branch `claude/batch-r3-old-worlds`, built on 367. See PLACE_MEMORY_368.md. No integration approval. |
+| Looking on a turn | 369 | 369 | 2026-12-25 | open | Work list item R9, branch `claude/batch-r3-old-worlds`. See LOOK_TURN_369.md. No integration approval. |

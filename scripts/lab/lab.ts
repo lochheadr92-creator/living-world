@@ -86,6 +86,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { lookTurnOn, setLookTurn } from '../../src/sim/look_turn';
 import { placeMemoryOn, setPlaceMemory } from '../../src/sim/place_memory';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
@@ -1102,6 +1103,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-look-turn') return {
+    spec: label, summary: 'everybody looks over everything every third tick, as before rules 369; no effect below it', apply: () => 'rich-no-look-turn',
+    install() {
+      const was = lookTurnOn();
+      setLookTurn(false);
+      return () => setLookTurn(was);
     },
   };
   if (kind === 'rich-no-place-memory') return {

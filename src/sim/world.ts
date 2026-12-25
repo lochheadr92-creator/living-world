@@ -76,6 +76,7 @@ import { updateWolfSkin } from './wolf_skin';
 import { LEAK_REASON, asleepUnder, has321, roofCrossed } from './rules_321';
 import type { Building, ItemKind, Person, World } from './types';
 import { SPOIL_PACK, SPOIL_PILE, SPOIL_STORE, keyAt, keyMix, keyUnit, keyedOn, spoilPrefix } from './keyed_draws';
+import { lookNow } from './look_turn';
 import { placeMemoryTick } from './place_memory';
 import { registerActivities } from './activity_register';
 
@@ -187,10 +188,11 @@ function stepPerson(world: World, p: Person): void {
   const careEnded=reviewCareJourney(world,p);
   if(careEnded&&p.careJourney)cancelCareAcquisition(world,p,p.careJourney.to,p.careJourney.seen,careEnded);
   if ((tick + p.id) % PERCEIVE_EVERY === 0) fetchTick(world, p); // rules 264 (fetch_home.ts): a search out after dark is watched over here, every third tick, before they look about them
-  if ((tick + p.id) % PERCEIVE_EVERY === 0) {
+  const looking = lookNow(world, p); // rules 369 (look_turn.ts); every third tick before
+  if (looking) {
     // rules 328 (rules_328.ts): someone a memory is about coming newly into sight brings it back; only people with such memories pay for the check
     const faces = watchesFaces(world, p) ? seenIds(p) : null;
-    perceive(world, p);
+    perceive(world, p, looking === 'all');
     if (faces) recallOnSight(world, p, faces);
   }
   if ((tick + p.id) % BELIEF_REFRESH_EVERY === 0) refreshBeliefs(world, p);
