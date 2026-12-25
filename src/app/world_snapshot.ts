@@ -114,8 +114,9 @@ export interface SnapshotStructures {
   stumps: { x: number; y: number }[];
 }
 
-const r3 = (n: number): number => (Number.isFinite(n) ? Math.round(n * 1000) / 1000 : 0);
-const r2 = (n: number): number => (Number.isFinite(n) ? Math.round(n * 100) / 100 : 0);
+// `|| 0`: a small negative rounds to minus nought, which JSON writes as plain nought
+const r3 = (n: number): number => (Number.isFinite(n) ? Math.round(n * 1000) / 1000 || 0 : 0);
+const r2 = (n: number): number => (Number.isFinite(n) ? Math.round(n * 100) / 100 || 0 : 0);
 
 function base64(bytes: Uint8Array): string {
   let out = '';
