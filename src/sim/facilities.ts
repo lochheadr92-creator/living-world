@@ -344,7 +344,7 @@ export function recipeTool(world: World, p: Person, b: Building, r: Recipe): { t
   return { tool: t, bench: !!t };
 }
 
-function outputWeight(r: Recipe, world:World): number {
+export function outputWeight(r: Recipe, world:World): number {
   let w = recoveredOffcuts(world,r)*WEIGHT.offcuts;
   for (const k of Object.keys(r.outputs) as ItemKind[]) w += (r.outputs[k] ?? 0) * WEIGHT[k];
   if (r.toolOut) w += WEIGHT[r.toolOut.kind];

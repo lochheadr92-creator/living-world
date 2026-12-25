@@ -34,6 +34,7 @@ import {foodUnits} from './economy';
 import {carryCap} from './people';
 import { techniqueBlocker, hasLearnerInstruction, techniqueLacking, trialAllowed, firstLacking, TECHNIQUES } from './techniques';
 import {hasOffcuts} from './offcuts';
+import { fullYardOptions, knownFull } from './full_yard';
 import {hasWarmthDuty,fuelAvailable} from './warmth_duty';
 import {fireCommitment} from './responsibilities';
 import {fireFuelWanted} from './options_work';
@@ -418,6 +419,11 @@ function planRecipe(ctx: Ctx, f: Fac, r: Recipe, base: number, why: string, tag:
   }
   if (recentFailure(world, p, b.id, 240)) {
     addBlocked(ctx, 'operate', r.doing, b.id, 'tried recently and could not get on', tag);
+    return;
+  }
+  // rules 372 (full_yard.ts): nor is anything brought for a batch that would find no room
+  if (knownFull(world, b, r)) {
+    addBlocked(ctx, 'operate', r.doing, b.id, 'remembers no room there for what it makes', tag);
     return;
   }
   if (!toolAvailable(ctx, f, r)) {
@@ -1434,6 +1440,7 @@ export function productionOptions(ctx: Ctx): void {
   for (const d of demands) if(!PRESERVED_FOODS.some(k=>k===d.item)) supply(ctx, d.item, d.qty, d.base, d.why, d.tag, 0, null, d.item === 'cart' || d.tier ? d.have : undefined, d.siteId ?? 0);
   communalStockOptions(ctx);
   materialsHomeOption(ctx);
+  fullYardOptions(ctx); // rules 372 (full_yard.ts)
   forestryOptions(ctx);
   projectOptions(ctx);
   optGranaryStore(ctx);
