@@ -116,8 +116,9 @@ function alivePerson(world: World, id: number): Person | null {
 /**
  * A gift, a delivery, or a thanks said to someone within reach.
  * Both people get the other's place, so the picture can turn them toward each other.
+ * `givers`: whoever is giving something now, in the world's order, when the caller asks for many people in one frame.
  */
-export function handoverFace(world: World, p: Person): HandoverFace | null {
+export function handoverFace(world: World, p: Person, givers: readonly Person[] = world.persons): HandoverFace | null {
   if (!p.alive || p.pose === 'sleep') return null;
   const close = (q: Person): boolean => {
     const d = Math.hypot(q.x - p.x, q.y - p.y);
@@ -130,7 +131,7 @@ export function handoverFace(world: World, p: Person): HandoverFace | null {
       return { x: other.x, y: other.y, role: 'give', reach: handoverReach(mine.progress, mine.duration, mine.phase) };
     }
   }
-  for (const q of world.persons) {
+  for (const q of givers) {
     if (q.id === p.id || !q.alive) continue;
     const qa = q.activity;
     if (!qa || qa.kind !== 'give' || qa.targetType !== 'person' || qa.targetId !== p.id) continue;

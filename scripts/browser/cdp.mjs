@@ -6,6 +6,7 @@
 //
 // Chrome is found from CHROME_PATH or the usual install locations; CHROME_FLAGS adds command-line flags (e.g. --no-sandbox, needed when
 // running as root in a container). Needs Node 22+ (global WebSocket and fetch).
+// `visible: true` opens an ordinary window on the screen instead, with whatever graphics card the machine gives it.
 // `attach: true` starts nothing and drives the page already open behind `port`, its own size kept: a phone's Chrome after
 // `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
 import { spawn } from 'node:child_process';
@@ -30,14 +31,14 @@ export function findChrome() {
   return found;
 }
 
-export async function launch({ port = 9333, width = 1440, height = 900, profile = join(tmpdir(), `living-world-cdp-${port}`), attach = false } = {}) {
+export async function launch({ port = 9333, width = 1440, height = 900, profile = join(tmpdir(), `living-world-cdp-${port}`), attach = false, visible = false } = {}) {
   if (!attach) {
     rmSync(profile, { recursive: true, force: true });
     mkdirSync(profile, { recursive: true });
   }
   const proc = attach ? null : spawn(
     findChrome(),
-    ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`, '--force-device-scale-factor=1', '--no-first-run', '--no-default-browser-check', '--disable-extensions', ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(' ') : []), 'about:blank'],
+    [...(visible ? ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'] : ['--headless=new']), `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`, '--force-device-scale-factor=1', '--no-first-run', '--no-default-browser-check', '--disable-extensions', ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(' ') : []), 'about:blank'],
     { stdio: 'ignore' },
   );
   let list;

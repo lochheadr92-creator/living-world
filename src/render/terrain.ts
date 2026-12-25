@@ -252,8 +252,8 @@ export class TerrainPainter {
       path.moveTo(sx, sy);
       path.lineTo(sx + 32.2, sy + 16);
       path.lineTo(sx, sy + 32);
+      // no closePath: filling closes each piece by itself, and Chrome measures the whole path again at every closePath on a Path2D
       path.lineTo(sx - 32.2, sy + 16);
-      path.closePath();
     };
     for (let y = b.y0; y <= b.y1; y++) {
       for (let x = b.x0; x <= b.x1; x++) {
@@ -410,8 +410,7 @@ export class TerrainPainter {
               const endX = gx + side*3.3+sway, endY = gy-h+Math.abs(side)*1.5;
               path.moveTo(gx+side*.66-.51,gy);
               path.quadraticCurveTo(gx+side*1.3-.53+sway*.45,gy-h*.53,endX,endY);
-              path.quadraticCurveTo(gx+side*2+.6+sway*.45,gy-h*.49,gx+side*.66+.5,gy);
-              path.closePath();
+              path.quadraticCurveTo(gx+side*2+.6+sway*.45,gy-h*.49,gx+side*.66+.5,gy); // filled, so not closed: see addTo
             }
           }
           if (type === T.GRASS && r < 0.075) {

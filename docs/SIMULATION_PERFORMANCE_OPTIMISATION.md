@@ -146,6 +146,28 @@ desktop. It is not a phone result.
   went from 184 to 133 ms while pressing on people, 218 to 163 while dragging.
 - At 2× throttle, day 36 reached 4× speed with one long task in 14 s, from 31.
 
+### Drawing, 25 December 2026
+
+Measured in an ordinary Chrome window on Ryan's PC (NVIDIA RTX 5080), 1440 by 900, speed 1x, 15 seconds a case, one run each. Median ms to draw a frame.
+
+| Aspen save | Zoom | Before | After | Frames a second, before and after |
+|---|---|---|---|---|
+| Day 60 | opening view | 25.6 | 10.4 | 32.6, 69.4 |
+| Day 120 | opening view | 34.1 | 13.5 | 20.8, 46.4 |
+| Day 240 | opening view | 47.5 | 18.4 | 12.3, 28.7 |
+| Day 120 | close, 2.5 | not measured | 5.1 | 107.6 after |
+| Day 120 | right out, 0.35 | not measured | 25.5 | 26.6 after |
+| Day 240 | right out, 0.35 | not measured | 34.4 | 16.6 after |
+
+- A third of drawing was `closePath` on the one long path that holds every tuft of grass. Chrome appears to measure the whole path again at each call, so the cost grew with the square of the grass on screen. The path is filled, and a fill closes each piece itself, so the calls are gone.
+- `crowd.ts` looked up two people by id for every pair, up to 12 times a frame. It reads two lists now. Old and new gave exactly the same places in 1,500 made-up crowds.
+- A plot made a stroke for every furrow and every plant. A row is one path now.
+- `handoverFace` read every person for every person drawn. The few who are giving something are listed once a frame.
+
+The picture was compared at six views of aspen day 120 and four of meadow day 60. Up to 5 pixels in 100 differ, almost all too slightly to see and at the edges of crops. At most 489 of 1.3 million differ by more than 16 of 255. The world hash was unchanged by drawing.
+
+**The target of 8 ms at day 120 is met only when zoomed in.** What is left is spread out: plots, buildings, people and ground at about 3 to 4 ms each in a profile that slows everything a little.
+
 ## Tried and dropped
 
 - Bringing closed homes up to date in place. A test requires each sight of a

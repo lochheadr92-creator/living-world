@@ -15,6 +15,8 @@ import { extraRipple, swayGain } from './variety';
 import { TreeSeasonVisualCache } from './tree_visual_cache';
 
 const iso = (wx: number, wy: number): [number, number] => [(wx - wy) * 32, (wx + wy) * 16];
+/** A furrow's dark line and the lit edge above it: how far up, colour, width. */
+const FURROW: readonly (readonly [number, string, number])[] = [[0, 'rgba(40,22,10,0.55)', 2.6], [1.8, 'rgba(190,150,100,0.35)', 1]];
 export class Scenery {
   readonly cache = new SpriteCache();
   private buildings = new BuildingPainter(this.cache);
@@ -357,24 +359,22 @@ export class Scenery {
     poly(ctx, c, soil);
     // furrows
     ctx.lineCap = 'round';
+    // The rows never touch one another, so one path holds them all. An old town shows a few hundred plots, and a stroke for
+    // every furrow and every plant was the largest single part of drawing it.
     const nRows = 5;
-    for (let r = 0; r < nRows; r++) {
-      const t = 0.14 + (r / (nRows - 1)) * 0.72;
-      const reach = Math.min(1, rowsDone * 1.15 - r * 0.06);
-      if (reach <= 0) continue;
-      const a = P(0.1, t);
-      const b = P(0.1 + 0.8 * reach, t);
-      ctx.strokeStyle = 'rgba(40,22,10,0.55)';
-      ctx.lineWidth = 2.6;
+    for (const [lift, colour, width] of FURROW) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
       ctx.beginPath();
-      ctx.moveTo(a[0], a[1]);
-      ctx.lineTo(b[0], b[1]);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(190,150,100,0.35)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(a[0], a[1] - 1.8);
-      ctx.lineTo(b[0], b[1] - 1.8);
+      for (let r = 0; r < nRows; r++) {
+        const t = 0.14 + (r / (nRows - 1)) * 0.72;
+        const reach = Math.min(1, rowsDone * 1.15 - r * 0.06);
+        if (reach <= 0) continue;
+        const a = P(0.1, t);
+        const b = P(0.1 + 0.8 * reach, t);
+        ctx.moveTo(a[0], a[1] - lift);
+        ctx.lineTo(b[0], b[1] - lift);
+      }
       ctx.stroke();
     }
     if (fieldResting(world,pl)) {
@@ -387,37 +387,50 @@ export class Scenery {
       const g = pl.state === 'ripe' ? 1 : pl.progress;
       const h = 3 + 14 * Math.pow(g, 0.85) * (0.5+0.5*condition);
       const wilt = pl.care < 0.25 && pl.state === 'growing';
+      const swing = (0.6 + wind * 2.8) * g * swayGain(world.tick);
+      const xs = [0, 0, 0, 0], ys = [0, 0, 0, 0], sways = [0, 0, 0, 0];
       for (let r = 0; r < nRows; r++) {
         const t = 0.14 + (r / (nRows - 1)) * 0.72;
         for (let k = 0; k < 4; k++) {
           const u = 0.17 + k * 0.22 + (r % 2) * 0.05;
-          const [px, py] = P(u, t);
-          const sway = Math.sin(simT * 1.8 + r * 1.3 + k + pl.x) * (0.6 + wind * 2.8) * g * swayGain(world.tick);
-          if (g < 0.12) {
-            ctx.fillStyle = '#b4e08a';
-            ctx.fillRect(px - 0.8, py - 2, 1.6, 2);
-            continue;
-          }
-          ctx.strokeStyle = wilt ? '#a8a05a' : pl.state === 'ripe' ? '#c4b050' : '#6fb04c';
-          ctx.lineWidth = 1.5;
+          [xs[k], ys[k]] = P(u, t);
+          sways[k] = Math.sin(simT * 1.8 + r * 1.3 + k + pl.x) * swing;
+        }
+        if (g < 0.12) {
+          ctx.fillStyle = '#b4e08a';
+          for (let k = 0; k < 4; k++) ctx.fillRect(xs[k] - 0.8, ys[k] - 2, 1.6, 2);
+          continue;
+        }
+        // a row at a time, back to front: its stems, then what grows on them
+        ctx.strokeStyle = wilt ? '#a8a05a' : pl.state === 'ripe' ? '#c4b050' : '#6fb04c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          ctx.moveTo(xs[k], ys[k]);
+          ctx.quadraticCurveTo(xs[k] + sways[k] * 0.4, ys[k] - h * 0.5, xs[k] + sways[k], ys[k] - h);
+        }
+        ctx.stroke();
+        if (pl.state === 'ripe') {
+          ctx.fillStyle = '#e9c752';
           ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.quadraticCurveTo(px + sway * 0.4, py - h * 0.5, px + sway, py - h);
-          ctx.stroke();
-          if (pl.state === 'ripe') {
-            ctx.fillStyle = '#e9c752';
-            ctx.beginPath();
-            ctx.ellipse(px + sway, py - h - 2.4, 1.7, 3.8, sway * 0.04, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = 'rgba(255,250,190,0.7)';
-            ctx.fillRect(px + sway - 0.8, py - h - 5, 0.9, 2.4);
-          } else if (g > 0.3) {
-            ctx.fillStyle = wilt ? '#b5ad62' : '#8ad162';
-            ctx.beginPath();
-            ctx.ellipse(px + sway * 0.8 - 2.4, py - h * 0.55, 2.7, 1.2, -0.6, 0, Math.PI * 2);
-            ctx.ellipse(px + sway * 0.8 + 2.4, py - h * 0.75, 2.7, 1.2, 0.6, 0, Math.PI * 2);
-            ctx.fill();
+          for (let k = 0; k < 4; k++) {
+            const x = xs[k] + sways[k], y = ys[k] - h - 2.4, lean = sways[k] * 0.04;
+            ctx.moveTo(x + 1.7 * Math.cos(lean), y + 1.7 * Math.sin(lean));
+            ctx.ellipse(x, y, 1.7, 3.8, lean, 0, Math.PI * 2);
           }
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,250,190,0.7)';
+          for (let k = 0; k < 4; k++) ctx.fillRect(xs[k] + sways[k] - 0.8, ys[k] - h - 5, 0.9, 2.4);
+        } else if (g > 0.3) {
+          ctx.fillStyle = wilt ? '#b5ad62' : '#8ad162';
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const x = xs[k] + sways[k] * 0.8;
+            ctx.moveTo(x - 2.4 + 2.7 * Math.cos(-0.6), ys[k] - h * 0.55 + 2.7 * Math.sin(-0.6));
+            ctx.ellipse(x - 2.4, ys[k] - h * 0.55, 2.7, 1.2, -0.6, 0, Math.PI * 2);
+            ctx.ellipse(x + 2.4, ys[k] - h * 0.75, 2.7, 1.2, 0.6, 0, Math.PI * 2);
+          }
+          ctx.fill();
         }
       }
     }
