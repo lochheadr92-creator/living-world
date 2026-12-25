@@ -5,7 +5,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { setCallAcross } from '../src/sim/call_across';
 import { DAY } from '../src/sim/constants';
-import { conservationReport } from '../src/sim/economy';
+import { conservationReport, foodUnits } from '../src/sim/economy';
 import { setFullYard } from '../src/sim/full_yard';
 import { setHomeWater } from '../src/sim/home_water';
 import { ageYears } from '../src/sim/people';
@@ -26,6 +26,8 @@ const windows = opt('windows', '12,24,36,48').split(',').map((d) => d === 'now' 
 writeFileSync(out, '');
 
 const MIN = 24 * 60 / DAY; // minutes in a tick
+/** a job finished, for the free time lab test: making, building, field work, and moving goods */
+const WORK_KINDS = new Set(['operate', 'craft', 'build', 'repair', 'till', 'plant', 'tend', 'harvest', 'gather', 'haul', 'deposit', 'withdraw', 'tree_work', 'butcher', 'animal_work', 'plan_site']);
 const r1 = (x: number): number => Math.round(x * 10) / 10;
 type Row = ReturnType<TripShape['tripRows']>[number];
 const add = (o: Record<string, number>, k: string, n = 1): void => { o[k] = (o[k] ?? 0) + n; };
@@ -38,6 +40,7 @@ function read(day: number): void {
   const asks: Record<string, number> = {}, said: Record<string, number> = {}, operate: Record<string, number> = {}, drinks: Record<string, number> = {}, cargo = new Map<number, { asked: number; had: number }>();
   const last = new Map<number, string>(), seen = new Set<number>();
   let water = 0, homes = 0, samples = 0, given = 0;
+  const jobs: Record<string, number> = {};
   // the trip watcher holds the hooks; what it does not keep is read beside it, by polling activities as they appear and go
   const begin = (p: Person, a: Activity): void => {
     if (a.kind === 'drink') add(drinks, `${last.get(p.id) === 'sleep' ? 'on waking' : 'later'}, ${a.data.fromStore ? 'from the store at home' : p.indoors ? 'carried or other, indoors' : 'at a well or shore'}`);
@@ -52,6 +55,7 @@ function read(day: number): void {
     if (a.kind === 'socialize') { add(asks, how); add(said, `${a.data.purpose ?? 'chat'}: ${/busy|talking|close enough|walked away|not find|calling|shook/.test(how) ? 'not answered' : 'other'}`); }
     if (a.kind === 'operate') add(operate, how);
     if (a.kind === 'give' && outcome === 'success') given++;
+    if (outcome === 'success' && WORK_KINDS.has(a.kind)) add(jobs, a.kind);
   } };
   const people = (): number => w.persons.filter((p) => p.alive && ageYears(w, p) >= 12).length;
   let personDays = 0;
@@ -113,6 +117,7 @@ function read(day: number): void {
     busyOrTalking: per(refused(/too busy|already talking/)), noRoom: per(Object.entries(idle).filter(([k]) => k.startsWith('operate') && /no room|waiting for room/.test(k)).reduce((s, [, n]) => s + n, 0)), noRoomArrivals: rows.filter((t) => t.kind === 'operate' && t.outcome === 'arrived_no_job' && /no room|waiting for room/.test(t.endDetail)).length,
     talks: r1(talks / personDays), given: r1(given / personDays * 10) / 10, asks: top(asks, 12), said: top(said, 24),
     drinks, homesWithWater: r1(100 * homes / Math.max(1, samples)), waterAHome: r1(water / Math.max(1, samples) * 10) / 10, drinkMinutes: per(walk.drink ?? 0), fetchMinutes: per(walk.fetch_water ?? 0),
+    jobs: r1(Object.values(jobs).reduce((a, b) => a + b, 0) / personDays), jobKinds: top(jobs, 12, (n) => r1(n / personDays * 10) / 10), foodAHead: r1([...w.buildings, ...w.piles.map((q) => ({ store: { items: q.items } }))].reduce((n, b) => n + foodUnits(b.store.items), 0) / Math.max(1, w.persons.filter((p) => p.alive).length)),
     carts: w.carts.length, operate: top(operate, 10),
     stores: { trips: stores, put: share100(put), whyTwoOrFewer: share100(small), goals: share100(kinds), walkBefore: share100(before) },
     walk: top(walk, 14, per), idle: top(idle, 14, per), turned: top(turned, 8, per), share: top(share, 20, r1),
