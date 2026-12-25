@@ -6,6 +6,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import { setCallAcross } from '../src/sim/call_across';
 import { DAY } from '../src/sim/constants';
 import { conservationReport } from '../src/sim/economy';
+import { setHomeWater } from '../src/sim/home_water';
 import { ageYears } from '../src/sim/people';
 import type { Activity, Person } from '../src/sim/types';
 import { hashWorld, stepWorld } from '../src/sim/world';
@@ -17,7 +18,7 @@ import { argsOf, worldFromArgs } from './world_args';
 const { opt } = argsOf(process.argv);
 const out = opt('out', ''), len = Number(opt('len', '2')), off = opt('off', '').split(',').filter(Boolean);
 if (!out) throw new Error('--out <file.jsonl> is required');
-const SWITCHES: Record<string, () => void> = { call: () => setCallAcross(false) };
+const SWITCHES: Record<string, () => void> = { call: () => setCallAcross(false), water: () => setHomeWater(false) };
 for (const o of off) { if (!SWITCHES[o]) throw new Error('unknown part: ' + o); SWITCHES[o](); }
 const { w, loaded, startDay } = worldFromArgs(opt, 'meadow');
 const windows = opt('windows', '12,24,36,48').split(',').map((d) => d === 'now' ? startDay : Number(d));

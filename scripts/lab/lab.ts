@@ -87,6 +87,7 @@ import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise'
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { callAcrossOn, setCallAcross } from '../../src/sim/call_across';
+import { homeWaterOn, setHomeWater } from '../../src/sim/home_water';
 import { lookTurnOn, setLookTurn } from '../../src/sim/look_turn';
 import { placeMemoryOn, setPlaceMemory } from '../../src/sim/place_memory';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
@@ -1104,6 +1105,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-home-water') return {
+    spec: label, summary: 'nobody draws water for the store at home or sets any down there, as before rules 371; no effect below it', apply: () => 'rich-no-home-water',
+    install() {
+      const was = homeWaterOn();
+      setHomeWater(false);
+      return () => setHomeWater(was);
     },
   };
   if (kind === 'rich-no-call-across') return {

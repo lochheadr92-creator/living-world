@@ -76,6 +76,7 @@ import { updateWolfSkin } from './wolf_skin';
 import { LEAK_REASON, asleepUnder, has321, roofCrossed } from './rules_321';
 import type { Building, ItemKind, Person, World } from './types';
 import { SPOIL_PACK, SPOIL_PILE, SPOIL_STORE, keyAt, keyMix, keyUnit, keyedOn, spoilPrefix } from './keyed_draws';
+import { setDownWater } from './home_water';
 import { lookNow } from './look_turn';
 import { placeMemoryTick } from './place_memory';
 import { registerActivities } from './activity_register';
@@ -197,6 +198,7 @@ function stepPerson(world: World, p: Person): void {
   }
   if ((tick + p.id) % BELIEF_REFRESH_EVERY === 0) refreshBeliefs(world, p);
   placeMemoryTick(world, p); // rules 368 (place_memory.ts)
+  if (p.indoors && (tick + p.id) % 9 === 0) setDownWater(world, p); // rules 371 (home_water.ts)
   if ((tick + p.id) % 12 === 5) noteConcerns(world, p);
   if (p.speech && p.speech.until < tick) p.speech = null;
   callAcross(world, p); // rules 370 (call_across.ts)

@@ -40,6 +40,7 @@ import {hungryHarvestOptions} from './hungry_harvest';
 import { hasEcology } from './ecology';
 import {mayTakeKnownPile} from './pile_access';
 import {hasOffcuts} from './offcuts';
+import { homeWaterOption } from './home_water';
 import {hasPromiseExpectations,promisedPerson,promisedLocation} from './promise_expectations';
 import { hasTownships, mayWorkProject, participation, townshipOf } from './townships';
 import { newActivity } from './activities';
@@ -2399,6 +2400,7 @@ export function workOptions(ctx: Ctx): void {
   optCraft(ctx);
   optFarm(ctx);
   optWaterRun(ctx);
+  homeWaterOption(ctx); // rules 371 (home_water.ts)
   optCare(ctx);
   optCommitments(ctx);
   optSalvage(ctx);
