@@ -32,6 +32,7 @@ import { planHelp, planOfActivity } from './intent';
 import { describePay } from './learning';
 import {describeSourceExperience} from './source_learning';
 import { describeHeard } from './reputation';
+import { describeRegard } from './lasting_name';
 import { describeIllness } from './illness';
 import { describeGoal, describeInjury } from './life';
 import { describeApprentice } from './apprentice';
@@ -208,6 +209,8 @@ export interface PersonView {
   skillExperience?:string[];
   /** what they have seen and been told of other people (rich only; empty otherwise), freshest first */
   heard: HeardView[];
+  /** rules 366: how others see them, by the kind of name (empty below it) */
+  regard: { text: string; good: boolean }[];
   /** the trade they have settled on and why, in their own terms (rich only; '' for somebody with none) */
   trade: string;
   /** rules 51: the person's own customer record, a line each */
@@ -763,6 +766,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     ...(p.placeMemories?.length?{personalPlaces:describePlaces(world,p)}:{}),
     ...(Object.values(p.failures).some(f=>f.route)?{routeExperience:describeRouteExperience(world,p)}:{}),
     heard: describeHeard(world, p),
+    regard: describeRegard(world, p.id),
     trade: [describeTrade(p), describeApprentice(world, p)].filter(Boolean).join('; '),
     customers: describeCustomers(world, p),
     winterPractice: describeWinterPractice(world, p),

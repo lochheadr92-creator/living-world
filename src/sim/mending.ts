@@ -32,6 +32,8 @@ import type { WorkResult } from './activities';
 import { BEDTIME_DARK } from './bedtime';
 import { CRITICAL, DAY, SKILL_MAX, TOOL_DEFS, TOOL_REPAIR } from './constants';
 import { consume, transfer } from './economy';
+import { hasLastingName } from './lasting_name';
+import { noteDeed } from './reputation';
 import { addEvent, addFx, addLog } from './events';
 import { deceasedById } from './historical_index';
 import { rememberKindness } from './kindness';
@@ -376,6 +378,7 @@ export function finishMend(w: World, t: Tool, job: NonNullable<Tool['mending']>,
     adjustRel(owner, mender.id, w.tick, { aff: 2, trust: 3, note: `${mender.name} mended my ${t.kind}` });
     adjustRel(mender, owner.id, w.tick, { aff: 0.5, trust: 0.5 });
     if (job.from === 'mender') rememberKindness(w, owner, mender, 'mend');
+    if (hasLastingName(w)) noteDeed(w, owner, mender, 'reliable', `${mender.name} mended ${owner.name}'s ${label}`, true); // rules 366: good work is a story
   } else if (outcome === 'failed') {
     line = `${mender.name} brought back ${owner.name}'s ${label}: the mend did not hold, and the ${matWord(job.mat)} was spent.`;
     adjustRel(owner, mender.id, w.tick, { aff: -0.5, trust: -2, note: `${mender.name}'s mend on my ${t.kind} did not hold` });

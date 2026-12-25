@@ -1,3 +1,4 @@
+import { lastingScore, noteLasting } from './lasting_name';
 import { hearBirth, tellOtherParent, type BirthNotice } from './family_news';
 import { deceasedById } from './historical_index';
 import { hasLocalDeath, learnDeath, withinHearing } from './death_knowledge';
@@ -55,11 +56,13 @@ function keep(world: World, p: Person, r: Rumour): boolean {
   // the same story told twice is one story (the fresher telling kept); the same kind of deed a day apart is another story
   const same = list.find((x) => sameStory(x,r));
   if (same) {
+    if (r.hops === 0 && same.hops > 0) noteLasting(world, p, r, WEIGHT[r.kind]); // rules 366: heard of, and now seen
     if (r.hops < same.hops) Object.assign(same, r);
     if (singleCountFor(world) && r.relationshipApplied) same.relationshipApplied = true;
     return false;
   }
   list.push(r);
+  noteLasting(world, p, r, WEIGHT[r.kind]); // rules 366
   while (list.length > HEARD_MAX) list.shift();
   return true;
 }
@@ -155,17 +158,17 @@ export function shareRumour(world: World, S: Person, L: Person): boolean {
 
 /**
  * What `p` makes of `aboutId` from stories alone, -1 (ill repute) to 1 (good name); 0 when they have heard nothing. First-hand
- * stories count in full, hearsay by how far the teller was trusted, and all of it fades over RUMOUR_LIFE.
+ * stories count in full, hearsay by how far the teller was trusted, and they fade over RUMOUR_LIFE; from rules 366 a small
+ * lasting part stays (lasting_name.ts).
  */
 export function reputationOf(world: World, p: Person, aboutId: number): number {
-  const list = p.heard;
-  if (!list) return 0;
+  const list = p.heard ?? [];
   let s = 0;
   for (const r of list) {
     if (r.about !== aboutId || (singleCountFor(world) && r.relationshipApplied)) continue;
     s += WEIGHT[r.kind] * r.weight * fade(world, r);
   }
-  return Math.max(-1, Math.min(1, s / 2));
+  return Math.max(-1, Math.min(1, s / 2 + lastingScore(world, p, aboutId))); // rules 366: a little lasts
 }
 
 /** for the inspector: the stories this person holds, freshest first */

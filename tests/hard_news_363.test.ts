@@ -5,7 +5,7 @@ import { parseIntervention } from '../scripts/lab/lab';
 import { DAY } from '../src/sim/constants';
 import { generateOptions } from '../src/sim/decision';
 import { infoLine } from '../src/sim/dialogue';
-import { SHORE_NEWS_HORIZON, setSeasonNews, setShoreNews, tellTrouble } from '../src/sim/hard_news';
+import { SHORE_NEWS_HORIZON, setPoorSign, setSeasonNews, setShoreNews, tellTrouble } from '../src/sim/hard_news';
 import { updateHardship } from '../src/sim/hardship';
 import { putBelief } from '../src/sim/knowledge';
 import { pickNews, tellBelief } from '../src/sim/news';
@@ -14,7 +14,7 @@ import { rememberedDry } from '../src/sim/water_access';
 import { addPerson, done, stage } from './helpers/kit';
 import { waterScene } from './helpers/water';
 
-afterEach(() => { setShoreNews(true); setSeasonNews(true); });
+afterEach(() => { setShoreNews(true); setSeasonNews(true); setPoorSign(true); });
 
 const near = (p: Person, x: number, y: number): Belief =>
   Object.values(p.beliefs).filter((b) => b.kind === 'water').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
@@ -125,7 +125,32 @@ describe('a hard season is noticed or heard of', () => {
     expect([feels(ada, 'relief'), feels(bo, 'relief')]).toEqual([true, false]);
   });
 
+  it('needs the thing seen to look poor from rules 367: a full bush teaches nothing, a bare one does', () => {
+    const since = 5 * DAY + 5;
+    const seen = (version: number, b: Partial<Belief>, kind: 'dry' | 'lean' = 'lean') => {
+      const { w, ada, feels } = land(version);
+      w.hardship = { kind, since, until: since + 3 * DAY };
+      w.tick = Math.floor((since + DAY / 2) / 60) * 60 + 71;
+      putBelief(ada, { ...bush(w.tick), ...b });
+      updateHardship(w);
+      return feels(ada, kind);
+    };
+    for (const kind of ['dry', 'lean'] as const) {
+      expect(seen(367, { amount: 6, max: 6 }, kind)).toBe(false);
+      expect(seen(367, { amount: 0, max: 6 }, kind)).toBe(true);
+    }
+    expect(seen(367, { amount: 2, max: 6 })).toBe(false);
+    expect(seen(367, { amount: 1, max: 6 })).toBe(true);
+    expect(seen(367, { kind: 'wild_grain', amount: 0, max: 8 })).toBe(true);
+    // nothing a person remembers of a field says how the season treats it
+    expect(seen(367, { kind: 'plot', state: 'growing', amount: 0, max: 0 })).toBe(false);
+    // as before: below 367 and with the switch off
+    expect(seen(366, { amount: 6, max: 6 })).toBe(true);
+    setPoorSign(false);
+    expect(seen(367, { amount: 6, max: 6 })).toBe(true);
+  });
+
   it('has a removal arm for each part', () => {
-    for (const arm of ['rich-no-shore-news', 'rich-no-season-news']) expect(parseIntervention(arm).spec).toBe(arm);
+    for (const arm of ['rich-no-shore-news', 'rich-no-season-news', 'rich-no-poor-sign']) expect(parseIntervention(arm).spec).toBe(arm);
   });
 });

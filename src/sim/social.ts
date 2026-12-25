@@ -110,6 +110,7 @@ import * as D from './dialogue';
 import { drive } from './needs';
 import { beliefNoun } from './labels';
 import { easeGrievance, endGrievanceOnGift, openGrievance, quarrelDamper, settleBoth } from './grievance';
+import { amendName } from './lasting_name';
 import { inviteAsk, inviteRespond, mealReserved } from './meals';
 import { shareConcerns } from './welfare';
 import { lendTool, returnLoan } from './tools';
@@ -1967,6 +1968,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         bubble(world, B, D.saying(D.FORGIVE, B.id, A.id, world.tick >> 5), 'happy', 56);
         adjustRel(B, A.id, world.tick, { aff: 9, trust: 4, note: `${A.name} apologised` });
         adjustRel(A, B.id, world.tick, { aff: 4, note: `${B.name} forgave me` });
+        for (const cause of new Set([gA?.cause, gB?.cause])) if (cause) amendName(world, B, A.id, cause); // rules 366
         settleBoth(world, A, B, 'an apology');
         for(const [p,q] of [[A,B],[B,A]])lift(world,p,'bond','peace',6,3600,'Made peace with '+q.name+'.');
         addEvent(world, 'social', `${A.name} and ${B.name} made peace.`, [A.id, B.id], A.x, A.y);

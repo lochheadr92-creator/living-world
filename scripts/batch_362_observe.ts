@@ -1,12 +1,12 @@
 // Rules 362-364 in ordinary worlds, one draw per arm: how often each rule does anything.
-//   npx vite-node scripts/batch_362_observe.ts -- --seed cedar --to 60 [--off graves,shore,season,breakfast]
+//   npx vite-node scripts/batch_362_observe.ts -- --seed cedar --to 60 [--off graves,shore,season,poor,breakfast]
 //   npx vite-node scripts/batch_362_observe.ts -- --load <save> --rules-up 364 --to 200
 import { setChildBreakfast } from '../src/sim/child_breakfast';
 import { preservesAccess } from '../src/sim/construction_access';
 import { DAY } from '../src/sim/constants';
 import { conservationReport } from '../src/sim/economy';
 import { setGraveAccess } from '../src/sim/grave_site';
-import { setSeasonNews, setShoreNews } from '../src/sim/hard_news';
+import { setPoorSign, setSeasonNews, setShoreNews } from '../src/sim/hard_news';
 import { waterSign } from '../src/sim/hydrology';
 import { stageOf } from '../src/sim/people';
 import { stepWorld } from '../src/sim/world';
@@ -17,6 +17,7 @@ const off = opt('off', '').split(',').filter(Boolean);
 if (off.includes('graves')) setGraveAccess(false);
 if (off.includes('shore')) setShoreNews(false);
 if (off.includes('season')) setSeasonNews(false);
+if (off.includes('poor')) setPoorSign(false);
 if (off.includes('breakfast')) setChildBreakfast(false);
 const { w, startDay } = worldFromArgs(opt);
 const end = Number(opt('to', '60')) * DAY;

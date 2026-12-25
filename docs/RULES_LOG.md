@@ -16,6 +16,8 @@ that cite either file for a rules checkpoint mean this file.
 
 ## Checkpoints (newest first)
 
+**Rules 367 checkpoint (24 December 2026).** A bush or a stand of wild grain has to look poor, a quarter full or less, to be a sign of a dry spell or a lean season. At 363 a full one was enough, and so was any field. Being told is unchanged. VERIFIED in staged tests on both sides of the version. The short golden runs did not change. See [Hard news](HARD_NEWS_363.md), "Rules 367", for ordinary worlds, the removal arm `rich-no-poor-sign` and `tests/v367_continuation.test.ts`. The same batch repaired 365 and 366 before they landed: see [Broken promise](BROKEN_PROMISE_365.md) and [Lasting name](LASTING_NAME_366.md).
+
 **Rules 364 checkpoint (23 December 2026).** A child who says yes to breakfast at home can walk to the table and eat. Since rules 286 a child could be invited but was never offered the walk, so a parent alone with a child ended with "no guest came". The fault was LIKELY from source and is now VERIFIED by a staged parent and child: cancelled at 363, "2 ate together" at 364. A child still hosts no meal, and other shared meals are unchanged. See [Children at breakfast](CHILD_BREAKFAST_364.md), the removal arm `rich-no-child-breakfast` and `tests/v364_continuation.test.ts`.
 
 **Rules 363 checkpoint (23 December 2026).** Hard conditions reach people by sight or by word. A low or dry shore seen in the last half day can be told in a talk, with its own date and first witness, and the listener looks elsewhere for water. A dry spell, a lean season or a flood weighs on somebody once they have seen a sign of it or been told, where before it reached every living person on the same tick. VERIFIED in staged tests, with save and reload. See [Hard news](HARD_NEWS_363.md) for limits and ordinary worlds, the removal arms `rich-no-shore-news` and `rich-no-season-news`, and `tests/v363_continuation.test.ts`.
@@ -451,3 +453,7 @@ Rules version 33 lets a person short of wood or stone whose pack has no room lea
 version collisions, verified scope and unrun measurements. Candidate version 8 courier
 and version 9 table eating are applied at version 11 on the local-main lineage.
 Untagged 8/9 saves are refused as ambiguous; never relabel them.
+
+**Rules 365**: a lapsed promise is felt when the other person hears of it from the helper, and a lapse with no reason leaves an apology owed. See BROKEN_PROMISE_365.md. Switch `rich-no-broken-promise`.
+
+**Rules 366**: a small part of a good or bad name outlasts its stories, the person card shows how others see somebody, and a mend that holds is a story. See LASTING_NAME_366.md. Switch `rich-no-lasting-name`.
