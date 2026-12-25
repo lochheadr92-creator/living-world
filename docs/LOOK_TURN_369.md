@@ -34,7 +34,7 @@ Rules 368 and 369 together, on Ryan's PC, 25 December 2026. Each figure is one r
 | Aspen, 282 people | 50.7 ms | 26.7 ms | 1,535 to 394 | 159 to 99 MB |
 | Meadow, 293 people | 44.2 ms | 25.2 ms | 1,419 to 370 | 157 to 98 MB |
 
-The mean at aspen is 402 records, just over the 400 aimed at. Of the time saved at aspen, rules 368 alone gave about a sixth in earlier runs.
+The mean at aspen is 402 records, just over the 400 aimed at. Of the time saved at aspen, rules 368 alone gave about two fifths in earlier runs.
 
 **Twelve days from day 120.** Aspen, cedar and meadow, at 367 and 369 side by side. One death at 367 and one at 369 in about 575 people each. The share of time on every common activity stayed within 0.9 points. The step fell 35 to 37%.
 
