@@ -86,6 +86,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { placeMemoryOn, setPlaceMemory } from '../../src/sim/place_memory';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
 import { roofForecastOn, setRoofForecast } from '../../src/sim/roof_forecast';
 import { returnHelpOn, setReturnHelp } from '../../src/sim/return_help';
@@ -1101,6 +1102,14 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-place-memory') return {
+    spec: label, summary: 'every tree, plot, heap and home ever seen stays remembered, as before rules 368; no effect below it', apply: () => 'rich-no-place-memory',
+    install() {
+      const was = placeMemoryOn();
+      setPlaceMemory(false);
+      return () => setPlaceMemory(was);
     },
   };
   if (kind === 'rich-no-poor-sign') return {
