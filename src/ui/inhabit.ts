@@ -87,8 +87,10 @@ function manualBlock(ctx: UICtx, driver: InhabitDriver): { el: HTMLElement; rend
     h('div', { class: 'inhabit-chat-body' }, obsBox, h('div', { class: 'inhabit-actions' }, copy, send), answer, note),
   );
   const plans = h('div', { class: 'inhabit-plans' });
+  const known = h('details', { class: 'inhabit-chat' }, h('summary', null, 'Plans and remembered supplies'));
   const stock = h('div', { class: 'inhabit-stock', 'aria-label': 'What you remember about supplies', style: 'white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4' });
-  const el = h('div', { class: 'inhabit-manual' }, head, line, plans, stock, blocked, timeBasis, opts, engine, chat);
+  const el = h('div', { class: 'inhabit-manual' }, head, line, opts, engine, blocked, known, timeBasis, chat);
+  known.append(plans, stock);
 
   const WORDS: Record<string, string> = { hunger: 'hungry', thirst: 'thirsty', energy: 'tired', warmth: 'cold', safety: 'uneasy', social: 'lonely' };
   /** how this person is, in their own plain terms: only what is actually pressing */
@@ -106,8 +108,7 @@ function manualBlock(ctx: UICtx, driver: InhabitDriver): { el: HTMLElement; rend
     if (!m) return;
     setHidden(opts, !waiting);
     setHidden(blocked, !waiting);
-    setHidden(plans, !waiting);
-    setHidden(stock, !waiting);
+    setHidden(known, !waiting);
     setHidden(timeBasis, !waiting);
     setHidden(engine, !waiting);
     setHidden(chat, !waiting);
@@ -140,6 +141,7 @@ function manualBlock(ctx: UICtx, driver: InhabitDriver): { el: HTMLElement; rend
     const stockText = stockKnowledgeSummary(obs);
     setText(stock, stockText ? 'Remembered supplies\n' + stockText : '');
     setHidden(stock, !stockText);
+    setHidden(known, !planText && !stockText);
     opts.replaceChildren(
       ...obs.options.map((o) => {
         // only a whole-number limit gets a box here; an action's other ranges are in the observation, for a chat to use
@@ -177,12 +179,14 @@ function manualBlock(ctx: UICtx, driver: InhabitDriver): { el: HTMLElement; rend
           h('span', { class: 'inhabit-take-l' }, o.label),
           ...(o.key.includes('#choice:') ? [h('span', { class: 'inhabit-take-t' }, o.goal)] : []),
           ...(!o.key.includes('#choice:') && o.selectionReason ? [h('span', { class: 'inhabit-take-t' }, o.selectionReason)] : []),
-          h('span', { class: 'inhabit-take-t' }, o.target ?? ''),
-          ...(obs.version >= 6 ? [h('span', { class: 'inhabit-take-t' }, `About ${o.eta}`)] : []),
+          h('span', { class: 'inhabit-take-t' }, [o.target, obs.version >= 6 ? `about ${o.eta}` : ''].filter(Boolean).join(', ')),
         );
         return h('div', { class: 'inhabit-opt' }, take, ...(box ? [box] : []));
       }),
     );
+    // a new decision starts at its first choice, not wherever the last list was left
+    const panel = el.closest('.inhabit');
+    if (panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 6;
   };
   return { el, render };
 }

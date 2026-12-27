@@ -3,6 +3,7 @@ import { MAX_ZOOM, clampCamera, minZoomFor, screenToWorld } from './camera';
 import { pickEntity } from './picking';
 import { project } from './iso';
 import { clamp } from '../sim/util';
+import { oneClick, reducedMotion, wheelPixels } from '../ui/wheel';
 
 /** Pointer, wheel, touch and keyboard camera control plus picking. Never touches the simulation. */
 export class CanvasInput {
@@ -11,6 +12,9 @@ export class CanvasInput {
   private downAt = { x: 0, y: 0 };
   private lastPinch = 0;
   private keys = new Set<string>();
+  /** zoom asked for by the wheel and not yet shown (a natural logarithm), and the point on screen it is about */
+  private zoomLeft = 0;
+  private zoomPoint = { x: 0, y: 0 };
   private dispose: (() => void)[] = [];
   /** screen px the pointer must move before a press becomes a drag */
   private static DRAG = 5;
@@ -54,6 +58,7 @@ export class CanvasInput {
     this.pointers.set(e.pointerId, p);
     this.downAt = p;
     this.dragging = false;
+    this.zoomLeft = 0;
     if (this.pointers.size === 2) this.lastPinch = this.pinchDist();
   }
 
@@ -119,8 +124,29 @@ export class CanvasInput {
   private wheel(e: WheelEvent): void {
     e.preventDefault();
     const p = this.pos(e);
-    const k = Math.pow(1.0016, -e.deltaY * (e.deltaMode === 1 ? 33 : 1));
-    this.zoomAt(p.x, p.y, k);
+    const ask = -oneClick(wheelPixels(e, this.view().h)) * Math.log(1.0016);
+    if (reducedMotion()) {
+      this.zoomAt(p.x, p.y, Math.exp(ask));
+      return;
+    }
+    // turning back drops what is left of the other way
+    this.zoomLeft = ask * this.zoomLeft < 0 ? ask : this.zoomLeft + ask;
+    this.zoomPoint = p;
+    this.game.fly = null;
+  }
+
+  /** The wheel's zoom glides in over about a fifth of a second and stops at the limits. */
+  private glide(dt: number): void {
+    if (!this.zoomLeft) return;
+    // something else took the camera
+    if (this.game.fly) {
+      this.zoomLeft = 0;
+      return;
+    }
+    const step = Math.abs(this.zoomLeft) < 0.002 ? this.zoomLeft : this.zoomLeft * (1 - Math.exp(-18 * Math.min(dt, 0.05)));
+    const was = this.game.camera.zoom;
+    this.zoomAt(this.zoomPoint.x, this.zoomPoint.y, Math.exp(step));
+    this.zoomLeft = this.game.camera.zoom === was ? 0 : this.zoomLeft - step;
   }
 
   private zoomAt(px: number, py: number, k: number): void {
@@ -166,6 +192,7 @@ export class CanvasInput {
 
   /** Keyboard panning, applied per frame with real elapsed time. */
   update(dt: number): void {
+    this.glide(dt);
     if (!this.keys.size) return;
     const v = this.view();
     const cam = this.game.camera;

@@ -3642,7 +3642,7 @@ button.worker:hover {
 }
 
 /* ── the AI inhabitant panel (src/ui/inhabit.ts) ── */
-.inhabit { width: 300px; max-height: 46vh; overflow: auto; padding: 8px 10px; font-size: calc(12px * var(--viewer-text-scale, 1)); line-height: 1.35; pointer-events: auto; }
+.inhabit { width: 300px; max-height: 46vh; overflow: auto; overscroll-behavior: contain; padding: 8px 10px; font-size: calc(12px * var(--viewer-text-scale, 1)); line-height: 1.35; pointer-events: auto; }
 .inhabit-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .inhabit-who { opacity: 0.8; }
 .inhabit-status { margin-left: auto; font-size: calc(12px * var(--viewer-text-scale, 1)); padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
@@ -3665,7 +3665,7 @@ button.worker:hover {
 .inhabit-turn-h { display: flex; align-items: baseline; gap: 6px; }
 .inhabit-turn-when { margin-left: auto; opacity: 0.65; font-size: calc(12px * var(--viewer-text-scale, 1)); }
 .inhabit-turn-line { opacity: 0.85; margin: 2px 0 5px; }
-.inhabit-opts { max-height: 17vh; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.inhabit-opts { display: flex; flex-direction: column; gap: 2px; }
 .inhabit-opt { display: flex; align-items: stretch; gap: 3px; }
 .inhabit-take { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 6px; text-align: left; font-size: calc(12px * var(--viewer-text-scale, 1)); padding: 3px 7px; }
 .inhabit-take-l { flex: 0 0 auto; white-space: nowrap; }
