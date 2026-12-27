@@ -35,6 +35,7 @@ import { createHoverTip, createUITips } from './tooltip';
 import { createTransport } from './transport';
 import { createWorldMenu } from './worldmenu';
 import { createInhabitPanel } from './inhabit';
+import { calmWheel } from './wheel';
 import type { InhabitDriver } from '../app/inhabit';
 import { createViewerControls } from './viewer';
 
@@ -73,6 +74,7 @@ export function mountUI(game: Game, root: HTMLElement, extras: { inhabit?: Inhab
   const persist = makePersistence({ prefs, state });
   root.replaceChildren(); // a clean mount point, even if an earlier interface was left behind by hot reloading
   const { slots, els } = buildLayout(root);
+  const stopWheel = calmWheel(root);
   const parts: Part[] = [];
 
   const toasts = createToasts(slots);
@@ -189,6 +191,7 @@ export function mountUI(game: Game, root: HTMLElement, extras: { inhabit?: Inhab
     },
     dispose(): void {
       unsubscribe();
+      stopWheel();
       window.removeEventListener('pagehide', persist.flush);
       window.clearTimeout(hintTimer);
       persist.flush();
