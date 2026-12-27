@@ -149,6 +149,20 @@ protocol and distinguish a batch observation from an acceptance decision.
 
 Experimental controls belong in the lab or development configuration. Prefer narrowly scoped interventions over an ever-growing alternative "old world". Record compound interventions honestly: `rich-no-trades` disables trades and apprenticeship together, so it cannot establish the isolated effect of trades.
 
+## Ordinary-world activation (added 23 December 2026)
+
+A behavioural feature is not finished when it is verified only in staged cases. Before its checkpoint is
+recorded, the feature must either be observed at least once in an ordinary current-rules seeded world — via
+`npm run census`, `scripts/find_moments.ts`, `scripts/invariants.ts`, or an equivalent current-run trace — or
+the checkpoint must record an explicit null (activated zero times in N ordinary days) together with the reason
+that null is acceptable. "UNKNOWN ordinary frequency and benefit" is a finding to resolve, not an end state.
+
+This does not add an aggregate-benefit ensemble to every feature. Mechanism evidence (staged, labelled) and
+ordinary-world activation are different claims, exactly as "Matching evidence to the claim" sets out, and stay
+separate. A feature that never activates in ordinary play is either not yet connected to a real want, or is a
+deliberate dormant capability (for example the smithy, which waits on a want nobody has had); the checkpoint
+must say which, and a deliberate dormant capability must be one the product direction actually wants.
+
 ## Rules versions (Stage 0)
 
 `settings.rulesVersion` says which generation of simulation BEHAVIOUR a world runs. `src/sim/rulesversion.ts` owns the whole

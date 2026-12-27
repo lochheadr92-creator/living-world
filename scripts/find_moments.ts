@@ -25,7 +25,7 @@ const CATS: Record<string, RegExp> = {
   peace: /made peace/,
   good_terms: /on good terms again/,
   lent: /lent an? /,
-  returned: /returned .*’s/,
+  returned: /returned .*'s/,
 };
 const tally: Record<string, number> = {};
 const first: Record<string, string[]> = {};
