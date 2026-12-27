@@ -13,12 +13,22 @@
 // other free tile within reach still marks no grave, as before. Rules 189 and earlier, authored worlds (which have no indoor
 // habitation to shut in) and `setGraveSite(false)` keep the old placement.
 import { runsRulesVersion } from './rulesversion';
+import { preservesAccess } from './construction_access';
 import type { World } from './types';
 
 let enabled = true;
 /** Lab switch (never saved or hashed): off, a rules-190 rich world digs graves in doorways again. */
 export function setGraveSite(on: boolean): void { enabled = on; }
 export const hasGraveSite = (w: World): boolean => enabled && w.settings.dynamics === 'rich' && runsRulesVersion(w, 190);
+
+// Rules 362: a grave is never marked where it would shut walkable ground in. The cedar collapse (rules 358) was solid
+// graves closing the gaps round the camp fire, walling 43 people off from water; 73 died of thirst with wells full a few
+// tiles away. The check is the one a new building site has passed since rules 19 (construction_access.preservesAccess):
+// every walkable tile round the grave must still connect. A grave placed in a one-tile gap fails it.
+let accessEnabled = true;
+/** Lab switch (never saved or hashed): off, a rules-362 rich world may again mark a grave that shuts ground in. */
+export function setGraveAccess(on: boolean): void { accessEnabled = on; }
+export const hasGraveAccess = (w: World): boolean => accessEnabled && w.settings.dynamics === 'rich' && runsRulesVersion(w, 362);
 
 /** Is this tile the door of a standing building, or where the door of a laid-out site will be? */
 export function isDoorTile(w: World, tx: number, ty: number): boolean {
@@ -29,5 +39,8 @@ export function isDoorTile(w: World, tx: number, ty: number): boolean {
 
 /** May a grave be marked here, as far as this rule is concerned? (The caller still asks for free land that is not sand.) */
 export function graveMayTake(w: World, tx: number, ty: number): boolean {
-  return !hasGraveSite(w) || !isDoorTile(w, tx, ty);
+  if (!hasGraveSite(w)) return true;
+  if (isDoorTile(w, tx, ty)) return false;
+  if (hasGraveAccess(w) && !preservesAccess(w, tx, ty, 1, 1)) return false;
+  return true;
 }
