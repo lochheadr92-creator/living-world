@@ -14,6 +14,17 @@ Ryan, 23 December 2026: every agent reads the work list before anything else, an
   handoffs and older queues. They stay as evidence.
 - If you cannot read the brain vault, say so and ask. Do not pick work from another list.
 
+## Where working folders go, and when they are removed
+Ryan, 27 December 2026: Living World work is not kept loose in `C:\dev`.
+- Everything new goes inside `C:\dev\Claude Experiment\`. A working copy of a branch goes in `worktrees\<short-name>`, lab output and saves in
+  `labs\<task-date>`, throwaway scripts in `scratch\<task-date>`. Create nothing for Living World directly in `C:\dev`, `C:\Temp` or `C:\c`.
+- One branch, one working copy. Before making one, run `git worktree list` and use the copy that branch already has.
+- A working copy is finished when its branch is in `main` and pushed, `git status` is clean including untracked files, and nothing runs from it.
+  In the report that says the work landed, name the finished copies and ask Ryan to remove them. On his yes use `git worktree remove <path>`,
+  never `--force` and never a plain folder delete. The branch itself stays.
+- Work that was dropped, or a copy with uncommitted files: say what is in it and ask. Never clear it to make it look finished.
+- Folders from before this rule stay where they are until Ryan says to move or remove them. Move a working copy with `git worktree move`.
+
 ## Current state: look it up, it is not copied here
 - Rules version: `CURRENT_RULES_VERSION` in `src/sim/rulesversion.ts`. Claimed ranges: `docs/RULES_RANGES.md`.
 - What each rules version changed and what was measured: `docs/RULES_LOG.md`, newest first. Search it for "Rules N checkpoint".

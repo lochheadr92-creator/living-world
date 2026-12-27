@@ -28,6 +28,13 @@ describe('agent instruction files', () => {
     expect(start).not.toMatch(/one at a time/i);
   });
 
+  it('AGENTS.md says where working folders go and when they are removed', () => {
+    const rule = text('AGENTS.md').split('\n## Where working folders go, and when they are removed\n')[1]?.split('\n## ')[0] ?? '';
+    expect(rule).toContain('C:\\dev\\Claude Experiment\\');
+    expect(rule).toContain('git worktree remove');
+    expect(rule).toMatch(/never `--force`/);
+  });
+
   it('HANDOFF.md opens by pointing to the present state, not with an old stop note', () => {
     const top = text('HANDOFF.md').split('\n# History')[0];
     expect(top.length).toBeLessThan(1500);
