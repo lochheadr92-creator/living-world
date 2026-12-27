@@ -2,6 +2,7 @@ import { hasReturnHelp, rememberHelp, returnReason } from './return_help';
 import { HUNGRY_BELOW, THIRSTY_BELOW } from './visible_need';
 import { lift } from './mood';
 import { chat, sees, usefulGift } from './wellbeing';
+import { CALL_FROM, CALL_REACH, WAIT_REACH, clearNod, hasCallAcross, nod, nodded, plainlyInNeed } from './call_across';
 import { tellGatheringPlace } from './gathering_advice';
 import { answerLodging } from './traveller_lodging';
 import { foodRepaymentDue, pantryAnswer } from './neighbour_food';
@@ -97,7 +98,7 @@ import {
   suspendActivity,
 } from './activities';
 import type { WorkResult } from './activities';
-import { BUILD_DEF, CONV_REACH, DAY, GREET_COOLDOWN, LOAN_TERM, PROMISE_TTL, REQUEST_TTL, homeNoun } from './constants';
+import { BASE_SPEED, BUILD_DEF, CONV_REACH, DAY, GREET_COOLDOWN, LOAN_TERM, PROMISE_TTL, REQUEST_TTL, homeNoun } from './constants';
 import { foodUnits, pickFood, roomFor, transfer, releaseClaims } from './economy';
 import { carryCap, isDependent, itemsToText, stageOf } from './people';
 import { addEvent, addFx, addLog, say as speak } from './events';
@@ -921,6 +922,7 @@ function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose, d
   const pressing = 62;
   if (personalDriveMax(world, b) > pressing && purpose !== 'request' && purpose !== 'warn'
       && !(purpose === 'offer' && addressesNeed(world, b, a, data, pressing))) return { ok: false, why: 'had more pressing needs' };
+  if (nodded(world, a, b)) return { ok: true, why: '' }; // rules 370 (call_across.ts): they said yes when called to
   // someone visibly hungry or thirsty asking for help is hard to put off
   const visibleNeed = (a.needs.hunger < 38 || a.needs.thirst < 38) && (purpose === 'request' || purpose === 'ask_info') ? 0.3 : 0;
   const urgent = (purpose === 'warn' ? 0.4 : purpose === 'request' || purpose === 'offer' || purpose === 'invite' ? 0.12 : 0) + visibleNeed + companyUrgency(world, purpose); // rules 200 (company.ts): a child's or a learner's ask is as hard to put off as a request
@@ -2288,6 +2290,38 @@ export function bondWorkers(world: World, p: Person): void {
   }
 }
 
+// ───────────────────────── calling across ─────────────────────────
+/** Rules 370 (call_across.ts): on the way to a word with somebody in sight, call and be answered before crossing. */
+export function callAcross(world: World, p: Person): void {
+  const a = p.activity;
+  if (!a || a.kind !== 'socialize' || a.phase !== 'travel' || a.data.called !== undefined || p.indoors || !hasCallAcross(world)) return;
+  if (!p.seen.some((s) => s.id === a.targetId && s.ent === 'person')) return;
+  const t = personOf(world, a.targetId);
+  if (!t || t.indoors) return;
+  const d = hyp(t.x - p.x, t.y - p.y);
+  if (d > CALL_REACH || d < CALL_FROM) return;
+  a.data.called = world.tick;
+  const purpose = (a.data.purpose ?? 'chat') as ConvPurpose;
+  p.wave = world.tick + 20;
+  const said = acceptsTalk(world, t, p, purpose, (a.data.conv ?? {}) as ConvData);
+  if (said.ok) {
+    const walk = Math.ceil((d * 1.2) / BASE_SPEED);
+    t.wave = world.tick + 24;
+    nod(world, p, t, walk * 2 + 40);
+    if (t.activity?.phase === 'travel' && d <= WAIT_REACH) t.cooldowns.pause = Math.max(t.cooldowns.pause ?? 0, world.tick + walk);
+    return;
+  }
+  if (purpose === 'warn' || plainlyInNeed(p)) return; // they go over all the same
+  refusedTalk(world, p, t, said.why);
+  endActivity(world, p, 'failed', `${t.name} ${said.why}`);
+}
+
+/** Someone who was simply busy can be tried again soon; someone who wants nothing to do with you cannot. */
+function refusedTalk(world: World, p: Person, t: Person, why: string): void {
+  p.cooldowns['talk' + t.id] = world.tick + (why === 'was too busy to stop' || why === 'was busy' || why.startsWith('is walking out') ? 120 : 420);
+  addLog(world, p, 'social', `Wanted a word with ${t.name}, who ${why}.`);
+}
+
 // ───────────────────────── passing greetings ─────────────────────────
 export function passingGreetings(world: World, p: Person): void {
   if (p.pose === 'sleep' || p.convId || p.wave > world.tick) return;
@@ -2376,11 +2410,10 @@ registerHandler('socialize', {
     const purpose = (a.data.purpose ?? 'chat') as ConvPurpose;
     const ok = acceptsTalk(world, t, p, purpose, (a.data.conv ?? {}) as ConvData);
     if (!ok.ok) {
-      // someone who was simply busy can be tried again soon; someone who wants nothing to do with you cannot
-      p.cooldowns['talk' + t.id] = world.tick + (ok.why === 'was too busy to stop' || ok.why === 'was busy' || ok.why.startsWith('is walking out') ? 120 : 420);
-      addLog(world, p, 'social', `Wanted a word with ${t.name}, who ${ok.why}.`);
+      refusedTalk(world, p, t, ok.why);
       return `fail:${t.name} ${ok.why}`;
     }
+    clearNod(p, t);
     openConversation(world, p, t, a, purpose, (a.data.conv ?? {}) as ConvData);
     return 'continue';
   },

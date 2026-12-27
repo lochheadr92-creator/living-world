@@ -86,6 +86,9 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { callAcrossOn, setCallAcross } from '../../src/sim/call_across';
+import { fullYardOn, setFullYard } from '../../src/sim/full_yard';
+import { homeWaterOn, setHomeWater } from '../../src/sim/home_water';
 import { lookTurnOn, setLookTurn } from '../../src/sim/look_turn';
 import { placeMemoryOn, setPlaceMemory } from '../../src/sim/place_memory';
 import { stockCostOn, setStockCost } from '../../src/sim/stock_cost';
@@ -1103,6 +1106,30 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  if (kind === 'rich-no-full-yard') return {
+    spec: label, summary: 'a workshop remembered as full is still walked to and supplied, and nobody clears it, as before rules 372; no effect below it', apply: () => 'rich-no-full-yard',
+    install() {
+      const was = fullYardOn();
+      setFullYard(false);
+      return () => setFullYard(was);
+    },
+  };
+  if (kind === 'rich-no-home-water') return {
+    spec: label, summary: 'nobody draws water for the store at home or sets any down there, as before rules 371; no effect below it', apply: () => 'rich-no-home-water',
+    install() {
+      const was = homeWaterOn();
+      setHomeWater(false);
+      return () => setHomeWater(was);
+    },
+  };
+  if (kind === 'rich-no-call-across') return {
+    spec: label, summary: 'nobody calls across: whether somebody will stop is learned on arrival, as before rules 370; no effect below it', apply: () => 'rich-no-call-across',
+    install() {
+      const was = callAcrossOn();
+      setCallAcross(false);
+      return () => setCallAcross(was);
     },
   };
   if (kind === 'rich-no-look-turn') return {
