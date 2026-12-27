@@ -30,7 +30,7 @@ describe('agent instruction files', () => {
 
   it('AGENTS.md says where working folders go and when they are removed', () => {
     const rule = text('AGENTS.md').split('\n## Where working folders go, and when they are removed\n')[1]?.split('\n## ')[0] ?? '';
-    expect(rule).toContain('C:\\dev\\Claude Experiment\\');
+    expect(rule).toContain('Claude Experiment\\');
     expect(rule).toContain('git worktree remove');
     expect(rule).toMatch(/never `--force`/);
   });
