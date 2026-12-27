@@ -12,7 +12,8 @@ import { drive } from './needs';
 import { householdOf } from './buildings';
 import { homeBuildingOf, membersOf } from './households';
 import { currentFailure, estimatedAmount, isWaterBeliefId, recentFailure } from './knowledge';
-import { isDependent, stageOf } from './people';
+import { stageOf } from './people';
+import { seemsDependent } from './known_people';
 import { dayFraction } from './environment';
 import type { Activity, ActivityKind, Belief, Building, Household, ItemKind, NeedKey, Person, SeenEntity, Stage, ToolKind, World } from './types';
 import { NEED_KEYS, CRITICAL, isHomeType } from './constants';
@@ -179,7 +180,7 @@ export function makeCtx(world: World, p: Person, collect: boolean, observer = fa
     hh,
     home: homeBuildingOf(world, p),
     members,
-    dependents: members.filter((m) => m.id !== p.id && isDependent(world, m)),
+    dependents: members.filter((m) => m.id !== p.id && seemsDependent(world, p, m)),
     drives,
     critical,
     criticals,

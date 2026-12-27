@@ -83,6 +83,7 @@ import { hasFeverSign } from './fever_sign';
 import { hasVisibleNeed, visibleHunger, visibleThirst } from './visible_need';
 import type { ActivityKind, Belief, ConvPurpose, ItemKind, Items, Person, SeenEntity, World } from './types';
 import { clamp, hyp } from './util';
+import { knowsTheirHome } from './known_people';
 
 interface Cand {
   s: SeenEntity;
@@ -254,7 +255,7 @@ function optRequest(ctx: Ctx): void {
     const homes = beliefsByKind(p,['building']).filter(b => b.hh && b.hh !== p.hhId && (b.btype === 'hut' || b.btype === 'house'));
     for (const c of cands) {
       const home = homes.find(b => b.hh === c.q.hhId && hyp(b.x-c.s.x,b.y-c.s.y)<=5);
-      if (!home || c.d>10) continue;
+      if (!home || c.d>10 || !knowsTheirHome(world,p,c.q,home.id)) continue;
       const sc = new Scorer().add('my home is too far before dark',53).add('walking',-pen(c.d*6));
       mkSocial(ctx,c,'request',{reqKind:'lodging',destKind:'building',destId:home.id},
         'Ask '+c.q.name+' for a bed tonight','home is too far to reach before dark','energy',sc,'request',':lodging');
@@ -265,7 +266,7 @@ function optRequest(ctx: Ctx): void {
     for (const c of cands) {
       if ((p.asked[c.q.id] ?? -9999) > world.tick - 650) continue;
       const home = homes.find(b => b.hh === c.q.hhId && hyp(b.x - c.s.x, b.y - c.s.y) <= 5);
-      if (!home) continue;
+      if (!home || !knowsTheirHome(world, p, c.q, home.id)) continue;
       const sc = new Scorer().add('household food is short', 37 + ctx.drives.hunger * 0.35).add('walking', -pen(c.d * 6));
       mkSocial(ctx, c, 'request', { reqKind: 'food', amount: 1, destKind: 'building', destId: home.id, milestone: 'neighbour pantry' },
         'Ask ' + c.q.name + ' for a portion from home', 'to find food for the household', 'hunger', sc, 'request', ':pantry');

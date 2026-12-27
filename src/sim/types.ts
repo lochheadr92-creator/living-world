@@ -773,8 +773,8 @@ export interface Person {
   beliefs: Record<number, Belief>;
   /** index of belief ids by kind (maintained by putBelief / delBelief) */
   bykind: Partial<Record<BeliefKind, number[]>>;
-  /** `from` (rules 105): the person who told them, when the note came from an answer rather than their own sight */
-  whereabouts: Record<number, { x: number; y: number; tick: number; from?: number; seen?: { hungry: boolean; thirsty: boolean; cold: boolean }; room?: { homeId: number; name: string; hungry: boolean; thirsty: boolean; needsCare: boolean; household: boolean } }>;
+  /** `from` (rules 105): the person who told them, when the note came from an answer rather than their own sight. `origin` and `hops` (rules 373): the first witness and the mouths it came through, when that was more than one */
+  whereabouts: Record<number, { x: number; y: number; tick: number; from?: number; origin?: number; hops?: number; seen?: { hungry: boolean; thirsty: boolean; cold: boolean }; room?: { homeId: number; name: string; hungry: boolean; thirsty: boolean; needsCare: boolean; household: boolean } }>;
   explored: Uint8Array;
   seen: SeenEntity[];
   relations: Record<number, Relation>;

@@ -100,7 +100,8 @@ import {
 import type { WorkResult } from './activities';
 import { BASE_SPEED, BUILD_DEF, CONV_REACH, DAY, GREET_COOLDOWN, LOAN_TERM, PROMISE_TTL, REQUEST_TTL, homeNoun } from './constants';
 import { foodUnits, pickFood, roomFor, transfer, releaseClaims } from './economy';
-import { carryCap, isDependent, itemsToText, stageOf } from './people';
+import { carryCap, itemsToText, stageOf } from './people';
+import { seemsDependent } from './known_people';
 import { addEvent, addFx, addLog, say as speak } from './events';
 import { EXCUSE_LINE, passingExcuses } from './rules_321';
 import { addToHousehold, householdById, membersOf } from './households';
@@ -215,7 +216,7 @@ export function surplusOf(world: World, p: Person, item: ItemKind): number {
   const have = p.inv[item] ?? 0;
   if (isFood(item)) {
     const hh = householdById(world, p.hhId);
-    const dep = membersOf(world, hh).filter((m) => m.id !== p.id && isDependent(world, m)).length;
+    const dep = membersOf(world, hh).filter((m) => m.id !== p.id && seemsDependent(world, p, m)).length;
     const keep = (p.needs.hunger < 55 ? 2 : 1) + dep * 2 + reservedFor(world, p, item) + mealReserved(world, p);
     const total = foodUnits(p.inv);
     return Math.max(0, Math.min(have - reservedFor(world, p, item), total - keep));
@@ -1825,7 +1826,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         const name = personOf(world, d.destId)?.name ?? 'them';
         const said = tellWhereabouts(world, B, A, d.destId);
         if (said) {
-          bubble(world, B, `I saw ${name} near there at tick ${said.tick}; they may have moved since.`, 'say', 70);
+          bubble(world, B, said.told ? `I was told ${name} was near there at tick ${said.tick}. I did not see it myself.` : `I saw ${name} near there at tick ${said.tick}; they may have moved since.`, 'say', 70);
           settle(world, req, 'fulfilled', `told where they last saw ${name}`);
           adjustRel(A, B.id, world.tick, { aff: 1.6, trust: 1.2, note: `${B.name} told me where they last saw ${name}` });
           c.data.thank = true;
@@ -1940,7 +1941,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
           const line = A.name + ' repaid ' + B.name + ' with ' + itemsToText(got) + ' for food borrowed from home.';
           for (const person of [A,B]) addLog(world, person, 'social', line);
           addEvent(world, 'social', line, [A.id, B.id], A.x, A.y);
-        } else onGift(world, A, B, got, isDependent(world, B) ? 'care' : 'offer', false,
+        } else onGift(world, A, B, got, seemsDependent(world, A, B) ? 'care' : 'offer', false,
           d.returnHelpAt !== undefined || d.kindnessAt !== undefined);
         bubble(world, B, D.saying(D.THANKS, B.id, A.id, world.tick >> 5, { n: A.name }), 'happy', 52);
         if (kindness) finishKindness(world, A, B, kindness.at, itemsToText(got));

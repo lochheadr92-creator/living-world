@@ -88,3 +88,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Calling across | 370 | 370 | 2026-12-26 | open | Work list item W2, branch `claude/batch-w-walking`. See WALKING_BATCH_W.md. No integration approval. |
 | Water kept at home | 371 | 371 | 2026-12-26 | open | Work list item W3, same branch and record. No integration approval. |
 | Clearing a full yard | 372 | 372 | 2026-12-26 | open | Work list item W4, same branch and record. No integration approval. |
+| What people know of each other | 373 | 373 | 2026-12-27 | open | Work list item 5 (G24, G26, G31, G32, with G33 in the viewer and what was left of G94), branch `claude/batch-b-known`. Four parts, one number. See KNOWN_PEOPLE_373.md. No integration approval. |
