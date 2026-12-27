@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 const dir='review_evidence/linden-1091';
 const read=p=>JSON.parse(readFileSync(p,'utf8').replace(/^\uFEFF/,''));
-const save=read('C:/dev/lw_saves/rules256/aspen-day96.save.json').world;
+const save=read('C:/dev/Claude Experiment/labs/saves/rules256/aspen-day96.save.json').world;
 const initialBuildings=new Map(save.buildings.map(b=>[b.id,b.type]));
 const arms={};
 for(const arm of ['off','on','only','except']){

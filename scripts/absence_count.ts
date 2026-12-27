@@ -6,7 +6,7 @@
 //   C. the living population at the start and the end.
 // The script only reads the world after each stepWorld; it writes nothing to it and draws nothing from its random state.
 //
-//   npx vite-node scripts/absence_count.ts -- --save C:\dev\lw_saves\rules256\aspen-day48.save.json --days 25 --out out.json
+//   npx vite-node scripts/absence_count.ts -- --save C:\dev\Claude Experiment\labs\saves\rules256\aspen-day48.save.json --days 25 --out out.json
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { argsOf, worldFromArgs } from './world_args';

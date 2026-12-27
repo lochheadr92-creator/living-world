@@ -12,7 +12,7 @@ import { domainOfRel } from './lib/domains';
 const args = process.argv.slice(2).filter((a) => a !== '--');
 const arg = (k: string, d: string): string => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const outDir = arg('--out', 'domain_check');
-const graphPath = arg('--graph', 'C:/dev/_claude_scratch/map-20261127/inputs/graph.json');
+const graphPath = arg('--graph', 'C:/dev/Claude Experiment/scratch/map-20261127/inputs/graph.json');
 const T0 = Date.now();
 
 // ───────────── nodes and import edges ─────────────

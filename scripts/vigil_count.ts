@@ -15,8 +15,8 @@
 // through the sim's own field (p.illness, with since one day back so illnessTick's own formula gives severity near 1). It runs
 // 100 ticks and reports whether the detectors found an A and a B episode for them. Nothing is saved.
 //
-//   npx vite-node scripts/vigil_count.ts -- --save C:\dev\lw_saves\rules256\aspen-day48.save.json --days 25 --out C:\dev\lw_labs\vigil_count\aspen.json
-//   npx vite-node scripts/vigil_count.ts -- --save C:\dev\lw_saves\rules256\aspen-day48.save.json --control
+//   npx vite-node scripts/vigil_count.ts -- --save C:\dev\Claude Experiment\labs\saves\rules256\aspen-day48.save.json --days 25 --out C:\dev\Claude Experiment\labs\vigil_count\aspen.json
+//   npx vite-node scripts/vigil_count.ts -- --save C:\dev\Claude Experiment\labs\saves\rules256\aspen-day48.save.json --control
 import { writeFileSync } from 'node:fs';
 import { argsOf, worldFromArgs } from './world_args';
 import { AGE_ADULT, DAY, DAYS_PER_YEAR } from '../src/sim/constants';

@@ -1,8 +1,8 @@
 // Why does a settlement with courting switched OFF (rules 260, src/sim/meeting.ts) end 25 days later with more people and households
 // without a home? A read-only observer: one run per process, from one save, with courting on or off, printing ONE line of JSON.
 //
-//   npx vite-node scripts/courting_housing_check.ts -- --save C:/dev/lw_saves/rules256/gen-4-day96.save.json --days 25 --courting on  [--out file.json]
-//   npx vite-node scripts/courting_housing_check.ts -- --save C:/dev/lw_saves/rules256/gen-4-day96.save.json --days 25 --courting off [--out file.json]
+//   npx vite-node scripts/courting_housing_check.ts -- --save C:/dev/Claude Experiment/labs/saves/rules256/gen-4-day96.save.json --days 25 --courting on  [--out file.json]
+//   npx vite-node scripts/courting_housing_check.ts -- --save C:/dev/Claude Experiment/labs/saves/rules256/gen-4-day96.save.json --days 25 --courting off [--out file.json]
 //     [--rules-up 260]   (default 260, the version the lab run raised the saves to)
 //
 // It starts a run exactly as `scripts/lab_seed.ts --load <save> --rules-up 260 --arm <spec>` does, and the loop is runBranch's

@@ -28,7 +28,7 @@ import { RULES_SUPPORT_FLOOR } from '../src/sim/support_floor';
 const args = process.argv.slice(2).filter((a) => a !== '--');
 const arg = (k: string, d: string): string => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const outDir = arg('--out', 'rules_gates');
-const inputsDir = arg('--inputs', 'C:/dev/_claude_scratch/map-20261127/inputs');
+const inputsDir = arg('--inputs', 'C:/dev/Claude Experiment/scratch/map-20261127/inputs');
 const FLOOR = RULES_SUPPORT_FLOOR;
 const SRC = resolve('src');
 const TYPES = resolve('src/sim/types.ts');

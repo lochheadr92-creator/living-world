@@ -1,6 +1,6 @@
 // Free-time split, the runner (read only; what is counted and why: scripts/observers/free_time.ts).
-//   npx vite-node scripts/free_time_split.ts -- --seed meadow --days 20 [--arrivals on] [--sample 5] --out C:/dev/lw_labs/free_time/fresh-meadow.json
-//   npx vite-node scripts/free_time_split.ts -- --load C:/dev/lw_saves/rules256/aspen-day96.save.json --rules-up 279 --days 5 --out ...
+//   npx vite-node scripts/free_time_split.ts -- --seed meadow --days 20 [--arrivals on] [--sample 5] --out C:/dev/Claude Experiment/labs/free_time/fresh-meadow.json
+//   npx vite-node scripts/free_time_split.ts -- --load C:/dev/Claude Experiment/labs/saves/rules256/aspen-day96.save.json --rules-up 279 --days 5 --out ...
 //   npx vite-node scripts/free_time_report.ts -- a.json b.json ...   (the table)
 import { writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';

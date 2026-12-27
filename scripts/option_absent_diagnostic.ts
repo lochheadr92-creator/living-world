@@ -5,8 +5,8 @@
 // a deadlier need, minimum commitment or an outside controller), records what happened, for any activity kind and phase. For switches
 // whose key is ABSENT it also tests why (see the tests below) and whether the person goes back to the same thing soon after.
 //
-//   npx vite-node scripts/option_absent_diagnostic.ts -- --seed aspen --profile normal --days 25 --out C:/dev/lw_labs/option_absent/aspen.json
-//   npx vite-node scripts/option_absent_diagnostic.ts -- --load C:/dev/lw_saves/rules256/aspen-day96.save.json --rules-up 260 --days 5 --out ...
+//   npx vite-node scripts/option_absent_diagnostic.ts -- --seed aspen --profile normal --days 25 --out C:/dev/Claude Experiment/labs/option_absent/aspen.json
+//   npx vite-node scripts/option_absent_diagnostic.ts -- --load C:/dev/Claude Experiment/labs/saves/rules256/aspen-day96.save.json --rules-up 260 --days 5 --out ...
 //   --no-hook   run the same world with the probe off and no callback (the control for the hash check; prints finalHash only)
 //   --rows      also write every absent row to <out>.rows.jsonl (for re-cutting the classes)
 //   --no-kept-needs / --no-kept-place   turn off one part of rules 265 (src/sim/trip_kept.ts) for the whole run, as the lab arms rich-no-kept-needs and

@@ -653,7 +653,7 @@ if (process.env.READERS) for (const k of process.env.READERS.split(',')) {
 mkdirSync(outDir, { recursive: true });
 const L: string[] = [];
 const ex = (u?: Unit): string => (u ? label(u) : '-');
-const stateJson = (() => { try { return JSON.parse(readFileSync('C:/dev/_claude_scratch/map-20261127/inputs/state.json', 'utf8')) as { fields: { key: string }[] }; } catch { return null; } })();
+const stateJson = (() => { try { return JSON.parse(readFileSync('C:/dev/Claude Experiment/scratch/map-20261127/inputs/state.json', 'utf8')) as { fields: { key: string }[] }; } catch { return null; } })();
 const stateKeys = stateJson ? new Set(stateJson.fields.map((f) => f.key)) : null;
 const missing = stateKeys ? [...stateKeys].filter((k) => !fields.has(k)).length : 0;
 const extra = stateKeys ? all.filter((f) => !stateKeys.has(f.key)).length : 0;

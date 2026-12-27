@@ -4,8 +4,8 @@
 // 8 to 11 are in the dark, and waking time spent at or going to a hall. The world is only read: nothing is written into it and nothing is
 // drawn from its random stream (the check is the hash of a run with and without the watcher, tests/free_time_split.test.ts).
 //
-//   npx vite-node scripts/free_time_split.ts -- --seed meadow --days 20 --out C:/dev/lw_labs/free_time/fresh-meadow.json
-//   npx vite-node scripts/free_time_split.ts -- --load C:/dev/lw_saves/rules256/aspen-day96.save.json --rules-up 279 --days 5 --out ...
+//   npx vite-node scripts/free_time_split.ts -- --seed meadow --days 20 --out C:/dev/Claude Experiment/labs/free_time/fresh-meadow.json
+//   npx vite-node scripts/free_time_split.ts -- --load C:/dev/Claude Experiment/labs/saves/rules256/aspen-day96.save.json --rules-up 279 --days 5 --out ...
 //   then: npx vite-node scripts/free_time_report.ts -- a.json b.json ...
 //
 // Every --sample ticks (default 5) each living person is read once, before the step. Awake = pose not 'sleep' and activity not 'sleep'.

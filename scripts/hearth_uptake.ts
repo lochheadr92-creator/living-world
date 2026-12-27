@@ -1,7 +1,7 @@
 // Uptake of the rules-261 hearth bundle (helping at a birth, the naming day, keeping vigil) in one ordinary Normal world, arrivals on, the whole bundle on
 // (or one part off with --off). Counts what happened, in the bundle's own words and from the world's own record; it changes nothing and draws nothing.
 //
-//   npx vite-node scripts/hearth_uptake.ts -- --seed gen-4 --days 45 --out C:/dev/lw_labs/hearth261_uptake/gen-4.json
+//   npx vite-node scripts/hearth_uptake.ts -- --seed gen-4 --days 45 --out C:/dev/Claude Experiment/labs/hearth261_uptake/gen-4.json
 //   --off birth|naming|vigil|all   switch that part (or the whole bundle) off, for a comparison
 //   --rules N                      the rules version of the world (default 261)
 //

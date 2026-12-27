@@ -24,7 +24,9 @@ Ryan, 27 December 2026: Living World work is not kept loose in `C:\dev`.
   In the report that says the work landed, name the finished copies and ask Ryan to remove them. On his yes use `git worktree remove <path>`,
   never `--force` and never a plain folder delete. The branch itself stays.
 - Work that was dropped, or a copy with uncommitted files: say what is in it and ask. Never clear it to make it look finished.
-- Folders from before this rule stay where they are until Ryan says to move or remove them. Move a working copy with `git worktree move`.
+- `main` is checked out at `worktrees\main`. Move a working copy with `git worktree move`.
+- Moved on 27 December 2026, so older notes give the old paths: `C:\dev\lw_labs` is `labs`, `C:\dev\lw_saves` is `labs\saves`, and
+  `C:\dev\_claude_scratch` is `scratch`, all inside `C:\dev\Claude Experiment\`.
 
 ## Current state: look it up, it is not copied here
 - Rules version: `CURRENT_RULES_VERSION` in `src/sim/rulesversion.ts`. Claimed ranges: `docs/RULES_RANGES.md`.
