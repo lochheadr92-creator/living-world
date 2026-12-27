@@ -9,7 +9,8 @@ Ryan, 23 December 2026: every agent reads the work list before anything else, an
   `C:\dev\brain\knowledge\living-world\2026-12-23-full-works-list.md`. It holds the order, the state of each item and how to claim one.
 - Take the first batch in its work order that still has open items, 3 to 5 items at a time (Ryan, 24 December 2026). Skip a blocked item and
   say why beside it. A task Ryan names himself comes first.
-- Use one branch per batch and one commit per item. It covers building, testing and committing there, not merging into `main`.
+- Use one branch per batch. Build items that touch the same code as one change, with one rules version and a lab switch for each part
+  (Ryan, 27 December 2026). It covers building, testing and committing there, not merging into `main`.
 - For choosing what comes next it replaces `docs/GROWTH_PLAN.md`, `docs/DEPENDENCY_CHAIN_PROGRAMME.md`, `docs/GAP_LEDGER.md`, older
   handoffs and older queues. They stay as evidence.
 - If you cannot read the brain vault, say so and ask. Do not pick work from another list.

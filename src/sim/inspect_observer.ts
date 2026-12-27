@@ -38,6 +38,8 @@ export interface KnowledgeItemView {
   src: 'seen' | 'told';
   /** who told them (hearsay only; '' when seen first-hand) */
   from: string;
+  /** who first saw it and through how many people it came, when that was more than one ('' otherwise) */
+  first: string;
   seenAgo: string;
   learnedAgo: string;
   /** older than STALE_TICKS since the observation it rests on */
@@ -59,6 +61,8 @@ export interface WhereaboutsView {
   tick: number;
   /** who reported it ('' when the person saw them there) */
   from: string;
+  /** as for a remembered place */
+  first: string;
   /** the room they were told the person is in, when the note says so */
   room: string;
   /** they can see this person right now, so the note is not what they are going by */
@@ -221,6 +225,7 @@ export function knowledgeItems(world: World, p: Person, limit = 60): KnowledgeIt
       y: b.y,
       src: b.src,
       from: b.src === 'told' ? nameOf(world, b.from) : '',
+      first: b.src === 'told' ? firstWitness(world, p, b.origin, b.hops) : '',
       seenAgo: worldAge(world.tick, b.seen),
       learnedAgo: worldAge(world.tick, b.learned),
       stale: world.tick - b.seen > STALE_TICKS,
@@ -233,6 +238,11 @@ export function knowledgeItems(world: World, p: Person, limit = 60): KnowledgeIt
   return out;
 }
 
+/** "first seen by Ada, through 3 people", or '' when the teller was the witness. */
+function firstWitness(world: World, p: Person, origin?: number, hops = 1): string {
+  return hops > 1 && origin !== undefined ? `first seen by ${origin === p.id ? 'themselves' : nameOf(world, origin)}, through ${hops} people` : '';
+}
+
 /** Where they last knew other people to be, newest first; a note they were told carries who told them. */
 export function whereaboutsItems(world: World, p: Person, limit = 20): WhereaboutsView[] {
   const out: WhereaboutsView[] = [];
@@ -240,7 +250,7 @@ export function whereaboutsItems(world: World, p: Person, limit = 20): Whereabou
     const id = Number(k);
     const w = p.whereabouts[id];
     if (!w) continue;
-    out.push({ id, name: nameOf(world, id), x: w.x, y: w.y, when: worldAge(world.tick, w.tick), tick: w.tick, from: w.from ? nameOf(world, w.from) : '', room: w.room?.name ?? '', inSight: p.seen.some((s) => s.id === id) });
+    out.push({ id, name: nameOf(world, id), x: w.x, y: w.y, when: worldAge(world.tick, w.tick), tick: w.tick, from: w.from ? nameOf(world, w.from) : '', first: firstWitness(world, p, w.origin, w.hops), room: w.room?.name ?? '', inSight: p.seen.some((s) => s.id === id) });
   }
   return out.sort((a, b) => b.tick - a.tick || a.id - b.id).slice(0, limit);
 }

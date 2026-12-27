@@ -57,6 +57,7 @@ import { senseRadius } from './perception';
 import { isWalkable } from './registry';
 import { adjustRel } from './relations';
 import { runsRulesVersion } from './rulesversion';
+import { hasNamedTeller, toldBy } from './known_people';
 import { MAX_ACTIVE_COMMITMENTS, activeCommitments, personOf, personalDriveMax, settle, willingness } from './social';
 import { laidUp } from './responsibilities';
 import type { Activity, Belief, Commitment, Person, Request, SeenEntity, World } from './types';
@@ -314,7 +315,7 @@ export function communicateMotherLocation(world: World, asker: Person, helper: P
   const seen = asker.seen.find((s) => s.ent === 'person' && s.id === motherId);
   const location = seen ? { x: seen.x, y: seen.y, tick: asker.lastPercept.tick } : asker.whereabouts[motherId];
   if (!location || world.tick - location.tick > DAY || (helper.whereabouts[motherId]?.tick ?? -1) >= location.tick) return;
-  helper.whereabouts[motherId] = { ...location };
+  helper.whereabouts[motherId] = hasNamedTeller(world) ? { ...location, ...toldBy(asker, seen ? undefined : asker.whereabouts[motherId]) } : { ...location };
   addLog(world, helper, 'social', `${asker.name} told me where they last saw the woman who is lying in (tick ${location.tick}).`);
 }
 

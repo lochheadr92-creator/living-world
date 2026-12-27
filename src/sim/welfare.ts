@@ -11,6 +11,7 @@ import { faceToward, newActivity, registerHandler } from './activities';
 import type { WorkResult } from './activities';
 import { DAY, workRules } from './constants';
 import { carryCap, isAdultWorker, isDependent } from './people';
+import { seemsDependent } from './known_people';
 import { isRich } from './mood';
 import { runsRulesVersion } from './rulesversion';
 import { addEvent, addLog } from './events';
@@ -257,7 +258,7 @@ export function seekCarerOptions(ctx: Ctx): void {
   let self = 0;
   for (const o of ctx.options) if (o.need === need && o.util > self && (o.tag === 'food' || o.tag === 'water')) self = o.util;
   if (self > dr * 0.62) return;
-  const adults = ctx.members.filter((m) => m.id !== p.id && m.alive && isAdultWorker(world, m) && !isDependent(world, m));
+  const adults = ctx.members.filter((m) => m.id !== p.id && m.alive && isAdultWorker(world, m) && !seemsDependent(world, p, m));
   if (!adults.length) return;
   if (adults.some((m) => ctx.seenPersons.some((s) => s.id === m.id))) return; // in sight already: asking and caring take it from here
   let best: { m: Person; loc: { x: number; y: number; how: string }; e: number } | null = null;

@@ -303,7 +303,7 @@ export function createKnowledgeBlock(ctx: UICtx, hooks: BlockHooks): Block {
       const cb = CHECK_BADGE[k.worldCheck];
       setHidden(r.check, !cb);
       if (cb) { setText(r.check, cb[1]); setState(r.check, 't-', cb[0]); r.check.setAttribute('data-tip', cb[2]); }
-      setText(r.meta, `${k.src === 'told' ? `told by ${k.from} ${k.learnedAgo}` : `seen ${k.seenAgo}`}${stale ? ' · possibly out of date' : ''} · at ${k.x.toFixed(0)}, ${k.y.toFixed(0)}`);
+      setText(r.meta, `${k.src === 'told' ? `told by ${k.from} ${k.learnedAgo}${k.first ? `, ${k.first}` : ''}` : `seen ${k.seenAgo}`}${stale ? ' · possibly out of date' : ''} · at ${k.x.toFixed(0)}, ${k.y.toFixed(0)}`);
       toggle(r.el, 'is-stale', stale);
       toggle(r.el, 'is-wrong', k.worldCheck === 'gone' || k.worldCheck === 'empty');
       r.el.setAttribute('aria-label', `${k.label}. ${r.meta.textContent}. ${k.stockText ?? ''} Show on the map.`);
@@ -328,7 +328,7 @@ export function createKnowledgeBlock(ctx: UICtx, hooks: BlockHooks): Block {
       setText(r.name, w.name);
       setText(r.badge, w.inSight ? 'In sight' : w.from ? 'Told' : 'Last seen');
       setState(r.badge, 't-', w.inSight ? 'good' : w.from ? 'accent' : 'info');
-      setText(r.meta, `${w.from ? `${w.from} said they were` : 'saw them'} ${w.room ? `in ${w.room}` : `at ${w.x.toFixed(0)}, ${w.y.toFixed(0)}`} · ${w.when}${w.inSight ? ' · can see them now' : ''}`);
+      setText(r.meta, `${w.from ? `${w.from} said${w.first ? ` (${w.first})` : ''} they were` : 'saw them'} ${w.room ? `in ${w.room}` : `at ${w.x.toFixed(0)}, ${w.y.toFixed(0)}`} · ${w.when}${w.inSight ? ' · can see them now' : ''}`);
       r.el.setAttribute('aria-label', `${w.name}: ${r.meta.textContent}. Show that place on the map.`);
     },
   );

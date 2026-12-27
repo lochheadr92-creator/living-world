@@ -56,6 +56,7 @@ import {validateNightExperience} from '../sim/night_experience';
 import { validateEcology } from '../sim/ecology';
 import { validateDecisionLedger, normaliseDecisionLedger } from '../sim/decision_ledger';
 import { validateLocationQuestions } from '../sim/location_question';
+import { validateKnownPeople } from '../sim/known_people';
 import { validateRememberedSigns } from '../sim/remembered_need';
 import { validateCheckedAccounts } from '../sim/checked_accounts';
 import { validateFlood } from '../sim/flood';
@@ -554,6 +555,7 @@ export function deserializeWorld(json: string): World {
   validatePromiseKnowledge(w);
   validateDecisionLedger(w);
   validateLocationQuestions(w);
+  validateKnownPeople(w);
   validateRememberedSigns(w);
   validateCheckedAccounts(w);
   validatePromiseOutcomes(w);

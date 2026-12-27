@@ -13,6 +13,7 @@ import {addLog} from './events';
 import {knowsDeath} from './death_knowledge';
 import {promisedLocation} from './promise_expectations';
 import {runsRulesVersion} from './rulesversion';
+import {hasNamedTeller,toldBy} from './known_people';
 import type {Person,World} from './types';
 let enabled=true;
 export const locationQuestionsOn=()=>enabled;
@@ -25,12 +26,13 @@ export function knownWhereabouts(w:World,B:Person,id:number):{x:number;y:number;
  return null;
 }
 /** Conversation only: A keeps B's account if it is newer than A's own; the teller is recorded. Returns what was said. */
-export function tellWhereabouts(w:World,B:Person,A:Person,id:number):{x:number;y:number;tick:number;kept:boolean}|null{
+export function tellWhereabouts(w:World,B:Person,A:Person,id:number):{x:number;y:number;tick:number;kept:boolean;told:boolean}|null{
  if(!hasLocationQuestions(w))return null;
  const k=knownWhereabouts(w,B,id);if(!k)return null;
+ const held=hasNamedTeller(w)&&!B.seen.some(s=>s.ent==='person'&&s.id===id)?B.whereabouts[id]:undefined,told=held?.from!==undefined;
  const mine=A.whereabouts[id];const kept=!mine||mine.tick<k.tick;
- if(kept){const q=w.byId.get(id);A.whereabouts[id]={x:k.x,y:k.y,tick:k.tick,from:B.id};addLog(w,A,'social',`${B.name} told me where they last saw ${q?.ent==='person'?q.name:`person #${id}`}, at tick ${k.tick}. I have not seen them there myself.`);}
- return {...k,kept};
+ if(kept){const q=w.byId.get(id);A.whereabouts[id]={x:k.x,y:k.y,tick:k.tick,...toldBy(B,held)};addLog(w,A,'social',`${B.name} told me where ${told?'somebody else':'they'} last saw ${q?.ent==='person'?q.name:`person #${id}`}, at tick ${k.tick}. I have not seen them there myself.`);}
+ return {...k,kept,told};
 }
 /** Pure. People this person promised to bring something to and cannot place: the ones worth asking after. */
 export function peopleToAskAfter(w:World,p:Person):{id:number;name:string}[]{

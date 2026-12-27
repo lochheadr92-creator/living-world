@@ -86,6 +86,8 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { KNOWN_PEOPLE_PARTS, knownPeoplePartOn, setKnownPeople } from '../../src/sim/known_people';
+import type { KnownPeoplePart } from '../../src/sim/known_people';
 import { callAcrossOn, setCallAcross } from '../../src/sim/call_across';
 import { fullYardOn, setFullYard } from '../../src/sim/full_yard';
 import { homeWaterOn, setHomeWater } from '../../src/sim/home_water';
@@ -1108,6 +1110,18 @@ export function parseIntervention(specIn: string): Intervention {
       return () => setSeasonNews(was);
     },
   };
+  // rules 373 (known_people.ts): all four parts removed (equal to rules 372), and each part alone
+  if (kind === 'rich-no-known-people' || (kind.startsWith('rich-no-known-people-') && (KNOWN_PEOPLE_PARTS as readonly string[]).includes(kind.slice('rich-no-known-people-'.length)))) {
+    const parts = kind === 'rich-no-known-people' ? KNOWN_PEOPLE_PARTS : [kind.slice('rich-no-known-people-'.length) as KnownPeoplePart];
+    return {
+      spec: label, summary: `people again act on what they have not seen or been told of each other (${parts.join(', ')}), as before rules 373; no effect below it`, apply: () => kind,
+      install() {
+        const was = parts.map((q) => [q, knownPeoplePartOn(q)] as const);
+        for (const q of parts) setKnownPeople(q, false);
+        return () => { for (const [q, v] of was) setKnownPeople(q, v); };
+      },
+    };
+  }
   if (kind === 'rich-no-full-yard') return {
     spec: label, summary: 'a workshop remembered as full is still walked to and supplied, and nobody clears it, as before rules 372; no effect below it', apply: () => 'rich-no-full-yard',
     install() {

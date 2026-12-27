@@ -108,6 +108,7 @@ import { T } from './types';
 import { payNudge } from './learning';
 import { hyp } from './util';
 import {projectAvailable,projectCraftPlan} from './project_step';
+import { SITE_REFUSED_REST, hasKnownSites } from './known_people';
 import { recordGatherDiagnostic } from './gather_diagnostics';
 const unitsOf = (n: number | undefined): number => n ?? 0;
 
@@ -919,13 +920,17 @@ function optPlanBuild(ctx: Ctx): void {
     if (!firstStore) return;
     storeOnly = true;
   }
-  if (world.sites.filter((s) => s.hhId === hh.id && (!ownHomeOnly || isHomeType(s.type))).length > 0) { // someone in my household already started one
+  // rules 373: one a housemate marked out is known of once seen or told of (`mySites` above)
+  if (!hasKnownSites(world) && world.sites.filter((s) => s.hhId === hh.id && (!ownHomeOnly || isHomeType(s.type))).length > 0) { // someone in my household already started one
     if (!firstStore) return;
     storeOnly = true;
   }
   const rules = rulesOf(world);
   const anchor = settlementAnchor(ctx);
-  if (!ownHomeOnly && openSitesNear(world, anchor) >= rules.maxOpenSites) {
+  const open = hasKnownSites(world)
+    ? beliefsByKind(p, ['site']).filter((b) => rules.siteRadius === Infinity || within(rules.siteRadius, anchor.x, anchor.y, b.x, b.y)).length
+    : openSitesNear(world, anchor);
+  if (!ownHomeOnly && open >= rules.maxOpenSites) {
     // rules 203: the cap does not hold a household's first roof (a hut for those without a solid home, a lean-to for the homeless)
     const firstHome = wantsHome && firstHomePassesCap(world, home ? 'hut' : 'lean_to', home?.type);
     if (wantsHome && !firstHome) noteHousingBlock(ctx, home ? 'hut' : 'lean_to', 'too much already being built here at once');
@@ -945,6 +950,11 @@ function optPlanBuild(ctx: Ctx): void {
     if (storeOnly && type !== 'storehouse') return;
     if (homeOnly && !isHomeType(type) && !(type === 'storehouse' && firstStore)) return;
     const key = -1000 - Object.keys(BUILD_DEF).indexOf(type);
+    const refused = hasKnownSites(world) ? recentFailure(world, p, key, SITE_REFUSED_REST) : undefined;
+    if (refused && refused.reason !== 'no suitable spot') {
+      addBlocked(ctx, 'plan_site', `Lay out a ${BUILD_DEF[type].label}`, 0, `was turned back lately: ${refused.reason}`, 'build');
+      return;
+    }
     if (recentFailure(world, p, key, 700)) {
       addBlocked(ctx, 'plan_site', `Lay out a ${BUILD_DEF[type].label}`, 0, 'could not find a good spot recently', 'build');
       return;
@@ -1061,7 +1071,7 @@ function optPlanBuild(ctx: Ctx): void {
   if (firstStore) {
     const spirit = (p.traits.generosity + p.traits.sociability + p.traits.diligence) / 3;
     tryPlan('storehouse', 30 + 10 * spirit, firstStorehouseWhy(ctx));
-  } else if (stores < rules.facilityAllowance && huts >= stores + 1 && knowTrees && knowRocks && !world.sites.some((s) => s.type === 'storehouse' && sameSettlement(s.x + s.w / 2, s.y + s.h / 2))) {
+  } else if (stores < rules.facilityAllowance && huts >= stores + 1 && knowTrees && knowRocks && (hasKnownSites(world) || !world.sites.some((s) => s.type === 'storehouse' && sameSettlement(s.x + s.w / 2, s.y + s.h / 2)))) {
     const spirit = (p.traits.generosity + p.traits.sociability + p.traits.diligence) / 3;
     if (hs.shortage < 0.5 && spirit > 0.46) tryPlan('storehouse', 8 + 22 * spirit, 'a shared storehouse for the settlement');
   }

@@ -38,7 +38,7 @@ import { addEvent, addFx, addLog } from './events';
 import { creditMade, creditRepair } from './intent';
 import { noteSpearMade } from './defence';
 import { householdOf } from './buildings';
-import { missingMaterials, observe, delBelief } from './knowledge';
+import { missingMaterials, observe, delBelief, noteFailure } from './knowledge';
 import { isFacilityType } from './recipes';
 import { isFreeLand } from './registry';
 import { rulesOf, within } from './rules';
@@ -52,6 +52,7 @@ import {settleFirePromise} from './responsibilities';
 import { clamp } from './util';
 import { itemsToText } from './people';
 import {projectAvailable} from './project_step';
+import { hasKnownSites } from './known_people';
 
 // ───────────────────────── build ─────────────────────────
 function allowedFraction(site: Site): number {
@@ -342,6 +343,11 @@ function sitesNear(world: World, near: Spot | undefined, pick: (s: Site) => bool
   return n;
 }
 
+/** Rules 373: turned back by a building they did not know was under way, they leave that kind alone for a while (options_work.ts tryPlan reads it). */
+function restSitePlan(world: World, p: Person, type: Building['type'], why: string): void {
+  if (hasKnownSites(world)) noteFailure(world, p, -1000 - Object.keys(BUILD_DEF).indexOf(type), why);
+}
+
 /** open sites of any kind in the same settlement as `near` */
 export function openSitesNear(world: World, near?: Spot): number {
   return sitesNear(world, near, () => true);
@@ -405,7 +411,7 @@ registerHandler('plan_site', {
     if (a.data.leaving && !mayLayOutOwnHome(world, p, a)) return 'is no longer setting up a home of their own'; // rules 359 (leaving_home.ts)
     // someone may have started a project while this person was walking over
     const why = siteConflict(world, type, a.data.hh as number, up, (a.data.depositId as number) ?? 0, { x: sx + d.w / 2, y: sy + d.h / 2 }, mayLayOutOwnHome(world, p, a));
-    if (why) return why;
+    if (why) { restSitePlan(world, p, type, why); return why; }
     a.duration = 26;
     a.tx = sx + d.w / 2;
     a.ty = sy + d.h / 2;
@@ -422,7 +428,7 @@ registerHandler('plan_site', {
     if (!up) for (let yy = sy; yy < sy + d.h; yy++) for (let xx = sx; xx < sx + d.w; xx++) if (!isFreeLand(world, xx, yy)) return 'fail:someone built there first';
     if (a.data.leaving && !mayLayOutOwnHome(world, p, a)) return 'fail:is no longer setting up a home of their own';
     const why = siteConflict(world, type, a.data.hh as number, up, (a.data.depositId as number) ?? 0, { x: sx + d.w / 2, y: sy + d.h / 2 }, mayLayOutOwnHome(world, p, a));
-    if (why) return `fail:${why}`;
+    if (why) { restSitePlan(world, p, type, why); return `fail:${why}`; }
     const claimBlock = layoutClaimBlock(world, p, a);
     if (claimBlock) return `fail:${claimBlock}`;
     if (!up && (allSitesNeedAccess(world) || (type === 'storehouse' && hasTownships(world))) && !preservesAccess(world, sx, sy, d.w, d.h)) {

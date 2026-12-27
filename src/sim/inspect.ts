@@ -300,6 +300,7 @@ function toldProvenance(world: World, p: Person): { key: string; text: string; d
     const wrong = !!a && a.checked > a.borneOut;
     const noun = BELIEF_NOUN[b.kind as keyof typeof BELIEF_NOUN] ?? b.kind;
     let text = `${noun}: told by ${name} ${days < 1 ? 'today' : days === 1 ? 'a day ago' : `${days} days ago`}`;
+    if ((b.hops ?? 1) > 1 && b.origin !== undefined) text += `, first seen by ${b.origin === p.id ? 'themselves' : nameOf(world, b.origin)}, through ${b.hops} people`;
     if (wrong) text += `, who has been wrong before (${a!.borneOut} of ${a!.checked} accounts borne out)`;
     if (world.tick - b.seen > 1800) text += ' · old news';
     out.push({ key: `${b.id}`, text, doubt: wrong });

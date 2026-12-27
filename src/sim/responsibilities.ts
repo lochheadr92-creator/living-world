@@ -22,6 +22,7 @@ import type { Activity, Commitment, Items, ItemKind, Person, World } from './typ
 import { hyp } from './util';
 import {hasWatchLearning} from './helper_learning';
 import {retainWatchTick} from './care_handback';
+import { hasNamedTeller, toldBy } from './known_people';
 import {hasKnownAble,seesAbleAdultAtHome} from './known_able';
 
 /** how long a watch lasts, and how often the watcher looks at the child's needs */
@@ -39,7 +40,7 @@ export function communicateWatchLocation(world: World, asker: Person, helper: Pe
   const seen = asker.seen.find(s => s.ent === 'person' && s.id === childId);
   const location = seen ? { x: seen.x, y: seen.y, tick: asker.lastPercept.tick } : asker.whereabouts[childId];
   if (!location || world.tick - location.tick > DAY || (helper.whereabouts[childId]?.tick ?? -1) >= location.tick) return;
-  helper.whereabouts[childId] = { ...location };
+  helper.whereabouts[childId] = hasNamedTeller(world) ? { ...location, ...toldBy(asker, seen ? undefined : asker.whereabouts[childId]) } : { ...location };
   addLog(world, helper, 'social', `${asker.name} told me where they last saw the child I agreed to watch (tick ${location.tick}).`);
 }
 

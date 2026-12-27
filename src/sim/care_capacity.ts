@@ -8,7 +8,7 @@ import {householdById,membersOf} from './households';
 import {mealReserved} from './meals';
 import {Scorer,addBlocked,addOption,beliefsByKind,eta,pen,spotNear} from './optutil';
 import type {Ctx} from './optutil';
-import {isDependent} from './people';
+import {seemsDependent} from './known_people';
 import {isFoodKind} from './provision';
 import {reservedFor} from './social';
 import {runsRulesVersion} from './rulesversion';
@@ -44,7 +44,7 @@ export function noteCarePackFailure(w:World,p:Person,q:Person,want:Items):void{
 /** Same household aid keeps personal food, other dependants' portions, promises and meal commitments. */
 export function careFoodAvailable(w:World,p:Person,to:number,item:ItemKind):number{
  if(!isFoodKind(item)||p.needs.hunger<40||p.needs.thirst<30||p.needs.energy<20)return 0;
- const others=membersOf(w,householdById(w,p.hhId)).filter(q=>q.id!==p.id&&q.id!==to&&isDependent(w,q)).length;
+ const others=membersOf(w,householdById(w,p.hhId)).filter(q=>q.id!==p.id&&q.id!==to&&seemsDependent(w,p,q)).length;
  const keep=(p.needs.hunger<55?2:1)+2*others+mealReserved(w,p);
  const promised=reservedFor(w,p,item);
  const promisedFood=(Object.keys(p.inv) as ItemKind[]).reduce((n,k)=>n+(isFoodKind(k)?reservedFor(w,p,k):0),0);
@@ -78,7 +78,7 @@ export function careStoreOption(ctx:Ctx,q:Pick<Person,'id'|'name'>,items:Items,b
 /** Water provision keeps one drink for the helper, other dependants and existing promises. */
 export function careWaterAvailable(w:World,p:Person,to:number):number{
  if(p.needs.hunger<40||p.needs.thirst<30||p.needs.energy<20)return 0;
- const others=membersOf(w,householdById(w,p.hhId)).filter(q=>q.id!==p.id&&q.id!==to&&isDependent(w,q)).length;
+ const others=membersOf(w,householdById(w,p.hhId)).filter(q=>q.id!==p.id&&q.id!==to&&seemsDependent(w,p,q)).length;
  return Math.max(0,(p.inv.water??0)-1-others-reservedFor(w,p,'water'));
 }
 
