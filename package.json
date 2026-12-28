@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "description": "A deterministic, browser-based living-world simulation: a small civilisation in an isometric diorama.",
   "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -36,5 +39,8 @@
     "@capacitor/android": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "three": "0.170.0"
+  },
+  "overrides": {
+    "tar": "^8.2.3"
   }
 }
