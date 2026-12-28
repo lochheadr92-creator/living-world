@@ -1,9 +1,12 @@
-# Adversarial review 2026-11-07, item 4: there was no CI. Every push and pull request is typechecked, built, and run through the quick suite.
-# The full suite is long (thousands of tests, many simulated days), so it runs when started by hand: Actions > ci > Run workflow.
+# Adversarial review 2026-11-07, item 4: there was no CI. Every branch push and pull request is typechecked, built, and run through the quick suite.
+# The full suite is long (thousands of tests, many simulated days): it runs on every push to main, or by hand (Actions > ci > Run workflow).
+# The archived pins (saves below the rules support floor) run once a week.
 name: ci
 on:
   push:
-    branches: [main]
+    branches: ['**']
+  schedule:
+    - cron: '0 17 * * 6' # Sunday 3am in Queensland
   pull_request:
   workflow_dispatch:
     inputs:
@@ -14,6 +17,7 @@ on:
 
 jobs:
   build:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,7 +32,7 @@ jobs:
       - run: npm run test:quick
 
   suite:
-    if: github.event_name == 'workflow_dispatch' && inputs.suite
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.suite)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -40,3 +44,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vitest run
+
+  archive:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:archive
