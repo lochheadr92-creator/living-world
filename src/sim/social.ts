@@ -1,3 +1,4 @@
+import { markFailure } from './failure_lessons';
 import { hasReturnHelp, rememberHelp, returnReason } from './return_help';
 import { HUNGRY_BELOW, THIRSTY_BELOW } from './visible_need';
 import { lift } from './mood';
@@ -2491,7 +2492,7 @@ registerHandler('give', {
     if (a.progress < a.duration) return 'continue';
     const requested=(a.data.items ?? {}) as Items;
     const want = residentCareItems(world,p,t,a,requested) as Record<string,number>;
-    if(isResidentCare(world,a)&&Object.keys(want).length===0){t.cooldowns.pause=0;return needsResidentCare(t,requested)?'fail:no spare supplies remain for this hand-over':'fail:they no longer need the supplies I brought';}
+    if(isResidentCare(world,a)&&Object.keys(want).length===0){t.cooldowns.pause=0;if(needsResidentCare(t,requested))markFailure(world, a, 'unmet');return needsResidentCare(t,requested)?'fail:no spare supplies remain for this hand-over':'fail:they no longer need the supplies I brought';}
     const got: Items = {};
     let moved = 0;
     if ((a.data.mode as string) === 'return') {
@@ -2552,6 +2553,7 @@ registerHandler('give', {
           cm.blockedAt = world.tick;
         }
       }
+      if (reason === GIVER_LACKS) markFailure(world, a, 'unmet');
       return reason ? `fail:${reason}` : 'fail:they had no room to carry it';
     }
     a.cycle = moved;

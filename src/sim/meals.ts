@@ -1,3 +1,4 @@
+import { markFailure } from './failure_lessons';
 import { noteHomeUse } from './found_missing';
 import { childMayGo, hasChildBreakfast } from './child_breakfast';
 import { breakfastOption, breakfastStore, hasBreakfast } from './breakfast';
@@ -795,6 +796,7 @@ registerHandler('host_meal', {
       let have = foodUnits(stock) - (m.breakfast ? 1 : 0);
       if (have < need) {
         cancelMeal(world, m, m.breakfast ? 'the home no longer had two portions to share and one to keep' : 'the host did not have enough food after all',p);
+        markFailure(world, a, 'unmet');
         return 'not enough food to lay a table';
       }
       let left = need + (m.breakfast ? 0 : Math.min(1, have - need));
@@ -806,6 +808,7 @@ registerHandler('host_meal', {
       // The portion kept at home may itself be claimed. Check the whole menu before moving any food.
       if (claimedStore && order.reduce((total, kind) => total + available(kind), 0) < need) {
         cancelMeal(world, m, 'too much of the food at home was spoken for', p);
+        markFailure(world, a, 'unmet');
         return 'not enough available food to lay a table';
       }
       for (const k of order) {
@@ -823,6 +826,7 @@ registerHandler('host_meal', {
       have = m.servings;
       if (have < need) {
         cancelMeal(world, m, 'the host did not have enough food after all',p);
+        markFailure(world, a, 'unmet');
         return 'not enough food to lay a table';
       }
       m.status = 'gathering';
@@ -893,7 +897,7 @@ registerHandler('attend_meal', {
       if(!atMeeting(p,k))return 'fail:must remain at the agreed place outdoors';
       if(k.ended)return k.ateAt!==undefined?'done':`fail:${k.ended.reason}`;
       if(p.needs.thirst<14||p.needs.energy<8)return 'fail:an urgent need of my own came first';
-      if(world.tick>k.at+500){endMeetingKnowledge(world,m,p,{source:'own timeout',reason:'I waited through the agreed window; the cause is unknown'});return 'fail:the agreed waiting window passed';}
+      if(world.tick>k.at+500){endMeetingKnowledge(world,m,p,{source:'own timeout',reason:'I waited through the agreed window; the cause is unknown'});markFailure(world, a, 'unmet');return 'fail:the agreed waiting window passed';}
       if(m.status==='done'||m.status==='cancelled'){a.label='Waiting at the agreed meal place';return 'continue';}
       k.sawTable=tableUnits(m)>0;
     }

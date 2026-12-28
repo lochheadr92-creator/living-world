@@ -17,6 +17,7 @@
 // options move. Below 327, in an authored world or with the switch thrown, p.taste is never created.
 import { alreadyLearnedFirst, experiencedStep, linkFirstTool, validateLearningCredit } from './learning_credit';
 import { DAY } from './constants';
+import { failureCause, hasFailureCauses, noteIncident, resolveIncident, validIncidents, type Incident } from './failure_lessons';
 import { isRich } from './mood';
 import { RULES_327_FROM, RULES_328_FROM, RULES_331_FROM, runsRulesVersion } from './rulesversion';
 import { visibleWork, workOfOption } from './trade';
@@ -72,6 +73,8 @@ export interface PrefCause { id: number; tick: number; w: number; why: string }
 export interface AreaPref { v: number; n: number; at: number; e: number; et: number; fails: number[]; causes: PrefCause[] }
 export interface Taste { seq: number; areas: Partial<Record<Area, AreaPref>>; apps: Appraisal[]; credited: { pref: number[]; mem?: number[] }; done: Area[];
   gatherings?: import('./rules_331').FamiliarGatherings;
+  /** rules 376, lab experiment only (failure_lessons.ts) */
+  incidents?: Incident[];
 }
 
 /** Which trait colours how strongly an outcome in an area is felt (the 326 convention, 0.70 + 0.60 x trait). */
@@ -190,15 +193,20 @@ export function appraiseThought(w: World, p: Person, kind: string, value: number
 /** activities.ts endActivity: the person's own activity in an area failed. A second failure there soon after is a repeated disappointment. */
 export function appraiseEnd(w: World, p: Person, a: Activity, outcome: string, detail: string): void {
   if (suppressed || !hasAppraisals(w) || !p.alive) return;
-  if (outcome === 'success') { appraiseSuccess(w, p, a); return; }
+  if (outcome === 'success') { resolveIncident(p.taste, a); appraiseSuccess(w, p, a); return; }
   if (outcome !== 'failed') return;
   if (a.kind === 'socialize' || a.kind === 'converse') return; // a talk that came to nothing is not a failure of company
   const area = areaOfActivity(w, p, a) ?? areaOfOption(p, { kind: a.kind, targetId: a.targetId, key: String(a.data.optKey ?? '') } as Option);
   if (!area) return;
+  const why = `${a.label}: ${detail}`, who = a.kind === 'give' && a.targetType === 'person' ? a.targetId : undefined;
+  // rules 376 (failure_lessons.ts): a failure teaches nothing unless its owner says it was a bad experience
+  if (hasFailureCauses(w) && failureCause(a) !== 'bad') {
+    if (noteIncident(w, () => taste(p), a)) record(w, p, area, 'unmet:' + a.kind, 'frustration', -3, 'did', why, who);
+    return;
+  }
   const pref = taste(p).areas[area];
   const recent = (pref?.fails ?? []).filter(t => w.tick - t <= REPEAT_WINDOW).length;
-  record(w, p, area, 'failed:' + a.kind, recent ? 'disappointment' : 'frustration', recent ? -5 : -3, 'did', `${a.label}: ${detail}`,
-    a.kind === 'give' && a.targetType === 'person' ? a.targetId : undefined);
+  record(w, p, area, 'failed:' + a.kind, recent ? 'disappointment' : 'frustration', recent ? -5 : -3, 'did', why, who);
   const after = areaRecord(taste(p), area, w.tick);
   after.fails = [...after.fails.filter(t => w.tick - t <= REPEAT_WINDOW), w.tick].slice(-3);
 }
@@ -347,6 +355,7 @@ export function validatePreferences(w: World): void {
     if (!isRich(w) || !runsRulesVersion(w, PREFERENCES_FROM)) throw new Error('Preferences below rules 327');
     if (!t || !Number.isSafeInteger(t.seq) || t.seq < 0 || typeof t.areas !== 'object' || !Array.isArray(t.apps) || t.apps.length > APPRAISALS_MAX
       || !t.credited || !Array.isArray(t.credited.pref) || t.credited.pref.length > CREDITED_MAX
+      || (t.incidents !== undefined && (!runsRulesVersion(w, 376) || !validIncidents(t.incidents)))
       || !Array.isArray(t.done) || t.done.length > AREAS.length || t.done.some(a => !AREAS.includes(a))
       || (t.credited.mem !== undefined && (!runsRulesVersion(w, 328) || !Array.isArray(t.credited.mem) || t.credited.mem.length > CREDITED_MAX))) throw new Error('Invalid preferences');
     for (const [k, a] of Object.entries(t.areas)) {

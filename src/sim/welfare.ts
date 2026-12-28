@@ -1,3 +1,4 @@
+import { markFailure } from './failure_lessons';
 import { hasReviewFix } from './review_fixes';
 import { FARM_FOODS } from './constants';
 import { noteFed } from './child_feeding';
@@ -426,6 +427,7 @@ registerHandler('visit', {
     // in need, and nothing to give after all
     if (concern) concern.checked = world.tick;
     p.cooldowns['check' + t.id] = world.tick + Math.round(CHECK_COOLDOWN * 0.7);
+    markFailure(world, a, 'unmet');
     return 'fail:they needed something I did not have on me';
   },
   onEnd(world, p, a, outcome, detail) {

@@ -86,6 +86,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { failureCausesOn, incidentRule, setFailureCauses, setIncidentRule } from '../../src/sim/failure_lessons';
 import { REVIEW_FIX_PARTS, reviewFixOn, setReviewFix, type ReviewFixPart } from '../../src/sim/review_fixes';
 import { KNOWN_PEOPLE_PARTS, knownPeoplePartOn, setKnownPeople } from '../../src/sim/known_people';
 import type { KnownPeoplePart } from '../../src/sim/known_people';
@@ -1109,6 +1110,19 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  // rules 376 (failure_lessons.ts): the change removed (equal to 375), and the two three day experiments
+  if (kind === 'rich-no-376' || kind === 'rich-376-incidents' || kind === 'rich-376-incidents-any') return {
+    spec: label,
+    summary: kind === 'rich-no-376' ? 'failed activities teach again, as before rules 376; no effect below it'
+      : kind === 'rich-376-incidents' ? 'experiment: one mild lesson for a commitment that fails on three days'
+        : 'reference only: the three day rule applied to every failure',
+    apply: () => kind,
+    install() {
+      const wasOn = failureCausesOn(), wasRule = incidentRule();
+      if (kind === 'rich-no-376') setFailureCauses(false); else setIncidentRule(kind === 'rich-376-incidents' ? 'marked' : 'any');
+      return () => { setFailureCauses(wasOn); setIncidentRule(wasRule); };
     },
   };
   // rules 374 and 375 (review_fixes.ts): the review fixes removed together, or one at a time
