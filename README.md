@@ -24,7 +24,7 @@ npm run build    # type-check + production bundle in dist/
 npm test         # the verification suite (vitest)
 ```
 
-No runtime dependencies, no network, no LLM calls, no `Math.random` in the simulation. (An optional headless experiment can let an
+Runtime dependencies are three.js (the 3D view) and Capacitor (the Android app). No network, no LLM calls, no `Math.random` in the simulation. (An optional headless experiment can let an
 external language model drive one person through a restricted interface; it lives outside the simulation and is off unless run.
 See [`docs/INHABITANT.md`](docs/INHABITANT.md).)
 
@@ -207,8 +207,10 @@ src/sim      pure simulation (no DOM, no rendering): world generation, needs, pe
              decisions (survival / work / production / social option generators), activities, the social engine
              (requests, promises, news, quarrels, meals, welfare), economy + ledger + reservations, workplaces and
              recipes, tools and carts, farming, building, weather, wildlife, lifecycle
-src/app      Game (fixed-timestep clock, requested/achieved speed, selection, camera state), preferences, save/load (format 4, IndexedDB)
-src/render   isometric canvas renderer: procedural sprites for every building and construction stage, terrain,
+src/app      Game (fixed-timestep clock, requested/achieved speed, selection, camera state), preferences, save/load (format 6, IndexedDB)
+src/render3d the 3D table view (three.js), drawn where the device has WebGL2; ?flat=1 asks for the flat picture
+src/audio    soundscape and mixer (presentation only)
+src/render   isometric canvas renderer (the flat picture): procedural sprites for every building and construction stage, terrain,
              characters (with poses for sawing, hammering, forging, baking, digging, pulling), carts, effects, overlays
 src/ui       DOM interface: top bar, transport, inspector (people, workplaces, sites, carts, deposits), feed,
              minimap, overlays, help, debug
