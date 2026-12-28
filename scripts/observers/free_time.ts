@@ -54,7 +54,8 @@ export function observeFreeTime(w: World, t: SplitTally): void {
     if (!p.alive) continue;
     const band = bandOf(w, p);
     const a = p.activity;
-    const asleep = p.pose === 'sleep' || a?.kind === 'sleep';
+    // walking to bed is travel here, as in src/app/activity_time.ts: asleep once down, or in bed
+    const asleep = p.pose === 'sleep' || a?.kind === 'sleep' && a.phase !== 'travel';
     if (dark && band !== 'a12') bump(t.dark, `${band}|${asleep ? 'asleep' : 'awake'}_${p.indoors ? 'in' : 'out'}`);
     if (asleep) { t.asleep[band]++; continue; }
     t.awake[band]++;

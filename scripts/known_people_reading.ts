@@ -16,7 +16,8 @@ for (const p of parts) setKnownPeople(p, false);
 const { w, startDay } = worldFromArgs(opt, 'meadow');
 const n: Record<string, number> = {}, turned: Record<string, number> = {};
 const add = (o: Record<string, number>, k: string, by = 1) => { o[k] = (o[k] ?? 0) + by; };
-const told = new Set<string>(), asks = new Set<number>();
+// what a loaded world already holds happened before the window, so it is not counted in it
+const told = new Set<string>(w.persons.flatMap((p) => Object.entries(p.whereabouts).map(([id, v]) => `${p.id}:${id}:${v.tick}`))), asks = new Set<number>(w.requests.map((r) => r.id));
 const hooks = w.hooks ?? {}, ended = hooks.onActivityEnd;
 w.hooks = { ...hooks, onActivityEnd(p, a, outcome, detail) {
   ended?.call(hooks, p, a, outcome, detail);
@@ -41,5 +42,5 @@ for (const end = w.tick + days * DAY; w.tick < end;) {
 }
 const alive = w.persons.filter((p) => p.alive);
 writeFileSync(out, JSON.stringify({ seed: w.settings.seed, off, from: startDay, days, people: alive.length, deaths: w.deceased.length, causes: w.deceased.reduce((o, d) => (add(o, d.cause), o), {} as Record<string, number>), buildings: w.buildings.length, sites: w.sites.length,
-  food: Math.round((alive.reduce((s, p) => s + foodUnits(p.inv), 0) + w.buildings.reduce((s, b) => s + foodUnits(b.store.items), 0)) / alive.length * 10) / 10,
+  foodStored: w.buildings.reduce((s, b) => s + foodUnits(b.store.items), 0), foodPiled: w.piles.reduce((s, q) => s + foodUnits(q.items), 0), foodCarried: alive.reduce((s, p) => s + foodUnits(p.inv), 0),
   counts: n, turned, conservation: conservationReport(w).ok, ms: Math.round((performance.now() - start) / (days * DAY) * 100) / 100, hash: hashWorld(w) }, null, 1));

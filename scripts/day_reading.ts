@@ -38,12 +38,12 @@ const units = (i: Record<string, number> | null | undefined): number => Object.v
 function read(day: number): void {
   const trips = new TripShape(), detach = trips.attach(w), free = emptyTally();
   const asks: Record<string, number> = {}, said: Record<string, number> = {}, operate: Record<string, number> = {}, drinks: Record<string, number> = {}, cargo = new Map<number, { asked: number; had: number }>();
-  const last = new Map<number, string>(), seen = new Set<number>();
+  const last = new Map<number, string>(), seen = new Set<number>(), poured = new Map<number, string>();
   let water = 0, homes = 0, samples = 0, given = 0;
   const jobs: Record<string, number> = {};
   // the trip watcher holds the hooks; what it does not keep is read beside it, by polling activities as they appear and go
   const begin = (p: Person, a: Activity): void => {
-    if (a.kind === 'drink') add(drinks, `${last.get(p.id) === 'sleep' ? 'on waking' : 'later'}, ${a.data.fromStore ? 'from the store at home' : p.indoors ? 'carried or other, indoors' : 'at a well or shore'}`);
+    if (a.kind === 'drink') poured.set(a.id, `${last.get(p.id) === 'sleep' ? 'on waking' : 'later'}, ${a.data.fromStore ? 'from the store at home' : p.indoors ? 'carried or other, indoors' : 'at a well or shore'}`); // counted when it is drunk, below
     // what a trip to a store set out to leave there, and how much of those same goods was in the pack
     if (a.kind === 'deposit') { const items = (a.data.items ?? {}) as Record<string, number>; cargo.set(a.id, { asked: units(items), had: Object.keys(items).reduce((n, k) => n + ((p.inv as Record<string, number>)[k] ?? 0), 0) }); }
   };
@@ -51,6 +51,8 @@ function read(day: number): void {
   w.hooks = { ...hooks, onActivityEnd(p, a, outcome, detail) {
     ended?.call(hooks, p, a, outcome, detail);
     if (ageYears(w, p) < 12) return;
+    const where = poured.get(a.id);
+    if (where && outcome === 'success') add(drinks, where);
     const how = plain(String(detail || outcome));
     if (a.kind === 'socialize') { add(asks, how); add(said, `${a.data.purpose ?? 'chat'}: ${/busy|talking|close enough|walked away|not find|calling|shook/.test(how) ? 'not answered' : 'other'}`); }
     if (a.kind === 'operate') add(operate, how);
@@ -73,7 +75,8 @@ function read(day: number): void {
       last.set(p.id, a.kind);
     }
     stepWorld(w);
-    for (const c of w.conversations) if (!convs.has(c.id)) { convs.add(c.id); talks++; }
+    // the same ages as the person-days they are divided by: a talk counts if anyone in it is 12 or over
+    for (const c of w.conversations) if (!convs.has(c.id)) { convs.add(c.id); if ([c.a, c.b].some((id) => { const q = w.byId.get(id); return q?.ent === 'person' && ageYears(w, q) >= 12; })) talks++; }
   }
   trips.finish(w); detach(); w.hooks = undefined;
   const rows = trips.tripRows().filter((t) => t.stage === '12_and_over'), lastLeg = new Map<number, Row>();
@@ -118,6 +121,7 @@ function read(day: number): void {
     talks: r1(talks / personDays), given: r1(given / personDays * 10) / 10, asks: top(asks, 12), said: top(said, 24),
     drinks, homesWithWater: r1(100 * homes / Math.max(1, samples)), waterAHome: r1(water / Math.max(1, samples) * 10) / 10, drinkMinutes: per(walk.drink ?? 0), fetchMinutes: per(walk.fetch_water ?? 0),
     jobs: r1(Object.values(jobs).reduce((a, b) => a + b, 0) / personDays), jobKinds: top(jobs, 12, (n) => r1(n / personDays * 10) / 10), foodAHead: r1([...w.buildings, ...w.piles.map((q) => ({ store: { items: q.items } }))].reduce((n, b) => n + foodUnits(b.store.items), 0) / Math.max(1, w.persons.filter((p) => p.alive).length)),
+    foodStored: w.buildings.reduce((n, b) => n + foodUnits(b.store.items), 0), foodPiled: w.piles.reduce((n, q) => n + foodUnits(q.items), 0), foodCarried: w.persons.filter((p) => p.alive).reduce((n, p) => n + foodUnits(p.inv), 0),
     carts: w.carts.length, operate: top(operate, 10),
     stores: { trips: stores, put: share100(put), whyTwoOrFewer: share100(small), goals: share100(kinds), walkBefore: share100(before) },
     walk: top(walk, 14, per), idle: top(idle, 14, per), turned: top(turned, 8, per), share: top(share, 20, r1),

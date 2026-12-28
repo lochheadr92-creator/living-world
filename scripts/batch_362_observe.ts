@@ -22,12 +22,19 @@ if (off.includes('breakfast')) setChildBreakfast(false);
 const { w, startDay } = worldFromArgs(opt);
 const end = Number(opt('to', '60')) * DAY;
 const n = { shoreTold: 0, shoreHops: 0, shoreListeners: 0, seasons: 0, seasonFelt: 0, seasonHeard: 0, childInvited: 0, childAte: 0, childMissed: 0, graves: 0, gravesInGaps: 0 };
+const felt = new Set<string>();
 const listeners = new Set<number>(), counted = new Set<number>(), told = new Set<string>(), heardLog = new Set<string>(), meals = new Map<number, { child: number }>();
 const graves = new Set(w.graves.map((g) => g.id));
-let lastHard = '';
+// what a loaded world already holds happened before the window, so it is not counted in it
+for (const m of w.meals) if (m.breakfast) counted.add(m.id);
+for (const p of w.persons) {
+  for (const id of p.bykind.water ?? []) told.add(`${p.id}:${id}:${p.beliefs[id].learned}`);
+  for (const t of p.mood?.thoughts ?? []) felt.add(`${p.id}:${t.kind}:${t.since}`);
+  for (const l of p.log ?? []) heardLog.add(`${p.id}:${l.tick}`);
+}
+let lastHard = w.hardship ? `${w.hardship.kind}:${w.hardship.since}` : '';
 const missedWhy: Record<string, number> = {};
 let lowTicks = 0;
-const felt = new Set<string>();
 while (w.tick < end) {
   stepWorld(w);
   for (const g of w.graves) if (!graves.has(g.id)) {
