@@ -27,6 +27,31 @@ for (const f of readdirSync(dir)) {
     bySeed.get(r.seed)!.set(r.spec, r);
   }
 }
+// One world counts once: snapshots of the same world (saves carrying the same world seed) are one entry, their outcomes averaged,
+// so that saving a world twice can never make a result look more certain.
+const snapshots = new Map<string, string[]>();
+for (const [label, rows] of bySeed) {
+  const from = rows.get('control')?.fromSave?.saveSeed;
+  if (from !== undefined) snapshots.set(from, [...(snapshots.get(from) ?? []), label]);
+}
+for (const [world, labels] of snapshots) {
+  if (labels.length < 2) continue;
+  labels.sort();
+  const merged = new Map<string, Row>();
+  const specsHere = new Set(labels.flatMap((l) => [...bySeed.get(l)!.keys()]));
+  for (const spec of specsHere) {
+    const rows = labels.map((l) => bySeed.get(l)!.get(spec));
+    if (rows.some((r) => !r)) continue; // only what every snapshot ran
+    const all = rows as Row[];
+    const outcome = { ...all[0].outcome };
+    for (const m of Object.keys(outcome) as Metric[]) if (all.every((r) => typeof r.outcome[m] === 'number')) outcome[m] = mean(all.map((r) => r.outcome[m]));
+    const parted = all.map((r) => r.divergedAfterTicks).filter((x): x is number => x !== null);
+    merged.set(spec, { ...all[0], seed: `world ${world}`, outcome, finalHash: all.map((r) => r.finalHash).join('+'), divergedAfterTicks: parted.length ? Math.min(...parted) : null });
+  }
+  for (const l of labels) bySeed.delete(l);
+  bySeed.set(`world ${world}`, merged);
+  console.log(`${labels.length} snapshots of the world seeded ${world} are counted as one: ${labels.join(', ')}.`);
+}
 const seeds = [...bySeed.keys()].filter((s) => bySeed.get(s)!.has('control')).sort();
 if (!seeds.length) {
   // nothing to report is a failure, not an empty success: a caller that reads only the exit code must not take it for a result

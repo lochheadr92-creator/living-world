@@ -1602,6 +1602,13 @@ export class ProjectTally {
   adopted = 0;
   done = 0;
   asks = 0;
+  private oldAsks = new Set<number>();
+  private oldUnits = 0;
+  /** Mark what is already on a loaded world as seen, so that it is not counted as new. */
+  skipExisting(w: World): void {
+    for (const p of w.persons) for (const i of p.intentions) this.plans.set(p.id + ':' + i.id, i.status !== 'active');
+    for (const r of w.requests) if (r.planId !== undefined) { this.oldAsks.add(r.id); this.delivered.set(r.id, r.delivered ?? 0); this.oldUnits += r.delivered ?? 0; }
+  }
   tick(w: World): void {
     for (const p of w.persons) {
       if (!p.intentions.length) continue;
@@ -1628,7 +1635,7 @@ export class ProjectTally {
     }
   }
   get units(): number {
-    let n = 0;
+    let n = -this.oldUnits;
     for (const v of this.delivered.values()) n += v;
     return n;
   }
@@ -1646,6 +1653,11 @@ export class ProjectTally {
  */
 export class PrepTally {
   private plans = new Map<string, { ended: boolean; worked: number }>();
+  private old = new Set<string>();
+  /** Mark what is already on a loaded world as seen, so that it is not counted as new. */
+  skipExisting(w: World): void {
+    for (const p of w.persons) for (const n of p.intentions) this.old.add(p.id + ':' + n.id);
+  }
   adopted = 0;
   season = 0;
   hardship = 0;
@@ -1664,6 +1676,7 @@ export class PrepTally {
       for (const i of p.intentions) {
         if (i.kind !== 'stock') continue;
         const k = p.id + ':' + i.id;
+        if (this.old.has(k)) continue;
         const rec = this.plans.get(k);
         if (!rec) {
           this.adopted++;
@@ -1827,6 +1840,15 @@ export class LifeTally {
   get lessonRefusals(): number { return this.practiceCount((x) => x.outcome === 'declined' && x.reason === CANNOT_TEACH); }
   private markets = new Set<number>();
   private lastEvent = 0;
+  private old = { convs: new Set<number>(), markets: new Set<number>(), journeys: new Set<number>(), lambs: new Set<number>() };
+  /** Mark what is already on a loaded world as seen, so that it is not counted as new. */
+  skipExisting(w: World): void {
+    for (const c of w.conversations) this.old.convs.add(c.id);
+    for (const o of w.occasions ?? []) if (o.kind === 'market') this.old.markets.add(o.id);
+    for (const p of w.persons) for (const j of p.exchangeJourneys ?? []) this.old.journeys.add(j.id);
+    for (const a of w.animals) if (a.type === 'sheep') this.old.lambs.add(a.id);
+    for (const e of w.events) this.lastEvent = Math.max(this.lastEvent, e.id);
+  }
   private time = { life: 0, survival: 0, work: 0, sleep: 0 };
   awakeTicks = 0; hungryTicks = 0; thirstyTicks = 0; fedTicks = 0;
   private byStage: Record<Stage, { life: number; all: number }> = { child: { life: 0, all: 0 }, youth: { life: 0, all: 0 }, adult: { life: 0, all: 0 }, elder: { life: 0, all: 0 } };
@@ -1899,8 +1921,9 @@ export class LifeTally {
   tick(w: World): void {
     this.family(w);
     if (w.tick % DAY === 0 && w.hardship) { if (w.hardship.kind === 'dry') this.dryDays++; else this.leanDays++; }
-    for (const a of w.animals) if (a.type === 'sheep' && a.sheep && a.sheep.origin === 'birth') this.lambs.add(a.id);
+    for (const a of w.animals) if (a.type === 'sheep' && a.sheep && a.sheep.origin === 'birth' && !this.old.lambs.has(a.id)) this.lambs.add(a.id);
     for (const c of w.conversations) {
+      if (this.old.convs.has(c.id)) continue;
       if (c.lesson) this.techLessons.set(c.id, c.lesson.outcome);
       if (c.purpose === 'play_together' && c.childhood) this.games.set(c.id, { outcome: c.childhood.outcome, reason: c.childhood.reason, game: c.childhood.game ?? 'guess' });
       if (c.purpose === 'learn_foraging' && c.childhood) {
@@ -1919,7 +1942,7 @@ export class LifeTally {
       }
       if (c.purpose === 'trade') this.tradeTalk++; // beside otherTalk, which keeps counting it so that older rows stay comparable
     }
-    for (const o of w.occasions ?? []) if (o.kind === 'market') this.markets.add(o.id);
+    for (const o of w.occasions ?? []) if (o.kind === 'market' && !this.old.markets.has(o.id)) this.markets.add(o.id);
     // events carry rising ids and the feed is trimmed from the front, so the new ones are at the end
     for (let i = w.events.length - 1; i >= 0 && w.events[i].id > this.lastEvent; i--) {
       if (w.events[i].text === 'The fire has gone out.') this.fireOuts++;
@@ -1938,6 +1961,7 @@ export class LifeTally {
       if (p.needs.warmth < CRITICAL.warmth) this.coldTicks++;
       // Stage 1c: exchange journeys and held work, read from the person's own records and activity (sleeping people included)
       for (const j of p.exchangeJourneys ?? []) {
+        if (this.old.journeys.has(j.id)) continue;
         const seen = this.journeys.get(j.id);
         this.journeys.set(j.id, { arrived: !!seen?.arrived || j.status === 'talking' || j.status === 'fulfilled', status: j.status });
       }
@@ -2276,6 +2300,7 @@ export function runBranch(
   days: number,
   sampleEvery: number,
   controlHashes?: string[],
+  fromSave = false,
 ): BranchResult & { hashes: string[] } {
   const previousDefenceProbe = { ...defProbe };
   const restore = iv.install?.();
@@ -2314,6 +2339,8 @@ export function runBranch(
         else emptyNews.skippedCooldown++;
       },
     };
+    // a loaded world carries old plans, requests, talks and events: they happened before the window, so are not counted in it
+    if (fromSave) { projects.skipExisting(w); prep.skipExisting(w); life.skipExisting(w); }
     life.begin(w); // the window starts here: whoever is on the world now, and every pregnancy and couple, was there before it
     for (let i = 1; w.tick < end; i++) {
       stepWorld(w);
@@ -2354,14 +2381,15 @@ export function runLab(
   branches: string[],
   sampleEvery = 120,
   each?: (r: BranchResult & { hashes: string[] }) => void,
+  fromSave = false,
 ): (BranchResult & { hashes: string[] })[] {
   while (world.tick < forkDay * DAY) stepWorld(world);
   const saved = serializeWorld(world);
-  const control = runBranch(saved, parseIntervention('control'), days, sampleEvery);
+  const control = runBranch(saved, parseIntervention('control'), days, sampleEvery, undefined, fromSave);
   const out: (BranchResult & { hashes: string[] })[] = [control];
   each?.(control);
   for (const spec of branches) {
-    const r = runBranch(saved, parseIntervention(spec), days, sampleEvery, control.hashes);
+    const r = runBranch(saved, parseIntervention(spec), days, sampleEvery, control.hashes, fromSave);
     out.push(r);
     each?.(r);
   }

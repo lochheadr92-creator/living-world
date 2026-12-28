@@ -19,6 +19,11 @@ import { mealTick } from '../src/sim/meals';
 import { resetTransmissionProbe, setTransmissionProbe, teardownTransmissionProbe, transmissionData } from '../src/sim/transmission';
 import { hallNewsPhase } from '../src/sim/hall_repair';
 import type { Belief, Person, World } from '../src/sim/types';
+import { ProjectTally } from '../scripts/lab/lab';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 afterEach(() => { for (const p of REVIEW_FIX_PARTS) setReviewFix(p, true); });
 const rich = (name: string, version: number) => { const s = stage(name); s.w.settings = { ...s.w.settings, dynamics: 'rich', rulesVersion: version }; return s; };
@@ -180,5 +185,28 @@ describe('first witness (R21)', () => {
     expect(shareConcerns(w, A, B)).toBe(1);
     expect(shareConcerns(w, B, C)).toBe(1);
     expect(C.concerns[0]).toMatchObject({ from: B.id, first: A.id });
+  });
+});
+
+describe('the lab counts one world once', () => {
+  it('refuses a copy of a save under another name (R23)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lw-copy-'));
+    for (const n of ['a', 'b']) writeFileSync(join(dir, n + '.save.json'), '{}');
+    const r = spawnSync(process.execPath, ['scripts/lab.mjs', '--saves', `${join(dir, 'a.save.json')},${join(dir, 'b.save.json')}`, '--out', join(dir, 'out')], { encoding: 'utf8' });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain('is the same save as');
+  });
+  it('does not count requests a loaded world already had (R24)', () => {
+    const s = rich('tally', 375);
+    const p = addPerson(s, 'Nia', 40, 40);
+    const w = done(s);
+    w.requests.push({ id: 1, from: p.id, to: 0, planId: 3, delivered: 4 } as unknown as World['requests'][number]);
+    const t2 = new ProjectTally();
+    t2.skipExisting(w);
+    t2.tick(w);
+    expect([t2.asks, t2.units]).toEqual([0, 0]);
+    w.requests.push({ id: 2, from: p.id, to: 0, planId: 3, delivered: 2 } as unknown as World['requests'][number]);
+    t2.tick(w);
+    expect([t2.asks, t2.units]).toEqual([1, 2]);
   });
 });

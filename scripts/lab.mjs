@@ -37,10 +37,14 @@ const savesArg = opt('saves', '');
 if (savesArg) for (const o of ['seeds', 'fork', 'profile', 'dynamics', 'arrivals', 'rules', 'geology-comparison']) if (args.includes('--' + o)) throw new Error(`--${o} cannot be combined with --saves: each save's own ${o === 'fork' ? 'day' : o} is used`);
 if (!savesArg && args.includes('--rules-up')) throw new Error('--rules-up only goes with --saves');
 const savePaths = new Map();
+const saveDigests = new Map(); // one world counts once: a copy of a save under another name is refused
 for (const p of savesArg ? savesArg.split(',').filter(Boolean) : []) {
   const label = basename(p).replace(/\.save\.json$|\.json$/, '');
   if (savePaths.has(label)) throw new Error(`--saves: two saves are labelled ${label}; rename one`);
   if (!existsSync(p)) throw new Error(`--saves: no such save: ${p}`);
+  const digest = createHash('sha256').update(readFileSync(p)).digest('hex');
+  if (saveDigests.has(digest)) throw new Error(`--saves: ${label} is the same save as ${saveDigests.get(digest)}; a copy is not another world`);
+  saveDigests.set(digest, label);
   savePaths.set(label, resolve(p));
 }
 const extra = savesArg ? ['--days', opt('days', '8')] : ['--fork', opt('fork', '4'), '--days', opt('days', '8'), '--profile', opt('profile', 'large')];

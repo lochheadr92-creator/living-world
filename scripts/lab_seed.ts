@@ -41,7 +41,7 @@ if (!loadPath) for (const o of ['rules-up', 'label']) if (args.includes('--' + o
 const loaded = loadPath ? worldFromArgs(opt) : null;
 if (loaded && !Number.isInteger(loaded.startDay)) throw new Error(`${loadPath} is saved part way through day ${loaded.startDay}; the lab forks on a whole day`);
 const seed = loaded ? opt('label', basename(loadPath).replace(/\.save\.json$|\.json$/, '')) : opt('seed', 'meadow');
-const profile = (loaded ? (loaded.w.settings.profile ?? 'large') : opt('profile', 'large')) as ProfileName;
+const profile = (loaded ? (loaded.w.settings.profile ?? 'normal') : opt('profile', 'large')) as ProfileName;
 const fork = loaded ? loaded.startDay : Number(opt('fork', '4'));
 const days = Number(opt('days', '8'));
 const sample = Number(opt('sample', '120'));
@@ -77,14 +77,14 @@ if(arm){
  // one arm alone, for the runner's side-by-side mode: the same fork, the same save, this arm only, hashes kept
  if(geologyComparison)throw new Error('--arm cannot be combined with the generation geology comparison');
  while(world.tick<fork*DAY)stepWorld(world);
- emit(runBranch(serializeWorld(world),parseIntervention(arm),days,sample),true);
+ emit(runBranch(serializeWorld(world),parseIntervention(arm),days,sample,undefined,!!loaded),true);
  assertLabSourceUnchanged(provenance);
  console.log(JSON.stringify({seed,arm,done:true}));
  // a piped write can still be queued on Linux, and exit drops it: the row is large (provenance names every source file)
  await new Promise<void>((done) => process.stdout.write('', () => done()));
  process.exit(0);
 }
-runLab(world,fork,days,branches,sample,emit);
+runLab(world,fork,days,branches,sample,emit,!!loaded);
 if(geologyComparison){
  let baseline;setDepositGeology(false);try{baseline=createWorld(settings);}finally{setDepositGeology(true);}
  const r=runBranch(serializeWorld(baseline),parseIntervention('control'),days,sample);
