@@ -448,6 +448,20 @@ describe('the autosave', () => {
     expect(autosaveInfo()).toMatchObject({ seed: 'auto-moment', tick });
   });
 
+  it('can still be found and loaded when its description does not fit in storage', async () => {
+    const { world, settings } = ordinary('auto-full', 60);
+    const real = store.setItem;
+    store.setItem = () => { throw new Error('QuotaExceededError'); };
+    try {
+      expect(await autosaveGame(target(world, settings))).toBe(false);
+      expect(autosaveInfo()).toMatchObject({ seed: 'auto-full', tick: world.tick });
+    } finally {
+      store.setItem = real;
+    }
+    expect(await loadAutosave(target(world, settings))).toBe(true);
+    expect(await autosaveGame(target(world, settings))).toBe(true); // nothing is left over for the next test
+  });
+
   it('is never written to localStorage: without IndexedDB it is simply not kept', async () => {
     g.indexedDB = undefined;
     const { world, settings } = ordinary('auto-none', 50);

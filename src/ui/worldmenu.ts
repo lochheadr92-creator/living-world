@@ -1,5 +1,5 @@
 // The world menu: seed, the next settlement's name, new world, random seed, difficulty toggles, test scenes, save and load.
-import { autosaveInfo, hasSavedGame, loadAutosave, loadGame, saveGame, savedGameInfo } from '../app/save';
+import { autosaveInfo, recoverAutosaveInfo, hasSavedGame, loadAutosave, loadGame, saveGame, savedGameInfo } from '../app/save';
 import { currentWorldSettings, profileFacts } from '../sim/profiles';
 import type { ProfileName } from '../sim/profiles';
 import { SCENE_LABELS } from '../sim/scenes';
@@ -383,8 +383,9 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
     setAttr(loadBtn, 'aria-label', info ? `Load the saved world: seed ${info.seed}, day ${info.day}` : 'Load (no saved world yet)');
     const auto = autosaveInfo();
     autoWrap.hidden = !auto;
+    if (!auto) void recoverAutosaveInfo().then((found) => { if (found) refreshIO(); });
     if (auto) {
-      setAttr(autoWrap, 'data-tip', `Load the autosave, kept every few minutes of play apart from your own save\nSeed ${auto.seed} · day ${auto.day} · ${auto.population} people\nKept ${wallAgo(auto.savedAt)}. Replaces the world you are watching.`);
+      setAttr(autoWrap, 'data-tip', `Load the autosave, kept every few minutes of play apart from your own save\nSeed ${auto.seed} · day ${auto.day} · ${auto.population} people\n${auto.savedAt ? `Kept ${wallAgo(auto.savedAt)}. ` : ''}Replaces the world you are watching.`);
       setAttr(autoBtn, 'aria-label', `Load the autosave: seed ${auto.seed}, day ${auto.day}`);
     }
   }

@@ -955,11 +955,30 @@ export async function loadGame(game: SaveTarget): Promise<boolean> {
   }
 }
 
+/** a description that could not be written (storage full), kept for this page so the stored copy can still be offered */
+let undescribed: SaveInfo | null = null;
+
 /** the autosave's description, or null when there is none */
 export function autosaveInfo(): SaveInfo | null {
   try {
     const raw = localStorage.getItem(AUTO_META);
-    return raw ? (JSON.parse(raw) as SaveInfo) : null;
+    return raw ? (JSON.parse(raw) as SaveInfo) : undescribed;
+  } catch {
+    return undescribed;
+  }
+}
+
+/** The description, rebuilt from the stored record when none was ever written. Its wall-clock time is then unknown (0). */
+export async function recoverAutosaveInfo(): Promise<SaveInfo | null> {
+  const known = autosaveInfo();
+  if (known) return known;
+  try {
+    const rec = await dbGet(DB_AUTO_KEY);
+    if (!rec) return null;
+    const world = deserializeWorld(await gunzipBytes(rec.gz));
+    undescribed = autosaveInfoOf({ world, settings: rec.settings } as SaveTarget);
+    undescribed = { ...undescribed, savedAt: 0, bytes: rec.gz.length };
+    return undescribed;
   } catch {
     return null;
   }
@@ -1007,8 +1026,10 @@ export async function storeAutosave(world: World, settings: Settings): Promise<n
 export function describeAutosave(info: SaveInfo): boolean {
   try {
     localStorage.setItem(AUTO_META, JSON.stringify(info));
+    undescribed = null;
     return true;
   } catch {
+    undescribed = info; // the copy is stored all the same
     try {
       localStorage.removeItem(AUTO_META); // it would describe the copy just replaced
     } catch {
