@@ -1,16 +1,16 @@
 import type { Entity, Person, Speech, World } from '../sim/types';
 import type { ActivityKind } from '../sim/types';
 import { NEED_COLORS } from './palette';
+import { project, view } from './iso';
 import { isWaterBeliefId } from '../sim/knowledge';
 import { OVERLAY_FONT, type BubbleLayout, type BubblePlacement } from './speech_layout';
 
 // ───────────────────────── world-space overlays (drawn in the iso plane) ─────────────────────────
 /** a small ring under a starred villager, in the same iso plane as the footprints */
 export function drawPersonStar(ctx: CanvasRenderingContext2D, x: number, y: number, simT: number): void {
-  const sx = (x - y) * 32;
-  const sy = (x + y) * 16 + 4;
+  const at = project(x, y), sx = at.sx, sy = at.sy + 4;
   ctx.beginPath();
-  ctx.ellipse(sx, sy, 13, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(sx, sy, 13, 6.5 * view.flat, 0, 0, Math.PI * 2);
   ctx.strokeStyle = `rgba(255, 214, 120, ${0.45 + 0.2 * Math.sin(simT * 3)})`;
   ctx.lineWidth = 1.6;
   ctx.stroke();
@@ -57,7 +57,7 @@ export function drawFootprintHighlight(ctx: CanvasRenderingContext2D, e: Entity,
     w = 1;
     h = 1;
   }
-  const P = (a: number, b: number): [number, number] => [(a - b) * 32, (a + b) * 16];
+  const P = (a: number, b: number): [number, number] => { const q = project(a, b); return [q.sx, q.sy]; };
   const c = [P(x - 0.06, y - 0.06), P(x + w + 0.06, y - 0.06), P(x + w + 0.06, y + h + 0.06), P(x - 0.06, y + h + 0.06)];
   ctx.beginPath();
   ctx.moveTo(c[0][0], c[0][1]);
@@ -79,8 +79,7 @@ export function drawPerceptionRadius(ctx: CanvasRenderingContext2D, x: number, y
     const a = (i / n) * Math.PI * 2;
     const wx = x + Math.cos(a) * r;
     const wy = y + Math.sin(a) * r;
-    const sx = (wx - wy) * 32;
-    const sy = (wx + wy) * 16;
+    const { sx, sy } = project(wx, wy);
     if (i === 0) ctx.moveTo(sx, sy);
     else ctx.lineTo(sx, sy);
   }
@@ -98,11 +97,11 @@ export function drawPath(ctx: CanvasRenderingContext2D, p: Person, x: number, y:
   const a = p.activity;
   if (!a || a.phase !== 'travel' || a.pi >= a.path.length) return;
   ctx.beginPath();
-  ctx.moveTo((x - y) * 32, (x + y) * 16);
+  { const q = project(x, y); ctx.moveTo(q.sx, q.sy); }
   for (let i = a.pi; i < a.path.length; i += 2) {
     const wx = a.path[i];
     const wy = a.path[i + 1];
-    ctx.lineTo((wx - wy) * 32, (wx + wy) * 16);
+    { const q = project(wx, wy); ctx.lineTo(q.sx, q.sy); }
   }
   ctx.strokeStyle = 'rgba(255,214,120,0.85)';
   ctx.lineWidth = 2;
@@ -113,8 +112,7 @@ export function drawPath(ctx: CanvasRenderingContext2D, p: Person, x: number, y:
   ctx.lineDashOffset = 0;
   const gx = a.spotX;
   const gy = a.spotY;
-  const sx = (gx - gy) * 32;
-  const sy = (gx + gy) * 16;
+  const { sx, sy } = project(gx, gy);
   ctx.strokeStyle = 'rgba(255,214,120,0.95)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -183,8 +181,7 @@ export function drawKnowledge(ctx: CanvasRenderingContext2D, world: World, p: Pe
     const age = world.tick - b.seen;
     const fresh = Math.max(0.22, 1 - age / 7000);
     const col = BELIEF_COLOR[b.kind] ?? '#fff';
-    const sx = (b.x - b.y) * 32;
-    const sy = (b.x + b.y) * 16 - 4;
+    const at = project(b.x, b.y), sx = at.sx, sy = at.sy - 4;
     ctx.globalAlpha = fresh;
     const shape = BELIEF_SHAPE[b.kind];
     if (b.src === 'told') {
@@ -233,8 +230,7 @@ export function drawKnowledge(ctx: CanvasRenderingContext2D, world: World, p: Pe
     const name = q?.ent === 'person' ? q.name : '';
     const age = world.tick - w.tick;
     const fresh = Math.max(0.3, 1 - age / 7000);
-    const sx = (w.x - w.y) * 32;
-    const sy = (w.x + w.y) * 16 - 8;
+    const at = project(w.x, w.y), sx = at.sx, sy = at.sy - 8;
     ctx.globalAlpha = fresh;
     ctx.strokeStyle = w.from ? '#f3b95f' : '#8ec5ff';
     ctx.lineWidth = 1.6;
@@ -251,8 +247,7 @@ export function drawKnowledge(ctx: CanvasRenderingContext2D, world: World, p: Pe
       ctx.fillText(name[0], sx, sy + 0.5);
     }
     if (q?.ent === 'person' && q.alive && Math.hypot(q.x - w.x, q.y - w.y) > 2) {
-      const tx = (q.x - q.y) * 32;
-      const ty = (q.x + q.y) * 16 - 8;
+      const to = project(q.x, q.y), tx = to.sx, ty = to.sy - 8;
       ctx.globalAlpha = fresh * 0.6;
       ctx.setLineDash([2, 5]);
       ctx.lineWidth = 1;

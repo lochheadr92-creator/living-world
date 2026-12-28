@@ -1,6 +1,7 @@
 import type { World } from '../sim/types';
 import { indoorHome } from '../sim/habitation';
 import { stageOf } from '../sim/people';
+import { project } from '../render/iso';
 import { visibleWork } from '../sim/trade';
 import { DEFAULT_MIXER, TRIM_KEYS, cleanMixer, trimGains, type MixerLevels, type TrimKey } from './mixer';
 
@@ -71,8 +72,9 @@ export function sampleSound(
   const z = Math.max(0.35, Math.min(camera.zoom, 4));
   // Match the renderer's ground-point viewport test: whatever is off screen is silent.
   const inView = (x: number, y: number) => {
-    const sx = ((x - y) * 32 - camera.x) * z + viewport.w / 2;
-    const sy = ((x + y) * 16 - camera.y) * z + viewport.h / 2;
+    const at = project(x, y);
+    const sx = (at.sx - camera.x) * z + viewport.w / 2;
+    const sy = (at.sy - camera.y) * z + viewport.h / 2;
     return sx >= -60 * z && sx <= viewport.w + 60 * z && sy >= -60 * z && sy <= viewport.h + 60 * z;
   };
   const lit: { x: number; y: number }[] = [];

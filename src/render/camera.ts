@@ -29,10 +29,10 @@ export function clampCamera(c: CameraState, size: { W: number; H: number }, view
   const b = project(size.W, 0);
   const d = project(0, size.H);
   const e = project(size.W, size.H);
-  const minX = Math.min(a.sx, d.sx);
-  const maxX = Math.max(b.sx, e.sx);
-  const minY = a.sy - 40;
-  const maxY = e.sy + 60;
+  const minX = Math.min(a.sx, b.sx, d.sx, e.sx);
+  const maxX = Math.max(a.sx, b.sx, d.sx, e.sx);
+  const minY = Math.min(a.sy, b.sy, d.sy, e.sy) - 40;
+  const maxY = Math.max(a.sy, b.sy, d.sy, e.sy) + 60;
   c.x = clamp(c.x, minX, maxX);
   c.y = clamp(c.y, minY, maxY);
 }

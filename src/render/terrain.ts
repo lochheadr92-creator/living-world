@@ -9,6 +9,7 @@ import { fbm } from '../sim/worldgen';
 import { SpriteCache, blit, mix } from './sprites';
 import { swayGain, terrainShift } from './variety';
 import { paintWornPaths } from './worn_paths';
+import { project, unproject } from './iso';
 
 const STEPS = 24; // was 8: eight flat shades read as hard-edged patches on large meadows
 const RELIEF_LEVELS = 6;
@@ -146,10 +147,7 @@ export class TerrainPainter {
     for (const [px, py] of corners) {
       const sx = (px - vw / 2) / cam.zoom + cam.x;
       const sy = (py - vh / 2) / cam.zoom + cam.y;
-      const a = sx / 32;
-      const b = sy / 16;
-      const x = (a + b) / 2;
-      const y = (b - a) / 2;
+      const { x, y } = unproject(sx, sy);
       minX = Math.min(minX, x);
       maxX = Math.max(maxX, x);
       minY = Math.min(minY, y);
@@ -530,15 +528,14 @@ export class TerrainPainter {
     for (let y = b.y0; y <= b.y1; y++) {
       for (let x = b.x0; x <= b.x1; x++) {
         if (explored[y * world.W + x]) continue;
-        const sx = (x - y) * 32;
-        const sy = (x + y) * 16;
-        const px = sx * z + offX;
-        const py = sy * z + offY;
-        if (px < -80 * z || px > view.w + 80 * z || py < -80 * z || py > view.h + 80 * z) continue;
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + 32, sy + 16);
-        ctx.lineTo(sx, sy + 32);
-        ctx.lineTo(sx - 32, sy + 16);
+        const a = project(x, y), b = project(x + 1, y), c = project(x + 1, y + 1), d = project(x, y + 1);
+        const px = c.sx * z + offX;
+        const py = c.sy * z + offY;
+        if (px < -120 * z || px > view.w + 120 * z || py < -120 * z || py > view.h + 120 * z) continue;
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(b.sx, b.sy);
+        ctx.lineTo(c.sx, c.sy);
+        ctx.lineTo(d.sx, d.sy);
         ctx.closePath();
       }
     }

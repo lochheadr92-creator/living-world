@@ -6,7 +6,7 @@ import { indoorHome } from '../sim/habitation';
 import { gridQuery } from '../sim/registry';
 import type { Entity } from '../sim/types';
 import { worldToScreen } from './camera';
-import { HALF_H, HALF_W } from './iso';
+import { nearness, towardEye, unproject, view } from './iso';
 import { STRUCT } from './structures';
 import type { BuildKind } from './structures';
 
@@ -55,23 +55,23 @@ function footprint(e: Entity): { x: number; y: number; w: number; h: number } {
 function hitStatic(game: Game, vw: number, vh: number, e: Entity, px: number, py: number): number {
   const f = footprint(e);
   const z = game.camera.zoom;
-  const H = heightOf(e);
+  const H = heightOf(e) * view.rise;
   // four ground corners
   const c = [worldToScreen(game.camera, vw, vh, f.x, f.y), worldToScreen(game.camera, vw, vh, f.x + f.w, f.y), worldToScreen(game.camera, vw, vh, f.x + f.w, f.y + f.h), worldToScreen(game.camera, vw, vh, f.x, f.y + f.h)];
   const minX = Math.min(c[0].x, c[1].x, c[2].x, c[3].x);
   const maxX = Math.max(c[0].x, c[1].x, c[2].x, c[3].x);
   const minY = Math.min(c[0].y, c[1].y, c[2].y, c[3].y) - H * z;
   const maxY = Math.max(c[0].y, c[1].y, c[2].y, c[3].y);
-  if (px < minX || px > maxX || py < minY || py > maxY) return -1;
+  if (px < minX || px > maxX || py < minY || py > maxY) return -Infinity;
   // trees and other tall thin things: narrower than the footprint box
   if (e.ent === 'source' && (e.type === 'tree' || e.type === 'fruit_tree')) {
     const cx = (c[0].x + c[2].x) / 2;
-    if (Math.abs(px - cx) > 20 * z * (e.type === 'tree' ? 0.6 + 0.4 * e.growth : 1)) return -1;
+    if (Math.abs(px - cx) > 20 * z * (e.type === 'tree' ? 0.6 + 0.4 * e.growth : 1)) return -Infinity;
   }
   // prefer the one drawn in front (the scaffold round a home being rebuilt is in front of the home)
   // A leftover basket at the hall door is drawn in front when these bounding-box depths tie.
   // Keep its visible food selectable; people still win through the earlier mobile hit test.
-  return f.x + f.y + f.w + f.h + (e.ent === 'site' && e.upgradeOf ? 0.3 : e.ent==='pile'&&(e.mealFood||e.estate) ? 0.1 : 0);
+  return nearness(f.x + f.w / 2, f.y + f.h / 2) + (f.w + f.h) / 2 + (e.ent === 'site' && e.upgradeOf ? 0.3 : e.ent==='pile'&&(e.mealFood||e.estate) ? 0.1 : 0);
 }
 
 export function pickEntity(game: Game, vw: number, vh: number, px: number, py: number): number {
@@ -84,7 +84,7 @@ export function pickEntity(game: Game, vw: number, vh: number, px: number, py: n
   // people and animals first: small targets that should win over scenery
   const test = (id: number, x: number, y: number, headH: number, r: number) => {
     const feet = worldToScreen(cam, vw, vh, x, y);
-    const topY = feet.y - headH * z;
+    const topY = feet.y - headH * view.rise * z;
     const dx = px - feet.x;
     // distance to the vertical segment feet..top
     const t = Math.max(0, Math.min(1, (py - topY) / Math.max(1, feet.y - topY)));
@@ -119,12 +119,10 @@ export function pickEntity(game: Game, vw: number, vh: number, px: number, py: n
   const ground = ((): { x: number; y: number } => {
     const sx = (cx - vw / 2) / z + cam.x;
     const sy = (cy - vh / 2) / z + cam.y;
-    const a = sx / HALF_W;
-    const b = sy / HALF_H;
-    return { x: (a + b) / 2, y: (b - a) / 2 };
+    return unproject(sx, sy);
   })();
-  let bestDepth = -1;
-  gridQuery(w.grid, ground.x + 2, ground.y + 2, 7, (e) => {
+  let bestDepth = -Infinity;
+  gridQuery(w.grid, ground.x + towardEye().x * 2, ground.y + towardEye().y * 2, 7, (e) => {
     if (e.ent === 'plot' || e.ent === 'pile' || e.ent === 'grave' || e.ent === 'source' || e.ent === 'building' || e.ent === 'site') {
       const d = hitStatic(game, vw, vh, e, px, py);
       if (d > bestDepth) {

@@ -7,7 +7,7 @@ import { InhabitDriver, inhabitConfigFromUrl, settingsFromConfig } from './app/i
 import { loadPrefs } from './app/prefs';
 import { project } from './render/iso';
 import { currentWorldSettings } from './sim/profiles';
-import { Renderer } from './render/renderer';
+import { createRenderer } from './render3d/create';
 import { mountUI } from './ui';
 
 const prefs = loadPrefs();
@@ -40,7 +40,7 @@ game.debug = prefs.debug;
 }
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
-const renderer = new Renderer(canvas, game);
+const renderer = createRenderer(canvas, game);
 const ui = mountUI(game, document.getElementById('ui') as HTMLElement, { inhabit: driver ?? undefined });
 if (driver) void driver.start();
 

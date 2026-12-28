@@ -28,42 +28,44 @@ interface Drawable {
 
 /** Draws the world onto a canvas. Reads simulation state, never writes it. */
 export class Renderer {
-  private ctx: CanvasRenderingContext2D;
-  private dpr = 1;
-  private w = 1;
-  private h = 1;
+  protected ctx: CanvasRenderingContext2D;
+  protected dpr = 1;
+  protected w = 1;
+  protected h = 1;
   private input: CanvasInput;
   private ro: ResizeObserver;
-  private terrain: TerrainPainter | null = null;
+  protected terrain: TerrainPainter | null = null;
   private scenery = new Scenery();
-  private chars = new CharacterRenderer();
-  private cues = new SocialCues();
+  protected chars = new CharacterRenderer();
+  protected cues = new SocialCues();
   private carts = new CartRenderer();
-  private fx = new Effects();
+  protected fx = new Effects();
   private atmosphere = new Atmosphere();
-  private life = new AmbientLife();
-  private worldRef: World | null = null;
-  private lastSim = 0;
+  protected life = new AmbientLife();
+  protected worldRef: World | null = null;
+  protected lastSim = 0;
   private camX = Number.NaN;
   private camY = Number.NaN;
   private camZoom = Number.NaN;
   private drawables: Drawable[] = [];
-  private heads = new Map<number, { x: number; y: number }>();
+  protected heads = new Map<number, { x: number; y: number }>();
   /** exposed for the debug readout */
   lastFrameMs = 0;
   drawnCount = 0;
   lastOverlayMs = 0;
   /** Measured visible geometry for diagnostics and browser contracts; never simulation state. */
   lastOverlayLayout: (ViewRect & { id: number; type: 'speech' | 'label' | 'glyph'; detail?: SpeechDetail; truncated?: boolean; fontSize?: number })[] = [];
-  private speechCache = new SpeechLayoutCache();
-  private speechLevel: SpeechDetail | undefined;
-  private speechSlots = new Map<number, { text: string; slot: number }>();
+  protected speechCache = new SpeechLayoutCache();
+  protected speechLevel: SpeechDetail | undefined;
+  protected speechSlots = new Map<number, { text: string; slot: number }>();
 
+  /** seeThrough: keep the canvas transparent where nothing is drawn, for a picture underneath it (src/render3d) */
   constructor(
     private canvas: HTMLCanvasElement,
-    private game: Game,
+    protected game: Game,
+    opts: { seeThrough?: boolean } = {},
   ) {
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const ctx = canvas.getContext('2d', { alpha: opts.seeThrough === true });
     if (!ctx) throw new Error('2D canvas is not available');
     this.ctx = ctx;
     this.input = new CanvasInput(canvas, game, () => ({ w: this.w, h: this.h }));
@@ -131,12 +133,13 @@ export class Renderer {
   // ───────────────────────── the frame ─────────────────────────
   private visible(cam: { x: number; y: number; zoom: number }, wx: number, wy: number, up: number, side: number): boolean {
     const z = cam.zoom;
-    const sx = ((wx - wy) * 32 - cam.x) * z + this.w / 2;
-    const sy = ((wx + wy) * 16 - cam.y) * z + this.h / 2;
+    const at = project(wx, wy);
+    const sx = (at.sx - cam.x) * z + this.w / 2;
+    const sy = (at.sy - cam.y) * z + this.h / 2;
     return sx > -side * z && sx < this.w + side * z && sy - up * z < this.h && sy + 40 * z > 0;
   }
 
-  private draw(): void {
+  protected draw(): void {
     const { ctx, game, w, h, dpr } = this;
     const world = game.world;
     if (this.worldRef !== world) {
@@ -387,7 +390,7 @@ export class Renderer {
     this.drawScreenOverlays(world, hoverId);
   }
 
-  private drawZzz(ctx: CanvasRenderingContext2D, x: number, y: number, simT: number, id: number): void {
+  protected drawZzz(ctx: CanvasRenderingContext2D, x: number, y: number, simT: number, id: number): void {
     ctx.save();
     ctx.font = 'bold 9px Inter, "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
@@ -429,7 +432,7 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
   }
 
-  private drawWorldOverlays(world: World, alphaT: number, simT: number, hoverId: number): void {
+  protected drawWorldOverlays(world: World, alphaT: number, simT: number, hoverId: number): void {
     const { ctx, game } = this;
     const ov = game.overlays;
     const sel = game.selectedId ? world.byId.get(game.selectedId) : undefined;
@@ -477,7 +480,7 @@ export class Renderer {
     }
   }
 
-  private drawScreenOverlays(world: World, hoverId: number): void {
+  protected drawScreenOverlays(world: World, hoverId: number): void {
     const started = performance.now();
     const { ctx, game, w, h } = this;
     const cam = game.camera, z = cam.zoom, ov = game.overlays;
