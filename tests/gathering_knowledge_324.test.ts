@@ -1,5 +1,6 @@
 // Rules 324 (src/sim/gathering_knowledge.ts, docs/PLAN_GATHERING_KNOWLEDGE_324.md): a gathering the engine has opened is a fact about the world;
 // a person knows it only by being the one it is for, by being told, or by being there to see it. Every situation here is STAGED.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { DAY } from '../src/sim/constants';
@@ -165,7 +166,7 @@ describe('saving and loading', () => {
     expect(near.knownGatherings?.length).toBe(1);
     const text = serializeWorld(w);
     const back = deserializeWorld(text);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     expect(serializeWorld(back)).toBe(text);
     for (const [field, value] of [['route', 'psychic'], ['kind', 'funeral'], ['at', 'soon'], ['id', 1.5]] as const) {
       const w2 = deserializeWorld(text);
@@ -190,7 +191,7 @@ describe('saving and loading', () => {
     const a = deserializeWorld(text), b = deserializeWorld(text);
     run(a, 250);
     run(b, 250);
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
   });
 });
 

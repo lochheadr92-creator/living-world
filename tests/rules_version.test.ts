@@ -7,6 +7,7 @@
 //
 // What these tests do NOT establish: that version 1 reproduces any particular historical release. Version 1 is the behaviour
 // of this build, and the first baseline the project can hold itself to from here on.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '../src/app/game';
 import { inhabitConfigFromUrl, settingsFromConfig } from '../src/app/inhabit';
@@ -89,7 +90,7 @@ describe('the version survives everything that carries a world', () => {
       stepWorld(forked);
     }
     expect(forked.settings.rulesVersion).toBe(CURRENT_RULES_VERSION);
-    expect(hashWorld(forked)).toBe(hashWorld(straight));
+    expect(deepHash(forked)).toBe(deepHash(straight));
   });
 
   it('restoring into the app keeps the version the save had, and does not overwrite it with the current one', () => {
@@ -113,13 +114,13 @@ describe('the version survives everything that carries a world', () => {
     const armB = deserializeWorld(text);
     expect(rulesVersionOf(armA)).toBe(CURRENT_RULES_VERSION);
     expect(rulesVersionOf(armB)).toBe(CURRENT_RULES_VERSION);
-    expect(hashWorld(armA)).toBe(hashWorld(armB));
+    expect(deepHash(armA)).toBe(deepHash(armB));
   });
 
   it('is part of what makes a world that world', () => {
     const w = current('rv-identity');
     const same = deserializeWorld(serializeWorld(w));
-    expect(hashWorld(same)).toBe(hashWorld(w));
+    expect(deepHash(same)).toBe(deepHash(w));
     same.settings.rulesVersion = undefined; // the same state, a different generation of rules
     expect(hashWorld(same), 'a world of unknown rules is not the same world').not.toBe(hashWorld(w));
   });

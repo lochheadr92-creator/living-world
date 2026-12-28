@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import {wildPlenty,setGrainBoost} from '../src/sim/plenty';
 import {createPlot,updatePlots} from '../src/sim/farming';
 import {setHerdValue} from '../src/sim/herd_value';
@@ -53,7 +54,7 @@ it.each(Object.keys(FARM_SPECIES) as FarmSpecies[])('breeds housed %s through it
   const restored=deserializeWorld(serializeWorld(w,5));
   const ticks=FARM_SPECIES[species].gestation-120;
   advance(w,ticks);advance(restored,ticks);
-  expect(hashWorld(w)).toBe(hashWorld(restored));
+  expect(deepHash(w)).toBe(deepHash(restored));
   const young=w.animals.filter(a=>a.sheep?.parents.includes(mother.id));
   expect(young.length).toBe(FARM_SPECIES[species].litter);
   expect(young.every(a=>a.type===species&&a.sheep?.housing===stable.id)).toBe(true);
@@ -98,7 +99,7 @@ it('starts all five species in an ordinary rich world and replays after reload',
   for(let i=0;i<240;i++)stepWorld(w);
   const twin=deserializeWorld(serializeWorld(w,5));
   for(let i=0;i<120;i++){stepWorld(w);stepWorld(twin);}
-  expect(hashWorld(twin)).toBe(hashWorld(w));expect(conservationReport(w).ok).toBe(true);
+  expect(deepHash(twin)).toBe(deepHash(w));expect(conservationReport(w).ok).toBe(true);
 },30000);
 
 it('values a first laying hen and a missing mate when a keeper knows feed and water',()=>{
@@ -161,7 +162,7 @@ it('turns spare grain into feed at a known coop and accounts for what a hen eats
   updateSheep(w,hen);
   expect(coop.store.items.stock_feed).toBe(1);expect(hen.sheep!.food).toBeCloseTo(26,1);
   expect(conservationReport(w).ok).toBe(true);
-  expect(hashWorld(deserializeWorld(serializeWorld(w,5)))).toBe(hashWorld(w));
+  expect(deepHash(deserializeWorld(serializeWorld(w,5)))).toBe(deepHash(w));
 });
 
 it('keeps meat on a naturally dead cow until discovered and cut, with a valid save',()=>{
@@ -178,7 +179,7 @@ it('keeps meat on a naturally dead cow until discovered and cut, with a valid sa
  learn(w,p,body);
  const option=generateOptions(w,p,true,true).options.find(o=>o.key===key)!;
  expect(option.parts.some(([reason])=>reason.includes('recover household livestock'))).toBe(true);
- expect(hashWorld(deserializeWorld(serializeWorld(w,5)))).toBe(hashWorld(w));
+ expect(deepHash(deserializeWorld(serializeWorld(w,5)))).toBe(deepHash(w));
  job(w,p,key);
  expect(p.inv.meat).toBeGreaterThan(0);
  expect(body.carcass!.remaining.meat+p.inv.meat!).toBe(12);
@@ -201,7 +202,7 @@ it.each([
     expect(adultBody.carcass!.remaining.meat).toBe(adultYield);
     expect(youngBody.carcass!.remaining.meat).toBe(Math.floor(adultYield*juvenile.sheep!.growth/FARM_SPECIES[species].mature));
     expect(conservationReport(w).ok).toBe(true);
-    expect(hashWorld(deserializeWorld(serializeWorld(w,5)))).toBe(hashWorld(w));
+    expect(deepHash(deserializeWorld(serializeWorld(w,5)))).toBe(deepHash(w));
   }
 });
 
@@ -224,7 +225,7 @@ it.each([
   w.tick=body.since+days*DAY-1;
   carcassTick(w);
   expect(hasRecoverableParts(w,body)).toBe(true);
-  expect(hashWorld(deserializeWorld(serializeWorld(w,5)))).toBe(hashWorld(w));
+  expect(deepHash(deserializeWorld(serializeWorld(w,5)))).toBe(deepHash(w));
   w.tick++;
   carcassTick(w);
   expect(hasRecoverableParts(w,body)).toBe(false);

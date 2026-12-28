@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { newActivity, startActivity, stepActivity } from '../src/sim/activities';
@@ -243,7 +244,7 @@ describe('rules 342: dated stock evidence follows the existing belief', () => {
     for (const format of [4, 5] as const) {
       const bytes = serializeWorld(w, format), copy = deserializeWorld(bytes);
       expect(serializeWorld(copy, format)).toBe(bytes);
-      expect(hashWorld(copy)).toBe(hashWorld(w));
+      expect(deepHash(copy)).toBe(deepHash(w));
     }
     const copy = deserializeWorld(serializeWorld(w));
     for (let i = 0; i < 25; i++) { stepWorld(w); stepWorld(copy); }

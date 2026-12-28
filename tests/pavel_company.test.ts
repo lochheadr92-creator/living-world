@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import {expect,it} from 'vitest';
 import {stage,addPerson,building,done,pin} from './helpers/kit';
 import {DAY} from '../src/sim/constants';
@@ -36,7 +37,7 @@ it('offers ordinary company, records only completed contact, and later changes t
  while((w.tick+p.id*53)%(DAY/2))w.tick++;
  lifeTickRich(w,p);expect(p.goal?.companyHope?.from).toBe(q.id);expect(describeGoal(w,p)).toContain('lasting company');expect(JSON.stringify(observeNow(w,p))).toContain('lasting company');
  expect(goalProgress(w,p,p.goal!)).toBeLessThan(1);
- const copy=deserializeWorld(serializeWorld(w));expect(hashWorld(copy)).toBe(hashWorld(w));expect(serializeWorld(copy)).toBe(serializeWorld(w));
+ const copy=deserializeWorld(serializeWorld(w));expect(deepHash(copy)).toBe(deepHash(w));expect(serializeWorld(copy)).toBe(serializeWorld(w));
 });
 it('offers a real held technique to a continuing friend, learns through contact, and credits useful time',()=>{
  const {s,w,p,q}=scene();const kiln=building(s,'kiln',43,40);observe(w,p,kiln);

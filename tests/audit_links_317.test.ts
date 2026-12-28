@@ -1,5 +1,6 @@
 // Rules 317: the links already on the person card are kept where other memories are kept, and the room at a
 // fire, a lean-to and a hut is the room the tables already named. Every situation here is STAGED.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { newActivity, startActivity, stepActivity } from '../src/sim/activities';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -78,7 +79,7 @@ describe('a loaded world drops dangling refs and recounts claims', () => {
     done(s);
     const raw = serializeWorld(s.w);
     const loaded = deserializeWorld(raw);
-    expect(hashWorld(loaded)).toBe(hashWorld(s.w));
+    expect(deepHash(loaded)).toBe(deepHash(s.w));
     expect(serializeWorld(loaded)).toBe(raw);
   });
 

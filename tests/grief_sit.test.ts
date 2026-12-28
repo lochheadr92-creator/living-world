@@ -1,6 +1,7 @@
 // Rules 263 (bundle D, part 10): sitting with the grieving (src/sim/grief_sit.ts, the switch in src/sim/kin_scenes.ts; who is bereaved in lifechanges.ts onKinLost, called from
 // death_knowledge.ts learnDeath; offered in welfare.ts welfareOptions, kept in act_misc.ts). Every situation here is STAGED: deaths are rare at current rules (none in six
 // settlements over 25 days), so this part is proven by staged tests only. They check a rule; they are not an example of spontaneous behaviour.
+import { deepHash } from './helpers/golden';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -453,12 +454,12 @@ describe('save and load, the fingerprint and the checks on loading', () => {
     sitDown(f);
     for (let i = 0; i < 40; i++) { keepWell(f.cy, f.ada); stepWorld(f.w); }
     const copy = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     const cy2 = copy.byId.get(f.cy.id) as Person, ada2 = copy.byId.get(f.ada.id) as Person;
     expect(isGriefSit(cy2.activity)).toBe(true);
     expect(ada2.lifeEvent?.of).toBe('parent');
     for (let i = 0; i < 300; i++) { keepWell(f.cy, f.ada); keepWell(cy2, ada2); stepWorld(f.w); stepWorld(copy); }
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     expect(eventsWith(copy, 'sat with Ada').map((e) => e.text)).toEqual(eventsWith(f.w, 'sat with Ada').map((e) => e.text));
     expect(eventsWith(copy, 'sat with Ada').length).toBe(1);
   });

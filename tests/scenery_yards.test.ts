@@ -1,6 +1,7 @@
 // Scenery Phase 1, yards and doorsteps (docs/SCENERY.md). Presentation only: each prop's rule, the toy's real name, the Character
 // thresholds, decoration that is the same for the same home and gated by what is finished, the caps, slots that never move, slots kept
 // off the door, and the world left exactly as it was.
+import { deepHash } from './helpers/golden';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { serializeWorld } from '../src/app/save';
@@ -290,7 +291,7 @@ describe('isolation', () => {
       }
     }
     expect(seen).toBeGreaterThan(0);
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     expect([a.rng.a, a.rng.b, a.rng.c, a.rng.d]).toEqual([b.rng.a, b.rng.b, b.rng.c, b.rng.d]);
     expect(serializeWorld(a)).toEqual(serializeWorld(b));
   });

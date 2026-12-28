@@ -8,6 +8,7 @@
 //
 // Everything here is STAGED. "A household that still lays out and finishes a shelter before winter" is the measured outcome
 // these three mechanisms are meant to produce; here each mechanism is held apart and pinned on its own.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSite } from '../src/sim/buildings';
 import { SITE_PATIENCE } from '../src/sim/constants';
@@ -168,7 +169,7 @@ describe('5. determinism, conservation and save/replay hold', () => {
     const a = scene('ws-det', { workshops: 4 });
     const b = scene('ws-det', { workshops: 4 });
     for (let i = 0; i < 120; i++) { stepWorld(a.w); stepWorld(b.w); }
-    expect(hashWorld(a.w)).toBe(hashWorld(b.w));
+    expect(deepHash(a.w)).toBe(deepHash(b.w));
     expect(conservationReport(a.w).ok).toBe(true);
   });
 
@@ -177,9 +178,9 @@ describe('5. determinism, conservation and save/replay hold', () => {
     for (let i = 0; i < 60; i++) stepWorld(w);
     const back = deserializeWorld(serializeWorld(w));
     expect(serializeWorld(back)).toBe(serializeWorld(w));
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     for (let i = 0; i < 60; i++) { stepWorld(w); stepWorld(back); }
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     expect(back.persons.find((p) => p.name === 'Ada')!.alive).toBe(ada.alive);
   });
 

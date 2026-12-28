@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { Game, MAX_STEPS_PER_FRAME, SPEEDS } from '../src/app/game';
 import { TPS } from '../src/sim/constants';
@@ -46,7 +47,7 @@ describe('the clock: simulation results do not depend on frame rate', () => {
     fast.setSpeed(16);
     driveTo(slow, 800, [1 / 60]);
     driveTo(fast, 800, [1 / 60]);
-    expect(hashWorld(slow.world)).toBe(hashWorld(fast.world));
+    expect(deepHash(slow.world)).toBe(deepHash(fast.world));
   });
 
   it('one second of real time at speed s runs about s x TPS ticks, capped per frame', () => {
@@ -91,7 +92,7 @@ describe('play, pause, step', () => {
     // stepping is the same as running: same result as an uninterrupted run
     const ref = createWorld(currentWorldSettings('normal', 'step'));
     runTicks(ref, t + 3);
-    expect(hashWorld(g.world)).toBe(hashWorld(ref));
+    expect(deepHash(g.world)).toBe(deepHash(ref));
   });
 });
 
@@ -169,7 +170,7 @@ describe('rendering never changes the simulation', () => {
       renderer.frame(1 / 60);
     }
     expect(renderer.drawnCount).toBeGreaterThan(5);
-    expect(hashWorld(drawn.world)).toBe(hashWorld(blind.world));
+    expect(deepHash(drawn.world)).toBe(deepHash(blind.world));
     renderer.destroy();
   });
 
@@ -182,7 +183,7 @@ describe('rendering never changes the simulation', () => {
     driveTo(a, 900, [1 / 60]);
     for (let i = 0; i < 40; i++) r.frame(1 / 60);
     driveTo(b, 900, [1 / 144]);
-    expect(hashWorld(a.world)).toBe(hashWorld(b.world));
+    expect(deepHash(a.world)).toBe(deepHash(b.world));
     r.destroy();
   });
 });

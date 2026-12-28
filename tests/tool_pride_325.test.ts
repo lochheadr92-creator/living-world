@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import {it,expect} from 'vitest';
 import {addPerson,building,done,stage} from './helpers/kit';
 import {serializeWorld,deserializeWorld} from '../src/app/save';
@@ -63,12 +64,12 @@ it('requires successful local observed use, then consumes the single opportunity
  expect(thoughtsOf(w,p).some(a=>a.why.includes('using the axe I made'))).toBe(true);
  w.tick+=100;
  const back=deserializeWorld(serializeWorld(w));
- expect(hashWorld(back)).toBe(hashWorld(w));
+ expect(deepHash(back)).toBe(deepHash(w));
  wearFor(back,back.persons.find(a=>a.id===q.id)!,'chop',5);
  wearFor(w,q,'chop',5);expect(p.workmanship?.sightings).toHaveLength(1);
  for(let i=0;i<60;i++){stepWorld(w);stepWorld(back)}
- expect(hashWorld(back)).toBe(hashWorld(w));
- breakTool(w,t,'broken');expect(hashWorld(deserializeWorld(serializeWorld(w)))).toBe(hashWorld(w));
+ expect(deepHash(back)).toBe(deepHash(w));
+ breakTool(w,t,'broken');expect(deepHash(deserializeWorld(serializeWorld(w)))).toBe(deepHash(w));
 });
 it('protects grief at capacity and discards pride before legacy thoughts',()=>{
  const {w,p,craft}=setup();
@@ -93,5 +94,5 @@ it('observer leaves ordinary continuation unchanged',()=>{
  const w=createWorld(currentWorldSettings('normal','meadow')), b=deserializeWorld(serializeWorld(w));
  let count=0;w.hooks={onMoodChoice:()=>{count++}};
  for(let i=0;i<300;i++){stepWorld(w);stepWorld(b)}
- expect(count).toBeGreaterThan(0);expect(hashWorld(w)).toBe(hashWorld(b));
+ expect(count).toBeGreaterThan(0);expect(deepHash(w)).toBe(deepHash(b));
 });

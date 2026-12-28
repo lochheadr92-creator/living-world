@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { reviewReportPath } from './helpers/review_report';
 // REVIEW G (observer truth audit): every observer entry point, every tick, must leave the serialized world and the RNG
 // state byte-for-byte unchanged, and the looked-at world must continue exactly like an unwatched twin.
@@ -160,7 +161,7 @@ describe('REVIEW G: observation leaves the world exactly as it was, every tick',
         writeFileSync(OUT, report.join('\n'));
         expect(d, 'continuation drift').toBeNull();
       }
-      expect(hashWorld(looked)).toBe(hashWorld(twin));
+      expect(deepHash(looked)).toBe(deepHash(twin));
       report.push(`${seed}: ${ticks} ticks, ${looks} looks, ${diffs} serialized differences, persons alive ${looked.persons.filter((p) => p.alive).length}, events kept ${looked.events.length} (oldest ${looked.tick - (looked.events[0]?.tick ?? looked.tick)} ticks back), chronicle ${looked.chronicle?.length ?? 0}`);
       renderer.destroy();
       writeFileSync(OUT, report.join('\n'));

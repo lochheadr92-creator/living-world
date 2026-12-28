@@ -1,5 +1,6 @@
 // Load-time integrity (src/app/save_integrity.ts): impossible counts are refused, a cart link to nothing is cleared and
 // recorded, disputed cart links are refused, and a consistent save loads exactly as before. Every world here is STAGED.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { loadRepairsOf } from '../src/app/save_integrity';
@@ -94,7 +95,7 @@ describe('cart links', () => {
       stepWorld(repaired);
       stepWorld(clean);
     }
-    expect(hashWorld(repaired)).toBe(hashWorld(clean));
+    expect(deepHash(repaired)).toBe(deepHash(clean));
   });
 
   it('clears a cart claimed by someone who is not pulling it (what the next tick would do)', () => {
@@ -144,6 +145,6 @@ describe('cart links', () => {
       stepWorld(one);
       stepWorld(two);
     }
-    expect(hashWorld(one)).toBe(hashWorld(two));
+    expect(deepHash(one)).toBe(deepHash(two));
   });
 });

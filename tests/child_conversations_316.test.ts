@@ -1,5 +1,6 @@
 // Rules 316 (src/sim/child_talk_316.ts, docs/CHILD_TALK_316.md).
 // The rules 315 hashes were measured on this tree with the 316 gate off for that world.
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -359,7 +360,7 @@ it('refuses child-talk fields below 316 and keeps a clean save', () => {
   const born = createWorld(settings);
   const loaded = deserializeWorld(serializeWorld(born));
   expect(loaded.settings.rulesVersion).toBe(316);
-  expect(hashWorld(loaded)).toBe(hashWorld(born));
+  expect(deepHash(loaded)).toBe(deepHash(born));
   expect(() => validateChildTalk(loaded)).not.toThrow();
   loaded.conversations.push({ id: 100, a: 1, b: 2, purpose: 'chat', start: loaded.tick, phase: 0, nextAt: 0, end: 0, requestId: 0, data: { kidTopic: 'nope' } });
   expect(() => validateChildTalk(loaded)).toThrow(/Invalid child talk/);

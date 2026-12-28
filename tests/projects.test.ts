@@ -1,6 +1,7 @@
 // Stage C: a tool someone means to make, and a roof they mean to mend. Both are projects — the last step (craft, repair) is only
 // offered once the materials are in the pack, so the plan is what carries the want across the fetching. These hold that the thing
 // is really made, that materials spoken for cannot also be given away, and that a project ends for a reason that is true.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { newActivity, startActivity } from '../src/sim/activities';
 import { createBuilding, createSite } from '../src/sim/buildings';
@@ -373,7 +374,7 @@ describe('a world with projects in it replays exactly', () => {
       stepWorld(b.w);
     }
     expect(a.p.intentions.length, 'there were plans to replay').toBeGreaterThan(0);
-    expect(hashWorld(a.w)).toBe(hashWorld(b.w));
+    expect(deepHash(a.w)).toBe(deepHash(b.w));
     expect(a.p.intentions).toEqual(b.p.intentions);
     expect(a.w.events.map((e) => e.text)).toEqual(b.w.events.map((e) => e.text));
   });
@@ -389,12 +390,12 @@ describe('a world with projects in it replays exactly', () => {
     expect(forked.p.intentions.some((i) => i.status === 'active'), 'a project was under way at the save').toBe(true);
     expect(straight.w.tick).toBe(forked.w.tick);
     const reloaded = deserializeWorld(serializeWorld(forked.w));
-    expect(hashWorld(reloaded), 'the save itself changes nothing').toBe(hashWorld(forked.w));
+    expect(deepHash(reloaded), 'the save itself changes nothing').toBe(deepHash(forked.w));
     for (let n = 0; n < 800; n++) {
       stepWorld(straight.w);
       stepWorld(reloaded);
     }
-    expect(hashWorld(reloaded), 'and the rest of the run is the same run').toBe(hashWorld(straight.w));
+    expect(deepHash(reloaded), 'and the rest of the run is the same run').toBe(deepHash(straight.w));
     const back = reloaded.persons.find((x) => x.id === straight.p.id)!;
     expect(back.intentions).toEqual(straight.p.intentions);
   });

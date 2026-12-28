@@ -2,6 +2,7 @@
 // answered in social.ts, the walk in act_misc.ts). Every situation here is STAGED: it checks a rule, it is not an example of
 // spontaneous behaviour. The ordinary-world origin is docs/SOCIAL_SCENES_PLAN.md, "1. Courting". The last test runs an ordinary world
 // and PRINTS what happened in it; it asserts nothing about how much.
+import { deepHash } from './helpers/golden';
 import { appendFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -674,7 +675,7 @@ describe('save, load, continue', () => {
     const back = copy.persons.find((p) => p.id === f.ada.id)!;
     expect(back.relations[f.ben.id].courted?.n).toBe(1);
     expect(back.relations[f.ben.id].courted?.last).toBe(f.ada.relations[f.ben.id].courted!.last);
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     expect(conservationReport(f.w).ok).toBe(true);
     // a refused count survives a save too
     const g = scene(260, { tag: 'save-refused' });
@@ -684,7 +685,7 @@ describe('save, load, continue', () => {
     // two identical runs
     const a = run('same'), b = run('same');
     for (let i = 0; i < 400; i++) { stepWorld(a.w); stepWorld(b.w); }
-    expect(hashWorld(a.w)).toBe(hashWorld(b.w));
+    expect(deepHash(a.w)).toBe(deepHash(b.w));
     expect(a.ada.relations[a.ben.id].courted).toEqual(b.ada.relations[b.ben.id].courted);
   });
 

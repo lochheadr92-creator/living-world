@@ -1,6 +1,7 @@
 // Rules 239: a spear wounds, and a wolf can be killed (src/sim/wolf_fight.ts; read in defence.ts, carcass.ts and world.ts).
 // STAGED, as wolf_defence.test.ts is: a flat world, Ada with a spear, a wolf already stalking her. The engine offers the
 // defence, ranks it, walks there and resolves it with a hash of the seed; no test writes an outcome. The seeds are fixed.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -153,13 +154,13 @@ describe('rules 239: a spear wounds, and a wolf can be killed', () => {
     expect(hashWorld(w)).not.toBe(sound);
     const copy = deserializeWorld(serializeWorld(w));
     expect(wolves(copy)[0].health).toBe(100 - SPEAR_WOUND);
-    expect(hashWorld(copy)).toBe(hashWorld(w));
+    expect(deepHash(copy)).toBe(deepHash(w));
     woundWolf(w, wolf, ada, 0);
     woundWolf(w, wolf, ada, 0);
     const after = deserializeWorld(serializeWorld(w));
     expect(after.wolfReturns).toEqual(w.wolfReturns);
     expect(bodies(after)).toHaveLength(1);
-    expect(hashWorld(after)).toBe(hashWorld(w));
+    expect(deepHash(after)).toBe(deepHash(w));
     w.settings.rulesVersion = 238;
     expect(() => deserializeWorld(serializeWorld(w))).toThrow();
   });

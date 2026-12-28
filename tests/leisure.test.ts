@@ -1,5 +1,6 @@
 // SPARE TIME (rules version 28): where a person goes when nothing is pressing.
 // Fixtures are whole ordinary worlds run by the engine; nothing here writes a haunt or a wander by hand.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DAY } from '../src/sim/constants';
 import { createWorld } from '../src/sim/factory';
@@ -32,7 +33,7 @@ describe('varied spare time', () => {
     setLeisure(false);
     const b = make('l-old', { rulesVersion: 27 });
     run(b, DAY);
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     expect(a.persons.every((p) => !p.leisure)).toBe(true);
   });
 
@@ -42,14 +43,14 @@ describe('varied spare time', () => {
     // On this seed the home potter is in the spare-time record by the fourth day at rules 317.
     run(a, 4 * DAY);
     run(b, 4 * DAY);
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     const keys = new Set(a.persons.flatMap((p) => (p.leisure ? p.leisure.recent.map((r) => r.key) : [])));
     expect(keys.has('home')).toBe(true);
     expect(a.persons.some((p) => p.leisure && leisureFingerprint(p) !== '')).toBe(true);
     const c = deserializeWorld(serializeWorld(a));
     run(a, DAY / 2);
     run(c, DAY / 2);
-    expect(hashWorld(c)).toBe(hashWorld(a));
+    expect(deepHash(c)).toBe(deepHash(a));
   });
 
   it('sends people to more than one kind of place', { timeout: 1620000 }, () => {

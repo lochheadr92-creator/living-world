@@ -4,6 +4,7 @@
 // The engine does the stand, the kill, the offer of the hide, the cutting, the offer to hang it and the hanging; the tests
 // choose which offered option she takes and step that activity alone. Where a test starts from a skin already held, that is
 // starting state, said so.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -187,7 +188,7 @@ describe('rules 241: a wolf\'s skin is hung where everybody gathers', () => {
     const copy = deserializeWorld(serializeWorld(w));
     expect(copy.persons.find((p) => p.id === ada.id)!.wolfSkins).toBe(1);
     expect((copy.byId.get(hall!.id) as Building).wolfSkins).toBe(2);
-    expect(hashWorld(copy)).toBe(hashWorld(w));
+    expect(deepHash(copy)).toBe(deepHash(w));
     hall!.wolfSkins = SKIN_CAP + 1;
     expect(() => deserializeWorld(serializeWorld(w)), 'more than a building shows').toThrow(/wolf skin/);
     hall!.wolfSkins = 2;

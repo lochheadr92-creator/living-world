@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import {it,expect} from 'vitest';
 import {stage,addPerson,done,give} from './helpers/kit';
 import {serializeWorld,deserializeWorld} from '../src/app/save';
@@ -65,7 +66,7 @@ it('requires a known maker, visible object and real chat, with a two-way cooldow
   expect(q.relations[p.id].affinity).toBe(42);
   expect(keys(q)).toContain('lift:recognition:craft');
   const b=deserializeWorld(serializeWorld(w));
-  expect(hashWorld(b)).toBe(hashWorld(w));
+  expect(deepHash(b)).toBe(deepHash(w));
   expect(b.persons.find(a=>a.id===p.id)?.wellbeing?.receipts).toHaveLength(1);
   w.tick+=3*DAY;expect(tryIt()).toBe(false);
 });
@@ -116,10 +117,10 @@ it('keeps the same ordinary world under observation across save and continuation
   const a=createWorld(currentWorldSettings('normal','meadow')), b=deserializeWorld(serializeWorld(a));
   let n=0;a.hooks={onMoodChoice:()=>n++};
   for(let i=0;i<800;i++){stepWorld(a);stepWorld(b)}
-  expect(n).toBeGreaterThan(0);expect(hashWorld(a)).toBe(hashWorld(b));
+  expect(n).toBeGreaterThan(0);expect(deepHash(a)).toBe(deepHash(b));
   const c=deserializeWorld(serializeWorld(a));
   for(let i=0;i<80;i++){stepWorld(a);stepWorld(c)}
-  expect(hashWorld(a)).toBe(hashWorld(c));
+  expect(deepHash(a)).toBe(deepHash(c));
 });
 
 it('settled builds across four separate nights at home, then fades while away',()=>{

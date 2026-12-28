@@ -2,6 +2,7 @@
 // Every scene here is STAGED: three people set down near each other, tools worn by hand, people moved by hand between the sight
 // and the errand, and the fixture choosing which offered option is taken. The perception, the options, the walk, the talk, the
 // hand-over and the save are the real code.
+import { deepHash } from './helpers/golden';
 import { expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -269,7 +270,7 @@ it('the memory is saved, loaded and hashed, and a bad one is refused', () => {
   const raw = serializeWorld(w), copy = deserializeWorld(raw);
   expect(serializeWorld(copy)).toBe(raw);
   expect(copy.persons.find((p) => p.id === bo.id)!.relations[mira.id].craftSeen).toEqual(note);
-  expect(hashWorld(copy)).toBe(hashWorld(w));
+  expect(deepHash(copy)).toBe(deepHash(w));
   const withNote = hashWorld(w);
   delete relOf(bo, mira.id).craftSeen;
   expect(hashWorld(w)).not.toBe(withNote); // the note is part of what the world is

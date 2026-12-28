@@ -2,6 +2,7 @@
 // with the lake along the north edge, the shore she knows, a hut site, and a far tree, store or second bakery. The starting choice is made
 // through the outside-controller seam (as tests/kept_target.test.ts does); everything after it, the walking, her thirst falling or the
 // nearest bakery changing, and the review, is the engine's own. The evidence for ordinary worlds is the diagnostic runs in docs/KEPT_TARGET.md.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { walkFor } from './helpers/kept_target';
 import { addPerson, building, done, give, pin, site, stage } from './helpers/kit';
@@ -391,7 +392,7 @@ describe('rules 265: what is written, what is saved, and that the second look ch
     expect(serializeWorld(twin)).toBe(serializeWorld(f.w));
     for (let n = 0; n < 150; n++) { stepWorld(f.w); stepWorld(twin); }
     expect(serializeWorld(twin)).toBe(serializeWorld(f.w));
-    expect(hashWorld(twin)).toBe(hashWorld(f.w));
+    expect(deepHash(twin)).toBe(deepHash(f.w));
 
     const b = bakeries(265);
     const bact = walkFor(b.w, b.p, b.key, 10);

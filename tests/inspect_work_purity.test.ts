@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { expect, it } from 'vitest';
 import { serializeWorld } from '../src/app/save';
 import { createWorld } from '../src/sim/factory';
@@ -18,6 +19,6 @@ it('reading the observer material note for every site and workplace every tick c
     for (const s of looked.sites) describeSiteSections(looked, s);
     for (const b of looked.buildings) describeFacility(looked, b);
   }
-  expect(hashWorld(looked)).toBe(hashWorld(twin));
+  expect(deepHash(looked)).toBe(deepHash(twin));
   expect(serializeWorld(looked)).toBe(serializeWorld(twin));
 }, 300000);

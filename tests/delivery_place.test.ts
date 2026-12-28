@@ -1,4 +1,5 @@
 // STAGED contracts for the agreed delivery place and the remembered outcome (rules 48).
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { foodHelpScene } from './helpers/food_help';
 import { addPerson, building, done, pin, stage } from './helpers/kit';
@@ -141,7 +142,7 @@ it('rules 48: the switch removes the place and the trust lean reversibly; saving
     stepWorld(f.w);
     stepWorld(copy);
   }
-  expect(hashWorld(copy)).toBe(hashWorld(f.w));
+  expect(deepHash(copy)).toBe(deepHash(f.w));
   expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
   void makeSource;
 });

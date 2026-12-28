@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import {afterEach, expect, it} from 'vitest';
 import {createWorld} from '../src/sim/factory';
 import {freshRunSettings} from '../src/sim/profiles';
@@ -63,10 +64,10 @@ it('leaves versions 28 to 30 and authored worlds exactly unchanged with the abla
 });
 it('continues deterministically through saving during ordinary work and observers are pure',()=>{
  const a=make('river'), b=make('river');run(a,800);run(b,800);
- expect(hashWorld(a)).toBe(hashWorld(b));
+ expect(deepHash(a)).toBe(deepHash(b));
  const before=serializeWorld(a); for(const p of a.persons)rankOptions(generateOptions(a,p,true,true));
  expect(serializeWorld(a)).toBe(before);
- const c=deserializeWorld(before);run(a,400);run(c,400);expect(hashWorld(c)).toBe(hashWorld(a));
+ const c=deserializeWorld(before);run(a,400);run(c,400);expect(deepHash(c)).toBe(deepHash(a));
  expect(c.persons.map(p=>personalWorkTaste(c,p))).toEqual(a.persons.map(p=>personalWorkTaste(a,p)));
 });
 it('preserves the recorded rules-39 Sven choice and taste explanation',()=>{

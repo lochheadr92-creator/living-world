@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import {expect,it} from 'vitest';
 import {stage,addPerson,done,pin} from './helpers/kit';
 import {DAY} from '../src/sim/constants';
@@ -38,7 +39,7 @@ it.each(['family_time','play_together','learn_foraging'] as ChildTime[])('pays s
  expect(p.relations[q.id].childhood).toBeUndefined();expect(p.skills.forage).toBe(0.9);
  const copy=deserializeWorld(serializeWorld(w));expect(serializeWorld(copy)).toBe(serializeWorld(w));
  for(let n=0;n<200&&p.convId;n++){stepWorld(w);stepWorld(copy);}
- expect(serializeWorld(copy)).toBe(serializeWorld(w));expect(hashWorld(copy)).toBe(hashWorld(w));
+ expect(serializeWorld(copy)).toBe(serializeWorld(w));expect(deepHash(copy)).toBe(deepHash(w));
  expect(p.relations[q.id].childhood).toEqual([{kind,last:c.childhood!.until,times:1}]);
  expect(p.lastInteraction?.outcome).toContain('completed');expect(p.lastResult?.detail).toContain('completed');
  expect(p.skills.forage).toBe(kind==='learn_foraging'?0.925:0.9);

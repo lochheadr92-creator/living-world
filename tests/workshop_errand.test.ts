@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { generateOptions } from '../src/sim/decision';
@@ -69,7 +70,7 @@ it('fingerprints the saved destination and resumes the same world',()=>{
   const first=deserializeWorld(saved);
   f.walk.data.inputWorkshop=f.oven.id;
   for(let tick=0;tick<120;tick++){ stepWorld(first); stepWorld(f.w); }
-  expect(hashWorld(first)).toBe(hashWorld(f.w));
+  expect(deepHash(first)).toBe(deepHash(f.w));
 });
 it('rejects an invalid recipe and accepts a saved errand with the lab switch off',()=>{
   const f=crossBetweenBakeries(), saved=serializeWorld(f.w);

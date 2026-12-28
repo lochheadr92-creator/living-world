@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -206,7 +207,7 @@ describe('observation20 four-mode production protocol', () => {
     expect(live.transcript.asks.length).toBeGreaterThan(0);
     expect(live.transcript.asks[0].observation.seen.animals?.some(a => a.what === 'deer')).toBe(true);
     const replay = runReplay(deserializeWorld(start), live.transcript);
-    expect(serializeWorld(replay.world)).toBe(serializeWorld(live.world)); expect(hashWorld(replay.world)).toBe(hashWorld(live.world));
+    expect(serializeWorld(replay.world)).toBe(serializeWorld(live.world)); expect(deepHash(replay.world)).toBe(deepHash(live.world));
     expect(conservationReport(live.world).ok).toBe(true);
   });
 });

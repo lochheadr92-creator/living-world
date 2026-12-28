@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { startActivity, stepActivity } from '../src/sim/activities';
@@ -132,7 +133,7 @@ it('preserves earned work and an in-flight delivery across save/load and rejects
   const copy=deserializeWorld(serializeWorld(f.w));
   expect(copy.persons.find(p=>p.id===f.p.id)?.occupation).toEqual(f.p.occupation);
   for(let i=0;i<60;i++){stepWorld(copy);stepWorld(f.w);}
-  expect(hashWorld(copy)).toEqual(hashWorld(f.w));
+  expect(deepHash(copy)).toEqual(deepHash(f.w));
   f.p.occupation!.title='Butcher';
   expect(()=>validateOccupations(f.w)).toThrow('Invalid earned title');
 });

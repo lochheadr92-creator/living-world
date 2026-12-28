@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { Game, MAX_FRAME_DT, MAX_STEPS_PER_FRAME } from '../src/app/game';
 import { TPS } from '../src/sim/constants';
@@ -124,7 +125,7 @@ describe('the clock under stalls and overload', () => {
     // a stall may skip real time, never world time: the world is whatever a plain run of that many ticks gives
     const plain = createWorld(currentWorldSettings('normal', 'presentation-stall'));
     runTicks(plain, g.world.tick);
-    expect(hashWorld(g.world)).toBe(hashWorld(plain));
+    expect(deepHash(g.world)).toBe(deepHash(plain));
     void MAX_STEPS_PER_FRAME;
   });
 });
@@ -230,6 +231,6 @@ describe('what is drawn and listed is what is there', () => {
       for (const e of [...b.buildings, ...b.sites, ...b.carts]) describeEntity(b, e.id);
       for (const p of b.persons) describePerson(b, p.id);
     }
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
   });
 });

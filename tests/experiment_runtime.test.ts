@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { expect, it, vi } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { conservationReport, snapshotInitial } from '../src/sim/economy';
@@ -99,6 +100,6 @@ it('combined zero drains continue identically after reload in autonomous executi
     stepWorld(w);
     stepWorld(restored);
   }
-  expect(hashWorld(restored)).toBe(hashWorld(w));
+  expect(deepHash(restored)).toBe(deepHash(w));
   expect(conservationReport(w).ok).toBe(true);
 });

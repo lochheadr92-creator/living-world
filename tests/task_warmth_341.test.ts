@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { addPerson, building, done, give, learn, stage } from './helpers/kit';
 import { endActivity, newActivity, resumeSuspended, startActivity, stepActivity, suspendActivity } from '../src/sim/activities';
@@ -448,7 +449,7 @@ describe('thermal evidence boundaries and compatibility', () => {
     try {
       for (let i = 0; i < 140; i++) { stepWorld(w); stepWorld(copy); }
     } finally { release(); }
-    expect(hashWorld(copy)).toBe(hashWorld(w));
+    expect(deepHash(copy)).toBe(deepHash(w));
     expect(serializeWorld(copy, 5)).toBe(serializeWorld(w, 5));
     expect(conservationReport(w).ok).toBe(true);
   });

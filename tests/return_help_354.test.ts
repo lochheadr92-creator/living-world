@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { lifeTrace } from '../scripts/lab/life_trace';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -88,7 +89,7 @@ function approach() {
 it('a real handover can lead to a later voluntary offer with a different resource and no return chain', () => {
   const { w, a, b, c, trace, source } = approach();
   const back = deserializeWorld(serializeWorld(w, 5));
-  expect(hashWorld(back)).toBe(hashWorld(w));
+  expect(deepHash(back)).toBe(deepHash(w));
   until(w, () => !w.conversations.length);
   until(back, () => !back.conversations.length);
   expect(serializeWorld(back)).toBe(serializeWorld(w));
@@ -210,7 +211,7 @@ it('checks both saved perspectives and the time on a pending offer', () => {
 it('checks the approach before conversation and rejects a mixed obligation', () => {
   const { w, a } = later();
   decide(w, a, 'free');
-  expect(hashWorld(deserializeWorld(serializeWorld(w)))).toBe(hashWorld(w));
+  expect(deepHash(deserializeWorld(serializeWorld(w)))).toBe(deepHash(w));
   a.activity!.data.conv!.kindnessAt = w.tick;
   expect(() => deserializeWorld(serializeWorld(w))).toThrow('Invalid return of help');
 });

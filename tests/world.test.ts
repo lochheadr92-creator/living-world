@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { TICKS_PER_YEAR } from '../src/sim/constants';
@@ -56,10 +57,10 @@ describe('saving and loading', () => {
     run(a, 900);
     const json = serializeWorld(a);
     const b = deserializeWorld(json);
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
     run(a, 600);
     for (let i = 0; i < 600; i++) stepWorld(b);
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
     expect(conservationReport(b).ok).toBe(true);
   });
 
@@ -68,10 +69,10 @@ describe('saving and loading', () => {
       const a = scene(id);
       run(a, until);
       const b = deserializeWorld(serializeWorld(a));
-      expect(hashWorld(b), id + ' as loaded').toBe(hashWorld(a));
+      expect(deepHash(b), id + ' as loaded').toBe(deepHash(a));
       run(a, 1800);
       for (let i = 0; i < 1800; i++) stepWorld(b);
-      expect(hashWorld(b), id + ' after carrying on').toBe(hashWorld(a));
+      expect(deepHash(b), id + ' after carrying on').toBe(deepHash(a));
       expect(conservationReport(b).ok, id).toBe(true);
     }
   });
@@ -107,10 +108,10 @@ describe('saving and loading', () => {
     run(a, 15500);
     expect(a.buildings.some((x) => x.ops)).toBe(true);
     const b = deserializeWorld(serializeWorld(a));
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
     run(a, 1500);
     for (let i = 0; i < 1500; i++) stepWorld(b);
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
     expect(conservationReport(b).ok).toBe(true);
   }, 180000);
 });

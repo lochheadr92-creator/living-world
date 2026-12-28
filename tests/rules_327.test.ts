@@ -1,5 +1,6 @@
 // Rules 327: learned personal preferences (src/sim/rules_327.ts, docs/PREFERENCES_327.md).
 // Scenes here are STAGED (tests/helpers/kit.ts) unless a test says it runs an ordinary seeded world.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { addPerson, done, stage } from './helpers/kit';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -262,7 +263,7 @@ describe('explanations, save and replay', () => {
     sing(w, p, 3);
     const back = deserializeWorld(serializeWorld(w));
     expect((back.byId.get(p.id) as Person).taste).toEqual(p.taste);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     w.settings.rulesVersion = 326;
     expect(() => validatePreferences(w)).toThrow();
     w.settings.rulesVersion = 327;
@@ -272,7 +273,7 @@ describe('explanations, save and replay', () => {
   it('an ordinary 327 world replays exactly, continues across a save, and keeps its ledger', () => {
     const run = () => { const w = createWorld({ ...currentWorldSettings('normal', 'pref-327', { immigration: true }), rulesVersion: 327 }); while (w.tick < 1500) stepWorld(w); return w; };
     const a = run(), b = run();
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     const back = deserializeWorld(serializeWorld(a));
     for (let i = 0; i < 200; i++) { stepWorld(a); stepWorld(back); }
     expect(serializeWorld(back)).toBe(serializeWorld(a));

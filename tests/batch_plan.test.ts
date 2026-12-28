@@ -1,4 +1,5 @@
 // STAGED contracts for the batch plan (rules 50): a wanted workshop product seen through from input to use.
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { addPerson, building, done, give, pin, site, stage } from './helpers/kit';
 import { makeSource } from '../src/sim/sources';
@@ -143,7 +144,7 @@ it('rules 50: the switch removes the plan, saving and replaying are exact, obser
     stepWorld(f.w);
     stepWorld(copy);
   }
-  expect(hashWorld(copy)).toBe(hashWorld(f.w));
+  expect(deepHash(copy)).toBe(deepHash(f.w));
   expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
   void pin;
 });

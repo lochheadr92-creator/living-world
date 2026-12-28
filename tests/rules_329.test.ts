@@ -1,4 +1,5 @@
 // Rules 329: anticipation (src/sim/rules_329.ts, docs/ANTICIPATION_329.md). Scenes are STAGED unless a test says otherwise.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { addPerson, building, done, learn, stage } from './helpers/kit';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -149,14 +150,14 @@ describe('save and replay', () => {
     anticipationTick(w, p);
     const back = deserializeWorld(serializeWorld(w));
     expect((back.byId.get(p.id) as Person).looking).toEqual(p.looking);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     w.settings.rulesVersion = 328;
     expect(() => validateAnticipation(w)).toThrow();
   });
   it('an ordinary 329 world replays exactly and continues across a save', () => {
     const run = () => { const w = createWorld({ ...currentWorldSettings('normal', 'ant-329', { immigration: true }), rulesVersion: 329 }); while (w.tick < 1500) stepWorld(w); return w; };
     const a = run(), b = run();
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     const back = deserializeWorld(serializeWorld(a));
     for (let i = 0; i < 200; i++) { stepWorld(a); stepWorld(back); }
     expect(serializeWorld(back)).toBe(serializeWorld(a));

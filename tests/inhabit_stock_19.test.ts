@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -156,7 +157,7 @@ describe('typed stock in explicit observation19 and current controller protocols
       expect(live.transcript.header.observationVersion).toBe(20);
       expect(live.transcript.asks.length).toBeGreaterThan(0);
       const replay = runReplay(deserializeWorld(start), live.transcript);
-      expect(hashWorld(replay.world)).toBe(hashWorld(live.world));
+      expect(deepHash(replay.world)).toBe(deepHash(live.world));
       expect(serializeWorld(replay.world)).toBe(serializeWorld(live.world));
       expect(conservationReport(live.world).ok).toBe(true);
     }

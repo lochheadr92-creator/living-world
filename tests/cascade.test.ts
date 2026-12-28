@@ -1,4 +1,5 @@
 // The cascade tracer (scripts/cascade): it watches without changing anything, and links what it should.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { trace } from '../scripts/cascade/trace';
 import { addEvent } from '../src/sim/events';
@@ -11,7 +12,7 @@ describe('the cascade tracer', () => {
     run(a, 1200);
     const b = natural('trace-a');
     trace(b, 0.5);
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
   });
 
   it('links happenings that share a person within a day, across systems, and not otherwise', () => {

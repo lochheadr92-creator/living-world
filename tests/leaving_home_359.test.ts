@@ -1,4 +1,5 @@
 // Rules 359 (src/sim/leaving_home.ts, docs/LEAVING_HOME_359.md). Everything here is STAGED: it proves the contract, not how often it happens.
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -307,7 +308,7 @@ it.each([4, 5, 6] as const)('an interrupted walk to the new home survives a form
   setExternalController(null);
   const bytes = serializeWorld(w, format), copy = deserializeWorld(bytes);
   expect(serializeWorld(copy, format)).toBe(bytes);
-  expect(hashWorld(copy)).toBe(hashWorld(w));
+  expect(deepHash(copy)).toBe(deepHash(w));
   for (let i = 0; i < 300; i++) { stepWorld(w); stepWorld(copy); }
   expect(serializeWorld(copy, format)).toBe(serializeWorld(w, format));
   expect(w.households).toHaveLength(2);

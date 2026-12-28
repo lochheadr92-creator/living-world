@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -206,11 +207,11 @@ it('continues the same life from a generated save including negative dates with 
   const compact = serializeWorld(w);
   expect(w.persons.some(p => Object.values(p.beliefs).some(b => b.stockObservation && b.seen < 0))).toBe(true);
   const back = deserializeWorld(compact);
-  expect(hashWorld(back)).toBe(hashWorld(w));
+  expect(deepHash(back)).toBe(deepHash(w));
   for (let i = 0; i < 60; i++) stepWorld(back);
   const restore = remove();
   for (let i = 0; i < 60; i++) stepWorld(w);
-  expect(hashWorld(w)).toBe(hashWorld(back));
+  expect(deepHash(w)).toBe(deepHash(back));
   expect(serializeWorld(w)).toBe(serializeWorld(back));
   restore();
   expect(conservationReport(back).ok).toBe(true);

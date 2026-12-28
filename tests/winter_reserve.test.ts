@@ -1,4 +1,5 @@
 // STAGED contracts for the winter reserve (rules 46): season target and window, putting by what keeps, eating from the granary.
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { addPerson, building, done, stage } from './helpers/kit';
 import { makeSource } from '../src/sim/sources';
@@ -168,7 +169,7 @@ it('rules 46: the switch removes the slice reversibly, the state saves and repla
     stepWorld(f.w);
     stepWorld(copy);
   }
-  expect(hashWorld(copy)).toBe(hashWorld(f.w));
+  expect(deepHash(copy)).toBe(deepHash(f.w));
   expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
   void addItem;
 });

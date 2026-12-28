@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { abortActivity, newActivity, resumeSuspended, startActivity, suspendActivity } from '../src/sim/activities';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -96,7 +97,7 @@ describe('pending layout arbitration',()=>{
     const {w,a}=pair();const act=layout(w,a);const before=hashWorld(w);
     act.data.sx++;expect(hashWorld(w)).not.toBe(before);act.data.sx--;
     act.data.layoutWaitSince=5;expect(hashWorld(w)).not.toBe(before);
-    const loaded=deserializeWorld(serializeWorld(w));expect(hashWorld(loaded)).toBe(hashWorld(w));
+    const loaded=deserializeWorld(serializeWorld(w));expect(deepHash(loaded)).toBe(deepHash(w));
   });
 });
 

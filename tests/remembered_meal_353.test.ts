@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { lifeTrace } from '../scripts/lab/life_trace';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -90,7 +91,7 @@ function ask(sociability = 1) {
 it('takes an actual shared breakfast through a later chat, a reply and a single company thought', () => {
   const { w, a, b, home, talk, trace } = ask();
   const restored = deserializeWorld(serializeWorld(w, 5));
-  expect(hashWorld(restored)).toBe(hashWorld(w));
+  expect(deepHash(restored)).toBe(deepHash(w));
   until(w, () => !!talk.mealTalk?.reply);
   expect(talk.mealTalk?.reply).toBe('recognised');
   expect(b.speech?.text).toContain('sitting down');

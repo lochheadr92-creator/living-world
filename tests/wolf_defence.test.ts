@@ -9,6 +9,7 @@
 // The crafting accounting case runs the selected activity alone; wolf_habitation.test.ts checks autonomous interruption.
 // Everything here is STAGED. It proves the chain works and the gates hold. It says nothing at all about how often a
 // defence happens on its own, which is a question for the encounter runs, not for a fixture.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startActivity, stepActivity } from '../src/sim/activities';
 import { createBuilding } from '../src/sim/buildings';
@@ -507,7 +508,7 @@ describe('8. an encounter survives a save and runs the same twice', () => {
       stepWorld(a);
       stepWorld(b);
     }
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
   });
 
   it('a defence in progress reads back and carries on identically', () => {
@@ -525,7 +526,7 @@ describe('8. an encounter survives a save and runs the same twice', () => {
       stepWorld(w);
       stepWorld(back);
     }
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
   });
 
   it("a wolf's memory of being driven off survives the save, and is part of the state hash", () => {
@@ -544,7 +545,7 @@ describe('8. an encounter survives a save and runs the same twice', () => {
     const wolfBack = back.animals.find((a) => a.id === wolf.id)!;
     expect(wolfBack.wary).toBe(wolf.wary);
     expect(wolfBack.waryOf).toBe(wolf.waryOf);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
   });
 
   it('the observation counters change nothing', () => {

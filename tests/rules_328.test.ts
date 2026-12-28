@@ -1,4 +1,5 @@
 // Rules 328: emotional memories (src/sim/rules_328.ts, docs/MEMORIES_328.md). Scenes are STAGED unless a test says otherwise.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { addPerson, done, stage } from './helpers/kit';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -159,14 +160,14 @@ describe('explanations, save and replay', () => {
     think(w, p, 'killed_wolf', 10, DAY, 'wolf');
     const back = deserializeWorld(serializeWorld(w));
     expect((back.byId.get(p.id) as Person).memories).toEqual(p.memories);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     w.settings.rulesVersion = 327;
     expect(() => validateMemories(w)).toThrow();
   });
   it('an ordinary 328 world replays exactly, continues across a save and keeps its ledger', () => {
     const run = () => { const w = createWorld({ ...currentWorldSettings('normal', 'mem-328', { immigration: true }), rulesVersion: 328 }); while (w.tick < 1500) stepWorld(w); return w; };
     const a = run(), b = run();
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     const back = deserializeWorld(serializeWorld(a));
     for (let i = 0; i < 200; i++) { stepWorld(a); stepWorld(back); }
     expect(serializeWorld(back)).toBe(serializeWorld(a));

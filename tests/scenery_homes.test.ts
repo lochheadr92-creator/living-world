@@ -1,5 +1,6 @@
 // Scenery Phase 2, homes after dark (docs/SCENERY.md). Presentation only: the three window states and daylight, smoke from the hearth's
 // own fuel and heat, the roof stages, the same marks for the same home, and the world left exactly as it was.
+import { deepHash } from './helpers/golden';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { serializeWorld } from '../src/app/save';
@@ -141,7 +142,7 @@ describe('isolation', () => {
         roofDecay(b);
       }
     }
-    expect(hashWorld(a)).toBe(hashWorld(z));
+    expect(deepHash(a)).toBe(deepHash(z));
     expect([a.rng.a, a.rng.b, a.rng.c, a.rng.d]).toEqual([z.rng.a, z.rng.b, z.rng.c, z.rng.d]);
     expect(serializeWorld(a)).toEqual(serializeWorld(z));
   });

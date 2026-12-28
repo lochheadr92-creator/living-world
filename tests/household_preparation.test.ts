@@ -7,6 +7,7 @@
 //
 // Everything built here is STAGED. It proves the chain works and the gates hold; it says nothing about how often any of this
 // happens on its own, which is a question for measurement, not for a fixture.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createBuilding } from '../src/sim/buildings';
 import { DAY } from '../src/sim/constants';
@@ -472,7 +473,7 @@ describe('6. the new state is deterministic and survives a save', () => {
       stepWorld(a);
       stepWorld(b);
     }
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
   });
 
   it('a save in the middle of a preparation reads back and carries on identically', () => {
@@ -492,7 +493,7 @@ describe('6. the new state is deterministic and survives a save', () => {
       stepWorld(w);
       stepWorld(back);
     }
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
   });
 
   it('a live preparation is part of what the state hash says the world is', () => {

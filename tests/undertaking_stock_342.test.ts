@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { hearUndertaking } from '../src/sim/continuity_knowledge';
@@ -78,7 +79,7 @@ describe('rules342 undertaking stock provenance at the existing communication bo
     else { expect(v.quantities).toEqual(stockKnowledge(f.w, f.a, source)!.quantities); expect(v.quantities).toContainEqual({ item: 'grain', kind: 'present' }); }
     for (const format of [4, 5] as const) {
       const raw = serializeWorld(f.w, format), twin = deserializeWorld(raw);
-      expect(serializeWorld(twin, format)).toBe(raw); expect(hashWorld(twin)).toBe(hashWorld(f.w));
+      expect(serializeWorld(twin, format)).toBe(raw); expect(deepHash(twin)).toBe(deepHash(f.w));
     }
     expect(conservationReport(f.w).ok).toBe(true);
   });

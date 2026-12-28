@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { gzipSync } from 'node:zlib';
 import { beforeAll, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -26,7 +27,7 @@ it('reduces JSON and gzip bytes and recovers both older encodings, including ord
   expect(serializeWorld(current, 6)).toBe(v6);
   expect(serializeWorld(deserializeWorld(v5), 6)).toBe(v6);
   for (let i = 0; i < 120; i++) { stepWorld(baseline); stepWorld(current); }
-  expect(hashWorld(current)).toBe(hashWorld(baseline));
+  expect(deepHash(current)).toBe(deepHash(baseline));
   expect(conservationReport(current).ok).toBe(true);
   expect(serializeWorld(current)).toBe(serializeWorld(baseline));
 });

@@ -2,6 +2,7 @@
 // act_resource.ts, the practice in childhood.ts). Every situation here is STAGED: it checks a rule, it is not an example of
 // spontaneous behaviour. The ordinary-world origin is the child's-day probe (under-twelves gathered food about four hours a day and
 // took a quarter of all food). Each check has the rules-212 contrast.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startActivity } from '../src/sim/activities';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -183,7 +184,7 @@ describe('being shown is recorded from a completed practice', () => {
     expect(now.p.shown).toEqual(['forage']);
     const copy = deserializeWorld(serializeWorld(now.w));
     expect(copy.persons.find((x) => x.id === now.p.id)!.shown).toEqual(['forage']);
-    expect(hashWorld(copy)).toBe(hashWorld(now.w));
+    expect(deepHash(copy)).toBe(deepHash(now.w));
     const h = hashWorld(now.w);
     now.p.shown = ['forage', 'fish'];
     expect(hashWorld(now.w)).not.toBe(h);

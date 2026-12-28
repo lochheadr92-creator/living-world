@@ -1,6 +1,7 @@
 // Rules 260 (bundle A, part 3): public praise (src/sim/praise.ts, the switch in src/sim/meeting.ts; owed in defence.ts resolve, due in buildings.ts
 // completeSite, spoken in act_misc.ts at an evening fire sitting and in occasions.ts on arriving at an occasion). Every situation here is STAGED:
 // it checks a rule, it is not an example of spontaneous behaviour. The last test runs ordinary worlds and PRINTS what happened in the whole bundle.
+import { deepHash } from './helpers/golden';
 import { appendFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -541,11 +542,11 @@ describe('save, load, continue, and the saved state', () => {
     const q = copy.persons.find((x) => x.id === f.q.id)!;
     expect(q.thanksOwed).toEqual(f.q.thanksOwed);
     expect(copy.buildings.find((b) => b.id === f.kiln.id)!.thanksDue).toBe(f.kiln.thanksDue);
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     expect(conservationReport(f.w).ok).toBe(true);
     const a = make('same'), b = make('same');
     for (let i = 0; i < 300; i++) { stepWorld(a.w); stepWorld(b.w); }
-    expect(hashWorld(a.w)).toBe(hashWorld(b.w));
+    expect(deepHash(a.w)).toBe(deepHash(b.w));
   });
 
   it('both are in the world fingerprint', () => {

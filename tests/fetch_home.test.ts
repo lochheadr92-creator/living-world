@@ -1,6 +1,7 @@
 // Rules 264 (bundle E, part 13): fetching someone home after dark (src/sim/fetch_home.ts, the switch in src/sim/together_scenes.ts; the ask in options_social.ts optFetchAsk and
 // social.ts, the promise kept from options_work.ts, the walk in welfare.ts's visit handler, the walk home offered in options_social.ts). Every situation here is STAGED: it checks a
 // rule, it is not an example of spontaneous behaviour. The last test runs an ordinary world for two days and PRINTS what happened (the three parts of the bundle).
+import { deepHash } from './helpers/golden';
 import { appendFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -476,7 +477,7 @@ describe('save and load in the middle of a search continue identically', () => {
     for (let i = 0; i < 1500 && !stop(f); i++) { stepWorld(f.w); if (f.mira.activity?.data.fetch?.found !== undefined) f.cora.cooldowns.pause = 0; }
     expect(stop(f)).toBe(true);
     const g = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(g)).toBe(hashWorld(f.w));
+    expect(deepHash(g)).toBe(deepHash(f.w));
     return { f, g };
   };
   const carryOn = (f: Fx, g: World) => {

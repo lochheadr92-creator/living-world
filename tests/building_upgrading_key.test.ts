@@ -2,6 +2,7 @@
 // appended at the END of the object, so the serialized text of a loaded world and of the uninterrupted world differ while the
 // state is equal, and a text-digest continuation check would call that a divergence (review B2). The field must be removed,
 // not set to undefined, so both worlds write the same text.
+import { deepHash } from './helpers/golden';
 import { expect, it } from 'vitest';
 import { serializeWorld, deserializeWorld } from '../src/app/save';
 import { cancelSite, completeSite, createSite } from '../src/sim/buildings';
@@ -38,7 +39,7 @@ for (const how of ['completed', 'cancelled'] as const) {
     const ta = serializeWorld(w);
     const tb = serializeWorld(copy);
     expect(deepEqualState(JSON.parse(ta), JSON.parse(tb))).toBe(true);
-    expect(hashWorld(w)).toBe(hashWorld(copy));
+    expect(deepHash(w)).toBe(deepHash(copy));
     // the texts, not the key lists: `ops` is created undefined on every non-workshop building and is never set on a home, so it is
     // absent after a load and dropped by JSON before it; only a key that is set AGAIN after being cleared can tell the two apart
     expect(ta).toBe(tb);

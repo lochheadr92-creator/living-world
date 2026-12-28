@@ -1,4 +1,5 @@
 // Staged pantry handovers, real contact and the expiry of favours at rules 344.
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { OBSERVATION_VERSION, observeInhabitant } from '../src/agent/observe';
@@ -224,7 +225,7 @@ it('expires favour once with bounded history and no invented meeting, feelings, 
   const once = serializeWorld(w); socialGravityStep(w); expect(serializeWorld(w)).toBe(once);
   const ctx = generateOptions(w, a, true, true), obs = observeInhabitant(w, a, ctx, rankOptions(ctx), { version: 19 });
   expect(obs.people.relations.find(x => x.id === b.id)?.lastMet).not.toContain('just now');
-  const copy = deserializeWorld(serializeWorld(w, 5)); expect(hashWorld(copy)).toBe(hashWorld(w)); expect(conservationReport(copy).ok).toBe(true);
+  const copy = deserializeWorld(serializeWorld(w, 5)); expect(deepHash(copy)).toBe(deepHash(w)); expect(conservationReport(copy).ok).toBe(true);
 });
 
 it('keeps the exact expiry boundary reloadable and leaves a still-live favour unchanged', () => {

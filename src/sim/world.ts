@@ -411,7 +411,9 @@ function fnv(h: number, s: string): number {
 
 const r4 = (v: number): string => (Math.round(v * 10000) / 10000).toString();
 
-/** A compact fingerprint of everything that matters. Same seed + settings + ticks => same hash. */
+/** A compact fingerprint for quick determinism checks and debugging. It does not cover all state that affects behaviour (personality,
+ * partner, next decision tick, next id among others), so an equal hash is not proof of equal worlds: compare saved state for that
+ * (deepHash in tests/helpers/golden.ts, tests/state_hash.test.ts). Its value is kept stable for the pins that record it. */
 export function hashWorld(world: World, trace?: (part: string) => void): string {
   let h = 2166136261;
   const push = (s: string) => {

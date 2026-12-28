@@ -1,6 +1,7 @@
 // Rules 263 (bundle D, part 12): settling a child for the night (src/sim/settle_child.ts, the switch in src/sim/kin_scenes.ts; offered in options_social.ts socialOptions
 // through settleOption, kept in act_misc.ts). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous behaviour. The last test runs an
 // ordinary world for two days and PRINTS what happened (the three parts of the bundle); it asserts nothing about how much.
+import { deepHash } from './helpers/golden';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -410,10 +411,10 @@ describe('save and load, the fingerprint and the checks on loading', () => {
     run(f.w, 30);
     expect(settling(f.mira)).toBe(true);
     const copy = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     run(f.w, SETTLE_ASLEEP_FOR + 20);
     run(copy, SETTLE_ASLEEP_FOR + 20);
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     expect(eventsWith(copy, 'settled little Cora').map((e) => e.text)).toEqual(eventsWith(f.w, 'settled little Cora').map((e) => e.text));
     expect(eventsWith(copy, 'settled little Cora').length).toBe(1);
   });

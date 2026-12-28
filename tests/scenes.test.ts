@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { CART_CAP } from '../src/sim/constants';
 import { conservationReport, foodUnits, weightOf } from '../src/sim/economy';
@@ -89,7 +90,7 @@ describe('the staged test scenes', () => {
       const b = scene(id);
       run(a, 800);
       run(b, 800);
-      expect(hashWorld(b), id).toBe(hashWorld(a));
+      expect(deepHash(b), id).toBe(deepHash(a));
     }
   });
 });

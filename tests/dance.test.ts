@@ -1,5 +1,6 @@
 // Rules 262 (bundle C, part 7b): a dance at a feast (src/sim/dance.ts, the switch in src/sim/company_scenes.ts; called in the attend handler of occasions.ts).
 // Every situation here is STAGED: it checks a rule, it is not an example of spontaneous behaviour.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { newActivity, standSpotFor, startActivity, suspendActivity } from '../src/sim/activities';
@@ -394,7 +395,7 @@ describe('save, load, continue, and the saved state', () => {
     expect(lines(copy).map((e) => e.text)).toEqual(lines(f.w).map((e) => e.text));
     expect(lines(f.w)).toHaveLength(1);
     expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
   });
 
   it('a person drawn off by a talk (the activity held, then picked up again) keeps their count and goes on from where it was', () => {

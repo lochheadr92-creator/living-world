@@ -1,4 +1,5 @@
 // STAGED contracts: a meal from a witnessed public storehouse is a benefit received (rules 49), counted once by what left the store.
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { addPerson, building, done, stage } from './helpers/kit';
 import { observe } from '../src/sim/knowledge';
@@ -101,6 +102,6 @@ it('rules 49: the switch removes only the meal receipt, reversibly; saving and r
     stepWorld(f.w);
     stepWorld(copy);
   }
-  expect(hashWorld(copy)).toBe(hashWorld(f.w));
+  expect(deepHash(copy)).toBe(deepHash(f.w));
   expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
 });

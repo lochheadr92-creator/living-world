@@ -2,6 +2,7 @@
 // placement, and observer purity. Every world here except the purity run's is STAGED (occasions are called with the simulation's
 // own callOccasion/noteWedding/noteBirth and opened by its own occasionsTick; buildings by its own createBuilding): it checks the
 // presentation rule, it is not an example of spontaneous behaviour.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/app/game';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -267,7 +268,7 @@ it('observer purity: a seeded run watched by the event cards stays identical to 
     for (const o of watched.world.occasions ?? []) void occasionNotice(watched.world, o);
     for (const e of cards.open()) if (t % 7 === 0) cards.dismiss(e.notice.key);
     if (checkpoints.has(t)) {
-      expect(hashWorld(watched.world), `fingerprint at tick ${t}`).toBe(hashWorld(twin.world));
+      expect(deepHash(watched.world), `fingerprint at tick ${t}`).toBe(deepHash(twin.world));
       expect(serializeWorld(watched.world), `serialized state at tick ${t}`).toBe(serializeWorld(twin.world));
     }
   }

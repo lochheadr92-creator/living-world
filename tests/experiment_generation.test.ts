@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { conservationReport } from '../src/sim/economy';
@@ -30,7 +31,7 @@ describe('starting landscapes', () => {
       expect(world.persons.every(p => isWalkable(world, Math.floor(p.x), Math.floor(p.y)))).toBe(true);
       const restored = deserializeWorld(serializeWorld(world));
       for (let tick = 0; tick < 40; tick++) { stepWorld(world); stepWorld(restored); }
-      expect(hashWorld(restored)).toEqual(hashWorld(world));
+      expect(deepHash(restored)).toEqual(deepHash(world));
       expect(conservationReport(world).ok).toBe(true);
     }
   });
@@ -41,7 +42,7 @@ describe('starting landscapes', () => {
     delete save.world.settings.experiment.initial.landscape;
     const restored = deserializeWorld(JSON.stringify(save));
     expect(restored.settings.experiment?.initial.landscape).toBe('ordinary');
-    expect(hashWorld(restored)).toEqual(hashWorld(world));
+    expect(deepHash(restored)).toEqual(deepHash(world));
     expect(restored.terrain).toEqual(founded(undefined).terrain);
   });
 });
@@ -88,7 +89,7 @@ describe('founding resource, possession and personality conditions', () => {
     }
     const repeat = founded({ traitSpread: 2, biasTrait: 'generosity', traitBias: 0.35, needVariation: 40 });
     for (let tick = 0; tick < 200; tick++) { stepWorld(diverse); stepWorld(repeat); }
-    expect(hashWorld(diverse)).toBe(hashWorld(repeat));
+    expect(deepHash(diverse)).toBe(deepHash(repeat));
     expect(conservationReport(diverse).ok).toBe(true);
   });
 });
@@ -149,7 +150,7 @@ describe('founder experience, households and inherited material', () => {
     } else expect(world.sites[0]).toMatchObject({type:'storehouse',creatorId:0,delivered:{wood:3},work:0,used:{}});
     const restored = deserializeWorld(serializeWorld(world,5));
     for (let i = 0; i < 400; i++) { stepWorld(world); stepWorld(restored); }
-    expect(hashWorld(world)).toBe(hashWorld(restored));
+    expect(deepHash(world)).toBe(deepHash(restored));
     expect(conservationReport(world).ok && toolReport(world).ok).toBe(true);
   });
 });

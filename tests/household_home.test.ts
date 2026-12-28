@@ -9,6 +9,7 @@
 //
 // Everything built here is STAGED. It proves the chain works and the gates hold; it says nothing about how often any of it
 // happens on its own, which is a question for measurement (docs/HOUSEHOLD_HOME.md), not for a fixture.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cancelSite, completeSite, createBuilding, createSite } from '../src/sim/buildings';
 import { DAY } from '../src/sim/constants';
@@ -479,7 +480,7 @@ describe('8. saving and loading preserves the chain', () => {
     const before = serializeWorld(w);
     const back = deserializeWorld(before);
     expect(serializeWorld(back)).toBe(before);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     const q = back.persons.find((x) => x.name === 'Ada')!;
     const kept = q.intentions.find((i) => i.kind === 'shelter');
     expect(kept, 'the plan survived the round trip').toBeTruthy();

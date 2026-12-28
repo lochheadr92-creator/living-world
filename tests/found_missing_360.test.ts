@@ -1,5 +1,6 @@
 // Rules 360 (src/sim/found_missing.ts, docs/FOUND_MISSING_360.md): food found gone between two of a person's own counts.
 // Every situation here is STAGED. What ordinary worlds do is measured by scripts/found_missing_observe.ts.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -349,7 +350,7 @@ describe('a save', () => {
     expect(serializeWorld(back)).toBe(raw);
     for (const x of [w, back]) for (const p of x.persons) p.nextThink = x.tick;
     for (let i = 0; i < 600; i++) { stepWorld(w); stepWorld(back); }
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     expect(serializeWorld(back)).toBe(serializeWorld(w));
   });
 

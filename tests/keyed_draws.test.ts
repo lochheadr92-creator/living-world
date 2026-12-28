@@ -1,6 +1,7 @@
 // Rules 256: the weather, arrivals, spoilage, tree seeding and wild grain draw from keys and not from the shared stream (src/sim/keyed_draws.ts).
 // Tests that name a rules-255 contrast fail if the rule is taken out. The twin at the length the brief asks for (day 5 and day 25, three seeds)
 // is scripts/keyed_twin.ts, run as a gate and recorded in review_evidence/stage1c-20261118/; the one here is short.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { updateEnvironment } from '../src/sim/environment';
@@ -256,7 +257,7 @@ describe('rules 256: save in the middle, load, continue (contract 5)', () => {
       stepWorld(w);
       stepWorld(copy);
     }
-    expect(hashWorld(copy)).toBe(hashWorld(w));
+    expect(deepHash(copy)).toBe(deepHash(w));
     expect(serializeWorld(copy)).toBe(serializeWorld(w));
   }, 120000);
   it('a 256 world differs from a 255 world in the same seed once a keyed draw has been made', () => {

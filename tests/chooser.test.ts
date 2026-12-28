@@ -1,4 +1,5 @@
 // The random chooser is an experiment: it must be off by default, change a world when on, and be switchable back.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setOptionChooser } from '../src/sim/decision';
 import { hashWorld } from '../src/sim/world';
@@ -12,7 +13,7 @@ describe('the option chooser', () => {
     run(a, 600);
     const b = natural('chooser-a');
     run(b, 600);
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
   });
 
   it('changes what people do when set to random, the same way every time, and goes back', () => {
@@ -23,11 +24,11 @@ describe('the option chooser', () => {
     run(r1, 600);
     const r2 = natural('chooser-b');
     run(r2, 600);
-    expect(hashWorld(r1)).toBe(hashWorld(r2));
+    expect(deepHash(r1)).toBe(deepHash(r2));
     expect(hashWorld(r1)).not.toBe(hashWorld(base));
     setOptionChooser('utility');
     const again = natural('chooser-b');
     run(again, 600);
-    expect(hashWorld(again)).toBe(hashWorld(base));
+    expect(deepHash(again)).toBe(deepHash(base));
   });
 });

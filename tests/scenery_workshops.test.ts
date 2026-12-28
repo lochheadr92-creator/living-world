@@ -1,6 +1,7 @@
 // Scenery Phase 3, workshops show the batch they run (docs/SCENERY.md). Presentation only: every pile against present and absent stock,
 // the mill, the oven steam and the sawdust against burning, working and idle, the quarry face against the outcrop it works, and the
 // world left exactly as it was.
+import { deepHash } from './helpers/golden';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { serializeWorld } from '../src/app/save';
@@ -195,7 +196,7 @@ describe('isolation', () => {
         sawdustBed(a, b);
       }
     }
-    expect(hashWorld(a)).toBe(hashWorld(z));
+    expect(deepHash(a)).toBe(deepHash(z));
     expect([a.rng.a, a.rng.b, a.rng.c, a.rng.d]).toEqual([z.rng.a, z.rng.b, z.rng.c, z.rng.d]);
     expect(serializeWorld(a)).toEqual(serializeWorld(z));
   });

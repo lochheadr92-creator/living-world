@@ -1,6 +1,7 @@
 // Rules 261 (bundle B, part 6): keeping vigil (src/sim/vigil.ts, the switch in src/sim/hearth_scenes.ts; offered in options_social.ts socialOptions through vigilOption,
 // kept in act_misc.ts, a death met in lifecycle.ts killPerson). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous
 // behaviour. The last test runs ordinary worlds and PRINTS what happened; it asserts nothing about how much.
+import { deepHash } from './helpers/golden';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -428,10 +429,10 @@ describe('saved state', () => {
     sitDown(f);
     run(f.w, 100);
     const back = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     const line = (w: World) => w.events.filter((e) => /sat (up through the night )?with|was with/.test(e.text)).map((e) => e.text);
     for (const w of [f.w, back]) for (let i = 0; i < VIGIL_MAX + 200; i++) { w.persons.find((p) => p.name === 'Ana')!.needs.energy = 70; stepWorld(w); }
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     expect(line(back)).toEqual(line(f.w));
     expect(line(f.w).length).toBe(1);
   });

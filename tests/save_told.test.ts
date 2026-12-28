@@ -41,7 +41,6 @@ for (const { name, make, packs } of CONFIGS) {
         run(w, 300);
         run(c, 300);
         expect(serializeWorld(c), `bytes after ${(i + 1) * 300} more ticks`).toBe(serializeWorld(w));
-        expect(hashWorld(c)).toBe(hashWorld(w));
         expect(deepHash(c)).toBe(deepHash(w));
         c = deserializeWorld(serializeWorld(w));
       }
@@ -70,10 +69,9 @@ for (const { name, make, packs } of CONFIGS) {
       const fromLegacy = deserializeWorld(legacy);
       const fromFixed = deserializeWorld(fixed);
       expect(deepHash(fromLegacy)).toBe(deepHash(fromFixed));
-      expect(hashWorld(fromLegacy)).toBe(hashWorld(fromFixed));
       run(fromLegacy, 600);
       run(fromFixed, 600);
-      expect(hashWorld(fromLegacy)).toBe(hashWorld(fromFixed));
+      expect(deepHash(fromLegacy)).toBe(deepHash(fromFixed));
       expect(serializeWorld(fromLegacy)).toBe(serializeWorld(fromFixed));
     }, 420_000);
   });

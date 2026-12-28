@@ -1,5 +1,6 @@
 // A reporting-boundary regression: the simulation still decides and records the actual outcome.
 // The client is explicitly scripted test instrumentation, not a firsthand inhabited experience.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { runLive, runReplay } from '../src/agent/run';
@@ -59,7 +60,7 @@ describe('same-tick activity feedback', () => {
     expect(transcript.end!.rejected).toBe(0);
     const beforeReplay = JSON.stringify(transcript);
     const replay = runReplay(deserializeWorld(start), transcript);
-    expect(hashWorld(replay.world)).toBe(hashWorld(world));
+    expect(deepHash(replay.world)).toBe(deepHash(world));
     expect(JSON.stringify(transcript), 'replay does not rewrite recorded outcomes').toBe(beforeReplay);
     expect(conservationReport(world).ok).toBe(true);
   });
@@ -74,7 +75,7 @@ describe('same-tick activity feedback', () => {
     legacy.outcomes[0].detail = '';
     const bytes = JSON.stringify(legacy);
     const replay = runReplay(deserializeWorld(start), legacy);
-    expect(hashWorld(replay.world)).toBe(hashWorld(live.world));
+    expect(deepHash(replay.world)).toBe(deepHash(live.world));
     expect(JSON.stringify(legacy)).toBe(bytes);
     expect(replay.transcript.outcomes[0].outcome).toBe('unknown');
   });

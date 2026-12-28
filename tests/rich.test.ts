@@ -1,4 +1,5 @@
 // Rich dynamics (mood.ts, hardship.ts): off by default and then invisible; when on, deterministic, saved, and doing what it says.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { DAY } from '../src/sim/constants';
@@ -26,7 +27,7 @@ describe('rich dynamics', () => {
     run(a, 900);
     const b = rich('rich-a');
     run(b, 900);
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     expect(a.persons.filter((p) => p.alive).every((p) => p.mood !== undefined)).toBe(true);
     expect(hashWorld(a)).not.toBe(hashWorld((() => { const c = natural('rich-a'); run(c, 900); return c; })()));
   });
@@ -36,11 +37,11 @@ describe('rich dynamics', () => {
     run(a, 600);
     think(a, a.persons[0], 'test', -20, 3000, 'testing');
     const b = deserializeWorld(serializeWorld(a));
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
     expect(b.persons[0].mood?.thoughts.some((t) => t.kind === 'test')).toBe(true);
     run(a, 300);
     run(b, 300);
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
   });
 
   it('renew a thought of the same kind, stack different ones, and let them fade', () => {
@@ -136,7 +137,7 @@ describe('rich dynamics', () => {
       run(b, 200);
       for (const p of b.persons) describePerson(b, p.id);
     }
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
   });
 
   it('has a winter at the end of every year, and nowhere else, only in a rich world', () => {

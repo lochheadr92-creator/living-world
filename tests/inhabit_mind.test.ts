@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import {
@@ -139,9 +140,9 @@ describe('outcome-grounded experimental memory', () => {
     const saved = deserializeWorld(serializeWorld(live.world));
     expect(saved.inhabitants![ben.id].profile).toEqual(profile);
     expect(saved.inhabitants![ben.id].experiences).toEqual(experiences);
-    expect(hashWorld(saved)).toBe(hashWorld(live.world));
+    expect(deepHash(saved)).toBe(deepHash(live.world));
     const replay = runReplay(deserializeWorld(start), live.transcript);
-    expect(hashWorld(replay.world)).toBe(hashWorld(live.world));
+    expect(deepHash(replay.world)).toBe(deepHash(live.world));
     expect(replay.world.inhabitants![ben.id].experiences).toEqual(experiences);
   });
 

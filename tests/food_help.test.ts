@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { foodHelpScene } from './helpers/food_help';
 import { fetchableFood, setFoodFetch } from '../src/sim/food_help';
@@ -110,7 +111,7 @@ it('rules 45: the ablation removes only the fetch promise, saves and replays det
     stepWorld(f.w);
     stepWorld(copy);
   }
-  expect(hashWorld(copy)).toBe(hashWorld(f.w));
+  expect(deepHash(copy)).toBe(deepHash(f.w));
   expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
 });
 

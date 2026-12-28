@@ -1,6 +1,7 @@
 // Rules 264 (bundle E, part 15): standing up for someone (src/sim/standing_up.ts, the switch in src/sim/together_scenes.ts; offered in options_social.ts socialOptions through
 // standUpOption, kept in act_misc.ts, the quarrel noticed in social.ts startArgument). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous
 // behaviour. The ordinary-world smoke run for the whole bundle is the last test of tests/fetch_home.test.ts (it prints, and asserts nothing about how much).
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { newActivity, startActivity } from '../src/sim/activities';
@@ -419,7 +420,7 @@ describe('save and load in the middle of a scene continue identically', () => {
     expect(stop(f)).toBe(true);
     const json = serializeWorld(f.w);
     const g = deserializeWorld(json);
-    expect(hashWorld(g)).toBe(hashWorld(f.w));
+    expect(deepHash(g)).toBe(deepHash(f.w));
     return { f, g };
   };
   const carryOn = (f: Fx, g: World) => {
@@ -428,7 +429,7 @@ describe('save and load in the middle of a scene continue identically', () => {
     for (const w of [f.w, g]) for (const p of w.persons) p.nextThink = w.tick + 100000;
     run(f.w, 140);
     run(g, 140);
-    expect(hashWorld(g)).toBe(hashWorld(f.w));
+    expect(deepHash(g)).toBe(deepHash(f.w));
     expect(g.events.filter((e) => /stood up for/.test(e.text)).length).toBe(f.w.events.filter((e) => /stood up for/.test(e.text)).length);
   };
 

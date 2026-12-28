@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { DAY } from '../src/sim/constants';
 import { createWorld, defaultSettings } from '../src/sim/factory';
@@ -16,7 +17,7 @@ describe('the ordinary world over days of play', () => {
     for (let i = 0; i < 4; i++) {
       runTicks(a, 1500);
       runTicks(b, 1500);
-      expect(hashWorld(b)).toBe(hashWorld(a));
+      expect(deepHash(b)).toBe(deepHash(a));
     }
   }, 360000);
 

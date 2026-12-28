@@ -7,6 +7,7 @@
 // system owns the obligation, ordinary activities move the material, and `reviewIntentions` judges the project. Where a test needs
 // the requester to take the ask at a particular moment it uses the external-controller seam (src/sim/external.ts) to pick an option
 // THE ENGINE OFFERED; no test scripts the helper's answer, writes a commitment's outcome or credits anyone with work.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createBuilding } from '../src/sim/buildings';
 import { newActivity, startActivity } from '../src/sim/activities';
@@ -1203,7 +1204,7 @@ describe('Test A: two live plans, a contested pack, and a save in the middle', (
     expect(reloaded.requests.map((r) => `${r.id}:${r.status}:${r.delivered ?? 0}`)).toEqual(straight.w.requests.map((r) => `${r.id}:${r.status}:${r.delivered ?? 0}`));
     expect(conservationReport(straight.w).ok, 'the straight run balances').toBe(true);
     expect(conservationReport(reloaded).ok, 'and so does the resumed one').toBe(true);
-    expect(hashWorld(reloaded), 'the compact hash agrees too, but it is the weaker check').toBe(hashWorld(straight.w));
+    expect(deepHash(reloaded), 'the compact hash agrees too, but it is the weaker check').toBe(deepHash(straight.w));
   });
 });
 

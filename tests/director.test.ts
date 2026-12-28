@@ -5,6 +5,7 @@
 // review/patterns.json); live things are staged world state read by the real scan, or handed to the director by a stand-in scan so
 // that the choice rules can be checked one at a time. It checks the presentation rule, it is not an example of spontaneous
 // behaviour. The page (camera, caption, yielding) is checked in the browser: scripts/browser/director_check.mjs.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/app/game';
 import { serializeWorld } from '../src/app/save';
@@ -2721,12 +2722,12 @@ it('observer purity: a seeded run watched by the director, with the live scan ru
     reelOf(watched.world);
     if (t === 150) director.skip();
     if (checkpoints.has(t)) {
-      expect(hashWorld(watched.world), `fingerprint at tick ${t}`).toBe(hashWorld(twin.world));
+      expect(deepHash(watched.world), `fingerprint at tick ${t}`).toBe(deepHash(twin.world));
       expect(serializeWorld(watched.world), `serialized state at tick ${t}`).toBe(serializeWorld(twin.world));
     }
   }
   expect(director.counts.shown, 'the watcher really saw events').toBeGreaterThanOrEqual(2);
   expect(scanned, 'and the scan really ran').toBeGreaterThanOrEqual(0);
   expect(sawWalk, 'and it read a walk out under way, with its caption').toBeGreaterThan(0);
-  expect(hashWorld(watched.world)).toBe(hashWorld(twin.world));
+  expect(deepHash(watched.world)).toBe(deepHash(twin.world));
 });

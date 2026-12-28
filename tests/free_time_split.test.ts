@@ -1,5 +1,6 @@
 // The free-time watcher (scripts/observers/free_time.ts) only reads: a world watched every tick ends where the same world unwatched ends.
 // And the report's grouping keeps its meaning for the labels it was written against (scripts/free_time_report.ts).
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { createWorld } from '../src/sim/factory';
 import { currentWorldSettings } from '../src/sim/profiles';
@@ -12,7 +13,7 @@ describe('free-time split', () => {
     const make = () => createWorld(currentWorldSettings('normal', 'meadow', { immigration: true }));
     const a = make(), b = make(), t = emptyTally();
     for (let n = 0; n < 1200; n++) { observeFreeTime(a, t); stepWorld(a); stepWorld(b); }
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     expect(t.samples).toBe(1200);
     expect(t.awake.a12 + t.asleep.a12).toBeGreaterThan(0);
     expect(Object.keys(t.kinds).length).toBeGreaterThan(5);

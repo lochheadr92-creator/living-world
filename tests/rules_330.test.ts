@@ -1,4 +1,5 @@
 // Controlled, staged checks. Ordinary decisions are counted separately in docs/FULFILMENT_330.md.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { emotionalTrace } from '../scripts/lab/emotional_trace';
@@ -71,7 +72,7 @@ describe('a personal milestone in an existing hope', () => {
     expect(f.source).toBe('hope:trade');
     expect(trace.day().events).toContainEqual(expect.objectContaining({ id: f.app, pid: p.id, milestone: true }));
     expect(serializeWorld(w)).toBe(serializeWorld(comparison));
-    expect(hashWorld(w)).toBe(hashWorld(comparison));
+    expect(deepHash(w)).toBe(deepHash(comparison));
     delete p.goal!.fulfilment;
     expect(hashWorld(w)).not.toBe(hashWorld(comparison));
     p.goal!.fulfilment = f;

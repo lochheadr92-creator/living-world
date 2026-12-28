@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { expect, it } from 'vitest';
 import { Game } from '../src/app/game';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -48,8 +49,8 @@ it('reproduces generation and continuation and excludes observation choices from
   const other = createWorld({...ordinary,experiment:createExperiment({runtime:settings.experiment.runtime,observation:{individuals:false}})});
   const restored = deserializeWorld(serializeWorld(first,5));
   for(let i=0;i<90;i++) for(const world of [first,other,restored]) stepWorld(world);
-  expect(hashWorld(restored)).toBe(hashWorld(first));
-  expect(hashWorld(other)).toBe(hashWorld(first));
+  expect(deepHash(restored)).toBe(deepHash(first));
+  expect(deepHash(other)).toBe(deepHash(first));
   expect(restored.settings.experiment).toEqual(settings.experiment);
 });
 
@@ -59,7 +60,7 @@ it('replays actual external decisions from an experimental starting save', async
   const result = await runLive(world,world.persons[0].id,firstOption,{until:200});
   const replay = runReplay(deserializeWorld(start),result.transcript);
   expect(result.transcript.calls.length).toBeGreaterThan(0);
-  expect(hashWorld(replay.world)).toBe(hashWorld(result.world));
+  expect(deepHash(replay.world)).toBe(deepHash(result.world));
 });
 
 it('adjusts cooling without losing the weather and shelter response when the person warms', async () => {

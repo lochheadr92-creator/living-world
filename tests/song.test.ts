@@ -1,5 +1,6 @@
 // Rules 262 (bundle C, part 7a): a song at the fire (src/sim/song.ts, the switch in src/sim/company_scenes.ts; called in act_misc.ts at the half-way point of an evening
 // sitting, after a thanks and a story). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous behaviour.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { newActivity, startActivity } from '../src/sim/activities';
@@ -322,7 +323,7 @@ describe('save, load, continue, and the saved state', () => {
     expect(songs(f.w)).toHaveLength(1);
     expect(copy.buildings.find((b) => b.id === f.fire.id)!.sung).toBe(f.fire.sung);
     expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
   });
 
   it('a song that has been sung is in the world fingerprint', () => {

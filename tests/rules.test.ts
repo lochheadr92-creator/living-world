@@ -1,5 +1,6 @@
 // The limits on how big a settlement may get (src/sim/rules.ts): the ordinary values are the original numbers, scaled values are
 // ratios of the founding population, and workplaces and open sites are counted per settlement only when a world asks for that.
+import { deepHash } from './helpers/golden';
 import { describe, expect, it } from 'vitest';
 import { createBuilding, createSite } from '../src/sim/buildings';
 import { conservationReport } from '../src/sim/economy';
@@ -210,7 +211,7 @@ describe('the ordinary world does not notice', () => {
     const b = natural('rules-neutral', { ruleSet: 'ordinary' });
     run(a, 1200);
     run(b, 1200);
-    expect(hashWorld(b)).toBe(hashWorld(a));
+    expect(deepHash(b)).toBe(deepHash(a));
   });
 
   it('a scaled world runs, keeps its books, and is not the ordinary world', () => {

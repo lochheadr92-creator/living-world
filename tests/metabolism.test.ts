@@ -2,6 +2,7 @@
 // relief.ts). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous behaviour; the ordinary-world
 // measurement is the paired lab in docs/ORDINARY_METABOLISM.md. Each check has the rules-194 contrast so the older drains are
 // shown to be kept.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { CRITICAL, HUNGER_RATE, THIRST_RATE } from '../src/sim/constants';
@@ -117,9 +118,9 @@ describe('determinism and continuity at 195', () => {
   it('two worlds from the same seed hash alike after 300 ticks, and a saved copy continues identically', () => {
     const a = scene(195).w, b = scene(195).w;
     for (let i = 0; i < 300; i++) { stepWorld(a); stepWorld(b); }
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
     const copy = deserializeWorld(serializeWorld(a));
     for (let i = 0; i < 120; i++) { stepWorld(a); stepWorld(copy); }
-    expect(hashWorld(copy)).toBe(hashWorld(a));
+    expect(deepHash(copy)).toBe(deepHash(a));
   });
 });

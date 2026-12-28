@@ -14,11 +14,9 @@ function stepped(w: World, ticks: number): World {
 
 /** the same everywhere it can be looked at: the compact hash, the deep hash, and what the next hundred ticks do */
 function expectSameWorld(a: World, b: World): void {
-  expect(hashWorld(b)).toBe(hashWorld(a));
   expect(deepHash(b)).toBe(deepHash(a));
   stepped(a, 100);
   stepped(b, 100);
-  expect(hashWorld(b)).toBe(hashWorld(a));
   expect(deepHash(b)).toBe(deepHash(a));
 }
 

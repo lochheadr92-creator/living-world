@@ -1,6 +1,7 @@
 // Rules 260 (bundle A, part 2): welcoming newcomers (src/sim/welcome.ts, the switch in src/sim/meeting.ts; offered in options_social.ts optWelcome,
 // answered in social.ts, a household's arrival recorded in lifecycle.ts immigrationTick). Every situation here is STAGED: it checks a rule,
 // it is not an example of spontaneous behaviour. The last test runs ordinary worlds and PRINTS what happened; it asserts nothing about how much.
+import { deepHash } from './helpers/golden';
 import { appendFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -440,7 +441,7 @@ describe('save, load, continue, and the saved state', () => {
     const copy = deserializeWorld(save);
     expect(serializeWorld(copy)).toBe(save);
     for (let i = 0; i < 120; i++) { stepWorld(w); stepWorld(copy); }
-    expect(hashWorld(copy)).toBe(hashWorld(w));
+    expect(deepHash(copy)).toBe(deepHash(w));
   });
 
   it('keeps a completed welcome with its active arrival at 331', () => {
@@ -467,7 +468,7 @@ describe('save, load, continue, and the saved state', () => {
     expect(serializeWorld(copy)).toBe(serializeWorld(f.w));
     const hh = copy.households.find((h) => h.id === f.hh.id)!;
     expect([hh.arrived, hh.welcomed]).toEqual([f.hh.arrived, f.hh.welcomed]);
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     expect(conservationReport(f.w).ok).toBe(true);
     // mid-conversation
     const g = scene(260, { tag: 'save-mid' });
@@ -481,7 +482,7 @@ describe('save, load, continue, and the saved state', () => {
     // two identical runs
     const a = run('same'), b = run('same');
     for (let i = 0; i < 300; i++) { stepWorld(a.w); stepWorld(b.w); }
-    expect(hashWorld(a.w)).toBe(hashWorld(b.w));
+    expect(deepHash(a.w)).toBe(deepHash(b.w));
   });
 
   it('the record is in the world fingerprint', () => {

@@ -1,6 +1,7 @@
 // Rules 261 (bundle B, part 5): the naming day (src/sim/naming.ts, the switch in src/sim/hearth_scenes.ts; the name chosen in lifecycle.ts giveBirth, the
 // feast in occasions.ts). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous behaviour. The last test runs ordinary
 // worlds and PRINTS what happened; it asserts nothing about how much.
+import { deepHash } from './helpers/golden';
 import { appendFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -312,11 +313,11 @@ describe('saved state', () => {
     for (const p of [f.mira, f.finn, ...f.kinfolk]) p.nextThink = f.w.tick;
     run(f.w, 60);
     const back = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     const ticks = feast.at - f.w.tick + 300;
     run(f.w, ticks);
     run(back, ticks);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     const line = (w: World) => w.events.filter((e) => / named (their|her|his) /.test(e.text)).map((e) => e.text);
     expect(line(back)).toEqual(line(f.w));
     expect(line(f.w).length).toBe(1);

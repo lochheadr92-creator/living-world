@@ -1,6 +1,7 @@
 // Rules 263 (bundle D, part 11): coming of age (src/sim/coming_of_age.ts, the switch in src/sim/kin_scenes.ts; the feast called in occasions.ts noteComingOfAge from
 // lifecycle.ts lifeTick, the words said in occasions.ts occasionsTick, the hope taken up in life.ts takeUpHope). Every situation here is STAGED: it checks a rule, it is
 // not an example of spontaneous behaviour. About eight people turned sixteen in six settlements over 25 days: this is rare, and proven by staged tests.
+import { deepHash } from './helpers/golden';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -336,7 +337,7 @@ describe('save and load, the fingerprint and the checks on loading', () => {
     come(f, o, f.dara, f.mira, f.ada);
     run(f.w, 20);
     const copy = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     const o2 = occasionsOf(copy).find((x) => x.id === o.id)!;
     expect(o2.comingOfAge).toEqual([f.dara.id]);
     for (const p of copy.persons) p.nextThink = copy.tick + 100000;
@@ -344,7 +345,7 @@ describe('save and load, the fingerprint and the checks on loading', () => {
     untilOpen(copy, o2);
     run(f.w, 50);
     run(copy, 50);
-    expect(hashWorld(copy)).toBe(hashWorld(f.w));
+    expect(deepHash(copy)).toBe(deepHash(f.w));
     expect(eventsWith(copy, ' came of age before ').map((e) => e.text)).toEqual(eventsWith(f.w, ' came of age before ').map((e) => e.text));
     expect(eventsWith(copy, ' came of age before ').length).toBe(1);
   });

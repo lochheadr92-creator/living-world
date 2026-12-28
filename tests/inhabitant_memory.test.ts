@@ -158,17 +158,16 @@ describe('persistent notes', () => {
     const back = deserializeWorld(serializeWorld(r.world));
     expect(back.inhabitants![r.id].notes).toEqual(stateOf(r.world, r.id).notes);
     expect(back.inhabitants![r.id].memory).toEqual(stateOf(r.world, r.id).memory);
-    expect(hashWorld(back)).toBe(hashWorld(r.world));
     expect(deepHash(back)).toBe(deepHash(r.world));
     runStandard(r.world, r.world.tick + 100);
     runStandard(back, back.tick + 100);
-    expect(hashWorld(back)).toBe(hashWorld(r.world));
+    expect(deepHash(back)).toBe(deepHash(r.world));
   });
 
   it('3. replay without a model to the same world and the same notes', async () => {
     const r = await noted('memory-replay', 500);
     const again = runReplay(deserializeWorld(r.start), r.transcript);
-    expect(hashWorld(again.world)).toBe(hashWorld(r.world));
+    expect(deepHash(again.world)).toBe(deepHash(r.world));
     expect(again.world.inhabitants![r.id].notes).toEqual(stateOf(r.world, r.id).notes);
     expect(notesHash(again.world.inhabitants![r.id].notes)).toBe(r.transcript.end!.notesHash);
   });

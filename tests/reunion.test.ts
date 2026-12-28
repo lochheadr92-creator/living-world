@@ -1,6 +1,7 @@
 // Rules 262 (bundle C, part 8): a reunion (src/sim/reunion.ts, the switch in src/sim/company_scenes.ts; the cue is noted in perception.ts, offered in
 // options_social.ts, played in act_misc.ts). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous behaviour. The last test runs an
 // ordinary world for two days and PRINTS what happened; it asserts nothing about how much.
+import { deepHash } from './helpers/golden';
 import { appendFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -438,7 +439,7 @@ describe('save, load, continue, and the saved state', () => {
     expect(events(mid).map((e) => e.text)).toEqual(events(g.w).map((e) => e.text));
     expect(events(g.w)).toHaveLength(1);
     expect(serializeWorld(mid)).toBe(serializeWorld(g.w));
-    expect(hashWorld(mid)).toBe(hashWorld(g.w));
+    expect(deepHash(mid)).toBe(deepHash(g.w));
   });
 
   it('the cue and the scene are in the world fingerprint', () => {

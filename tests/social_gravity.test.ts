@@ -1,4 +1,5 @@
 // Rules 314 (src/sim/social_gravity.ts, docs/SOCIAL_GRAVITY.md). Every situation here is staged.
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { parseIntervention } from '../scripts/lab/lab';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -320,7 +321,7 @@ it('a lent tool and a hard-day gift leave a warmth that fades, and a healthy gif
   expect(warmthOf(ada, bea.id)?.strength).toBe(FAVOR_STRENGTH);
   expect(conservationReport(w).ok).toBe(true);
   const loaded = deserializeWorld(serializeWorld(w));
-  expect(hashWorld(loaded)).toBe(hashWorld(w));
+  expect(deepHash(loaded)).toBe(deepHash(w));
   expect(loaded.persons.find((p) => p.name === 'Ada')?.relations[bea.id]?.favorWarmth?.strength).toBe(FAVOR_STRENGTH);
 });
 

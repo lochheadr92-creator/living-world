@@ -1,6 +1,7 @@
 // Rules 264 (bundle E, part 14): speaking for a shared building (src/sim/speak_for.ts, the switch in src/sim/together_scenes.ts; spoken in act_misc.ts at an evening fire
 // sitting and in occasions.ts on arriving at an occasion; the one answer is social.ts answerRecruit, shared with the private ask). Every situation here is STAGED: it
 // checks a rule, it is not an example of spontaneous behaviour. The ordinary-world smoke run for the whole bundle is the last test of tests/fetch_home.test.ts (it prints, and asserts nothing about how much).
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
 import { newActivity, startActivity } from '../src/sim/activities';
@@ -381,11 +382,11 @@ describe('save and load', () => {
     expect(speakAtFire(f.w, f.ada, a)).toBe(true);
     const json = serializeWorld(f.w);
     const g = deserializeWorld(json);
-    expect(hashWorld(g)).toBe(hashWorld(f.w));
+    expect(deepHash(g)).toBe(deepHash(f.w));
     expect(g.civicProjects![0].spoke).toBe(f.q.spoke);
     for (const w of [f.w, g]) for (const p of w.persons) p.nextThink = w.tick + 100000;
     for (let i = 0; i < 200; i++) { stepWorld(f.w); stepWorld(g); }
-    expect(hashWorld(g)).toBe(hashWorld(f.w));
+    expect(deepHash(g)).toBe(deepHash(f.w));
     expect(() => validateSpeech(g)).not.toThrow();
     g.civicProjects![0].spoke = g.tick + 5;
     expect(() => validateSpeech(g)).toThrow(/Invalid speech record/);

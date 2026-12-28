@@ -2,6 +2,7 @@
 // for every view (opportunities included) and drawing the lens must leave a seeded world exactly as an unwatched twin, tick for
 // tick. The twin is a second Game on the same settings that nobody looks at; the fingerprint and the full serialized state are
 // compared at checkpoints along the way, not only at the end.
+import { deepHash } from './helpers/golden';
 import { expect, it } from 'vitest';
 import { Game } from '../src/app/game';
 import { serializeWorld } from '../src/app/save';
@@ -47,7 +48,7 @@ it('card, viewer and lens observation leaves a seeded run identical to an unwatc
     }
     if (t % 300 === 0) for (const p of watched.world.persons) if (p.alive) { describePerson(watched.world, p.id, { opportunities: true }); looks++; }
     if (checkpoints.has(t)) {
-      expect(hashWorld(watched.world), `fingerprint at tick ${t}`).toBe(hashWorld(twin.world));
+      expect(deepHash(watched.world), `fingerprint at tick ${t}`).toBe(deepHash(twin.world));
       expect(serializeWorld(watched.world), `serialized state at tick ${t}`).toBe(serializeWorld(twin.world));
     }
   }

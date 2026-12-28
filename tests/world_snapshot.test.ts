@@ -1,5 +1,6 @@
 // The snapshot feed (src/app/world_snapshot.ts, scripts/snapshot_feed/server.ts) is a read only view: taking snapshots never changes a run,
 // the data is complete and finite, and the local server answers GET only, on this machine's own name only.
+import { deepHash } from './helpers/golden';
 import { request } from 'node:http';
 import { afterEach, expect, it } from 'vitest';
 import { Game } from '../src/app/game';
@@ -36,7 +37,7 @@ it('taking snapshots all through a run leaves it exactly as an untouched run: sa
     control.advanceTicks(5);
   }
   expect(watched.world.tick).toBe(400);
-  expect(hashWorld(watched.world)).toBe(hashWorld(control.world));
+  expect(deepHash(watched.world)).toBe(deepHash(control.world));
   expect(JSON.stringify(snapshotFrame(watched.world))).toBe(JSON.stringify(snapshotFrame(control.world)));
   expect(JSON.stringify(snapshotStructures(watched.world))).toBe(JSON.stringify(snapshotStructures(control.world)));
 });

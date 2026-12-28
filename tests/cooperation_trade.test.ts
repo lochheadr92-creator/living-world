@@ -16,6 +16,7 @@
 // is not out filling her pack with berries. With a full pack she does not ask at all and the project stalls - that is real
 // behaviour, held at the option layer by tests/project_ask.test.ts ("a yes they could not carry is not asked for at all"), and
 // it is the reason this corner does not leave her foraging.
+import { deepHash } from './helpers/golden';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createBuilding } from '../src/sim/buildings';
 import { generateOptions } from '../src/sim/decision';
@@ -160,6 +161,6 @@ describe('a project, an ask and a neighbour, with trades in force', () => {
     expect(b.req?.status).toBe(a.req?.status);
     expect(b.req?.delivered).toBe(a.req?.delivered);
     expect(b.madeAt).toBe(a.madeAt);
-    expect(hashWorld(b.w), 'the same state, to the hash').toBe(hashWorld(a.w));
+    expect(deepHash(b.w), 'the same state, to the hash').toBe(deepHash(a.w));
   }, 300_000);
 });

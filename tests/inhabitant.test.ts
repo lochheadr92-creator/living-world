@@ -35,9 +35,8 @@ describe('with nothing installed', () => {
     restore();
     const c = natural('inhabitant-off');
     run(c, 900);
-    expect(hashWorld(b)).toBe(hashWorld(a));
     expect(deepHash(b)).toBe(deepHash(a));
-    expect(hashWorld(c)).toBe(hashWorld(a));
+    expect(deepHash(c)).toBe(deepHash(a));
     expect(serializeWorld(a)).not.toContain('"inhabitants"');
   });
 
@@ -49,7 +48,7 @@ describe('with nothing installed', () => {
       run(b, 1);
       if (i % 30 === 0) for (const p of a.persons.slice(0, 6)) observeNow(a, p);
     }
-    expect(hashWorld(a)).toBe(hashWorld(b));
+    expect(deepHash(a)).toBe(deepHash(b));
   });
 });
 
@@ -190,7 +189,6 @@ describe('the transcript', () => {
     expect(live.transcript.calls.length).toBeGreaterThan(2);
     const again = runReplay(deserializeWorld(start), live.transcript);
     expect(hashWorld(again.world)).toBe(live.transcript.end!.hash);
-    expect(hashWorld(again.world)).toBe(hashWorld(live.world));
     expect(deepHash(again.world)).toBe(deepHash(live.world));
     expect(again.transcript.header.mode).toBe('live');
   });
@@ -243,11 +241,10 @@ describe('the transcript', () => {
     const w = live.world;
     const back = deserializeWorld(serializeWorld(w));
     expect(back.inhabitants).toEqual(w.inhabitants);
-    expect(hashWorld(back)).toBe(hashWorld(w));
     expect(deepHash(back)).toBe(deepHash(w));
     runStandard(w, w.tick + 200);
     runStandard(back, back.tick + 200);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
   });
 });
 
@@ -274,12 +271,12 @@ describe('a failing model', () => {
       expect(a.transcript.calls.length).toBeGreaterThan(0);
       for (const c of a.transcript.calls) expect(c.result!.status).toBe('fallback');
       expect(conservationReport(a.world).diffs).toEqual([]);
-      expect(hashWorld(b.world)).toBe(hashWorld(a.world));
+      expect(deepHash(b.world)).toBe(deepHash(a.world));
       expect(a.transcript.asks.every((x) => x.problem !== null)).toBe(true);
       expect(a.gate!.failures + a.gate!.refused).toBe(a.transcript.asks.length);
       // and the standard world for the same window is not what a failing model produces (the mark, the asks, the review rule differ)
       const again = runReplay(deserializeWorld(a.start), a.transcript);
-      expect(hashWorld(again.world)).toBe(hashWorld(a.world));
+      expect(deepHash(again.world)).toBe(deepHash(a.world));
     }
     const givenUp = await failing('inhabitant-fail', throwing, budget);
     expect(givenUp.gate!.givenUp).toMatch(/3 failures in a row/);

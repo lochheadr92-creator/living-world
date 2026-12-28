@@ -1,3 +1,4 @@
+import { deepHash } from './helpers/golden';
 import { afterEach, expect, it } from 'vitest';
 import { lifeTrace } from '../scripts/lab/life_trace';
 import { observeInhabitant } from '../src/agent/observe';
@@ -152,7 +153,7 @@ it.each([4, 5] as const)('preserves pending and heard accounts in format %i and 
   shareRumour(w, m, f);
   const entry = f.relations[child.id].birth!;
   expect(load().persons.find(p => p.id === f.id)?.relations[child.id].birth).toEqual(entry);
-  expect(hashWorld(load())).toBe(hashWorld(w));
+  expect(deepHash(load())).toBe(deepHash(w));
   const before = hashWorld(w);
   delete f.relations[child.id].birth;
   expect(hashWorld(w)).not.toBe(before);

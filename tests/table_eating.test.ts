@@ -198,12 +198,11 @@ describe('saves, replay and observation', () => {
     expect(ada.activity?.data.table).toBe(true);
     const back = deserializeWorld(serializeWorld(w));
     expect(back.settings.rulesVersion).toBe(CURRENT_RULES_VERSION);
-    expect(hashWorld(back)).toBe(hashWorld(w));
+    expect(deepHash(back)).toBe(deepHash(w));
     for (let i = 0; i < 300; i++) {
       stepWorld(w);
       stepWorld(back);
     }
-    expect(hashWorld(back)).toBe(hashWorld(w));
     expect(deepHash(back)).toBe(deepHash(w));
     expect(back.ledger.consumed).toEqual(w.ledger.consumed);
   });
@@ -213,7 +212,6 @@ describe('saves, replay and observation', () => {
     const b = scene().w;
     run(a, 500);
     run(b, 500);
-    expect(hashWorld(a)).toBe(hashWorld(b));
     expect(deepHash(a)).toBe(deepHash(b));
   });
 
@@ -222,7 +220,6 @@ describe('saves, replay and observation', () => {
     const plain = scene().w;
     run(watched, 500);
     for (let i = 0; i < 500; i++) stepWorld(plain);
-    expect(hashWorld(watched)).toBe(hashWorld(plain));
     expect(deepHash(watched)).toBe(deepHash(plain));
   });
 });

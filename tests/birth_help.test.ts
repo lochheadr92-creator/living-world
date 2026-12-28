@@ -2,6 +2,7 @@
 // optBirthHelp and lieInOption, answered in social.ts, the lying in in act_misc.ts, the helper's wait in welfare.ts, the birth in lifecycle.ts
 // giveBirth). Every situation here is STAGED: it checks a rule, it is not an example of spontaneous behaviour. The last test runs ordinary
 // worlds and PRINTS what happened; it asserts nothing about how much.
+import { deepHash } from './helpers/golden';
 import { appendFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deserializeWorld, serializeWorld } from '../src/app/save';
@@ -740,12 +741,12 @@ describe('the woman asks for herself (from a day before her time until she lies 
     const [r] = birthRequests(f.w);
     expect(f.w.tick).toBeLessThan(r.deadline!);
     const back = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     const r2 = back.requests.find((x) => x.id === r.id)!;
     expect([r2.deadline, r2.from, r2.destId, r2.status]).toEqual([r.deadline, f.mira.id, f.mira.id, 'promised']);
     expect(() => validateBirthHelp(back)).not.toThrow();
     for (const w of [f.w, back]) run(w, 1500);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     const line = (w: World) => w.events.filter((e) => e.text.includes('was born to')).map((e) => e.text);
     expect(line(back)).toEqual(line(f.w));
     expect(line(f.w).length).toBe(1);
@@ -825,11 +826,11 @@ describe('saved state', () => {
     run(f.w, 120);
     const text = serializeWorld(f.w);
     const back = deserializeWorld(text);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     const ticks = 700;
     run(f.w, ticks);
     run(back, ticks);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     const line = (w: World) => w.events.filter((e) => e.text.includes('was born to')).map((e) => e.text);
     expect(line(back)).toEqual(line(f.w));
     expect(line(f.w)[0]).toMatch(/with Ada there to help\.$/);
@@ -901,10 +902,10 @@ describe('rules 279: a child born on the way to the door leaves no lying-in mark
     expect(f.mira.lyingIn).toBeUndefined();
     expect(() => validateBirthHelp(f.w)).not.toThrow();
     const back = deserializeWorld(serializeWorld(f.w));
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     run(f.w, 300);
     run(back, 300);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
   });
 
   it('at 278 the same set-up still sets the mark after the birth (the old behaviour), and that world now saves and loads, and goes on as the original does', () => {
@@ -919,10 +920,10 @@ describe('rules 279: a child born on the way to the door leaves no lying-in mark
     const text = serializeWorld(f.w);
     const back = deserializeWorld(text);
     expect(back.persons.find((p) => p.id === f.mira.id)!.lyingIn).toBe(f.mira.lyingIn);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     run(f.w, 400);
     run(back, 400);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     expect(back.persons.find((p) => p.id === f.mira.id)!.lyingIn).toBe(f.mira.lyingIn);
   });
 
@@ -1033,7 +1034,7 @@ describe('rules 279: a child born on the way to the door leaves no lying-in mark
     f.mira.lyingIn = f.w.tick - 50;
     const back = deserializeWorld(serializeWorld(f.w));
     expect(back.persons.find((p) => p.id === f.mira.id)!.lyingIn).toBe(f.w.tick - 50);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
   });
 });
 
@@ -1072,12 +1073,12 @@ describe('an ask spoken just after the birth: the record it leaves does not stop
     for (const format of [4, 5] as const) {
       const back = deserializeWorld(serializeWorld(f.w, format));
       expect(back.persons.find((p) => p.id === f.mira.id)!.birthAsked, `format ${format}`).toBe(f.mira.birthAsked);
-      expect(hashWorld(back), `format ${format}`).toBe(hashWorld(f.w));
+      expect(deepHash(back), `format ${format}`).toBe(deepHash(f.w));
     }
     const back = deserializeWorld(serializeWorld(f.w));
     run(f.w, 600);
     run(back, 600);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     expect(conservationReport(back).ok).toBe(true);
   });
 
@@ -1120,7 +1121,7 @@ describe('an ask spoken just after the birth: the record it leaves does not stop
     f.mira.birthAsked = f.w.tick - 50;
     const back = deserializeWorld(serializeWorld(f.w, 5));
     expect(back.persons.find((p) => p.id === f.mira.id)!.birthAsked).toBe(f.w.tick - 50);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
   });
 });
 
@@ -1213,12 +1214,12 @@ describe('rules 306: nobody is asked to be with a woman whose child has already 
     const f = herOwn(306, 'loads');
     for (const format of [4, 5] as const) {
       const back = deserializeWorld(serializeWorld(f.w, format));
-      expect(hashWorld(back), `format ${format}`).toBe(hashWorld(f.w));
+      expect(deepHash(back), `format ${format}`).toBe(deepHash(f.w));
     }
     const back = deserializeWorld(serializeWorld(f.w));
     run(f.w, 600);
     run(back, 600);
-    expect(hashWorld(back)).toBe(hashWorld(f.w));
+    expect(deepHash(back)).toBe(deepHash(f.w));
     expect(conservationReport(back).ok).toBe(true);
     expect(birthRequests(f.w)).toHaveLength(0);
     expect(f.mira.birthAsked).toBeUndefined();

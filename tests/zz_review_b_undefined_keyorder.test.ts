@@ -1,5 +1,6 @@
 // Regression from review B: completing an upgrade deletes its temporary key.
 // A later upgrade must then have the same key order and exact saved state with or without an intervening load.
+import { deepHash } from './helpers/golden';
 import { expect, it } from 'vitest';
 import { serializeWorld, deserializeWorld } from '../src/app/save';
 import { completeSite, createSite } from '../src/sim/buildings';
@@ -40,6 +41,6 @@ it('completed upgrade keys stay absent, and a later upgrade continues exactly ac
   console.log(`keys before: ${keysBefore.join(',')}\nuninterrupted: ${orderA}\nloaded:        ${orderB}\nhash equal: ${hashWorld(w) === hashWorld(copy)}; deepEqualState: ${equal}; text equal: ${ta === tb}; diffs: ${diffs.join(' | ')}`);
   // Both structural state and exact serialized text must agree.
   expect(equal).toBe(true);
-  expect(hashWorld(w)).toBe(hashWorld(copy));
+  expect(deepHash(w)).toBe(deepHash(copy));
   expect(ta === tb, `serialized text should be identical but key order differs:\n${orderA}\n${orderB}`).toBe(true);
 });

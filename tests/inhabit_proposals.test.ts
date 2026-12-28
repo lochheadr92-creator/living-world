@@ -1,6 +1,7 @@
 // Proposed projects (docs/PROPOSED_PROJECTS.md): an outside controller may propose one bounded production goal; the engine validates
 // it from the person's own knowledge with the planner it already has, adopts it as the ordinary batch plan or refuses it with a
 // reason, chooses this moment's action itself, and from the next moment offers the plan's own steps. Nothing is made by proposing.
+import { deepHash } from './helpers/golden';
 import {expect,it} from 'vitest';
 import {cartProjectScene} from './helpers/cart_project';
 import {proposeProject,proposableItems} from '../src/sim/proposals';
@@ -59,7 +60,7 @@ it('the inhabitant protocol carries it: the scripted proposer records a replayab
  const repeats=t.calls.filter(c=>c.result?.status==='rejected'&&c.choice.kind==='propose');expect(repeats.length).toBeGreaterThan(3);const reasons=new Set(repeats.map(c=>c.result?.reason));expect(reasons.has('a batch plan ended less than a day ago')).toBe(true);for(const why of reasons)expect(why).toMatch(/^(a batch plan ended less than a day ago|already holding as many plans as one person keeps|one project at a time|not while something is actually wrong|no personally known way to obtain \w+|already seeing cart through)$/);
  expect(r.world.carts).toHaveLength(1);expect(r.world.carts[0].ownerHh).toBe(f.p.hhId);expect(r.world.ledger.consumed.planks).toBe(4);expect(conservationReport(r.world).ok).toBe(true);
  // exact replay from the transcript with no model; a tampered proposal is caught
- expect(hashWorld(runReplay(deserializeWorld(start),t).world)).toBe(hashWorld(r.world));
+ expect(deepHash(runReplay(deserializeWorld(start),t).world)).toBe(deepHash(r.world));
  const tampered=JSON.parse(JSON.stringify(t)) as Transcript;const c=tampered.calls.find(c=>c.result?.status==='proposed')!;(c.choice as {goal:{quantity:number}}).goal.quantity=2;
  expect(()=>runReplay(deserializeWorld(start),tampered)).toThrow(ReplayDiverged);
 });
