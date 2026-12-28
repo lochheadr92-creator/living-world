@@ -3,7 +3,7 @@
 // buildings, people, wolves and the viewport are redrawn on top ~4 times a second (the viewport follows the camera more often).
 import { BUILD_DEF } from '../sim/constants';
 import type { World } from '../sim/types';
-import { HALF_H, HALF_W, project } from '../render/iso';
+import { HALF_H, HALF_W, flatProject, flatUnproject, project, unproject } from '../render/iso';
 import { mapBounds, markScale, supersampling } from './minimapgeom';
 import { HOUSEHOLD_COLORS } from '../render/palette';
 import { Every, h, hexToRgb, setBool } from './dom';
@@ -62,7 +62,7 @@ export function createMinimap(ctx: UICtx, slots: Slots): Part {
   const mx = (sx: number) => ((sx - bounds.sxMin) / bounds.sxSpan) * size;
   const my = (sy: number) => (sy / bounds.sySpan) * size;
   const toMap = (wx: number, wy: number): [number, number] => {
-    const p = project(wx, wy);
+    const p = flatProject(wx, wy);
     return [mx(p.sx), my(p.sy)];
   };
 
@@ -260,19 +260,21 @@ export function createMinimap(ctx: UICtx, slots: Slots): Part {
       const cam = game.camera;
       const hw = r.width / (2 * cam.zoom);
       const hh = r.height / (2 * cam.zoom);
-      const x0 = mx(cam.x - hw);
-      const x1 = mx(cam.x + hw);
-      const y0 = my(cam.y - hh);
-      const y1 = my(cam.y + hh);
       g.save();
       g.beginPath();
       g.rect(0.5, 0.5, size - 1, size - 1);
       g.clip();
       g.fillStyle = 'rgba(255,255,255,0.08)';
-      g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      g.beginPath();
+      [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].forEach(([dx, dy], i) => {
+        const on = unproject(cam.x + dx, cam.y + dy), at = flatProject(on.x, on.y);
+        if (i) g.lineTo(mx(at.sx), my(at.sy)); else g.moveTo(mx(at.sx), my(at.sy));
+      });
+      g.closePath();
+      g.fill();
       g.strokeStyle = 'rgba(255,255,255,0.92)';
       g.lineWidth = 1.3;
-      g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      g.stroke();
       g.restore();
     }
     dirty = false;
@@ -285,8 +287,9 @@ export function createMinimap(ctx: UICtx, slots: Slots): Part {
     const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
     const v = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
     bounds = mapBounds(game.world);
-    game.camera.x = bounds.sxMin + u * bounds.sxSpan;
-    game.camera.y = v * bounds.sySpan;
+    const on = flatUnproject(bounds.sxMin + u * bounds.sxSpan, v * bounds.sySpan), to = project(on.x, on.y);
+    game.camera.x = to.sx;
+    game.camera.y = to.sy;
     game.fly = null;
     if (game.following) game.setFollow(false);
     dirty = true;
