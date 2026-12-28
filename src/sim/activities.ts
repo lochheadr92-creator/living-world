@@ -51,6 +51,7 @@ import type { Activity, Entity, NeedKey, Person, World } from './types';
 import { clamp, hyp, turnToward } from './util';
 import {recordRoutine} from './daily_routines';
 import {appraiseEnd,noteExposure} from './rules_327';
+import {noticeUse} from './useful_work';
 import {recallOnStart} from './rules_328';
 import { keepCount, putCountBack } from './picked_up';
 import {recordJourney} from './journey_state';
@@ -473,6 +474,7 @@ export function endActivity(world: World, p: Person, outcome: 'success' | 'faile
   // rules 327 (rules_327.ts): a failure in an area is an appraisal record; a completion only adds to that area's fatigue
   appraiseEnd(world,p,a,outcome,detail);
   noteExposure(world,p,a,outcome);
+  noticeUse(world,p,a); // rules 377 (useful_work.ts): a builder in sight sees what somebody got from their building
   recordJourney(world,p,a,outcome,detail);
   endCareAcquisition(world,p,a,outcome,detail);
   releaseClaims(world, a.claims);

@@ -991,6 +991,8 @@ export interface Building {
   built?: number;
   /** rules 186 (shared_builders.ts): `builtBy` lists everyone who gave work or materials, not only the finisher */
   builtAll?: true;
+  /** rules 377 (useful_work.ts): the builders who have seen somebody else get something from it; absent until one has */
+  sawUse?: number[];
   /** set while a home upgrade is under way (the site id) */
   upgrading?: number;
 }

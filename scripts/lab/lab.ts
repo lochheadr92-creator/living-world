@@ -86,6 +86,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { setUsefulAsLiking, setUsefulWork, usefulAsLiking, usefulWorkOn } from '../../src/sim/useful_work';
 import { failureCausesOn, incidentRule, setFailureCauses, setIncidentRule } from '../../src/sim/failure_lessons';
 import { REVIEW_FIX_PARTS, reviewFixOn, setReviewFix, type ReviewFixPart } from '../../src/sim/review_fixes';
 import { KNOWN_PEOPLE_PARTS, knownPeoplePartOn, setKnownPeople } from '../../src/sim/known_people';
@@ -1110,6 +1111,18 @@ export function parseIntervention(specIn: string): Intervention {
       const was = seasonNewsOn();
       setSeasonNews(false);
       return () => setSeasonNews(was);
+    },
+  };
+  // rules 377 (useful_work.ts): the change removed (equal to 376), and the comparison that credits it to building
+  if (kind === 'rich-no-377' || kind === 'rich-377-as-building') return {
+    spec: label,
+    summary: kind === 'rich-no-377' ? 'a builder takes no notice of others using their building, as before rules 377; no effect below it'
+      : 'comparison only: feeling useful also raises the liking for building',
+    apply: () => kind,
+    install() {
+      const wasOn = usefulWorkOn(), was = usefulAsLiking();
+      if (kind === 'rich-no-377') setUsefulWork(false); else setUsefulAsLiking(true);
+      return () => { setUsefulWork(wasOn); setUsefulAsLiking(was); };
     },
   };
   // rules 376 (failure_lessons.ts): the change removed (equal to 375), and the two three day experiments
