@@ -210,3 +210,9 @@ describe('the lab counts one world once', () => {
     expect([t2.asks, t2.units]).toEqual([1, 2]);
   });
 });
+
+it('the lab can remove the review fixes, together or one part at a time', async () => {
+  const { parseIntervention } = await import('../scripts/lab/lab');
+  const { REVIEW_FIX_PARTS } = await import('../src/sim/review_fixes');
+  for (const arm of ['rich-no-review-fixes', ...REVIEW_FIX_PARTS.map((k) => 'rich-no-review-fixes-' + k)]) expect(parseIntervention(arm).spec).toBe(arm);
+});

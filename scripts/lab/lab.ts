@@ -86,6 +86,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { REVIEW_FIX_PARTS, reviewFixOn, setReviewFix, type ReviewFixPart } from '../../src/sim/review_fixes';
 import { KNOWN_PEOPLE_PARTS, knownPeoplePartOn, setKnownPeople } from '../../src/sim/known_people';
 import type { KnownPeoplePart } from '../../src/sim/known_people';
 import { callAcrossOn, setCallAcross } from '../../src/sim/call_across';
@@ -1110,6 +1111,18 @@ export function parseIntervention(specIn: string): Intervention {
       return () => setSeasonNews(was);
     },
   };
+  // rules 374 and 375 (review_fixes.ts): the review fixes removed together, or one at a time
+  if (kind === 'rich-no-review-fixes' || (kind.startsWith('rich-no-review-fixes-') && (REVIEW_FIX_PARTS as readonly string[]).includes(kind.slice('rich-no-review-fixes-'.length)))) {
+    const parts = kind === 'rich-no-review-fixes' ? REVIEW_FIX_PARTS : [kind.slice('rich-no-review-fixes-'.length) as ReviewFixPart];
+    return {
+      spec: label, summary: `the review fixes removed (${parts.join(', ')}), as before rules 374 and 375; no effect below them`, apply: () => kind,
+      install() {
+        const was = parts.map((q) => [q, reviewFixOn(q)] as const);
+        for (const q of parts) setReviewFix(q, false);
+        return () => { for (const [q, v] of was) setReviewFix(q, v); };
+      },
+    };
+  }
   // rules 373 (known_people.ts): all four parts removed (equal to rules 372), and each part alone
   if (kind === 'rich-no-known-people' || (kind.startsWith('rich-no-known-people-') && (KNOWN_PEOPLE_PARTS as readonly string[]).includes(kind.slice('rich-no-known-people-'.length)))) {
     const parts = kind === 'rich-no-known-people' ? KNOWN_PEOPLE_PARTS : [kind.slice('rich-no-known-people-'.length) as KnownPeoplePart];
