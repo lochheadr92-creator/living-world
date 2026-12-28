@@ -345,7 +345,8 @@ describe('save and load, the fingerprint and the checks on loading', () => {
     untilOpen(copy, o2);
     run(f.w, 50);
     run(copy, 50);
-    expect(deepHash(copy)).toBe(deepHash(f.w));
+    // compact hash: the setup above gives the two worlds different nextThink on purpose
+    expect(hashWorld(copy)).toBe(hashWorld(f.w));
     expect(eventsWith(copy, ' came of age before ').map((e) => e.text)).toEqual(eventsWith(f.w, ' came of age before ').map((e) => e.text));
     expect(eventsWith(copy, ' came of age before ').length).toBe(1);
   });

@@ -1648,7 +1648,7 @@ export class ProjectTally {
     }
   }
   get units(): number {
-    let n = -this.oldUnits;
+    let n = 0 - this.oldUnits; // not -oldUnits: that is -0 when nothing is old
     for (const v of this.delivered.values()) n += v;
     return n;
   }

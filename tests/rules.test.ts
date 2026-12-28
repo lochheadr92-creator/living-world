@@ -211,7 +211,8 @@ describe('the ordinary world does not notice', () => {
     const b = natural('rules-neutral', { ruleSet: 'ordinary' });
     run(a, 1200);
     run(b, 1200);
-    expect(deepHash(b)).toBe(deepHash(a));
+    // compact hash: the two worlds differ in their recorded settings on purpose
+    expect(hashWorld(b)).toBe(hashWorld(a));
   });
 
   it('a scaled world runs, keeps its books, and is not the ordinary world', () => {

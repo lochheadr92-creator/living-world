@@ -50,7 +50,8 @@ it('reproduces generation and continuation and excludes observation choices from
   const restored = deserializeWorld(serializeWorld(first,5));
   for(let i=0;i<90;i++) for(const world of [first,other,restored]) stepWorld(world);
   expect(deepHash(restored)).toBe(deepHash(first));
-  expect(deepHash(other)).toBe(deepHash(first));
+  // compact hash: the two worlds differ in their recorded observation settings on purpose
+  expect(hashWorld(other)).toBe(hashWorld(first));
   expect(restored.settings.experiment).toEqual(settings.experiment);
 });
 
