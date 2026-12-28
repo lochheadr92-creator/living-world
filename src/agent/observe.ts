@@ -596,7 +596,7 @@ export function observeInhabitant(world: World, p: Person, ctx: Ctx, ranked: Opt
     about: nameOf(world, c.about),
     kind: c.kind === 'missing' ? 'has not been seen for a while' : `looked ${c.kind}`,
     seen: ageText(world, version, c.seen),
-    source: c.src === 'seen' ? 'saw it myself' : `told by ${nameOf(world, c.from)}`,
+    source: c.src === 'seen' ? 'saw it myself' : `told by ${nameOf(world, c.from)}${c.first && c.first !== c.from ? `, first seen by ${nameOf(world, c.first)}` : ''}`,
   }));
 
   const requests: InhabitantObservation['people']['requests'] = [];

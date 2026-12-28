@@ -12,6 +12,7 @@ import {hasMeetingKnowledge,hearInvitation,hearReply,personalMeal,endMeetingKnow
 import { MEAL_JOIN, mealJoinEase, seatAtStartingMeal, startingMeal } from './social_gravity';
 import { faceToward, newActivity, registerHandler, standSpotFor } from './activities';
 import { hallNewsPhase, standableMealSpot } from './hall_repair';
+import { hasReviewFix } from './review_fixes';
 import { isRich, think } from './mood';
 import { expose } from './illness';
 import type { WorkResult } from './activities';
@@ -739,6 +740,7 @@ function hallGossip(world: World): void {
     const present: Person[] = [];
     for (const p of world.persons) {
       if (!p.alive || p.pose === 'sleep' || p.convId) continue;
+      if (p.indoors && hasReviewFix(world, 'halltalk')) continue; // rules 375: somebody behind a closed door is not in the hall
       if (hyp(p.x - (b.x + b.w / 2), p.y - (b.y + b.h / 2)) <= 4) present.push(p);
     }
     if (present.length < 2) continue;

@@ -535,5 +535,5 @@ export function grievanceViews(world: World, p: Person): GrievanceView[] {
 }
 
 export function concernViews(world: World, p: Person): { about: string; kind: string; seen: string; source: string }[] {
-  return p.concerns.map((c) => ({ about: nameOf(world, c.about), kind: c.kind === 'missing' ? 'has not been seen for a while' : `looked ${c.kind}`, seen: ago(world, c.seen), source: c.src === 'seen' ? 'saw it themself' : `told by ${nameOf(world, c.from)}` }));
+  return p.concerns.map((c) => ({ about: nameOf(world, c.about), kind: c.kind === 'missing' ? 'has not been seen for a while' : `looked ${c.kind}`, seen: ago(world, c.seen), source: c.src === 'seen' ? 'saw it themself' : `told by ${nameOf(world, c.from)}${c.first && c.first !== c.from ? `, first seen by ${nameOf(world, c.first)}` : ''}` }));
 }

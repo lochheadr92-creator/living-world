@@ -24,6 +24,7 @@ import { childLeavesToWork } from './parent_decides';
 import { foodRelief } from './relief';
 import { GATHERING_FUEL, HOST_FIRE_ASK_WEIGHT, SWAP_RELIEF_CAP, hasGatheringFire, hasSwapWorth, swapReliefWorth } from './swap_and_fire';
 import { knownSiteWait, stallLiftsSelfFetch, stalledAskWorth } from './stalled_ask';
+import { hasReviewFix } from './review_fixes';
 import { mealOf } from './meals';
 import {CHILD_TIMES,wantsChildTime,childTimeName,childTimeTicks} from './childhood';
 import {companyReason} from './companionship';
@@ -504,7 +505,7 @@ function optRequest(ctx: Ctx): void {
       const selfFetch = ctx.options.some((o) => (o.kind === 'gather' || o.kind === 'operate' || o.kind === 'withdraw') && o.tag === 'site' && o.eta < 260);
       // rules 201 (stalled_ask.ts): how long this person can know their own site to have waited
       const siteNow = world.byId.get(b.id);
-      const waited = siteNow && siteNow.ent === 'site' ? knownSiteWait(world, Math.max(siteNow.lastWorkTick, siteNow.createdTick), b.seen, b.src === 'seen') : 0;
+      const waited = siteNow && siteNow.ent === 'site' ? knownSiteWait(world, hasReviewFix(world, 'unseen') ? b.worked ?? b.seen : Math.max(siteNow.lastWorkTick, siteNow.createdTick), b.seen, b.src === 'seen') : 0;
       if (selfFetch && !stallLiftsSelfFetch(world, waited)) continue;
       const stall = stalledAskWorth(world, waited);
       for (const c of cands) {

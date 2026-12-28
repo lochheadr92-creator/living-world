@@ -1,3 +1,4 @@
+import { hasReviewFix } from './review_fixes';
 import { FARM_FOODS } from './constants';
 import { noteFed } from './child_feeding';
 import {hasPromiseExpectations} from './promise_expectations';
@@ -107,7 +108,8 @@ export function shareConcerns(world: World, S: Person, L: Person): number {
     if (!cares) continue;
     if (L.concerns.some((x) => x.about === c.about && x.seen >= c.seen)) continue;
     L.concerns = L.concerns.filter((x) => x.about !== c.about);
-    L.concerns.push({ about: c.about, kind: c.kind, seen: c.seen, src: 'told', from: S.id, checked: -99999 });
+    const first = hasReviewFix(world, 'witness') ? c.first ?? (c.src === 'seen' ? c.from : undefined) : undefined;
+    L.concerns.push({ about: c.about, kind: c.kind, seen: c.seen, src: 'told', from: S.id, checked: -99999, ...(first ? { first } : {}) });
     if (L.concerns.length > MAX_CONCERNS) L.concerns.sort((a, b) => b.seen - a.seen), (L.concerns.length = MAX_CONCERNS);
     addLog(world, L, 'social', `${S.name} told me ${name} ${c.kind === 'newborn' ? 'has a new baby' : `looked ${KIND_WORD[c.kind]}`} not long ago.`);
     n++;

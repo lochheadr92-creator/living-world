@@ -42,12 +42,13 @@ const fade = (world: World, r: Rumour): number => Math.max(0, 1 - (world.tick - 
 export const heardBy = (p: Person): Rumour[] => p.heard ?? [];
 
 /** Something `p` saw with their own eyes, about `about`: kept as a first-hand story. Rich only. */
-export function noteDeed(world: World, p: Person, about: Pick<Person, 'id'>, kind: RumourKind, text: string, relationshipApplied = false, death?: DeathNotice, birth?: BirthNotice): void {
+export function noteDeed(world: World, p: Person, about: Pick<Person, 'id'>, kind: RumourKind, text: string, relationshipApplied = false, death?: DeathNotice, birth?: BirthNotice, withId?: number): void {
   if (!isRich(world) || p === about || !p.alive) return;
-  keep(world, p, { about: about.id, kind, tick: world.tick, from: 0, origin: p.id, hops: 0, weight: 1, text, ...(death ? { death } : {}), ...(birth ? { birth: { ...birth } } : {}), ...(singleCountFor(world) && relationshipApplied ? { relationshipApplied: true } : {}) });
+  keep(world, p, { about: about.id, kind, tick: world.tick, from: 0, origin: p.id, hops: 0, weight: 1, text, ...(death ? { death } : {}), ...(birth ? { birth: { ...birth } } : {}), ...(withId ? { with: withId } : {}), ...(singleCountFor(world) && relationshipApplied ? { relationshipApplied: true } : {}) });
 }
 
 function sameStory(a:Rumour,b:Rumour):boolean {
+ if (a.with && b.with && a.with !== b.with) return false; // rules 375: two quarrels with different people are two stories
  if (a.birth || b.birth) return !!a.birth && a.birth.id === b.birth?.id;
  return a.death || b.death ? !!a.death && a.death.id===b.death?.id : a.about===b.about && a.kind===b.kind && Math.abs(a.tick-b.tick)<DAY/2;
 }

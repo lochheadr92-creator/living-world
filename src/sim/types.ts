@@ -113,6 +113,8 @@ export interface Belief {
   /** Contents-specific precision, date and provenance; the item proxy itself retains its historical meaning. */
   stockObservation?: import('./stock_observation').StockMemory;
   need?: Items;
+  /** rules 375 (review_fixes.ts): on a site, when it had last been worked as of this sighting */
+  worked?: number;
   state?: string;
   /** Dated observation of parts still inside a carcass, not withdrawable goods. */
   gear?:Pick<GearState,'kind'|'toolId'|'hhId'|'readyAt'|'state'|'checked'|'bodyId'> & {wear:number;catch:number};
@@ -637,6 +639,8 @@ export interface Rumour {
   text: string;
   /** rules 360 (found_missing.ts): the building food was seen taken from, on a story of a taking */
   store?: number;
+  /** rules 375 (review_fixes.ts): on a quarrel, the other person in it */
+  with?: number;
 }
 
 /** a gathering at a place and a time (occasions.ts; rich worlds only) */
@@ -906,6 +910,8 @@ export interface Concern {
   from: number;
   /** last time someone checked on it (cooldown) */
   checked: number;
+  /** rules 375 (review_fixes.ts): who first saw it, once it has been passed on */
+  first?: number;
 }
 
 // ───────────────────────────── world objects ─────────────────────────────

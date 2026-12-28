@@ -1,3 +1,4 @@
+﻿import { hasReviewFix } from './review_fixes';
 import { listChanged } from './belief_reads';
 import { reconsiderPatch } from './home_maintenance';
 import { farmEnabled, speciesOf, maturity } from './farm_species';
@@ -91,6 +92,7 @@ export function snapshotEntity(world: World, e: Entity, tick: number, held?: Too
       b.btype = e.type;
       b.hh = e.hhId;
       b.need = missingMaterials(e);
+      if (hasReviewFix(world, 'unseen')) b.worked = Math.max(e.lastWorkTick, e.createdTick);
       b.progress = e.workTotal > 0 ? e.work / e.workTotal : 0;
       return b;
     }
@@ -225,7 +227,7 @@ function noteDepletedSource(world: World, p: Person, e: Source, b: Pick<Belief, 
   addLog(world, p, 'info', `The ${SOURCE_NOUN[e.type] ?? e.type} ${who} (about ${old.amount}, ${age} min old) ${state} when I got close.`);
 }
 
-// ───────── looking again at what one has already seen for oneself ─────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€ looking again at what one has already seen for oneself â”€â”€â”€â”€â”€â”€â”€â”€â”€
 //
 // Nearly every sight is of something the person saw a moment ago, and the only thing new about it is the date. A second look used
 // to build the whole record again and put it in the place of the first. Where the record would come out with the same fields, the

@@ -73,6 +73,7 @@ import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
 import { FRICTION_WILLINGNESS, frictionBetween, refusalReason } from './rules_318';
 import { linkCause } from './causal_events';
 import { couldWitness, hasWitnessSight } from './witness_sight';
+import { hasReviewFix } from './review_fixes';
 import { hasKnownHands, knownHands } from './known_hands';
 import { rememberedMaterialStores, usesMaterialStock } from './material_stock';
 import { noteWedding } from './occasions';
@@ -276,7 +277,7 @@ export function witness(world: World, kind: 'gift' | 'quarrel' | 'help', actor: 
     } else {
       adjustRel(w, actor.id, world.tick, { aff: -1.1, trust: -1.1, note: `saw ${actor.name} quarrel` });
       adjustRel(w, other.id, world.tick, { aff: -0.6, note: `saw ${other.name} quarrel` });
-      noteDeed(world, w, actor, 'quarrelsome', `${actor.name} picked a quarrel with ${other.name}`, true);
+      noteDeed(world, w, actor, 'quarrelsome', `${actor.name} picked a quarrel with ${other.name}`, true, undefined, undefined, hasReviewFix(world, 'mediator') ? other.id : undefined);
     }
   }
 }
