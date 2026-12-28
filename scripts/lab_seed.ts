@@ -80,6 +80,8 @@ if(arm){
  emit(runBranch(serializeWorld(world),parseIntervention(arm),days,sample),true);
  assertLabSourceUnchanged(provenance);
  console.log(JSON.stringify({seed,arm,done:true}));
+ // a piped write can still be queued on Linux, and exit drops it: the row is large (provenance names every source file)
+ await new Promise<void>((done) => process.stdout.write('', () => done()));
  process.exit(0);
 }
 runLab(world,fork,days,branches,sample,emit);
