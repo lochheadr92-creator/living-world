@@ -1,3 +1,4 @@
+import { hasReviewFix } from './review_fixes';
 import { lift } from './mood';
 import { sleepTick, woke } from './wellbeing';
 import { AWAKE_REST, hasColdWaking, SLEEP_WARMTH, wokeFromCold } from './cold_waking';
@@ -240,7 +241,9 @@ registerHandler('flee', {
     }
     return 'continue';
   },
-  onEnd(world, p, a) {
+  onEnd(world, p, a, outcome) {
+    // rules 374 (escape.ts): only somebody who got where they were going has made it
+    if (hasReviewFix(world, 'escape') && (outcome !== 'success' || a.phase !== 'work' || a.data.cornered)) return;
     addLog(world, p, 'danger', 'Made it to safety.');
   },
 });

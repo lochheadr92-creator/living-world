@@ -207,7 +207,7 @@ export function createPlansBlock(ctx: UICtx, hooks: BlockHooks): Block & { wants
       setHidden(suspended, !s);
       if (s) {
         setText(susLabel, s.label);
-        setText(susMeta, `${cap(s.goal)}. Put aside ${s.since}; can resume when conditions allow.`);
+        setText(susMeta, `${cap(s.goal)}. ${s.since}; can resume when conditions allow.`);
         susBar.set(s.progress);
       }
       planList.sync(v.plans, (pl) => String(pl.id));

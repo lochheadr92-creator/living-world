@@ -1,3 +1,4 @@
+import type { KeptCount } from './picked_up';
 import { FARM_FOODS } from './constants';
 // Derived observer views for the compact resident card and the full character viewer (ui/person.ts): a one-line status, the
 // immediate intent and its place on the map, a provenance cue for the thing the person is acting on, the carried goods that
@@ -193,7 +194,12 @@ export function relevantItems(p: Person): { kind: ItemKind; n: number }[] {
 export function suspendedView(world: World, p: Person): SuspendedView | null {
   const s = p.suspended;
   if (!s) return null;
-  return { label: s.label, goal: s.goal, progress: s.duration > 0 ? Math.min(1, s.progress / s.duration) : 0, since: worldAge(world.tick, s.start) };
+  // the hold keeps the count aside (rules 233, picked_up.ts), so the piece in hand is read from there
+  const kept = s.data.kept as KeptCount | undefined;
+  const done = kept ? kept.progress : s.progress, of = kept ? kept.duration : s.duration;
+  const held = s.data.heldAt as number | undefined;
+  return { label: s.label, goal: s.goal, progress: of > 0 ? Math.min(1, done / of) : 0,
+    since: held !== undefined ? `Put aside ${worldAge(world.tick, held)}` : `Begun ${worldAge(world.tick, s.start)}, then put aside` };
 }
 
 function worldCheck(world: World, b: Belief): KnowledgeItemView['worldCheck'] {

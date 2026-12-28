@@ -23,6 +23,7 @@ import {hasOccasionRecovery,occasionResumeFailure} from './occasion_recovery';
 import {hasSuspendedEndings,ordinaryResumeFailure} from './suspended_endings';
 import {runsRulesVersion} from './rulesversion';
 import { closeDecision } from './decision_ledger';
+import { hasReviewFix } from './review_fixes';
 import { floodMovementBlocked, floodSpeed, hasFloodAccess, knownFloodCosts, observeFlood } from './flood';
 import { floodEscapePath, waitForFlood } from './flood_access';
 import { injuryFactor } from './life';
@@ -671,6 +672,8 @@ export function suspendActivity(world: World, p: Person): void {
     a.progress = 0;
     a.pprogress = 0;
   }
+  // rules 374 (R16): the card says when work was put aside, not when it was begun
+  if (hasReviewFix(world, 'escape')) a.data.heldAt = world.tick;
   p.suspended = a;
   p.activity = null;
 }

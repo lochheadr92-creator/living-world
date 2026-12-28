@@ -9,6 +9,8 @@ import { estimatedAmount } from './knowledge';
 import { eta as etaTo } from './optutil';
 import type { Ctx, Option } from './optutil';
 import { isHomeType } from './constants';
+import { hasMeetingKnowledge, personalMeal } from './meeting_knowledge';
+import { hasReviewFix } from './review_fixes';
 import type { Belief } from './types';
 
 /**
@@ -102,6 +104,20 @@ export interface GuardVerdict {
   why: string;
 }
 
+/** how near a laid table has to be for somebody who has not yet sat at it to see what is on it (tiles) */
+const TABLE_IN_SIGHT = 12;
+
+/** Rules 374 (review_fixes.ts, part meal): a table they can see laid, or have seen laid, is food at the end of the walk. */
+function seesLaidTable(ctx: Ctx, o: Option): boolean {
+  const { world, p } = ctx;
+  if (!hasReviewFix(world, 'meal')) return false;
+  const m = world.meals.find((x) => x.id === Number(o.key.split(':')[1]));
+  if (!m || m.status === 'done' || m.status === 'cancelled') return false;
+  const known = hasMeetingKnowledge(world) ? personalMeal(m, p) : m;
+  if (!known || known.status === 'done' || known.status === 'cancelled' || foodUnits(m.table) <= 0) return false;
+  return !!m.heard?.[p.id]?.sawTable || Math.hypot(known.x - p.x, known.y - p.y) <= TABLE_IN_SIGHT;
+}
+
 /** Is this discretionary option safe to take on? Survival options and fleeing are never held back. */
 export function guardOption(ctx: Ctx, o: Option, water: Relief | null, food: Relief | null): GuardVerdict {
   if (o.need !== null || NOT_GUARDED.has(o.kind)) return { ok: true, why: '' };
@@ -111,7 +127,9 @@ export function guardOption(ctx: Ctx, o: Option, water: Relief | null, food: Rel
     const left = daylightLeft(ctx);
     if (left < o.eta * 0.8 + 60) return { ok: false, why: 'would not be home before dark with wolves about' };
   }
+  const fed = o.kind === 'attend_meal' && seesLaidTable(ctx, o);
   for (const [need, relief] of [['thirst', water], ['hunger', food]] as ['thirst' | 'hunger', Relief | null][]) {
+    if (need === 'hunger' && fed) continue;
     // already at (or on the way to) relief, or the job is short: nothing to fear
     if (relief && relief.eta < 25 && o.eta < 200) continue;
     const r = projected(ctx, need, o.eta, relief);

@@ -67,6 +67,8 @@ import { hyp } from './util';
 import { householdById } from './households';
 import { huntOptions } from './hunting';
 import { defenceOptions } from './defence';
+import { escapeTo, type Refuge } from './escape';
+import { hasReviewFix } from './review_fixes';
 const FOOD_KINDS = ['berry_bush', 'fruit_tree', 'wild_grain', 'fish_spot'] as const;
 
 // ───────────────────────── flee ─────────────────────────
@@ -110,7 +112,8 @@ function optFlee(ctx: Ctx): void {
   if ((near >= 2 || atFire || atHut) && td > 3.5) return;
 
   // choose a refuge among places they know about
-  let best: { x: number; y: number; score: number; what: string; homeId?: number } | null = null;
+  let best: Refuge | null = null;
+  const refuges: Refuge[] = [];
   for (const b of beliefsByKind(p, ['building'])) {
     const isFire = b.btype === 'fire' && (b.fuel ?? 0) - (world.tick - b.seen) > 0;
     const isHome = isHomeType(b.btype) && b.hh === p.hhId;
@@ -119,7 +122,9 @@ function optFlee(ctx: Ctx): void {
     const dTh = hyp(b.x - tx, b.y - ty);
     if (dTh < dMe * 0.7) continue; // would run toward the danger
     const score = -dMe + 0.6 * dTh + (isFire ? 3 : 4);
-    if (!best || score > best.score) best = { x: b.x, y: b.y, score, what: isFire ? 'the fire' : 'home', homeId: isHome ? b.id : undefined };
+    const refuge: Refuge = { x: b.x, y: b.y, score, what: isFire ? 'the fire' : 'home', homeId: isHome ? b.id : undefined };
+    refuges.push(refuge);
+    if (!best || score > best.score) best = refuge;
   }
   for (const s of ctx.seenPersons) {
     if (s.child) continue;
@@ -127,6 +132,7 @@ function optFlee(ctx: Ctx): void {
     const dTh = hyp(s.x - tx, s.y - ty);
     if (dTh < dMe) continue;
     const score = -dMe * 1.15 + 0.5 * dTh - 2;
+    refuges.push({ x: s.x, y: s.y, score, what: 'other people' });
     if (!best || score > best.score) best = { x: s.x, y: s.y, score, what: 'other people' };
   }
   if (!best) {
@@ -149,25 +155,39 @@ function optFlee(ctx: Ctx): void {
     targetId: 0,
     make: () => {
       // find a tile the person can actually reach near the chosen refuge
+      const beside = (x: number, y: number) => spotNear(world, p, { id: 0, kind: 'building', x, y, amount: 0, max: 0, seen: 0, src: 'seen', from: 0, learned: 0 });
       let sx = bx;
       let sy = by;
-      const spot = spotNear(world, p, { id: 0, kind: 'building', x: bx, y: by, amount: 0, max: 0, seen: 0, src: 'seen', from: 0, learned: 0 });
-      if (spot) {
-        sx = spot.x;
-        sy = spot.y;
+      let toward = what;
+      let homeId = best?.homeId;
+      let cornered = false;
+      // rules 374 (escape.ts): only where they can walk; before it, the first choice whether or not there was a way
+      if (hasReviewFix(world, 'escape')) {
+        const to = escapeTo(world, p, { x: tx, y: ty }, refuges, (r) => beside(Math.min(world.W - 2, Math.max(2, r.x)), Math.min(world.H - 2, Math.max(2, r.y))));
+        sx = to.x;
+        sy = to.y;
+        toward = to.what;
+        homeId = to.homeId;
+        cornered = !!to.cornered;
+      } else {
+        const spot = beside(bx, by);
+        if (spot) {
+          sx = spot.x;
+          sy = spot.y;
+        }
       }
       return newActivity(world, p, {
         kind: 'flee',
-        label: `Running from the wolf toward ${what}`,
+        label: cornered ? 'Cornered by the wolf, with nowhere to run' : `Running from the wolf toward ${toward}`,
         goal: 'to reach safety',
         need: 'safety',
-        ...(hasHabitation(world) && best?.homeId ? { targetId: best.homeId, targetType: 'building' } : {}),
+        ...(hasHabitation(world) && homeId ? { targetId: homeId, targetType: 'building' } : {}),
         spotX: sx,
         spotY: sy,
         utility: sc.total,
         minCommit: 30,
-        maxTicks: 260,
-        data: { run: true, ...(hasHabitation(world) && best?.homeId ? { homeRefuge: true } : {}) },
+        maxTicks: cornered ? 30 : 260,
+        data: { run: true, ...(hasHabitation(world) && homeId ? { homeRefuge: true } : {}), ...(cornered ? { cornered: true, logged: true } : {}) },
       });
     },
   });

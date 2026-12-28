@@ -538,6 +538,10 @@ export function auditOpportunities(world: World, p: Person): OpportunityView[] {
   const chosenLabel = p.activity ? p.activity.label : ranked[0]?.label;
   const chosenUtil = p.activity ? p.activity.utility : ranked[0]?.util ?? 0;
   const out: Omit<OpportunityView, 'ranking'>[] = [];
+  // only what survived the hard filters is a choice they really have
+  const open = new Set(ranked.map((o) => o.key));
+  // what the record says they passed over when they made the choice they are on
+  const made = p.activity ? (p.decisions ?? []).find((d) => d.activityId === p.activity!.id) : undefined;
   const dist = (x: number, y: number) => hyp(x - p.x, y - p.y);
   // The existing pure ranking supplies a present response check, not a new historical decision.
   // Keep this bounded and use the actor's remembered coordinates, never remote live protection.
@@ -556,19 +560,27 @@ export function auditOpportunities(world: World, p: Person): OpportunityView[] {
   const classify = (e: Entity, what: string, x: number, y: number, needed: string): Omit<OpportunityView, 'ranking'> => {
     const b = p.beliefs[e.id];
     const d = dist(x, y);
-    if (!b) return { id: e.id, what, status: 'unaware', detail: 'Has never seen it or been told about it.', distance: d, x, y };
-    const opt = ctx.options.find((o) => o.targetId === e.id && o.kind !== 'socialize');
+    // a place let go of (rules 368) may well have been seen once, so no more than this can be said
+    if (!b) return { id: e.id, what, status: 'unaware', detail: 'Does not remember it now.', distance: d, x, y };
+    const opt = ranked.find((o) => o.targetId === e.id && o.kind !== 'socialize') ?? ctx.options.find((o) => o.targetId === e.id && o.kind !== 'socialize');
     if (opt) {
       if (chosenKey && opt.key === chosenKey) return { id: e.id, what, status: 'chosen', detail: 'This is what they are doing about it.', distance: d, x, y };
-      return {
+      if (open.has(opt.key)) return {
         id: e.id,
         what,
         status: 'passed over',
-        detail: `Considered (score ${Math.round(opt.util)}) but preferred “${chosenLabel ?? 'something else'}” (${Math.round(chosenUtil)}).`,
+        detail: made?.passedOver.includes(opt.label)
+          ? `Passed over when they chose “${made.chosen}”.`
+          : p.activity
+            ? `Open to them as things stand (score ${Math.round(opt.util)}). They are on “${p.activity.label}”, chosen earlier.`
+            : `Considered (score ${Math.round(opt.util)}) but preferred “${chosenLabel ?? 'something else'}” (${Math.round(chosenUtil)}).`,
         distance: d,
         x,
         y,
       };
+      const failed = recentFailure(world, p, e.id, 900);
+      if (failed) return { id: e.id, what, status: 'failed before', detail: `Tried ${agoText(world, failed.tick)}: ${failed.reason}.`, distance: d, x, y };
+      return { id: e.id, what, status: 'blocked', detail: 'Not open to them just now.', distance: d, x, y };
     }
     const blk = ctx.blocked.find((o) => o.targetId === e.id);
     if (blk) return { id: e.id, what, status: 'blocked', detail: `Cannot use it: ${blk.blocked}.`, distance: d, x, y };
