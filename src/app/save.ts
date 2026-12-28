@@ -1,3 +1,4 @@
+import { RULES_SUPPORT_FLOOR } from '../sim/support_floor';
 import { prepareExperimentSettings } from '../sim/experiment';
 import { validateOccupations } from '../sim/occupation';
 import {validateFinalAccounts} from '../sim/final_account';
@@ -934,9 +935,19 @@ function runsOneTick(text: string): boolean {
   }
 }
 
+/** why the last load was turned away, when there is a plain reason to give; null otherwise */
+let refusal: string | null = null;
+export const loadRefusal = (): string | null => refusal;
+export const FLOOR_REFUSAL = `That save is from rules older than ${RULES_SUPPORT_FLOOR}, which this version no longer loads. The save has not been changed or removed, and the world you are watching was kept.`;
+
 /** swap in a world read from a save, once it has been checked; false leaves the running world as it was */
 function restoreChecked(game: SaveTarget, got: { settings: Settings; text: string }): boolean {
   const world = deserializeWorld(got.text);
+  // the support floor is the game's rule, held here at its own load; deserializeWorld still reads old worlds for the pins and tools
+  if ((world.settings.rulesVersion ?? 0) < RULES_SUPPORT_FLOOR) {
+    refusal = FLOOR_REFUSAL;
+    return false;
+  }
   if (!runsOneTick(got.text)) return false;
   // the stored save is not written by a load; a repair shows only in the world that is now running, and is told here once
   for (const r of loadRepairsOf(world)) console.info(`living-world: load repair: ${r.detail}`);
@@ -946,6 +957,7 @@ function restoreChecked(game: SaveTarget, got: { settings: Settings; text: strin
 
 /** Replace the running world with the saved one. Resolves false if there is none, it cannot be read, or it cannot run a tick. */
 export async function loadGame(game: SaveTarget): Promise<boolean> {
+  refusal = null;
   try {
     const got = await readSaved(savedGameInfo());
     if (!got) return false;
@@ -1041,6 +1053,7 @@ export function describeAutosave(info: SaveInfo): boolean {
 
 /** Replace the running world with the autosaved one, checked the same way as a save. */
 export async function loadAutosave(game: SaveTarget): Promise<boolean> {
+  refusal = null;
   try {
     const rec = await dbGet(DB_AUTO_KEY);
     if (!rec) return false;

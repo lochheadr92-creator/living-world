@@ -1,15 +1,19 @@
+import { Game } from '../src/app/game';
 // Where a save is kept: IndexedDB when there is one, localStorage when there is not or it fails; and what happens to a save made before.
 import 'fake-indexeddb/auto';
 import {gunzipSync} from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { autosaveGame, autosaveInfo, loadAutosave, loadGame, saveGame, savedGameInfo, hasSavedGame, serializeWorld } from '../src/app/save';
+import { autosaveGame, autosaveInfo, loadAutosave, loadGame, loadRefusal, FLOOR_REFUSAL, saveGame, savedGameInfo, hasSavedGame, serializeWorld } from '../src/app/save';
 import { nightAuditWorld } from '../scripts/fixtures/night_audit_world';
 import type { SaveTarget } from '../src/app/save';
-import { createWorld, defaultSettings } from '../src/sim/factory';
+import { createWorld, defaultSettings as unversionedSettings } from '../src/sim/factory';
 import { settingsForProfile } from '../src/sim/profiles';
 import type { Settings, World } from '../src/sim/types';
 import { hashWorld, stepWorld } from '../src/sim/world';
 import { deepHash, legacySaveText } from './helpers/golden';
+import { CURRENT_RULES_VERSION } from '../src/sim/rulesversion';
+// the game loads nothing below the support floor (R30), so the storage tests save worlds of the current rules
+const defaultSettings = (seed: string) => ({ ...unversionedSettings(seed), dynamics: 'rich' as const, rulesVersion: CURRENT_RULES_VERSION });
 
 /** localStorage with a limit in characters, as browsers have (about 5 million) */
 class FakeStorage {
@@ -119,13 +123,12 @@ describe('where a save is kept', () => {
     expect(store.getItem('living-world:save:v1')).toBeNull(); // the world itself is not in localStorage
     const t = target(createWorld(defaultSettings('other')), defaultSettings('other'));
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(world));
     expect(deepHash(t.restored!)).toBe(deepHash(world));
   });
 
   it('saves and loads a Huge world that is larger than localStorage would take', async () => {
     store.quota = 200_000; // far less than the 1 MB or more a Huge world needs, even at its start
-    const settings = settingsForProfile('huge', 'store-huge', { immigration: false });
+    const settings = { ...settingsForProfile('huge', 'store-huge', { immigration: false }), dynamics: 'rich' as const, rulesVersion: CURRENT_RULES_VERSION };
     const world = createWorld(settings);
     for (let i = 0; i < 100; i++) stepWorld(world);
     expect(await saveGame(target(world, settings))).toBe(true);
@@ -134,7 +137,6 @@ describe('where a save is kept', () => {
     const t = target(createWorld(defaultSettings('x')), defaultSettings('x'));
     expect(await loadGame(t)).toBe(true);
     expect(t.restored!.W).toBe(256);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(world));
     expect(deepHash(t.restored!)).toBe(deepHash(world));
   });
 
@@ -155,7 +157,7 @@ describe('where a save is kept', () => {
     expect(savedGameInfo()!.seed).toBe('store-b');
     const t = target(a.world, a.settings);
     await loadGame(t);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(b.world));
+    expect(deepHash(t.restored!)).toBe(deepHash(b.world));
   });
 });
 
@@ -173,7 +175,6 @@ describe('a save made before IndexedDB was used', () => {
     expect(hasSavedGame()).toBe(true);
     const t = target(createWorld(defaultSettings('y')), defaultSettings('y'));
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(world));
     expect(deepHash(t.restored!)).toBe(deepHash(world));
   });
 
@@ -186,7 +187,7 @@ describe('a save made before IndexedDB was used', () => {
     expect(savedGameInfo()!.where).toBe('indexeddb');
     const t = target(fresh.world, settings);
     await loadGame(t);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(fresh.world));
+    expect(deepHash(t.restored!)).toBe(deepHash(fresh.world));
   });
 
   it('is replaced by a save even when localStorage is too full to describe the new one until it is removed', async () => {
@@ -200,7 +201,7 @@ describe('a save made before IndexedDB was used', () => {
     expect(store.getItem('living-world:save:v1')).toBeNull();
     const t = target(fresh.world, settings);
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(fresh.world));
+    expect(deepHash(t.restored!)).toBe(deepHash(fresh.world));
   });
 });
 
@@ -213,7 +214,7 @@ describe('when IndexedDB does not work', () => {
     expect(store.getItem('living-world:save:v1')).not.toBeNull();
     const t = target(world, settings);
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(world));
+    expect(deepHash(t.restored!)).toBe(deepHash(world));
   });
 
   it('falls back to localStorage when the write into IndexedDB fails', async () => {
@@ -228,7 +229,7 @@ describe('when IndexedDB does not work', () => {
       expect(savedGameInfo()!.where).toBe('localstorage');
       const t = target(world, settings);
       expect(await loadGame(t)).toBe(true);
-      expect(hashWorld(t.restored!)).toBe(hashWorld(world));
+      expect(deepHash(t.restored!)).toBe(deepHash(world));
     } finally {
       proto.put = real;
     }
@@ -248,7 +249,7 @@ describe('when IndexedDB does not work', () => {
     g.indexedDB = realIndexedDB; // and the old save, which is in IndexedDB, can still be loaded
     const t = target(before.world, before.settings);
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(before.world));
+    expect(deepHash(t.restored!)).toBe(deepHash(before.world));
   });
 
   it('returns false for a first save that nothing will take', async () => {
@@ -267,7 +268,7 @@ describe('when IndexedDB does not work', () => {
     store.setItem('living-world:save-meta:v1', JSON.stringify({ ...savedGameInfo()!, where: 'indexeddb' }));
     const t = target(world, settings);
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(world));
+    expect(deepHash(t.restored!)).toBe(deepHash(world));
   });
 
   it('returns false when there is no save at all, or it cannot be read', async () => {
@@ -348,7 +349,7 @@ describe('a save never loses the one it replaces', () => {
     expect(store.getItem('living-world:save-meta:v1')).toBe(metaBefore);
     const t = target(b.world, b.settings);
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(a.world));
+    expect(deepHash(t.restored!)).toBe(deepHash(a.world));
   });
 
   it('a stored copy that does not read back is not described, and the old save stays', async () => {
@@ -374,7 +375,7 @@ describe('a save never loses the one it replaces', () => {
     expect(store.getItem('living-world:save-meta:v1')).toBe(metaBefore);
     const t = target(a.world, a.settings);
     expect(await loadGame(t)).toBe(true);
-    expect(hashWorld(t.restored!)).toBe(hashWorld(a.world));
+    expect(deepHash(t.restored!)).toBe(deepHash(a.world));
   });
 
   it('alternates between two records, so each save leaves the one before it whole', async () => {
@@ -385,7 +386,7 @@ describe('a save never loses the one it replaces', () => {
       keys.push(savedGameInfo()!.key);
       const t = target(w.world, w.settings);
       expect(await loadGame(t)).toBe(true);
-      expect(hashWorld(t.restored!)).toBe(hashWorld(w.world));
+      expect(deepHash(t.restored!)).toBe(deepHash(w.world));
     }
     expect(keys).toEqual(['current', 'alternate', 'current']);
   });
@@ -494,4 +495,19 @@ it('the actual product save writes format 6 and restores heterogeneous person fi
   const restored=target(createWorld(defaultSettings('different')),defaultSettings('different'));
   expect(await loadGame(restored)).toBe(true);
   expect(serializeWorld(restored.restored!)).toBe(before);
+});
+
+describe('R30: the game does not load a save below the support floor', () => {
+  it.each([[249, false], [250, true]] as const)('a save of rules %i loads: %s', async (rulesVersion, loads) => {
+    const settings = { ...new Game({ seed: 'floor' }).settings, rulesVersion };
+    const old = new Game(settings);
+    expect(await saveGame(old)).toBe(true);
+    const stored = savedGameInfo();
+    const running = new Game({ seed: 'floor-running' });
+    const before = running.world;
+    expect(await loadGame(running)).toBe(loads);
+    expect(running.world === before).toBe(!loads);
+    expect(loadRefusal()).toBe(loads ? null : FLOOR_REFUSAL);
+    expect(savedGameInfo()).toEqual(stored);
+  });
 });

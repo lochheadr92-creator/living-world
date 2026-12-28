@@ -92,8 +92,8 @@ Scaling and performance history: `docs/SCALING.md`.
   `npm run test:quick` leaves out the kept pins, the `zz_review` files and the files named in `tests/helpers/slow_tests.ts`; use it while
   working. `npm test` is the full suite and must pass before a merge to `main`. Two review tests that read gitignored evidence are left out
   of both and run with `npm run test:evidence` (`tests/helpers/evidence_tests.ts`; Ryan, 28 November 2026).
-  Two later steps are decided and not built: refusing a save below the floor on load, then removing the gates of those versions from
-  `src/sim`, one area at a time. Until the refusal lands a save below the floor still loads, and nothing in `npm test` checks that it
+  The game refuses a save below the floor on load (`src/app/save.ts`; R30, 28 December 2026). One later step is decided and not built:
+  removing the gates of those versions from `src/sim`, one area at a time. `deserializeWorld` still reads them, and nothing in `npm test` checks that it
   runs as it did. Once it lands, the save and replay line below covers only versions at or above the floor. Record: brain note
   `decisions/manual/claude-living-world/2026-11-20-rules-support-floor-250`.
 - Seeded randomness stays (replay, inspector, the lab). The golden fingerprints (`tests/golden.test.ts`) no longer constrain a change

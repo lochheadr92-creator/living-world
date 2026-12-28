@@ -1,5 +1,5 @@
 // The world menu: seed, the next settlement's name, new world, random seed, difficulty toggles, test scenes, save and load.
-import { autosaveInfo, recoverAutosaveInfo, hasSavedGame, loadAutosave, loadGame, saveGame, savedGameInfo } from '../app/save';
+import { autosaveInfo, recoverAutosaveInfo, hasSavedGame, loadAutosave, loadGame, loadRefusal, saveGame, savedGameInfo } from '../app/save';
 import { currentWorldSettings, profileFacts } from '../sim/profiles';
 import type { ProfileName } from '../sim/profiles';
 import { SCENE_LABELS } from '../sim/scenes';
@@ -356,7 +356,7 @@ export function createWorldMenu(ctx: UICtx, slots: Slots): WorldMenu {
     if (ok) {
       ctx.toast(`Loaded the saved world (seed ${info.seed}, day ${info.day})`, 'good');
       close();
-    } else ctx.toast('Could not read the saved world, or it could not run a moment, so the world you are watching was kept.', 'error');
+    } else ctx.toast(loadRefusal() ?? 'Could not read the saved world, or it could not run a moment, so the world you are watching was kept.', 'error');
   }
 
   async function doLoadAutosave(): Promise<void> {
