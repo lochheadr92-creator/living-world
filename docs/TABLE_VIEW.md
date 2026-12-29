@@ -130,8 +130,9 @@ can crop the count at the top of the screen at maximum zoom. No overlay position
 `grove.py` builds forked limbs, roots and crossed leaf sprays, plus fractured clusters of field stone and ore.
 Only the two-sided alpha-tested leaf cards are open surfaces. `surfaces.py` paints both sprays into foliage.png.
 The instance key includes the species, id variant, part and level. A change in the loaded set or crossing
-60 CSS pixels per tile refreshes the batches even when paused. The old stump, fruit and berry instances still
-show the quantities supplied by the world. Transparent memory drawings retain their original material.
+60 CSS pixels per tile refreshes the batches even when paused. The stump stays procedural. Each stock unit reuses the
+fruit part of its plant. Include all nine berries or seven fruits in the triangle budget. A full bush costs
+1,306 triangles near and 288 far. A full fruit tree costs 1,728 near and 490 far. Transparent memory drawings retain their original material.
 
 With the dev page on port 5291 run `node art/models/sheets.mjs grove new $env:REVIEW` and repeat with
 `old`. These isolated renderer fixtures exercise the seasons, a half blend, growth, stock, stumps and told tint.
@@ -175,15 +176,15 @@ tests and builds that read public/models.
 
 The local review is `labs/storybook-20261229/final.html` under Claude Experiment. Cinder, same day
 camera and method as the house test above. These frame intervals on the RTX 5080 at 1440 × 900
-measure the view with the simulation paused. They give no phone result.
+measure the view with the simulation paused. These numbers give no phone result.
 
 | Zoom | Median ms old → final | p95 ms old → final | Calls old → final | Triangles old → final |
 | --- | --- | --- | --- | --- |
-| 0.3 | 12.7 → 11.0 | 14.0 → 11.2 | 4204 → 3376 | 534226 → 707236 |
-| 1 | 12.2 → 5.6 | 13.9 → 11.2 | 3322 → 2596 | 695040 → 1380362 |
-| 5.5 | 6.6 → 5.6 | 7.2 → 5.7 | 402 → 369 | 493511 → 2033655 |
+| 0.3 | 12.7 → 11.1 | 14.0 → 11.2 | 4204 → 3379 | 534226 → 647224 |
+| 1 | 12.2 → 11.1 | 13.9 → 11.2 | 3322 → 2599 | 695040 → 1320350 |
+| 5.5 | 6.6 → 5.6 | 7.2 → 5.7 | 402 → 372 | 493511 → 1985703 |
 
-Day samples went from 59 geometries and 9 textures to 187 and 14. Ten consecutive night reloads
-each reported 178 and 15. Both ten-tick hashes matched the earlier results. The scene submits more
+Day samples went from 59 geometries and 9 textures to 195 and 14. Ten consecutive night reloads
+each reported 186 and 15. Both ten-tick hashes matched the earlier results. The scene submits more
 triangles, particularly in the near batches. Check that cost on other GPUs. The character batch
 uses the original bodies if more than 384 people need drawing at once.

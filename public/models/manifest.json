@@ -173,80 +173,88 @@
     "bush0": {
       "far": {
         "file": "bush0-far.glb",
-        "bytes": 17800,
-        "triangles": 216,
+        "bytes": 19088,
+        "triangles": 224,
         "parts": {
           "body": 144,
-          "leaves": 72
+          "leaves": 72,
+          "fruit": 8
         }
       },
       "near": {
         "file": "bush0-near.glb",
-        "bytes": 65816,
-        "triangles": 910,
+        "bytes": 68588,
+        "triangles": 954,
         "parts": {
           "body": 520,
-          "leaves": 390
+          "leaves": 390,
+          "fruit": 44
         }
       }
     },
     "bush1": {
       "far": {
         "file": "bush1-far.glb",
-        "bytes": 17800,
-        "triangles": 216,
+        "bytes": 19088,
+        "triangles": 224,
         "parts": {
           "body": 144,
-          "leaves": 72
+          "leaves": 72,
+          "fruit": 8
         }
       },
       "near": {
         "file": "bush1-near.glb",
-        "bytes": 65816,
-        "triangles": 910,
+        "bytes": 68592,
+        "triangles": 954,
         "parts": {
           "body": 520,
-          "leaves": 390
+          "leaves": 390,
+          "fruit": 44
         }
       }
     },
     "bush2": {
       "far": {
         "file": "bush2-far.glb",
-        "bytes": 17808,
-        "triangles": 216,
+        "bytes": 19096,
+        "triangles": 224,
         "parts": {
           "body": 144,
-          "leaves": 72
+          "leaves": 72,
+          "fruit": 8
         }
       },
       "near": {
         "file": "bush2-near.glb",
-        "bytes": 65816,
-        "triangles": 910,
+        "bytes": 68592,
+        "triangles": 954,
         "parts": {
           "body": 520,
-          "leaves": 390
+          "leaves": 390,
+          "fruit": 44
         }
       }
     },
     "fruit_tree": {
       "far": {
         "file": "fruit_tree-far.glb",
-        "bytes": 34040,
-        "triangles": 452,
+        "bytes": 33784,
+        "triangles": 442,
         "parts": {
           "body": 272,
-          "leaves": 180
+          "leaves": 162,
+          "fruit": 8
         }
       },
       "near": {
         "file": "fruit_tree-near.glb",
-        "bytes": 100524,
-        "triangles": 1420,
+        "bytes": 103300,
+        "triangles": 1464,
         "parts": {
           "body": 776,
-          "leaves": 644
+          "leaves": 644,
+          "fruit": 44
         }
       }
     },

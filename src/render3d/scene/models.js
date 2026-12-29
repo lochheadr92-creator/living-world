@@ -5,14 +5,14 @@ import { mat } from './kit.js';
 
 const parts = { house: ['body', 'roof', 'panes', 'trim'], fire: ['body', 'flame'] };
 for (const species of ['oak', 'pine', 'bush']) {
-  for (let i = 0; i < 3; i++) parts[species + i] = ['body', 'leaves'];
+  for (let i = 0; i < 3; i++) parts[species + i] = species === 'bush' ? ['body', 'fruit', 'leaves'] : ['body', 'leaves'];
 }
 export const figureParts = [
   'coat', 'cuff', 'wrist', 'leg', 'boot', 'skirt', 'apron', 'belt', 'sash', 'collar', 'neck', 'cloak',
   'face', 'eyes', 'mouth', 'hair', 'braid', 'beard', 'bun', 'hat', 'scarf', 'tuft', 'locks', 'buckle', 'pouch', 'brows',
 ];
 parts.villager = figureParts;
-parts.fruit_tree = ['body', 'leaves'];
+parts.fruit_tree = ['body', 'fruit', 'leaves'];
 for (const mineral of ['rock', 'outcrop', 'ore_vein']) parts[mineral] = ['body'];
 const eaves = {
   house: .82, hut: .714, barn: .88, hall: 1.01, storehouse: .83, lean_to: .4,

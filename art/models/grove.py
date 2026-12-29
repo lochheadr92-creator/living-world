@@ -77,9 +77,24 @@ def make(kit,kind,variant):
             elbow=start.lerp(tip,.55)+V((.028*sin(a),.025*cos(a),.035))
             twig(start,elbow,.012 if bush else .034)
             twig(elbow,tip,.009 if bush else .021)
-            for j in range((15 if near else 6) if bush else (23 if near else 10)):
+            count = (15 if near else 6) if bush else (23 if near else 9 if kind=='fruit_tree' else 10)
+            for j in range(count):
                 angle=j*2.4+a
                 d=V((cos(angle),sin(angle),rng.uniform(-.66,1.5))).normalized()
                 scale=(.133 if bush else .185)*rng.uniform(.84,1.12)
                 spray(tip-d*.043,tip+d*scale,scale*.58,rng.uniform(0,tau))
-    return dict(body=body,leaves=leaf)
+    parts = dict(body=body,leaves=leaf)
+    if bush or kind=='fruit_tree':
+        # One fruit is reused for every visible unit of stock. Its origin is the centre.
+        fruit = parts['fruit'] = kit.Part()
+        if near:
+            fruit.sweep([[(r*cos(i*tau/6),r*sin(i*tau/6),z) for i in range(6)]
+                         for z,r in [(-.47,.18),(-.2,.47),(.17,.5),(.46,.2)]],kit.LIME,1,True)
+        else:
+            fruit.points=[(.5,0,0),(0,.5,0),(-.5,0,0),(0,-.5,0),(0,0,.5),(0,0,-.5)]
+            for pole in (4,5):
+                for i in range(4):
+                    fruit.faces.append([i,(i+1)%4,pole])
+                    for u,v in ((.65,.6),(.85,.6),(.75,.9)):
+                        fruit.corners.append(((u,v),(1,1,1,1),True))
+    return parts

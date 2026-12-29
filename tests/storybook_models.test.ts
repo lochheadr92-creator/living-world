@@ -24,10 +24,10 @@ for (const [kind, def] of Object.entries(BUILD_DEF)) {
 
 for (const kind of ['oak', 'pine', 'bush']) {
   for (let i = 0; i < 3; i++) {
-    limits[kind + i] = { near: kind === 'bush' ? 1500 : 3000, far: kind === 'bush' ? 300 : 500, names: ['body', 'leaves'] };
+    limits[kind + i] = { near: kind === 'bush' ? 1500 : 3000, far: kind === 'bush' ? 300 : 500, names: kind === 'bush' ? ['body', 'fruit', 'leaves'] : ['body', 'leaves'] };
   }
 }
-limits.fruit_tree = limits.oak0;
+limits.fruit_tree = { ...limits.oak0, names: ['body', 'fruit', 'leaves'] };
 for (const kind of ['rock', 'outcrop', 'ore_vein']) limits[kind] = { near: 1500, far: 300, names: ['body'] };
 
 const body = [
@@ -87,6 +87,9 @@ describe('storybook table assets', () => {
         if (kind === 'villager') {
           for (const part of ['leg', 'boot', 'wrist', 'cuff']) total += spec.parts[part];
         }
+        // The file contains one fruit. Include the other eight berries or six tree fruits.
+        if (kind.startsWith('bush')) total += 8 * spec.parts.fruit;
+        if (kind === 'fruit_tree') total += 6 * spec.parts.fruit;
         expect(total).toBeLessThanOrEqual(limits[kind][level]);
       });
     }

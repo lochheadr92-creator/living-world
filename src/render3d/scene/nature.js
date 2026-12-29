@@ -67,9 +67,10 @@ export class Nature {
       const kind = o.type === 'tree' ? (pine ? 'pine' : 'oak') + variant :
         o.type === 'berry_bush' ? 'bush' + variant : o.type;
       const body = !this.ghost && modelPart(kind, level, 'body');
+      const stock = (name, mesh) => s[kind + level + name] ??=
+        new Stock(mesh.geometry, this.group, mesh.material, name !== 'fruit');
+      const fruit = () => body ? stock('fruit', modelPart(kind, level, 'fruit')) : s.berry;
       const plant = (scale, leaves, thin = 1) => {
-        const stock = (name, mesh) => s[kind + level + name] ??=
-          new Stock(mesh.geometry, this.group, mesh.material, true);
         stock('body', body).add(x, y, z, scale, scale, scale, c('#ffffff'), turn);
         if (!leaves) return;
         const next = { spring: 'summer', summer: 'autumn', autumn: 'winter', winter: 'spring' }[season.name];
@@ -101,14 +102,14 @@ export class Nature {
           if (body) plant(.89, LEAF);
           else s.trunk.add(x, y + 0.15, z, 0.12, 0.3, 0.12, c('#7a5636'));
           if (!body) s.crown.add(x, y + 0.52, z, 0.7, 0.55, 0.7, c(season.name === 'winter' ? '#8f8472' : '#6f9d47'), turn);
-          for (let i = 0; i < Math.round(full * 7); i++) { const a = i * 0.9 + turn; s.berry.add(x + Math.cos(a) * 0.3, y + 0.44 + hash2(id, i) * 0.26, z + Math.sin(a) * 0.3, 0.1, 0.1, 0.1, c('#e2872b')); }
+          for (let i = 0; i < Math.round(full * 7); i++) { const a = i * 0.9 + turn; fruit().add(x + Math.cos(a) * 0.3, y + 0.44 + hash2(id, i) * 0.26, z + Math.sin(a) * 0.3, 0.1, 0.1, 0.1, c('#e2872b')); }
           break;
         }
         case 'berry_bush': {
           const size = body ? .9 + r * .2 : 1;
           if (body) plant(size, LEAF);
           else s.bush.add(x, y + 0.14, z, 0.56, 0.36, 0.56, c(season.name === 'winter' ? '#877f6b' : '#57833f'), turn);
-          for (let i = 0; i < Math.round(full * 9); i++) { const a = i * 2.4 + turn, d = size * (0.12 + hash2(id, i + 9) * 0.13); s.berry.add(x + Math.cos(a) * d, y + size * (0.27 + hash2(id, i) * 0.07), z + Math.sin(a) * d, 0.085, 0.085, 0.085, c('#a8324a')); }
+          for (let i = 0; i < Math.round(full * 9); i++) { const a = i * 2.4 + turn, d = size * (0.12 + hash2(id, i + 9) * 0.13); fruit().add(x + Math.cos(a) * d, y + size * (0.27 + hash2(id, i) * 0.07), z + Math.sin(a) * d, 0.085, 0.085, 0.085, c('#a8324a')); }
           break;
         }
         case 'wild_grain': case 'hay_meadow': {
