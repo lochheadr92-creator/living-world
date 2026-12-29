@@ -3,6 +3,7 @@ import { hasReturnHelp, rememberHelp, returnReason } from './return_help';
 import { HUNGRY_BELOW, THIRSTY_BELOW } from './visible_need';
 import { lift } from './mood';
 import { chat, sees, usefulGift } from './wellbeing';
+import { hasPart, householdFitting } from './personality_rules';
 import { CALL_FROM, CALL_REACH, WAIT_REACH, clearNod, hasCallAcross, nod, nodded, plainlyInNeed } from './call_across';
 import { tellGatheringPlace } from './gathering_advice';
 import { answerLodging } from './traveller_lodging';
@@ -899,16 +900,19 @@ import { answerMeal, finishMealTalk, recallMeal } from './remembered_meal';
 // ───────────────────────── conversations ─────────────────────────
 // At speaking distance a person can show the food or water they still have to spare.
 // The listener checks their own needs. A different pressing need still comes first.
-function addressesNeed(world: World, b: Person, a: Person, d: ConvData, limit: number): boolean {
+function addressesNeed(world: World, b: Person, a: Person, d: ConvData, limit: number, calling: boolean): boolean {
+  // Only a genuine spare offer can be named across the gap. The nod permits
+  // an approach. At contact and handover the ordinary short reach still applies.
+  const reach = calling && d.spareOnly && a.traits.generosity > .5 && hasPart(world, 'sharing') ? CALL_REACH : 3;
   if (!hasReturnHelp(world) || !d.items || d.makeUp || d.kindnessAt !== undefined || d.foodLoanAt !== undefined || d.customer
-      || !sees(world, a, b, 3) || drive(b.needs.warmth, 'warmth', world) * 0.8 > limit) return false;
+      || !sees(world, a, b, reach) || drive(b.needs.warmth, 'warmth', world) * 0.8 > limit) return false;
   const shown = (Object.keys(d.items) as ItemKind[]).filter(k => (d.items![k] ?? 0) > 0
     && surplusOf(world, a, k) >= d.items![k]! && roomFor(b.inv, carryCap(world, b), k) >= 1);
   return (drive(b.needs.hunger, 'hunger', world) <= limit || shown.some(isFood))
     && (drive(b.needs.thirst, 'thirst', world) <= limit || shown.includes('water'));
 }
 
-function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose, data: ConvData): { ok: boolean; why: string } {
+function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose, data: ConvData, calling = false): { ok: boolean; why: string } {
   if (!b.alive || b.pose === 'sleep') return { ok: false, why: 'was asleep' };
   if (b.convId) return { ok: false, why: 'was already talking to someone' };
   // rules 260 (courting.ts): somebody out walking with another is left to the walk; they take no talk but a warning
@@ -924,7 +928,7 @@ function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose, d
   if (purpose === 'mediate' && !hears(a, b)) return { ok: false, why: 'would not hear of it' };
   const pressing = 62;
   if (personalDriveMax(world, b) > pressing && purpose !== 'request' && purpose !== 'warn'
-      && !(purpose === 'offer' && addressesNeed(world, b, a, data, pressing))) return { ok: false, why: 'had more pressing needs' };
+      && !(purpose === 'offer' && addressesNeed(world, b, a, data, pressing, calling))) return { ok: false, why: 'had more pressing needs' };
   if (nodded(world, a, b)) return { ok: true, why: '' }; // rules 370 (call_across.ts): they said yes when called to
   // someone visibly hungry or thirsty asking for help is hard to put off
   const visibleNeed = (a.needs.hunger < 38 || a.needs.thirst < 38) && (purpose === 'request' || purpose === 'ask_info') ? 0.3 : 0;
@@ -1487,6 +1491,10 @@ function reqOf(world: World, c: Conversation): Request | undefined {
  */
 export function answerRecruit(world: World, A: Person, B: Person, req: Request, siteId: number, conversationId: number, quiet = false): void {
   const siteBelief = A.beliefs[siteId];
+  if (householdFitting(world, siteBelief) && siteBelief.hh !== B.hhId) {
+    settle(world, req, 'declined', 'only the household can install its hearth');
+    return;
+  }
   if (projectAt(world, siteId) && !canInvite(world, A, B, siteId)) {
     settle(world, req, 'declined', 'not eligible for this township project'); return;
   }
@@ -2317,7 +2325,14 @@ export function callAcross(world: World, p: Person): void {
   a.data.called = world.tick;
   const purpose = (a.data.purpose ?? 'chat') as ConvPurpose;
   p.wave = world.tick + 20;
-  const said = acceptsTalk(world, t, p, purpose, (a.data.conv ?? {}) as ConvData);
+  const data = (a.data.conv ?? {}) as ConvData;
+  if (purpose === 'offer' && data.spareOnly && p.traits.generosity > .5 && hasPart(world, 'sharing') &&
+      sees(world, p, t, CALL_REACH)) {
+    const spare = (Object.keys(data.items ?? {}) as ItemKind[]).filter(k =>
+      (data.items![k] ?? 0) > 0 && surplusOf(world, p, k) >= data.items![k]!);
+    if (spare.length) bubble(world, p, 'I can spare ' + spare.join(' and ') + '. Would that help?', 'say', 40);
+  }
+  const said = acceptsTalk(world, t, p, purpose, data, true);
   if (said.ok) {
     const walk = Math.ceil((d * 1.2) / BASE_SPEED);
     t.wave = world.tick + 24;

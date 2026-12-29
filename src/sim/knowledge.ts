@@ -1,4 +1,5 @@
-﻿import { hasReviewFix } from './review_fixes';
+﻿import { hasPart } from './personality_rules';
+import { hasReviewFix } from './review_fixes';
 import { listChanged } from './belief_reads';
 import { reconsiderPatch } from './home_maintenance';
 import { farmEnabled, speciesOf, maturity } from './farm_species';
@@ -92,6 +93,7 @@ export function snapshotEntity(world: World, e: Entity, tick: number, held?: Too
       b.btype = e.type;
       b.hh = e.hhId;
       b.need = missingMaterials(e);
+      if (e.improvement === 'hearth' && hasPart(world, 'hearth-help')) b.hearthSite = true;
       if (hasReviewFix(world, 'unseen')) b.worked = Math.max(e.lastWorkTick, e.createdTick);
       b.progress = e.workTotal > 0 ? e.work / e.workTotal : 0;
       return b;

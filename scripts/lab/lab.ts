@@ -1,3 +1,4 @@
+import { parts380, removePart } from '../../src/sim/personality_rules';
 import { traits379, removePersonality } from '../../src/sim/personality';
 import { parts as parts378, removeChoices } from '../../src/sim/choice_parts';
 import { openPaddockSwitchOn, setOpenPaddock } from '../../src/sim/open_paddock';
@@ -1114,6 +1115,9 @@ export function parseIntervention(specIn: string): Intervention {
       return () => setSeasonNews(was);
     },
   };
+  const part380 = parts380.find(part => kind === 'rich-no-stage2-' + part);
+  if (part380) return { spec: label, summary: 'Remove rules 380 ' + part380,
+    apply: () => kind, install: () => removePart(part380) };
   const removed379 = traits379.filter(t => kind === 'rich-no-stage2-personality' || kind === 'rich-no-stage2-' + t);
   if (removed379.length) return { spec: label, summary: 'Remove Stage 2 ' + removed379.join(', '),
     apply: () => kind, install: () => removePersonality(removed379) };

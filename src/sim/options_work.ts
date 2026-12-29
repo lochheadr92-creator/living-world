@@ -29,6 +29,7 @@ import {addSharedProjectOption} from './shared_projects';
 import {hasRods} from './fishing_rods';
 import {hasCellars,cellarDemand} from './cellars';
 import {wellDemand,hasWells,wellFetchOptions} from './wells';
+import { householdFitting } from './personality_rules';
 import {knownColdHearth} from './hearth';
 import {hasLivedLife} from './lived_life';
 import {hasChildhood} from './childhood_rules';
@@ -788,6 +789,11 @@ function optSites(ctx: Ctx): void {
           });
         },
       });
+    }
+    // A neighbour can bring materials above, but cannot fit a household's hearth.
+    if (householdFitting(world, b) && b.hh !== p.hhId) {
+      addBlocked(ctx, 'build', 'Fit the hearth', b.id, 'only the household can install its hearth', 'site');
+      continue;
     }
     // work on it
     const avail = fractionAvailable(b);

@@ -7,9 +7,9 @@ const out = process.argv[2];
 const names = readdirSync(out);
 const files = names.filter(f => f.startsWith('on-')).map(f => f.slice(3));
 const allowed = files.filter(f => /^(like|dislike|boredom|protected)-\d+\.save\.json$/.test(f));
-const stage2 = /^0[123]-on-(curiosity|sociability|generosity|caution|diligence|combined|guard|protected)-\d+(-\d+)?\.save\.json$/;
+const stage2 = /^0[123]-on-(company|quiet|break|sharing|curiosity|sociability|generosity|caution|diligence|combined|guard|protected)-\d+(-\d+)?\.save\.json$/;
 allowed.push(...names.filter(f=>stage2.test(f)));
-const port = names.some(f=>stage2.test(f)) ? 5392 : 5387;
+const port = names.some(f=>/^0[123]-on-(company|quiet|break|sharing)-/.test(f)) ? 5393 : names.some(f=>stage2.test(f)) ? 5392 : 5387;
 const server = await createServer({
   server: { host:'127.0.0.1', port, strictPort:true },
   plugins: [{

@@ -26,7 +26,7 @@ import { intentBonus, intentFor, planReason, reviewIntentions } from './intent';
 import { unfitPerson } from './defence';
 import type { ExternalController } from './external';
 import { moodWeight } from './mood';
-import { tiltWorkChoices } from './temperament';
+import { quietInProgress, tiltWorkChoices } from './temperament';
 import { goalNudge } from './life';
 import { crewNudge } from './crews';
 import { gravityPull } from './social_gravity';
@@ -572,6 +572,7 @@ export function reviewActivity(world: World, p: Person): void {
   // valued as if it were offered. Asked only where it can matter: the running key is missing, something beats 3, and none of danger, a
   // deadlier need, minimum commitment or an outside controller has already settled the question.
   if (!!key && !currentPresent && best.util > 3 && !danger && !criticalMismatch && !committed && !external) cur = keptRunningUtility(world, p, a, key) ?? cur;
+  if (!currentPresent && a.kind === 'alone') cur = Math.max(cur, quietInProgress(ctx, a, best));
   const better = !external && best.util > cur * SWITCH_MARGIN + 3;
   // Rules 341: a personal, comparable warmth experience can justify a limited trial.
   // The same legal options, real make/travel path, minimum commitment and urgent guards still apply.

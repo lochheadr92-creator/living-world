@@ -1,3 +1,4 @@
+import { hasPart } from './personality_rules';
 import { choices } from './choice_parts';
 // Boundaries and alone time (rich worlds only). People differ in how much company they want: one loves a crowded table,
 // another is worn down by it and goes off to sit alone for a while. Neither is a mistake: the reserved person who declines a
@@ -21,7 +22,7 @@ import { isWalkable } from './registry';
 import { hashString, hashUnit } from './rng';
 import { runsRulesVersion } from './rulesversion';
 import { workOfOption, tradeWord } from './trade';
-import type { Person, SkillKey, World } from './types';
+import type { Activity, Person, SkillKey, World } from './types';
 import { hyp } from './util';
 
 // Disposition, not aptitude or a second trade. Immutable seed/id already preserve
@@ -85,9 +86,15 @@ export function crowdTick(world: World, p: Person): void {
   if (isReserved(p) && (p.crowd ?? 0) >= CROWDED_AT) think(world, p, 'crowded', -(4 + 8 * ((RESERVED - p.traits.sociability) / RESERVED)), DAY / 2, 'has had too much company');
 }
 
-/** a tile at least ALONE_DIST from everyone, within reach, or null */
+/** A spot away from perceived company. Historical adults checked every inhabitant. */
 function quietSpot(world: World, p: Person): { x: number; y: number } | null {
   const child=hasChildhood(world)&&stageOf(world,p)==='child';
+  const local = hasPart(world, 'quiet');
+  const seen = local || child ? p.seen.filter(q => q.ent === 'person') : world.persons;
+  // If the walk away from company already happened, sit here.
+  if (local && !p.indoors && isWalkable(world, Math.floor(p.x), Math.floor(p.y)) &&
+      !seen.some(q => hyp(q.x - p.x, q.y - p.y) < ALONE_DIST))
+    return {x: Math.floor(p.x), y: Math.floor(p.y)};
   // nearer first, then farther out: in a town of a hundred the quiet is at the edge of the woods, not in the lanes
   for (let i = 0; i < 18; i++) {
     const ang = hashUnit(p.id, world.tick, i) * Math.PI * 2;
@@ -95,11 +102,11 @@ function quietSpot(world: World, p: Person): { x: number; y: number } | null {
     const x = Math.floor(p.x + Math.cos(ang) * r);
     const y = Math.floor(p.y + Math.sin(ang) * r);
     if (!isWalkable(world, x, y)) continue;
-    if(child&&!p.explored[y*world.W+x])continue;
+    if ((child || local) && !p.explored[y*world.W+x]) continue;
     let ok = true;
-    for (const q of child?p.seen.filter(q=>q.ent==='person'):world.persons) {
+    for (const q of seen) {
       if (q.id === p.id) continue;
-      if(!child&&'alive' in q&&!q.alive)continue;
+      if (!local && !child && 'alive' in q && !q.alive) continue;
       if (hyp(q.x - x - 0.5, q.y - y - 0.5) < ALONE_DIST) {
         ok = false;
         break;
@@ -108,6 +115,20 @@ function quietSpot(world: World, p: Person): { x: number; y: number } | null {
     if (ok) return { x, y };
   }
   return null;
+}
+
+// The crowd meter drains on the way out. Once seated, value the remaining
+// break against discretionary alternatives, with the usual switching margin.
+export function quietInProgress(ctx: Ctx, a: Activity, best: Option): number {
+  const {world, p, drives: d} = ctx;
+  if (a.kind !== 'alone' || !hasPart(world, 'quiet') || a.phase !== 'work' || !a.progress ||
+      !isReserved(p) || (p.crowd ?? 0) >= CROWDED_AT || ctx.night || ctx.dangers.length ||
+      ctx.criticals.length || p.illness || p.health < 45 || p.commitments.some(c => c.status === 'active') ||
+      d.hunger > 30 || d.thirst > 30 || d.warmth > 30 || d.energy > 45 ||
+      (best.need && best.need !== 'social') || best.purposeSite || best.journeyFor ||
+      (best.tag === 'social' && !best.key.endsWith(':chat')) ||
+      !['idle','social','leisure','play','explore'].includes(best.tag ?? '')) return 0;
+  return a.utility;
 }
 
 export function aloneOptions(ctx: Ctx): void {

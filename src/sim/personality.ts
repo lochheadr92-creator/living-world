@@ -11,14 +11,8 @@ import { sourceExperience } from './source_learning';
 import type { SourceType } from './types';
 import { preferBatchStep } from './batch_priority';
 
-export const traits379 = ['curiosity','sociability','generosity','caution','diligence'] as const;
-type Trait = typeof traits379[number];
-let removed = new Set<Trait>();
-export function removePersonality(off: Trait[]) {
-  const old = removed;
-  removed = new Set([...old,...off]);
-  return () => { removed = old; };
-}
+import { traits379, off, allOff, type Trait } from './personality_rules';
+export { traits379, removePersonality } from './personality_rules';
 
 type Score = {o: Option; s: number};
 type Pull = {trait: Trait; value: number; why: string};
@@ -27,7 +21,7 @@ function assess(ctx: Ctx, x: Score) {
   const pulls: Pull[] = [];
   const opportunities: Trait[] = [];
   const add = (trait: Trait, value: number, why: string) => {
-    if (removed.has(trait)) return;
+    if (off(trait)) return;
     opportunities.push(trait);
     if (Math.abs(value) >= 0.5) pulls.push({trait,value,why});
   };
@@ -104,7 +98,7 @@ export function attribution(c: Comparison) {
 
 export function characterChoice(ctx: Ctx, scored: Score[], practical: Option[], baseline: Option[]) {
   const {world:w,p,drives:d}=ctx;
-  if (w.settings.dynamics!=='rich' || !runsRulesVersion(w,379) || removed.size===5 || scored.length<2) return baseline;
+  if (w.settings.dynamics!=='rich' || !runsRulesVersion(w,379) || allOff() || scored.length<2) return baseline;
   const first=baseline[0], family=group(ctx,first);
   if (practical[0]!==scored[0].o) return baseline;
   const protectedChoice=!!ctx.criticals.length || !!ctx.dangers.length ||

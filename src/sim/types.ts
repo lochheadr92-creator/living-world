@@ -104,6 +104,8 @@ export interface Belief {
   // extras (kind-specific)
   btype?: string;
   hh?: number;
+  /** Observed work is a hearth fitting, which only this household can install. */
+  hearthSite?: true;
   cond?: number;
   /** Coarse productive condition at the existing observation timestamp. */
   ecology?: import('./ecology').EcologicalSign;

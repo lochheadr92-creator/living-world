@@ -50,6 +50,7 @@ import { supplyOptions } from './customers';
 import { heldTechniques, hasLearnerInstruction, TECHNIQUES, TECHNIQUE_KINDS, techniqueApplies, knowsTechnique, learnBlocker } from './techniques';
 import { mayCoordinate, councilFor } from './civic_decision';
 import { canInvite, projectAt } from './townships';
+import { hasPart, householdFitting } from './personality_rules';
 import { isRich } from './mood';
 import { newActivity } from './activities';
 import { reputationOf } from './reputation';
@@ -209,11 +210,17 @@ function optChat(ctx: Ctx): void {
   const { p } = ctx;
   const tm = traitMods(p);
   const sd = ctx.drives.social;
+  const d = ctx.drives;
+  const free = hasPart(ctx.world, 'company') && !ctx.criticals.length && !ctx.dangers.length &&
+    !p.illness && p.health >= 45 && !p.commitments.some(c => c.status === 'active') &&
+    d.hunger <= 30 && d.thirst <= 30 && d.energy <= 45 && d.warmth <= 30 && sd <= 30;
   const cands = candidates(ctx).filter((c) => (c.s.hungry || c.s.thirsty ? false : true) || c.aff > 20);
   const scored: { c: Cand; sc: Scorer }[] = [];
   for (const c of cands) {
     if (c.d > 13) continue;
     if (leftToWork(ctx.world, c.s)) continue; // rules 227 (finish_job.ts): nobody is sought out for a chat at their work
+    // Only voluntary small talk waits. Use the last sighting, never the listener's live plans.
+    if (free && ['alone','socialize','eat','eat_store','drink','sleep'].includes(c.s.act)) continue;
     const sc = new Scorer();
     sc.add('wants company', sd * tm.social * 0.85);
     const continuing=companyReason(ctx.world,p,c.q.id);
@@ -234,6 +241,13 @@ function optChat(ctx: Ctx): void {
     if (pull) sc.add('someone to lean on', pull);
     if (crewMates(ctx.world, p, c.q)) sc.add('one of my crew', 3);
     sc.add('walking', -pen((c.d * 1.18) / Math.max(0.03, ctx.speed)));
+    // Give a nearby friend's break a chance to enter the ordinary chat shortlist.
+    // No extra weight for a chat already on it, no trip to locate a friend.
+    if (free && sc.total <= 6 && sd <= 0 && !continued && c.aff >= 20 && c.d <= 3 &&
+        !c.s.hungry && !c.s.thirsty && ['rest','warm','wander'].includes(c.s.act) &&
+        p.traits.sociability > .5) {
+      sc.add('a friend taking a break nearby', Math.min(7, 7 - sc.total));
+    }
     if (sc.total > 6) scored.push({ c, sc });
   }
   scored.sort((a, b) => b.sc.total - a.sc.total);
@@ -646,7 +660,11 @@ function optOffer(ctx: Ctx): void {
       sc.add('they helped me before', 2 + 2 * p.traits.generosity);
       const why = q.name + ' gave me ' + help.amount + ' ' + help.item + ' at tick ' + help.at + '. I can help now.';
       mkSocial(ctx, c, 'offer', { items, returnHelpAt: help.at }, `Offer ${label} to ${q.name}`, why, null, sc, 'offer', '', why);
-    } else mkSocial(ctx, c, 'offer', { items }, `Offer ${label} to ${q.name}`, `to help ${q.name}`, null, sc, 'offer');
+    } else {
+      const spare = hasPart(world, 'sharing') && p.traits.generosity > .5;
+      mkSocial(ctx, c, 'offer', spare ? {items, spareOnly:true} : {items},
+        `Offer ${label} to ${q.name}`, `to help ${q.name}`, null, sc, 'offer');
+    }
   }
 }
 
@@ -713,6 +731,7 @@ function optRecruit(ctx: Ctx): void {
   if (!council && committedNow >= Math.min(2, cap)) return;
   for (const c of candidates(ctx)) {
     if (c.d > 12 || c.s.child) continue;
+    if (householdFitting(world, site) && !ctx.members.some(member => member.id === c.s.id)) continue;
     if (!council && c.q.commitments.some((cm) => cm.status === 'active' && cm.siteId === site.id)) continue;
     if (activeCommitments(c.q).filter(cm=>!council||cm.siteId!==site.id).length >= MAX_ACTIVE_COMMITMENTS) continue;
     if ((p.asked[c.q.id] ?? -9999) > world.tick - 900) continue;
