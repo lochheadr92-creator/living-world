@@ -4,10 +4,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mat } from './kit.js';
 
 const parts = { house: ['body', 'roof', 'panes', 'trim'], fire: ['body', 'flame'] };
+for (const species of ['oak', 'pine', 'bush']) {
+  for (let i = 0; i < 3; i++) parts[species + i] = ['body', 'leaves'];
+}
+parts.fruit_tree = ['body', 'leaves'];
+for (const mineral of ['rock', 'outcrop', 'ore_vein']) parts[mineral] = ['body'];
 const assets = new Map();
 const shared = new WeakSet();
 export const sharedGeometry = (geometry) => shared.has(geometry);
 const flames = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+export const modelPart = (type, level, name) => assets.get(type + level)?.getObjectByName(name);
+export const modelCount = () => assets.size;
 let started = false;
 
 async function surface(root, sheets) {
@@ -21,7 +28,7 @@ async function surface(root, sheets) {
   });
 }
 
-async function loadLevel(root, type, level, spec, material) {
+async function loadLevel(root, type, level, spec, material, foliage) {
   try {
     const { scene } = await new GLTFLoader().loadAsync(new URL(spec.file, root).href);
     const meshes = parts[type].map((name) => scene.getObjectByName(name));
@@ -30,7 +37,7 @@ async function loadLevel(root, type, level, spec, material) {
     }
     for (const mesh of meshes) {
       shared.add(mesh.geometry);
-      mesh.material = mesh.name === 'flame' ? flames : material;
+      mesh.material = mesh.name === 'flame' ? flames : mesh.name === 'leaves' ? foliage : material;
       mesh.castShadow = mesh.receiveShadow = mesh.name !== 'flame';
     }
     assets.set(type + level, scene);
@@ -48,8 +55,18 @@ export async function startModels() {
     if (!response.ok) throw new Error(String(response.status));
     const manifest = await response.json();
     const material = await surface(root, manifest.sheets);
+    let foliage;
+    try {
+      const map = await new THREE.TextureLoader().loadAsync(new URL(manifest.foliage, root).href);
+      map.flipY = false;
+      map.colorSpace = THREE.SRGBColorSpace;
+      foliage = new THREE.MeshStandardMaterial({ map, alphaTest: 0.36, side: THREE.DoubleSide, vertexColors: true });
+    } catch (error) {
+      console.warn('Using original trees and bushes', error);
+    }
     for (const type of Object.keys(parts)) {
-      for (const level of ['near', 'far']) void loadLevel(root, type, level, manifest.models[type]?.[level], material);
+      if (!foliage && parts[type].includes('leaves')) continue;
+      for (const level of ['near', 'far']) void loadLevel(root, type, level, manifest.models[type]?.[level], material, foliage);
     }
   } catch (error) {
     console.warn('Using original table models', error);

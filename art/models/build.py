@@ -10,7 +10,8 @@ from mathutils import Vector as V
 
 sys.dont_write_bytecode = True
 sys.path.insert(0,str(Path(__file__).parent))
-from surfaces import bake
+from surfaces import bake, foliage
+import grove
 
 out = Path(__file__).resolve().parents[2]/'public/models'
 out.mkdir(exist_ok=True,parents=True)
@@ -66,7 +67,7 @@ class Part:
         bm = bmesh.new()
         bm.from_mesh(mesh)
         bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-        assert all(e.is_manifold for e in bm.edges)
+        assert name=="leaves" or all(e.is_manifold for e in bm.edges)
         bm.to_mesh(mesh)
         bm.free()
         mesh.update()
@@ -262,8 +263,15 @@ def fire():
 
 
 bake(out)
-manifest = dict(sheets=['colour.png','normal.png','orm.png'],models={})
-for kind,make in [('house',cottage),('fire',fire)]:
+foliage(out)
+manifest = dict(foliage='foliage.png',sheets=['colour.png','normal.png','orm.png'],models={})
+recipes = {'house':cottage,'fire':fire}
+for species in ('oak','pine','bush','fruit_tree','rock','outcrop','ore_vein'):
+    variants = 3 if species in ('oak','pine','bush') else 1
+    for i in range(variants):
+        key = species+str(i) if variants>1 else species
+        recipes[key] = lambda s=species,v=i: grove.make(sys.modules[__name__],s,v)
+for kind,make in recipes.items():
     levels = manifest['models'][kind] = {}
     for near in (False,True):
         bpy.ops.wm.read_factory_settings(use_empty=True)

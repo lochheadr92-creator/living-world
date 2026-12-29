@@ -124,3 +124,15 @@ For the optional name check run the browser script in modes `old-labels` and `la
 and trim colours. Names stay readable over the scene. The taller ridge crosses some labels for people behind it
 (for example Thea at night). The roof count and sleep marks cleared the ridge in the tilt samples. The dense scene
 can crop the count at the top of the screen at maximum zoom. No overlay positions changed.
+
+### Vegetation and minerals
+
+`grove.py` builds forked limbs, roots and crossed leaf sprays, plus fractured clusters of field stone and ore.
+Only the two-sided alpha-tested leaf cards are open surfaces. `surfaces.py` paints both sprays into foliage.png.
+The instance key includes the species, id variant, part and level. A change in the loaded set or crossing
+60 CSS pixels per tile refreshes the batches even when paused. The old stump, fruit and berry instances still
+show the quantities supplied by the world. Transparent memory drawings retain their original material.
+
+With the dev page on port 5291 run `node art/models/sheets.mjs grove new $env:REVIEW` and repeat with
+`old`. These isolated renderer fixtures exercise the seasons, a half blend, growth, stock, stumps and told tint.
+The separate Cinder captures show the ordinary world.

@@ -4,14 +4,24 @@ import { describe, expect, it } from 'vitest';
 
 const root = 'public/models';
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
-const limits = {
+const limits: Record<string, { near: number; far: number; names: string[] }> = {
   house: { near: 12000, far: 2500, names: ['body', 'panes', 'roof', 'trim'] },
   fire: { near: 5000, far: 1000, names: ['body', 'flame'] },
 };
 
+for (const kind of ['oak', 'pine', 'bush']) {
+  for (let i = 0; i < 3; i++) {
+    limits[kind + i] = { near: kind === 'bush' ? 1500 : 3000, far: kind === 'bush' ? 300 : 500, names: ['body', 'leaves'] };
+  }
+}
+limits.fruit_tree = limits.oak0;
+for (const kind of ['rock', 'outcrop', 'ore_vein']) limits[kind] = { near: 1500, far: 300, names: ['body'] };
+
 describe('storybook table assets', () => {
   it('ships the shared maps and stays within the total download budget', () => {
     expect(manifest.sheets).toEqual(['colour.png', 'normal.png', 'orm.png']);
+    const leaves = readFileSync(join(root, manifest.foliage));
+    expect([leaves.readUInt32BE(16), leaves.readUInt32BE(20), leaves[25]]).toEqual([512, 256, 6]);
     for (const sheet of manifest.sheets) {
       const png = readFileSync(join(root, sheet));
       expect(png.toString('ascii', 1, 4)).toBe('PNG');

@@ -1,5 +1,6 @@
 """Orthographic material bakes. Heights and RGB are rasterised together, then
 differenced in tangent space. No lights or view direction in the albedo."""
+from math import cos, sin
 import struct
 import zlib
 import numpy as np
@@ -10,7 +11,7 @@ def png(path, pixels):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
     h, w, _ = pixels.shape
     rows = b"".join(b"\0" + row.tobytes() for row in pixels[::-1])
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w,h,8,2,0,0,0))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w,h,8,6 if pixels.shape[2]==4 else 2,0,0,0))
                      + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
 
@@ -71,3 +72,32 @@ def bake(out):
         tile(index,(1+lumps[:,:,None]*(.12 if index==2 else .045))*base,lumps*(1.6 if index==2 else .7),rough)
     for name,pixels in zip(['colour','normal','orm'],sheets):
         png(out/(name+'.png'),pixels)
+
+def foliage(out):
+    """Two cutouts, broad leaves and fine sprays of needles. Keep colour in transparent margins."""
+    rng = np.random.default_rng(42)
+    image = np.full((256,512,4),[195,205,162,0],dtype=np.uint8)
+    for pine in [0,1]:
+        tile = image[:,256*pine:256*(pine+1)]
+        y,x = np.mgrid[:256,:256]
+        def stroke(a,b,width,value):
+            dx,dy=b[0]-a[0],b[1]-a[1]
+            t=((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)
+            v=np.abs((x-a[0])*dy-(y-a[1])*dx)/(dx*dx+dy*dy)**.5
+            mask=(t>0)&(t<1)&(v<width*(.1+np.sin(np.clip(t,0,1)*np.pi)**.75))
+            k=value*(.88+.21*(v[mask]<width*.09)+.19*t[mask])
+            tile[mask,:3]=np.minimum(255,k[:,None]*[.98,1,.91])
+            tile[mask,3]=255
+        stroke((128,0),(128,246),4,126)
+        for i in range(16):
+            h=24+i*12
+            sign=(-1)**i
+            w=sign*(96-i*4)
+            stroke((128,h-15),(128+w,h+40),2.6,133)
+            for j in range(12 if pine else 6):
+                u=(j+1)/(12 if pine else 6)
+                a=(128+w*u,h-15+u*55)
+                length=rng.uniform(18,35) if pine else rng.uniform(30,48)
+                angle=rng.uniform(-.5,.35) if j%2 else rng.uniform(1.1,1.85)
+                stroke(a,(a[0]+sign*cos(angle)*length,a[1]+sin(angle)*length),2.5 if pine else rng.uniform(9,16),rng.uniform(205,292))
+    png(out/'foliage.png',image)

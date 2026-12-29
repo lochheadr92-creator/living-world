@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Ground, smoothHeight, heightAt, seasonNow } from './ground.js';
 import { Nature } from './nature.js';
-import { startModels, sharedGeometry, detail } from './models.js';
+import { startModels, modelCount, sharedGeometry, detail } from './models.js';
 import { sync } from './kit.js';
 import * as St from './structures.js';
 import { makeAnimal, poseAnimal, makeHalo } from './folk.js';
@@ -102,7 +102,7 @@ export class Table {
     this.syncThings(ctx, f.alpha, f.cam.zoom * PX_GROUND);
     this.syncAnimals(f.alpha);
     this.drawPeople(f);
-    this.syncNature(season);
+    this.syncNature(season, f.cam.zoom * PX_GROUND);
     this.dressing.update(f.cam.zoom, this.clock, f.still);
     this.seat(f.alpha);
     this.glow(ctx, f.still);
@@ -162,12 +162,13 @@ export class Table {
     this.standing = new Map(people.map((q) => [q.p.id, q]));
   }
 
-  syncNature(season) {
-    const w = this.world, key = season.name + Math.round(season.blend * 4);
+  syncNature(season, pixels) {
+    const level = pixels >= 60 ? 'near' : 'far';
+    const w = this.world, key = level + modelCount() + season.name + Math.round(season.blend * 4);
     if (key === this.natureKey && w.tick - this.natureTick < 40 && w.tick >= this.natureTick) return;
     this.natureKey = key; this.natureTick = w.tick;
     // felled trees leave clear ground in the game, so no stumps are drawn
-    this.nature.draw(w.sources, [], season, (x, y) => Math.max(heightAt(w, x, y), -0.34));
+    this.nature.draw(w.sources, [], season, (x, y) => Math.max(heightAt(w, x, y), -0.34), level);
     this.seatStill();
   }
 

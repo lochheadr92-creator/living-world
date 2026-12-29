@@ -1,4 +1,5 @@
 {
+  "foliage": "foliage.png",
   "sheets": [
     "colour.png",
     "normal.png",
@@ -46,6 +47,260 @@
         "parts": {
           "body": 2784,
           "flame": 2176
+        }
+      }
+    },
+    "oak0": {
+      "far": {
+        "file": "oak0-far.glb",
+        "bytes": 34040,
+        "triangles": 452,
+        "parts": {
+          "body": 272,
+          "leaves": 180
+        }
+      },
+      "near": {
+        "file": "oak0-near.glb",
+        "bytes": 100524,
+        "triangles": 1420,
+        "parts": {
+          "body": 776,
+          "leaves": 644
+        }
+      }
+    },
+    "oak1": {
+      "far": {
+        "file": "oak1-far.glb",
+        "bytes": 34044,
+        "triangles": 452,
+        "parts": {
+          "body": 272,
+          "leaves": 180
+        }
+      },
+      "near": {
+        "file": "oak1-near.glb",
+        "bytes": 100524,
+        "triangles": 1420,
+        "parts": {
+          "body": 776,
+          "leaves": 644
+        }
+      }
+    },
+    "oak2": {
+      "far": {
+        "file": "oak2-far.glb",
+        "bytes": 34040,
+        "triangles": 452,
+        "parts": {
+          "body": 272,
+          "leaves": 180
+        }
+      },
+      "near": {
+        "file": "oak2-near.glb",
+        "bytes": 100520,
+        "triangles": 1420,
+        "parts": {
+          "body": 776,
+          "leaves": 644
+        }
+      }
+    },
+    "pine0": {
+      "far": {
+        "file": "pine0-far.glb",
+        "bytes": 23200,
+        "triangles": 276,
+        "parts": {
+          "body": 56,
+          "leaves": 220
+        }
+      },
+      "near": {
+        "file": "pine0-near.glb",
+        "bytes": 108068,
+        "triangles": 1586,
+        "parts": {
+          "body": 1016,
+          "leaves": 570
+        }
+      }
+    },
+    "pine1": {
+      "far": {
+        "file": "pine1-far.glb",
+        "bytes": 23200,
+        "triangles": 276,
+        "parts": {
+          "body": 56,
+          "leaves": 220
+        }
+      },
+      "near": {
+        "file": "pine1-near.glb",
+        "bytes": 108072,
+        "triangles": 1586,
+        "parts": {
+          "body": 1016,
+          "leaves": 570
+        }
+      }
+    },
+    "pine2": {
+      "far": {
+        "file": "pine2-far.glb",
+        "bytes": 23204,
+        "triangles": 276,
+        "parts": {
+          "body": 56,
+          "leaves": 220
+        }
+      },
+      "near": {
+        "file": "pine2-near.glb",
+        "bytes": 108076,
+        "triangles": 1586,
+        "parts": {
+          "body": 1016,
+          "leaves": 570
+        }
+      }
+    },
+    "bush0": {
+      "far": {
+        "file": "bush0-far.glb",
+        "bytes": 17800,
+        "triangles": 216,
+        "parts": {
+          "body": 144,
+          "leaves": 72
+        }
+      },
+      "near": {
+        "file": "bush0-near.glb",
+        "bytes": 65816,
+        "triangles": 910,
+        "parts": {
+          "body": 520,
+          "leaves": 390
+        }
+      }
+    },
+    "bush1": {
+      "far": {
+        "file": "bush1-far.glb",
+        "bytes": 17800,
+        "triangles": 216,
+        "parts": {
+          "body": 144,
+          "leaves": 72
+        }
+      },
+      "near": {
+        "file": "bush1-near.glb",
+        "bytes": 65816,
+        "triangles": 910,
+        "parts": {
+          "body": 520,
+          "leaves": 390
+        }
+      }
+    },
+    "bush2": {
+      "far": {
+        "file": "bush2-far.glb",
+        "bytes": 17808,
+        "triangles": 216,
+        "parts": {
+          "body": 144,
+          "leaves": 72
+        }
+      },
+      "near": {
+        "file": "bush2-near.glb",
+        "bytes": 65816,
+        "triangles": 910,
+        "parts": {
+          "body": 520,
+          "leaves": 390
+        }
+      }
+    },
+    "fruit_tree": {
+      "far": {
+        "file": "fruit_tree-far.glb",
+        "bytes": 34040,
+        "triangles": 452,
+        "parts": {
+          "body": 272,
+          "leaves": 180
+        }
+      },
+      "near": {
+        "file": "fruit_tree-near.glb",
+        "bytes": 100524,
+        "triangles": 1420,
+        "parts": {
+          "body": 776,
+          "leaves": 644
+        }
+      }
+    },
+    "rock": {
+      "far": {
+        "file": "rock-far.glb",
+        "bytes": 5692,
+        "triangles": 96,
+        "parts": {
+          "body": 96
+        }
+      },
+      "near": {
+        "file": "rock-near.glb",
+        "bytes": 14752,
+        "triangles": 384,
+        "parts": {
+          "body": 384
+        }
+      }
+    },
+    "outcrop": {
+      "far": {
+        "file": "outcrop-far.glb",
+        "bytes": 10236,
+        "triangles": 192,
+        "parts": {
+          "body": 192
+        }
+      },
+      "near": {
+        "file": "outcrop-near.glb",
+        "bytes": 28340,
+        "triangles": 768,
+        "parts": {
+          "body": 768
+        }
+      }
+    },
+    "ore_vein": {
+      "far": {
+        "file": "ore_vein-far.glb",
+        "bytes": 12612,
+        "triangles": 228,
+        "parts": {
+          "body": 228
+        }
+      },
+      "near": {
+        "file": "ore_vein-near.glb",
+        "bytes": 41948,
+        "triangles": 1056,
+        "parts": {
+          "body": 1056
         }
       }
     }
