@@ -1,3 +1,4 @@
+import { choices } from './choice_parts';
 // Rules 327: learned personal preferences (docs/PREFERENCES_327.md). Stage One of the emotional development plan
 // (docs/EMOTIONAL_DEVELOPMENT_GATE_A.md). Rich worlds at rules 327 or later, one switch, lab arm `rich-no-327`.
 //
@@ -16,7 +17,7 @@
 // Old evidence fades. Nothing is drawn from the random stream and nothing new is offered: only the existing legal
 // options move. Below 327, in an authored world or with the switch thrown, p.taste is never created.
 import { alreadyLearnedFirst, experiencedStep, linkFirstTool, validateLearningCredit } from './learning_credit';
-import { DAY } from './constants';
+import { DAY, START_FRAC } from './constants';
 import { failureCause, hasFailureCauses } from './failure_lessons';
 import { isRich } from './mood';
 import { RULES_327_FROM, RULES_328_FROM, RULES_331_FROM, runsRulesVersion } from './rulesversion';
@@ -70,7 +71,9 @@ const SOCIAL_KINDS = new Set<Activity['kind']>(['socialize', 'converse', 'visit'
 
 export interface Appraisal { id: number; tick: number; area: Area | null; cause: string; cat: Category; w: number; src: 'did' | 'saw' | 'told'; kind: string; toolActivity?: number }
 export interface PrefCause { id: number; tick: number; w: number; why: string }
-export interface AreaPref { v: number; n: number; at: number; e: number; et: number; fails: number[]; causes: PrefCause[] }
+export const MEANINGFUL = 4;
+interface WorkDays { day: number; count: number; yesterdayHeavy: boolean; lastHeavy?: number }
+export interface AreaPref { workDays?: WorkDays; v: number; n: number; at: number; e: number; et: number; fails: number[]; causes: PrefCause[] }
 export interface Taste { seq: number; areas: Partial<Record<Area, AreaPref>>; apps: Appraisal[]; credited: { pref: number[]; mem?: number[] }; done: Area[];
   gatherings?: import('./rules_331').FamiliarGatherings;
 }
@@ -185,7 +188,9 @@ export function appraiseThought(w: World, p: Person, kind: string, value: number
   if (!rule) return;
   const area = rule.area === 'activity' ? areaOfActivity(w, p, p.activity) : rule.area;
   if (!area) return;
-  record(w, p, area, kind, rule.cat, Math.max(-10, Math.min(10, value)), rule.src ?? 'did', why, participant);
+  // An actual injury is harm, not ordinary frustration. Keep the one thought and appraisal id.
+  const harm = kind === 'injured' && choices(w, 'experience') && p.injury?.since === w.tick;
+  record(w, p, area, kind, harm ? 'disappointment' : rule.cat, Math.max(-10, Math.min(10, value)), rule.src ?? 'did', harm ? why + ' ' + p.injury!.how : why, participant);
 }
 
 /** activities.ts endActivity: the person's own activity in an area failed. A second failure there soon after is a repeated disappointment. */
@@ -222,7 +227,11 @@ function appraiseSuccess(w: World, p: Person, a: Activity): void {
   }
   const friend = p.seen.find(s => s.ent === 'person' && s.work && (p.relations[s.id]?.affinity ?? 0) >= COMPANY_AFFINITY
     && hyp(s.x - p.x, s.y - p.y) <= COMPANY_REACH);
-  if (friend) record(w, p, area, 'together:' + area, 'company', 2, 'saw', `${AREA_WORDS[area]} alongside a friend`);
+  if (friend) {
+    const social = choices(w, 'experience');
+    record(w, p, social ? 'socialising' : area, 'together:' + area, 'company', 2, 'saw',
+      `${AREA_WORDS[area]} alongside a friend`, social ? friend.id : undefined);
+  }
 }
 
 /** A completed activity adds to fatigue for its area (exposure, not enjoyment). */
@@ -233,6 +242,21 @@ export function noteExposure(w: World, p: Person, a: Activity, outcome: string):
   if (!pref) return;
   pref.e = round(exposureAt(pref, w.tick) + 1);
   pref.et = w.tick;
+  if (choices(w, 'boredom') && area && (Object.hasOwn(p.skills, area) || area === 'hunting')) {
+    const day = Math.floor(w.tick / DAY + START_FRAC);
+    const old = pref.workDays;
+    const d = pref.workDays = old?.day === day ? old : {
+      day, count: 0, yesterdayHeavy: old?.day === day - 1 && old.count >= 3,
+      ...(old?.lastHeavy !== undefined ? { lastHeavy: old.lastHeavy } : {}),
+    };
+    d.count = Math.min(3, d.count + 1);
+    if ((d.count === 3 && d.yesterdayHeavy) || (d.lastHeavy !== undefined && w.tick - d.lastHeavy < DAY)) d.lastHeavy = w.tick;
+  }
+}
+
+export function boredom(w: World, a?: AreaPref): number {
+  const at = a?.workDays?.lastHeavy;
+  return at === undefined || !choices(w, 'boredom') ? 0 : Math.max(0, 10 * (1 - (w.tick - at) / DAY));
 }
 
 // A directly involved person is passed to the memory consumer and never copied into the appraisal log.
@@ -308,11 +332,12 @@ export function prefersQuiet(ctx: Ctx, scored: { o: Option; s: number }[]): bool
 export function tiltPreferences(ctx: Ctx, scored: { o: Option; s: number }[]): void {
   for (const x of scored) delete x.o.preferenceReason;
   const { world: w, p } = ctx;
-  if (!hasPreferences(w) || !p.taste || prefersQuiet(ctx, scored)) return;
+  if (choices(w, 'selection') || !hasPreferences(w) || !p.taste || prefersQuiet(ctx, scored)) return;
   for (const x of scored) {
     const area = areaOfOption(p, x.o);
     if (!area) continue;
     const pull = pullOf(w, p, area);
+    if (pull && choices(w, 'boredom')) pull.pull = Math.max(-6, pull.pull - boredom(w, p.taste.areas[area]) * 0.6);
     if (!pull || Math.abs(pull.pull) < 0.05) continue;
     // a liked area is not a reason to walk further than a stroll (leisure.ts MAX_STROLL)
     if (pull.pull > 0) {
@@ -320,6 +345,7 @@ export function tiltPreferences(ctx: Ctx, scored: { o: Option; s: number }[]): v
       if (b && hyp(b.x - p.x, b.y - p.y) > PREF_REACH) continue;
     }
     x.s += pull.pull;
+    if (boredom(w, p.taste.areas[area])) continue;
     x.o = { ...x.o, preferenceReason: pull.pull > 0
       ? `I've come to enjoy ${AREA_WORDS[area]} (+${pull.pull.toFixed(1)})`
       : `I've come to dislike ${AREA_WORDS[area]} (${pull.pull.toFixed(1)})` };
@@ -331,6 +357,17 @@ export function describePreferences(w: World, p: Person): string[] {
   if (!p.taste) return [];
   const out: string[] = [];
   const rows = AREAS.map(area => ({ area, a: p.taste!.areas[area], pull: pullOf(w, p, area) })).filter(r => r.a && r.pull);
+  if (choices(w, 'selection')) {
+    for (const { area, a, pull } of rows) {
+      const v = pull!.v, tired = boredom(w, a) >= MEANINGFUL;
+      if (Math.abs(v) < MEANINGFUL && !tired) continue;
+      const feeling = v >= MEANINGFUL ? 'Enjoys ' : v <= -MEANINGFUL ? 'Dislikes ' : '';
+      const cause = a!.causes.slice().reverse().find(c => c.w * v > 0);
+      if (feeling) out.push(feeling + AREA_WORDS[area] + (cause ? ' (' + cause.why + ')' : '') + '.');
+      if (tired) out.push('Had enough of ' + AREA_WORDS[area] + ' for now after two busy days.');
+    }
+    return out;
+  }
   const cause = (a: AreaPref) => a.causes.length ? ` (from ${a.causes.map(c => `#${c.id} ${c.why}`).join('; ')})` : '';
   for (const r of rows.filter(r => r.pull!.v >= 20).sort((a, b) => b.pull!.v - a.pull!.v))
     out.push(`Enjoys ${AREA_WORDS[r.area]}: I've grown to enjoy ${AREA_WORDS[r.area]}${cause(r.a!)}.`);
@@ -353,6 +390,11 @@ export function validatePreferences(w: World): void {
       || !Array.isArray(t.done) || t.done.length > AREAS.length || t.done.some(a => !AREAS.includes(a))
       || (t.credited.mem !== undefined && (!runsRulesVersion(w, 328) || !Array.isArray(t.credited.mem) || t.credited.mem.length > CREDITED_MAX))) throw new Error('Invalid preferences');
     for (const [k, a] of Object.entries(t.areas)) {
+      const d = a?.workDays;
+      if (d !== undefined && (!runsRulesVersion(w, 378) || !d || !Number.isSafeInteger(d.day) || d.day < 0
+          || d.day > Math.floor(w.tick / DAY + START_FRAC) || !Number.isInteger(d.count) || d.count < 1 || d.count > 3
+          || typeof d.yesterdayHeavy !== 'boolean' || (d.lastHeavy !== undefined &&
+            (!Number.isSafeInteger(d.lastHeavy) || d.lastHeavy < 0 || d.lastHeavy > w.tick)))) throw new Error('Invalid work days');
       if (!AREAS.includes(k as Area) || !a || !Number.isFinite(a.v) || Math.abs(a.v) > 100 || !Number.isFinite(a.n) || a.n < 0 || a.n > 20
         || !Number.isFinite(a.e) || a.e < 0 || !Number.isSafeInteger(a.at) || !Number.isSafeInteger(a.et) || !Array.isArray(a.fails) || a.fails.length > 3
         || !Array.isArray(a.causes) || a.causes.length > CAUSES_KEPT) throw new Error('Invalid preference area');

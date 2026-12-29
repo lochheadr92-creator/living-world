@@ -1,3 +1,4 @@
+import { choices } from './choice_parts';
 // Rules 330. One personal milestone on the existing hope, no second mood payment.
 // The hope and its history each contain a kind at most once. A newer milestone replaces the last.
 import { knowsChild } from './family_news';
@@ -126,7 +127,7 @@ export function tiltFulfilment(ctx: Ctx, scored: { o: Option; s: number }[]): vo
   if (best?.o.kind === 'care' || best?.o.kind === 'fulfill' || best?.o.tag === 'care') return;
   const trait = f.hope === 'family' ? p.traits.sociability : f.hope === 'respected' ? p.traits.generosity
     : f.hope === 'trade' ? p.traits.diligence : p.traits.caution;
-  const area = pullOf(w, p, f.area);
+  const area = choices(w, 'selection') ? null : pullOf(w, p, f.area);
   const value = area?.v ?? 0;
   const fatigue = familiarWork(w, f, area?.fatigue ?? 0);
   const pull = Math.round(FULFILMENT_MAX * (0.5 + trait / 2) * (0.75 + value / 400)

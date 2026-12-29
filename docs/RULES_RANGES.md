@@ -90,4 +90,5 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Clearing a full yard | 372 | 372 | 2026-12-26 | open | Work list item W4, same branch and record. No integration approval. |
 | What people know of each other | 373 | 373 | 2026-12-27 | open | Work list item 5 (G24, G26, G31, G32, with G33 in the viewer and what was left of G94), branch `claude/batch-b-known`. Four parts, one number. See KNOWN_PEOPLE_373.md. No integration approval. |
 | Adversarial review fixes | 374 | 375 | 2026-12-28 | open | Work list batches R4 to R8, branch `claude/review-fixes`. See REVIEW_FIXES.md. No integration approval. |
+| Personal choices | 378 | 378 | 2026-12-29 | open | codex/preferences-378 on 376. 377 reserved separately for useful work. See PERSONAL_CHOICES_378.md. |
 | What a failed activity teaches | 376 | 376 | 2026-12-29 | merged | Work list item R32. See FAILURE_LESSONS_376.md. |

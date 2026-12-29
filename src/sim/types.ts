@@ -1627,6 +1627,7 @@ export interface World {
     onMaterialConsumed?: (item: ItemKind, units: number, reason: string) => void;
     onNetCatch?: (toolId: number, fish: number) => void;
     onNetCatchLoss?: (toolId: number, fish: number, reason: string) => void;
+    onPersonalStart?: (p: Person, a: Activity, choice: import('./personal_choice').Choice) => void;
     onActivityStart?: (p: Person, a: Activity) => void;
     onMealTalk?: (c: Conversation, result: string, a: Person | null, b: Person | null) => void;
     /** Observation only; called once at the ordinary ending boundary, after claims are released. Never saved. */

@@ -58,6 +58,7 @@ import { hyp } from './util';
 import {prepareTaskAttempt,weighTaskExperience} from './task_experience';
 import { prioritizeWarmthResponse, warmthReconsideration } from './task_warmth';
 import {prepareRoutine,tiltRoutineChoices} from './daily_routines';
+import { choiceOf, personalChoice } from './personal_choice';
 import {tiltPreferences} from './rules_327';
 import {tiltMemories} from './rules_328';
 import {tiltAnticipation} from './rules_329';
@@ -137,7 +138,7 @@ export function setOptionChooser(mode: OptionChooser): void {
 }
 
 /** Candidate options in preference order, after the hard filters (children's limits, critical needs). */
-export function rankOptions(ctx: Ctx, compare?: (neutral: string, bare: string | undefined, changed: boolean) => void): Option[] {
+export function rankOptions(ctx: Ctx, compare?: (neutral: string, bare: string | undefined, changed: boolean) => void, allowChoice = true): Option[] {
   const { world, p } = ctx;
   // A plan's own next step stays a candidate even when it scores poorly. Scoring low means "not worth much just now", which is not
   // the same thing as being impossible, and dropping it here is what made a plan impossible to carry across several activities.
@@ -167,11 +168,11 @@ export function rankOptions(ctx: Ctx, compare?: (neutral: string, bare: string |
     compare(alternate(0), p.mood.withoutPride === undefined ? undefined : alternate(p.mood.withoutPride),
       opts.some(o => o.util !== 0 && moodWeight(p,o.kind) !== 1));
   }
-  return rankLegal(ctx, opts, p);
+  return rankLegal(ctx, opts, p, allowChoice);
 }
 
 // Only the mood weight sees the alternate level. Never re-run option generation or make().
-function rankLegal(ctx: Ctx, opts: Option[], emotional: Person): Option[] {
+function rankLegal(ctx: Ctx, opts: Option[], emotional: Person, allowChoice = true): Option[] {
   const { world, p } = ctx;
   const moody = emotional.mood !== undefined && world.settings.dynamics === 'rich';
   // the plan's nudge is bounded and never applies when the lab is choosing at random
@@ -215,7 +216,11 @@ function rankLegal(ctx: Ctx, opts: Option[], emotional: Person): Option[] {
   }
   scored.sort((a, b) => b.s - a.s);
   const ranked = scored.map((x) => x.o);
-  return chooser === 'random' ? ranked : prioritizeWarmthResponse(ctx, preferBatchStep(ctx, ranked));
+  if (chooser === 'random') return ranked;
+  const practical = prioritizeWarmthResponse(ctx, preferBatchStep(ctx, ranked));
+  if (!allowChoice) return practical;
+  const selected = personalChoice(ctx, scored, practical);
+  return selected === practical ? practical : preferBatchStep(ctx, selected);
 }
 
 /**
@@ -255,7 +260,7 @@ function record(world: World, p: Person, ctx: Ctx, ranked: Option[], chosen: Opt
   };
 }
 
-function launch(world: World, p: Person, ctx: Ctx, trigger: string, autonomous = false): boolean {
+export function launch(world: World, p: Person, ctx: Ctx, trigger: string, autonomous = false): boolean {
   let neutral = '', bare: string | undefined, changed = false;
   const ranked = rankOptions(ctx, world.hooks?.onMoodChoice ? (n,b,c) => {
     neutral = n; bare = b; changed = c;
@@ -282,6 +287,11 @@ function launch(world: World, p: Person, ctx: Ctx, trigger: string, autonomous =
     if (neutral && i === 0) world.hooks?.onMoodChoice?.(p, o.key, neutral, bare ?? o.key, changed);
     record(world, p, ctx, ranked, o, trigger, why, act, autonomous);
     startActivity(world, p, act);
+    const choice = autonomous && i === 0 && p.activity === act && act.kind === o.kind && choiceOf(ranked);
+    if (choice && p.lastDecision) {
+      if (choice.reason) act.data.why = p.lastDecision.because = choice.reason + ' ' + why;
+      world.hooks?.onPersonalStart?.(p, act, choice);
+    }
     return true;
   }
   record(world, p, ctx, ranked, null, trigger);
@@ -358,7 +368,7 @@ function checkLimits(o: Option, want: Record<string, number> | undefined): { ok:
  * 'fallback', the engine chooses as it would for anyone and says so.
  */
 function externalDecide(world: World, p: Person, ctx: Ctx, trigger: string, ext: ExternalController): void {
-  const ranked = rankOptions(ctx);
+  const ranked = rankOptions(ctx, undefined, false);
   let reason = '';
   for (let attempt = 0; attempt <= EXTERNAL_RETRIES; attempt++) {
     const choice = ext.choose(world, p, ctx, ranked, trigger);
@@ -490,7 +500,7 @@ export function reviewActivity(world: World, p: Person): void {
   }
   if (probe.on) probe.reviews++;
   const ctx = generateOptions(world, p, false);
-  const ranked = rankOptions(ctx);
+  const ranked = rankOptions(ctx, undefined, false);
   world.hooks?.onReviewRanking?.(ctx, ranked);
   const best = ranked[0];
   p.nextThink = world.tick + REVIEW_EVERY + Math.floor(hashUnit(p.id, world.tick, 5) * 20);

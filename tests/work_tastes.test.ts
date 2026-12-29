@@ -10,10 +10,18 @@ import {hashWorld, stepWorld} from '../src/sim/world';
 import {run} from './helpers/util';
 import {parseIntervention} from '../scripts/lab/lab';
 const make=(seed='taste')=>createWorld(freshRunSettings('rich','normal',seed,{immigration:false}));
+// The assigned pair is a compatibility contract through 376. Keep the original
+// ablation, ordering and invariance assertions on the last integrated version with it.
+const assigned=()=>createWorld({...freshRunSettings('rich','normal','taste',{immigration:false}),rulesVersion:376});
+it('starts every current founder without an assigned work pair',()=>{
+ const w=make();
+ expect(w.persons.length).toBeGreaterThan(0);
+ for(const p of w.persons) expect(personalWorkTaste(w,p)).toBeNull();
+});
 const option=(kind:Option['kind'], util=20):Option=>({kind,label:kind,goal:kind,need:null,util,parts:[],eta:10,key:kind,targetId:0,make:()=>null});
 afterEach(()=>setWorkTastes(true));
 it('installs the lab ablation without changing saved settings and restores the prior switch',()=>{
- const w=make(), before=serializeWorld(w), intervention=parseIntervention('rich-no-work-tastes');
+ const w=assigned(), before=serializeWorld(w), intervention=parseIntervention('rich-no-work-tastes');
  expect(personalWorkTaste(w,w.persons[0])).not.toBeNull();
  const restore=intervention.install!();
  try { intervention.apply!(w); expect(personalWorkTaste(w,w.persons[0])).toBeNull(); expect(serializeWorld(w)).toBe(before); }
@@ -23,7 +31,7 @@ it('installs the lab ablation without changing saved settings and restores the p
  expect(personalWorkTaste(w,w.persons[0])).toBeNull();
 });
 it('has stable distinct tastes independent of skills and traits, without state or RNG writes',()=>{
- const w=make(), before=serializeWorld(w);
+ const w=assigned(), before=serializeWorld(w);
  const tastes=w.persons.map(p=>personalWorkTaste(w,p));
  expect(new Set(tastes.map(t=>JSON.stringify(t))).size).toBeGreaterThan(3);
  expect(tastes.every(t=>t && t.like!==t.dislike)).toBe(true);
@@ -33,7 +41,7 @@ it('has stable distinct tastes independent of skills and traits, without state o
  expect(personalWorkTaste(w,deserializeWorld(serializeWorld(w)).persons[0])).toEqual(t);
 });
 it('changes a close real ranking and explains it, but never promotes work above survival',()=>{
- const w=make(); const p=w.persons.find(p=>personalWorkTaste(w,p)?.like==='craft')!;
+ const w=assigned(); const p=w.persons.find(p=>personalWorkTaste(w,p)?.like==='craft')!;
  expect(p).toBeDefined(); p.needs={hunger:100,thirst:100,energy:100,warmth:100,safety:100,social:100};
  p.intentions=[]; p.trade=null; p.goal=undefined;
  const ctx=makeCtx(w,p,false,true); const craft=option('craft'), build=option('build');
@@ -47,7 +55,7 @@ it('changes a close real ranking and explains it, but never promotes work above 
  ctx.criticals=['hunger']; expect(rankOptions(ctx).map(o=>o.kind)).toEqual(['eat']);
 });
 it('preserves the maximum work score and all non-work scores, including ties',()=>{
- const w=make(), p=w.persons[0];
+ const w=assigned(), p=w.persons[0];
  const rows=[{o:option('craft'),s:19},{o:option('build'),s:20},{o:option('till'),s:20},{o:{...option('eat'),need:'hunger' as const},s:20.1},{o:option('wander'),s:6}];
  tiltWorkChoices(w,p,rows);
  expect(Math.max(...rows.slice(0,3).map(x=>x.s))).toBe(20);

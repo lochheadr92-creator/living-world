@@ -1,3 +1,4 @@
+import { parts as parts378, removeChoices } from '../../src/sim/choice_parts';
 import { openPaddockSwitchOn, setOpenPaddock } from '../../src/sim/open_paddock';
 import { MADE_FOR_SITE, SITE_SUPPLY_PARTS, setMadeForSiteDose, setSiteSupply, siteSupplyPartOn } from '../../src/sim/site_supply';
 import { BUILDER_FETCHES_PARTS, builderFetchesPartOn, setBuilderFetches } from '../../src/sim/builder_fetches';
@@ -1112,6 +1113,10 @@ export function parseIntervention(specIn: string): Intervention {
       return () => setSeasonNews(was);
     },
   };
+  if (kind === 'rich-no-378' || parts378.some(part => kind === 'rich-no-378-' + part)) {
+    const off = parts378.filter(part => kind === 'rich-no-378' || kind.endsWith('-' + part));
+    return { spec: label, summary: 'Remove ' + off.join(', '), apply: () => kind, install: () => removeChoices(off) };
+  }
   // rules 376 (failure_lessons.ts): the change removed (equal to 375)
   if (kind === 'rich-no-376') return {
     spec: label,

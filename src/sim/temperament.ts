@@ -1,3 +1,4 @@
+import { choices } from './choice_parts';
 // Boundaries and alone time (rich worlds only). People differ in how much company they want: one loves a crowded table,
 // another is worn down by it and goes off to sit alone for a while. Neither is a mistake: the reserved person who declines a
 // crowded meal loses nothing with the host, and the time alone restores them as the meal restores the other.
@@ -32,7 +33,7 @@ let workTastes = true;
 export const workTastesOn = (): boolean => workTastes;
 export function setWorkTastes(on: boolean): void { workTastes = on; }
 export function personalWorkTaste(world: World, p: Person): { like: SkillKey; dislike: SkillKey } | null {
-  if (!workTastes || !isRich(world) || !runsRulesVersion(world, WORK_TASTES_FROM_VERSION)) return null;
+  if (choices(world, 'experience') || !workTastes || !isRich(world) || !runsRulesVersion(world, WORK_TASTES_FROM_VERSION)) return null;
   const seed = hashString(world.seed) ^ 0x7a57e;
   const like = Math.floor(hashUnit(seed, p.id, 1) * WORK_TASTES.length);
   const offset = 1 + Math.floor(hashUnit(seed, p.id, 2) * (WORK_TASTES.length - 1));
