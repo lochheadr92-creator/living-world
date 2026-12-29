@@ -71,6 +71,7 @@ import {validateCareHandback} from '../sim/care_handback';
 import { validateWellbeing } from '../sim/wellbeing';
 import { validatePreferences } from '../sim/rules_327';
 import { validateMemories } from '../sim/rules_328';
+import { validateOwnMaking } from '../sim/own_making';
 import { validateMealTalk } from '../sim/remembered_meal';
 import { validateReturnHelp } from '../sim/return_help';
 import { isFood } from '../sim/social';
@@ -610,6 +611,7 @@ export function deserializeWorld(json: string): World {
   validateWellbeing(w);
   validatePreferences(w);
   validateMemories(w);
+  validateOwnMaking(w);
   validateMealTalk(w);
   validateReturnHelp(w, isFood);
   validateAnticipation(w);

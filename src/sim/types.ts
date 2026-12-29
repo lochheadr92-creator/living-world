@@ -868,6 +868,8 @@ export interface Person {
   workmanship?: { ids: number[]; completions: number[]; sightings: number[] };
   /** rules 327 (rules_327.ts): learned enjoyment by area, its appraisal records and credited ids; absent below 327 */
   taste?: import('./rules_327').Taste;
+  /** lab experiment (own_making.ts); absent in an ordinary world */
+  felt?: import('./own_making').Felt;
   /** rules 328 (rules_328.ts): up to 16 emotional memories, each pointing at its appraisal record; absent below 328 */
   memories?: import('./rules_328').Memory[];
   /** rules 329 (rules_329.ts): what they look forward to and why; absent below 329 */
@@ -1509,6 +1511,8 @@ export interface SpatialGrid {
 }
 
 export interface World {
+  /** lab experiment (own_making.ts); absent in an ordinary world */
+  feltPool?: import('./own_making').PoolRow[];
   flood?: import('./flood').Flood;
   waterBodies?: import('./hydrology').WaterBody[];
   /** rules 239 (wolf_fight.ts): the ticks at which a wolf is due back in the country, one for each wolf killed; absent until one is */
@@ -1606,6 +1610,7 @@ export interface World {
   /** optional hooks (tests / debug). Never required by the simulation. */
   hooks?: {
     /** Read-only lab trace of the exact alternatives before the first setup attempt. */
+    onOwnFeeling?: (p: Person, a: Activity, felt: import('./own_making').Triple, credited: import('./own_making').Triple) => void;
     onLegalRanking?: (ctx: import('./optutil').Ctx, ranked: readonly import('./optutil').Option[], trigger: string) => void;
     /** Read-only diagnostics at review and actual setup; never saved or used to choose. */
     onReviewRanking?: (ctx: import('./optutil').Ctx, ranked: readonly import('./optutil').Option[]) => void;

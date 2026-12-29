@@ -18,6 +18,7 @@ import { grainGoesToBins } from './grain_kept';
 import { plotsWanted } from './farm_scale';
 import { spearReady, spearWorth, toolRecipe, wantsSpearReady } from './wooden_spear';
 import { toyOptions } from './toys';
+import { ownMakingOptions } from './own_making';
 import { hungerToActOn, providePull } from './child_feeding';
 import { HAD_FOOD_REASON, hasHandoverTruth, recentlyHadFood } from './handover_outcome';
 import { firstHomePassesCap } from './home_first';
@@ -2307,6 +2308,7 @@ function optIdle(ctx: Ctx): void {
     eveningFireOptions(ctx);
     // rules 281 (hall_repair.ts, part evening): or an evening at the hall, in company and out of the weather
     hallEveningOptions(ctx);
+    ownMakingOptions(ctx); // lab experiment, off by default (own_making.ts)
     return;
   }
   const hub = nearestHub(world, p.x, p.y);

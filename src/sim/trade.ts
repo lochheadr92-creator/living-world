@@ -87,6 +87,7 @@ export function visibleWork(world: World, p: Person): SkillKey | null {
 
 /** The kind of work an option would be, from the option itself and the person's own beliefs about what it is aimed at. */
 export function workOfOption(p: Person, o: Option): SkillKey | null {
+  if (o.key === 'craft:own') return null; // lab experiment (own_making.ts): done for itself, so no trade or work taste argues for it
   if (o.kind === 'gather') {
     const b: Belief | undefined = p.beliefs[o.targetId];
     return b ? SOURCE_SKILL[b.kind as SourceType] ?? null : null;

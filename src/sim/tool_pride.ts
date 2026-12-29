@@ -1,4 +1,5 @@
 import { made, used } from './wellbeing';
+import { noteSeenUsed } from './own_making';
 import { DAY } from './constants';
 import { sameSpace } from './habitation';
 import { isRich, prideThought, lift, hasWellbeing } from './mood';
@@ -85,6 +86,7 @@ export function successfulUse(w: World, user: Person, t: Tool) {
   w.hooks?.onCraftEvidence?.(maker,t,'visible');
   if (!maker.workmanship?.ids.includes(t.id)) return;
   t.prideWitnessed=true;
+  noteSeenUsed(w,maker); // lab experiment (own_making.ts)
   w.hooks?.onCraftEvidence?.(maker,t,'recognised');
   const who=maker.relations[user.id] ? user.name : 'someone';
   reward(w,maker,'sightings','Saw '+who+' using the '+t.kind+' I made.');

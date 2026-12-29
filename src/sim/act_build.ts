@@ -1,3 +1,4 @@
+import { shelveOwn, takeOwnWood } from './own_making';
 import { hasHomeMaintenance, patchRefusal, pauseHomePatch } from './home_maintenance';
 import { recordCommunityOperation } from './settlement_economy';
 import { lift } from './mood';
@@ -270,6 +271,7 @@ registerHandler('craft', {
     const tool = a.data.tool as ToolKind;
     if(tool==='rod'){const block=rodCraftBlock(world,p,a);if(block)return block;}
     if(tool==='toy'){const block=takeToyWood(world,p,a);if(block)return block;} // rules 215 (toys.ts)
+    {const block=takeOwnWood(world,p,a);if(block)return block;} // lab experiment (own_making.ts)
     if(isTextile(tool))return 'textiles must be woven at a timber yard';
     const r = toolRecipe(world, tool);
     if ((p.inv.wood ?? 0) < r.wood || (p.inv.stone ?? 0) < r.stone) return 'missing materials';
@@ -299,7 +301,9 @@ registerHandler('craft', {
     if (!craftedToolFits(world, p, tool)) return 'fail:no room to carry it';
     consume(world, p.inv, 'wood', r.wood, 'crafting: ' + tool);
     consume(world, p.inv, 'stone', r.stone, 'crafting: ' + tool);
-    completedTool(world, p, mintTool(world, tool, 0, p.hhId, p.id, p.inv, p.id, 'crafted: ' + tool));
+    const made = mintTool(world, tool, 0, p.hhId, p.id, p.inv, p.id, 'crafted: ' + tool);
+    completedTool(world, p, made);
+    shelveOwn(world, p, a, made); // lab experiment (own_making.ts)
     // a plan that meant to make this learns that these hands made it, here, where it happened
     world.hooks?.onProduction?.('output', tool, 1);
     creditMade(p, tool);
