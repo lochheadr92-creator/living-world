@@ -1813,6 +1813,7 @@ function optExplore(ctx: Ctx): void {
     util: sc.total * weatherMult(ctx),
     parts: sc.parts,
     eta: e + 20,
+    ...(lead===0 && hyp(target.x-p.x,target.y-p.y)<=14 ? {nearbyFrontier:true as const} : {}),
     key: 'explore',
     targetId: 0,
     tag: 'explore',

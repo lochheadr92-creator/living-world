@@ -133,6 +133,7 @@ function mkSocial(ctx: Ctx, c: Cand, purpose: ConvPurpose, conv: ConvData, label
     util: sc.total,
     parts: sc.parts,
     eta: e + 70,
+    ...(purpose==='offer' && tag==='offer' && conv.returnHelpAt===undefined && conv.foodLoanAt===undefined ? {voluntaryOffer:true as const} : {}),
     key: `socialize:${q.id}:${purpose}${keySuffix}`,
     targetId: q.id,
     tag,

@@ -944,6 +944,7 @@ export const MAKING_NOTE = 'making:';
 export const MAKING_MEMORY = DAY / 2;
 
 export interface ConvData {
+  spareOnly?: true;
   returnHelpAt?: number;
   kindnessAt?: number;
   foodLoanAt?: number;
@@ -1885,7 +1886,17 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         break;
       }
       const kindness = d.kindnessAt === undefined ? undefined : dueKindness(world, A);
-      const items = d.returnHelpAt === undefined ? d.items ?? {} : { ...d.items };
+      const items = d.returnHelpAt === undefined && !d.spareOnly ? d.items ?? {} : { ...d.items };
+      if (d.spareOnly && runsRulesVersion(world,379)) {
+        for (const k of Object.keys(items) as ItemKind[]) {
+          if (!sees(world,A,B,3) || B.pose==='sleep' || surplusOf(world,A,k)<items[k]! ||
+              (k==='water' ? B.needs.thirst>=THIRSTY_BELOW : !isFood(k) || B.needs.hunger>=HUNGRY_BELOW)) delete items[k];
+        }
+        if (!Object.keys(items).length) {
+          c.data.giftReceipt={outcome:'nothing received',detail:'No longer needed, spare or within reach.'};
+          break;
+        }
+      }
       if (d.returnHelpAt !== undefined && hasReturnHelp(world)) {
         const prior = returnReason(world, A, B.id);
         const kinds = Object.keys(items) as ItemKind[];

@@ -5,7 +5,7 @@ import { AREA_WORDS, areaOfOption, boredom, hasPreferences, MEANINGFUL, PREF_REA
 import { hyp } from './util';
 
 type Score = { o: Option; s: number };
-function feeling(ctx: Ctx, { o, s }: Score) {
+export function feeling(ctx: Ctx, { o, s }: Score) {
   const area = areaOfOption(ctx.p, o);
   const v = area ? pullOf(ctx.world, ctx.p, area)?.v ?? 0 : 0;
   const tired = area ? boredom(ctx.world, ctx.p.taste?.areas[area]) : 0;
@@ -24,7 +24,7 @@ export interface Choice {
 
 // Only comparable discretionary jobs and pastimes can replace one another.
 // Household food gathering may change source, but must still bring food home.
-function group(ctx: Ctx, o: Option) {
+export function group(ctx: Ctx, o: Option) {
   if (o.blocked || (o.need && o.need !== 'social') || o.purposeSite || o.journeyFor ||
       o.preservesFood) return null;
   const plan = intentFor(ctx.p, o);

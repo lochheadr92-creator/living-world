@@ -221,6 +221,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     return { el, a, q };
   };
   const qDoing = makeQA('q_doing', 'What are they doing?', 'q-doing');
+  const qCharacter = makeQA('thought', 'Character', 'q-character');
   const qWhy = makeQA('q_why', 'Why did they choose it?', 'q-why');
   const qIntent = makeQA('route', 'Where to, or what next?', 'q-intent');
   const intentCentre = iconButton('pin', 'Centre the map on that place', 'Show the place on the map', () => {
@@ -237,7 +238,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
   const taskRow = h('div', { class: 'task' }, taskBar.el, taskTxt);
   qDoing.el.appendChild(h('dd', { class: 'qa-task' }, taskRow));
   const uptoH = h('h3', { class: 'upto-h', id: 'lw-upto-h' }, 'What are they up to?');
-  const upto = h('section', { class: 'upto', 'aria-labelledby': 'lw-upto-h' }, h('div', { class: 'upto-top' }, uptoH), speech, h('dl', { class: 'qa', id: 'lw-upto-qa' }, qDoing.el, qWhy.el, qIntent.el, qTrying.el, qStopping.el, qLast.el));
+  const upto = h('section', { class: 'upto', 'aria-labelledby': 'lw-upto-h' }, h('div', { class: 'upto-top' }, uptoH), speech, h('dl', { class: 'qa', id: 'lw-upto-qa' }, qDoing.el, qWhy.el, qCharacter.el, qIntent.el, qTrying.el, qStopping.el, qLast.el));
 
   // ───────── the card's own rows: pressing needs, goods that matter ─────────
   const urgentChips = h('div', { class: 'chips urgent-chips' });
@@ -405,6 +406,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     setHidden(speech, !v.speech);
     if (v.speech) setText(speechTxt, v.speech);
     setText(qDoing.a, v.qa.doing);
+    setText(qCharacter.a, [v.traitSummary, ...(v.preferences??[]).slice(0,2)].join(' · '));
     setText(qWhy.a, v.qa.why);
     setText(qIntent.a, v.intent ? v.intent.text : v.plans.length ? v.plans.map((pl) => `${pl.detail}${pl.missing ? ` Still needs ${pl.missing}.` : ''}`).join(' · ') : v.qa.plan || 'Nothing settled on.');
     // the pin centres the map on a place worth going to; "here" with nothing named is where they already stand

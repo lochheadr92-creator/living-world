@@ -1,3 +1,4 @@
+import { traits379, removePersonality } from '../../src/sim/personality';
 import { parts as parts378, removeChoices } from '../../src/sim/choice_parts';
 import { openPaddockSwitchOn, setOpenPaddock } from '../../src/sim/open_paddock';
 import { MADE_FOR_SITE, SITE_SUPPLY_PARTS, setMadeForSiteDose, setSiteSupply, siteSupplyPartOn } from '../../src/sim/site_supply';
@@ -1113,6 +1114,9 @@ export function parseIntervention(specIn: string): Intervention {
       return () => setSeasonNews(was);
     },
   };
+  const removed379 = traits379.filter(t => kind === 'rich-no-stage2-personality' || kind === 'rich-no-stage2-' + t);
+  if (removed379.length) return { spec: label, summary: 'Remove Stage 2 ' + removed379.join(', '),
+    apply: () => kind, install: () => removePersonality(removed379) };
   if (kind === 'rich-no-378' || parts378.some(part => kind === 'rich-no-378-' + part)) {
     const off = parts378.filter(part => kind === 'rich-no-378' || kind.endsWith('-' + part));
     return { spec: label, summary: 'Remove ' + off.join(', '), apply: () => kind, install: () => removeChoices(off) };

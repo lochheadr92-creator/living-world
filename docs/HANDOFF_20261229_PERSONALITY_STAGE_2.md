@@ -1,0 +1,7 @@
+# Personality Stage 2 · 29 December 2026
+
+Local only, codex/personality-stage-2 in worktrees/personality-2 on preferences e231f376, rules 379. [Feature record](PERSONALITY_STAGE_2_379.md) has counts, examples, precise tested trees and procedure. No integration, push, PR, cleanup or Stage 3. Separate useful-work 377 remains outside. Reconcile that ordering and unlanded references before any integration.
+
+The authorised nine Large trajectories and single standard suite are complete. Preserve labs/personality-20261229 including lab.patch, suite.patch, index.html, reports and raw saves. The control table excludes every comparison with a friend adjustment removed in review. Whole worlds predate removal. Suite 6151 passed. Subsequent explanation edits and card auto-open covered by focused checks and visual inspection of the recorded moments, with original saved wording. No more large runs requested.
+
+From the checkout run `node scripts/browser/choice_viewer.mjs ../../labs/personality-20261229` if port 5392 is no longer served, then use the local gallery. Start with Mira #8339, Ines #21838 and #46949, Maren #73126 and Kai #10596. The strongest limitation is breadth. Gathering accounts for 820/884 changed starts. Four of six new chat starts failed. Failed promises were more frequent in all three enabled pair means. Site knowledge and materials appear among sampled failures, attribution unresolved. Check that adverse signal before broadening optional choices.

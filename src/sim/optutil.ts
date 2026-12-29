@@ -39,6 +39,8 @@ export interface OptionLimit {
 }
 
 export interface Option {
+  voluntaryOffer?: true;
+  nearbyFrontier?: true;
   /** The first communal storehouse this actor knows a reason to lay out. */
   firstStorehouse?: true;
   /** The actual cargo proposed by a storage option. */

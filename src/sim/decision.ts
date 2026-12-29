@@ -58,6 +58,7 @@ import { hyp } from './util';
 import {prepareTaskAttempt,weighTaskExperience} from './task_experience';
 import { prioritizeWarmthResponse, warmthReconsideration } from './task_warmth';
 import {prepareRoutine,tiltRoutineChoices} from './daily_routines';
+import { characterChoice, comparisonOf } from './personality';
 import { choiceOf, personalChoice } from './personal_choice';
 import {tiltPreferences} from './rules_327';
 import {tiltMemories} from './rules_328';
@@ -138,7 +139,7 @@ export function setOptionChooser(mode: OptionChooser): void {
 }
 
 /** Candidate options in preference order, after the hard filters (children's limits, critical needs). */
-export function rankOptions(ctx: Ctx, compare?: (neutral: string, bare: string | undefined, changed: boolean) => void, allowChoice = true): Option[] {
+export function rankOptions(ctx: Ctx, compare?: (neutral: string, bare: string | undefined, changed: boolean) => void, allowChoice = true, character = true): Option[] {
   const { world, p } = ctx;
   // A plan's own next step stays a candidate even when it scores poorly. Scoring low means "not worth much just now", which is not
   // the same thing as being impossible, and dropping it here is what made a plan impossible to carry across several activities.
@@ -164,15 +165,15 @@ export function rankOptions(ctx: Ctx, compare?: (neutral: string, bare: string |
   if (fresh.length) opts = fresh;
   if (compare && p.mood && chooser !== 'random' && opts.length) {
     const alternate = (level: number) => rankLegal(ctx, opts.map(o => ({ ...o })),
-      { ...p, mood: { ...p.mood!, level } })[0]?.key ?? '';
+      { ...p, mood: { ...p.mood!, level } }, true, character)[0]?.key ?? '';
     compare(alternate(0), p.mood.withoutPride === undefined ? undefined : alternate(p.mood.withoutPride),
       opts.some(o => o.util !== 0 && moodWeight(p,o.kind) !== 1));
   }
-  return rankLegal(ctx, opts, p, allowChoice);
+  return rankLegal(ctx, opts, p, allowChoice, character);
 }
 
 // Only the mood weight sees the alternate level. Never re-run option generation or make().
-function rankLegal(ctx: Ctx, opts: Option[], emotional: Person, allowChoice = true): Option[] {
+function rankLegal(ctx: Ctx, opts: Option[], emotional: Person, allowChoice = true, character = true): Option[] {
   const { world, p } = ctx;
   const moody = emotional.mood !== undefined && world.settings.dynamics === 'rich';
   // the plan's nudge is bounded and never applies when the lab is choosing at random
@@ -220,7 +221,8 @@ function rankLegal(ctx: Ctx, opts: Option[], emotional: Person, allowChoice = tr
   const practical = prioritizeWarmthResponse(ctx, preferBatchStep(ctx, ranked));
   if (!allowChoice) return practical;
   const selected = personalChoice(ctx, scored, practical);
-  return selected === practical ? practical : preferBatchStep(ctx, selected);
+  const baseline = selected === practical ? practical : preferBatchStep(ctx, selected);
+  return character ? characterChoice(ctx,scored,practical,baseline) : baseline;
 }
 
 /**
@@ -264,7 +266,7 @@ export function launch(world: World, p: Person, ctx: Ctx, trigger: string, auton
   let neutral = '', bare: string | undefined, changed = false;
   const ranked = rankOptions(ctx, world.hooks?.onMoodChoice ? (n,b,c) => {
     neutral = n; bare = b; changed = c;
-  } : undefined);
+  } : undefined, true, autonomous);
   world.hooks?.onLegalRanking?.(ctx, ranked, trigger);
   for (let i = 0; i < Math.min(ranked.length, 5); i++) {
     const o = ranked[i];
@@ -287,9 +289,14 @@ export function launch(world: World, p: Person, ctx: Ctx, trigger: string, auton
     if (neutral && i === 0) world.hooks?.onMoodChoice?.(p, o.key, neutral, bare ?? o.key, changed);
     record(world, p, ctx, ranked, o, trigger, why, act, autonomous);
     startActivity(world, p, act);
+    const comparison = autonomous && i===0 && p.activity===act && act.kind===o.kind && comparisonOf(ranked);
+    if (comparison && comparison.reason && p.lastDecision) {
+      act.data.why = p.lastDecision.because = comparison.reason + ' ' + why;
+      if (o.voluntaryOffer) act.data.conv = {...act.data.conv,spareOnly:true};
+    }
     const choice = autonomous && i === 0 && p.activity === act && act.kind === o.kind && choiceOf(ranked);
     if (choice && p.lastDecision) {
-      if (choice.reason) act.data.why = p.lastDecision.because = choice.reason + ' ' + why;
+      if (choice.reason) act.data.why = p.lastDecision.because = choice.reason + ' ' + act.data.why;
       world.hooks?.onPersonalStart?.(p, act, choice);
     }
     return true;
