@@ -51,6 +51,7 @@ import type { Activity, Entity, NeedKey, Person, World } from './types';
 import { clamp, hyp, turnToward } from './util';
 import {recordRoutine} from './daily_routines';
 import {appraiseEnd,noteExposure} from './rules_327';
+import {noteBroken,noteFelt,sampleSpell} from './own_making';
 import {recallOnStart} from './rules_328';
 import { keepCount, putCountBack } from './picked_up';
 import {recordJourney} from './journey_state';
@@ -473,6 +474,7 @@ export function endActivity(world: World, p: Person, outcome: 'success' | 'faile
   // rules 327 (rules_327.ts): a failure in an area is an appraisal record; a completion only adds to that area's fatigue
   appraiseEnd(world,p,a,outcome,detail);
   noteExposure(world,p,a,outcome);
+  noteFelt(world,p,a,outcome); // lab experiment (own_making.ts)
   recordJourney(world,p,a,outcome,detail);
   endCareAcquisition(world,p,a,outcome,detail);
   releaseClaims(world, a.claims);
@@ -516,6 +518,7 @@ export function cancelCareAcquisition(world:World,p:Person,to:number,seen:number
 export function stepActivity(world: World, p: Person): void {
   const a = p.activity;
   if (!a) return;
+  sampleSpell(world, p, a); // lab experiment (own_making.ts)
   if (world.tick > a.expire && !isBoundedNightWait(world, a)) {
     endActivity(world, p, a.cycle > 0 ? 'partial' : 'failed', 'took too long');
     return;
@@ -660,6 +663,7 @@ export function suspendActivity(world: World, p: Person): void {
   const a = p.activity;
   if (!a) return;
   pauseHomePatch(world, p, a);
+  noteBroken(a);
   // the progress below is about to be thrown away: credit what it was worth first, or a broken night would count for nothing
   if(!hasLivedLife(world))creditShelterFrom(p, a);
   releaseClaims(world, a.claims);

@@ -90,6 +90,7 @@ import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise'
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
 import { configureDepth, configureChat, PARTS } from '../../src/sim/conversation_rules';
+import { ownMakingMode, setOwnMaking, type OwnMakingMode } from '../../src/sim/own_making';
 import { failureCausesOn, setFailureCauses } from '../../src/sim/failure_lessons';
 import { REVIEW_FIX_PARTS, reviewFixOn, setReviewFix, type ReviewFixPart } from '../../src/sim/review_fixes';
 import { KNOWN_PEOPLE_PARTS, knownPeoplePartOn, setKnownPeople } from '../../src/sim/known_people';
@@ -1136,6 +1137,17 @@ export function parseIntervention(specIn: string): Intervention {
     return {spec:label, summary:'Rules 382 conversation parts on: '+parts.join(','),
       apply:()=>kind, install:()=>configureChat(parts)};
   }
+  // own_making.ts: experiment, off unless one of these is asked for
+  if (kind.startsWith('own-making-') && ['make', 'own', 'swap', 'flip'].includes(kind.slice(11))) return {
+    spec: label,
+    summary: 'experiment: making a basket for its own sake (' + kind.slice(11) + ')',
+    apply: () => kind,
+    install() {
+      const was = ownMakingMode();
+      setOwnMaking(kind.slice(11) as OwnMakingMode);
+      return () => setOwnMaking(was);
+    },
+  };
   // rules 376 (failure_lessons.ts): the change removed (equal to 375)
   if (kind === 'rich-no-376') return {
     spec: label,
