@@ -109,6 +109,13 @@ it('a seated quiet break still competes with idling after crowd pressure drains'
   const best={...ctx.options[0],tag:'idle',need:null};
   expect(quietInProgress(ctx,a,best)).toBe(18);
   for(const part of ['quiet','sociability','personality'])expect(without(part,()=>quietInProgress(ctx,a,best))).toBe(0);
+  p.crowd=855;
+  expect(quietInProgress(ctx,a,best)).toBe(0);
+  w.settings.rulesVersion=381;
+  expect(quietInProgress(ctx,a,best)).toBe(18);
+  for(const part of ['quiet','seated','sociability','personality'])expect(without(part,()=>quietInProgress(ctx,a,best))).toBe(0);
+  expect(without('directions',()=>quietInProgress(ctx,a,best))).toBe(18);
+  expect(quietInProgress({...ctx,night:true},a,best)).toBe(0);
   expect(quietInProgress(ctx,a,{...best,tag:'promise'})).toBe(0);
   ctx.criticals=['thirst'];
   expect(quietInProgress(ctx,a,best)).toBe(0);

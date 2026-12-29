@@ -1741,6 +1741,14 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
           // knows that home; the hand-over in person stays the other way of keeping it
           const place = kindC === 'deliver' ? agreedPlace(world, B, A) : null;
           addCommitment(world, B, req, { kind: kindC, item, amount: resp.n, siteId: req.siteId, deadline: world.tick + (kindC === 'haul' ? PROMISE_TTL + 600 : PROMISE_TTL), destKind: kindC === 'haul' ? 'site' : place ? 'building' : 'person', destId: kindC === 'haul' ? req.siteId : place ? place.id : A.id });
+          // A site ID is not directions. The asker can pass on their own dated
+          // report during the agreement. Never look up a missing location in the world.
+          if (kindC === 'haul' && req.siteId && hasPart(world, 'directions') && !B.beliefs[req.siteId]) {
+            const site = A.beliefs[req.siteId];
+            if (site?.kind === 'site' && observeOffer(world, 'haul', A, B, site, () => tellBelief(world, A, B, site))) {
+              addLog(world, B, 'social', `${A.name} described where to bring the ${item} for the ${(site.btype ?? 'building').replace('_', ' ')}.`);
+            }
+          }
           if (place) c.data.place = place.id;
         }
         req.status = 'promised';

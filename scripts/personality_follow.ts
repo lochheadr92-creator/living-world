@@ -116,4 +116,3 @@ for(let day=1;day<=days;day++){
 }
 write('promises',Object.fromEntries(history));
 write('final',{tick:w.tick,balance:conservationReport(w),hash:createHash('sha256').update(serializeWorld(w,6)).digest('hex')});
-

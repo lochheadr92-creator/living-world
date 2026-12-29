@@ -122,7 +122,9 @@ function quietSpot(world: World, p: Person): { x: number; y: number } | null {
 export function quietInProgress(ctx: Ctx, a: Activity, best: Option): number {
   const {world, p, drives: d} = ctx;
   if (a.kind !== 'alone' || !hasPart(world, 'quiet') || a.phase !== 'work' || !a.progress ||
-      !isReserved(p) || (p.crowd ?? 0) >= CROWDED_AT || ctx.night || ctx.dangers.length ||
+      !isReserved(p) || ctx.night || ctx.dangers.length ||
+      // Already seated, they need no second available destination to stay here.
+      ((p.crowd ?? 0) >= CROWDED_AT && !hasPart(world, 'seated')) ||
       ctx.criticals.length || p.illness || p.health < 45 || p.commitments.some(c => c.status === 'active') ||
       d.hunger > 30 || d.thirst > 30 || d.warmth > 30 || d.energy > 45 ||
       (best.need && best.need !== 'social') || best.purposeSite || best.journeyFor ||

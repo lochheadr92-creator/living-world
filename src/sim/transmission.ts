@@ -20,8 +20,8 @@
 // Cohorts, camps, overlap and every rate live in the runner (scripts/stage4.ts), not here: this file knows only ids and ticks.
 import type { Belief, Person, World } from './types';
 
-/** the channel an offer came through: the six places that call `tellBelief` */
-export type OfferChannel = 'news' | 'hall' | 'ask_info' | 'warn' | 'recruit' | 'invite';
+/** the channel an offer came through: the places that call `tellBelief` */
+export type OfferChannel = 'news' | 'hall' | 'ask_info' | 'warn' | 'recruit' | 'invite' | 'haul';
 /** the channel a contact came through */
 export type ContactChannel = 'conversation' | 'hall' | 'invitation' | 'greeting' | 'meal';
 
