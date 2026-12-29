@@ -33,7 +33,7 @@ try {
       t.gl.setPixelRatio(1);
       t.gl.setSize(width,height,false);
       c.right=width/unit/2; c.left=-c.right; c.top=height/unit/2; c.bottom=-c.top;
-      c.position.set(Math.sin(yaw)*Math.cos(pitch)*12,12*Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)*12);
+      c.position.set(Math.sin(yaw)*Math.cos(pitch)*36,36*Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)*36);
       c.lookAt(0,0,0); c.updateProjectionMatrix();
     };
     window.render = () => { t.gl.render(scene,c); return t.gl.domElement.toDataURL() };
@@ -191,6 +191,51 @@ try {
     for(let i=0;i<4;i++){
       await run(i=>fit(-.19+i*Math.PI/2,.35),i);
       await save(i);
+    }
+  }
+  if(set==='buildings') {
+    const names=await run(async ()=>{
+      const source=await (await fetch('/src/render3d/scene/table.js')).text();
+      const st=await import(source.match(/"(\/src\/render3d\/scene\/structures.js[^"]*)"/)[1]);
+      const {BUILD_DEF}=await import('/src/sim/constants.ts');
+      const names=Object.keys(BUILD_DEF);
+      const placed=[];
+      const pitch=.48;
+      frame(2160,2100,99,pitch);
+      window.lineup=(angle,level,old)=>{
+        for(const g of placed)stage.remove(g);
+        for(const [i,type] of names.entries()){
+          const {w,h}=BUILD_DEF[type];
+          const b={id:i+1,type,w,h,x:-w/2,y:-h/2,condition:100,store:{items:{}},fuel:0};
+          const ctx={ground:()=>0,dusk:false,occupied:new Map(),still:true,lifted:0,dt:1};
+          const g=st.makeBuilding(b,'#437574',level);
+          if(!old&&!g.getObjectByName('body'))throw Error('Fallback for '+type);
+          g.traverse(o=>{if(o.isMesh&&o.userData.entity!==b.id)throw Error(type+' entity')});
+          st.updateBuilding(g,b,t.world,ctx);
+          g.rotation.y=angle;
+          g.position.set((i%5-2)*432/99,0,((Math.floor(i/5)-2)*420/99+.67)/Math.sin(pitch));
+          stage.add(g);placed.push(g);
+        }
+      };
+      window.rackTest=filled=>{
+        for(const g of placed)stage.remove(g);
+        const b={id:1,type:'food_rack',w:2,h:2,x:-1,y:-1,condition:100,store:{items:filled?{fish:2}:{}}};
+        const g=st.makeBuilding(b,'#437574','near');
+        st.updateBuilding(g,b,t.world,{ground:()=>0,still:true,dt:1});
+        if(g.userData.body.userData.hung.visible!==filled)throw Error('Rack state');
+        g.position.y=-.36;stage.add(g);placed.push(g);
+        frame(660,370,310,.41,.32);
+      };
+      return names;
+    });
+    writeFileSync(resolve(out,'building-order.json'),JSON.stringify(names));
+    for(const level of ['near','far'])for(let i=0;i<4;i++){
+      await run((i,level,old)=>lineup(i*Math.PI/2-.47,level,old),i,level,mode==='old');
+      await save(level+i);
+    }
+    for(const filled of [false,true]){
+      await run(value=>rackTest(value),filled);
+      await save('rack'+filled);
     }
   }
 } finally { await browser.close() }

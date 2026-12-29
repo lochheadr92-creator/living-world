@@ -9,6 +9,7 @@ try {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await send('Page.addScriptToEvaluateOnNewDocument', {source:'performance.setResourceTimingBufferSize(2000)'});
   await send('Page.navigate', { url: url + '?people=10' + (mode.startsWith('old') ? '&models=old' : '') });
   for (let i = 0; i < 100 && !(await ev('!!window.__renderer')); i++) await sleep(150);
   await sleep(900);
@@ -53,14 +54,14 @@ try {
         })()`));
         continue;
       }
-      if (mode === 'missing') {
+      if (mode.startsWith('missing')) {
         await ev('aim(0,5.5)');
         await sleep(300);
         data.fallback = await ev(
           `[7937,1024].map(id=>t.maps.buildings.get(id).userData.body.children.flatMap(o=>o.children.map(p=>p.name)))`,
         );
         console.log('fallback', data.fallback);
-        await shot(out + '/missing.png');
+        await shot(out + '/' + mode + '.png');
         await ev('g.stepOnce()');
         await sleep(300);
         console.log(await ev('[g.world.tick,g.fault]'));
@@ -96,7 +97,7 @@ try {
       data[time] = await ev('[g.world.tick,g.stateHash]');
       console.log(data[time]);
     }
-    if (mode === 'new') {
+    if (mode === 'new' || mode === 'stage4') {
       // Synthetic presentation inputs only. Reapply after sync, before the actual WebGL draw.
       await ev(`(async()=>{
  window.st=await import('/src/render3d/scene/structures.js');
@@ -123,7 +124,7 @@ try {
       for (const sample of ['normal', 'lean', 'sag', 'lift', 'cold']) {
         await ev('sample=' + JSON.stringify(sample) + ';aim(0,4,38.8,44.25,45)');
         await sleep(300);
-        await shot(out + '/state-' + sample + '.png');
+        await shot(out + '/' + mode + '-state-' + sample + '.png');
         console.log(
           sample,
           await ev(
@@ -135,7 +136,7 @@ try {
       for (const p of [20, 65]) {
         await ev('aim(0,4,38.8,44.25,' + p + ')');
         await sleep(400);
-        await shot(out + '/tilt-' + p + '.png');
+        await shot(out + '/' + mode + '-tilt-' + p + '.png');
       }
 
       data.reloads = [];

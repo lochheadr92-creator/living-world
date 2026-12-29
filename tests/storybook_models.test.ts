@@ -2,12 +2,25 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { BUILD_DEF } from '../src/sim/constants';
+
 const root = 'public/models';
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
 const limits: Record<string, { near: number; far: number; names: string[] }> = {
   house: { near: 12000, far: 2500, names: ['body', 'panes', 'roof', 'trim'] },
   fire: { near: 5000, far: 1000, names: ['body', 'flame'] },
 };
+
+for (const [kind, def] of Object.entries(BUILD_DEF)) {
+  if (limits[kind]) continue;
+  const small = def.w * def.h <= 2 || ['well', 'food_rack', 'kiln', 'mine', 'quarry', 'paddock'].includes(kind);
+  const names = ['body'];
+  if (kind === 'food_rack') names.push('hung');
+  if (['hut','barn','hall','storehouse','bakery'].includes(kind)) names.push('panes');
+  if (!['food_rack','mine','quarry','paddock','kiln','cellar'].includes(kind)) names.push('roof');
+  if (!['food_rack','mine','quarry','paddock'].includes(kind)) names.push('trim');
+  limits[kind] = { near: small ? 5000 : 12000, far: small ? 1000 : 2500, names };
+}
 
 for (const kind of ['oak', 'pine', 'bush']) {
   for (let i = 0; i < 3; i++) {
@@ -42,6 +55,8 @@ describe('storybook table assets', () => {
     for (const level of ['near', 'far'] as const) {
       it(kind + ' ' + level + ' contains the declared drawable parts', () => {
         const spec = manifest.models[kind][level];
+        const def = BUILD_DEF[kind as keyof typeof BUILD_DEF];
+        if (def && kind !== 'house' && kind !== 'fire') expect(manifest.models[kind].size).toEqual([def.w, def.h]);
         const glb = readFileSync(join(root, spec.file));
         expect(glb.toString('ascii', 0, 4)).toBe('glTF');
         expect(glb.readUInt32LE(8)).toBe(glb.length);
@@ -60,7 +75,7 @@ describe('storybook table assets', () => {
           }
           const pos = doc.accessors[p.attributes.POSITION];
           for (const axis of [0, 2]) {
-            const bound = kind === 'villager' ? 1.75 : kind === 'house' ? 1 : 0.5;
+            const bound = kind === 'villager' ? 1.75 : def ? (axis === 0 ? def.w : def.h) / 2 : 0.5;
             expect(pos.min[axis]).toBeGreaterThanOrEqual(-bound);
             expect(pos.max[axis]).toBeLessThanOrEqual(bound);
           }

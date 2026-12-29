@@ -29,7 +29,7 @@ written for the flat picture and may need `?flat=1`).
 - The bundle is larger by three.js.
 - Lean-tos can look like flat slabs from some angles.
 
-## House and fire models · 29 December 2026
+## Storybook models · 29 December 2026
 
 Open the usual 3D page for the new assets. Add `?models=old` (or `&models=old` after another parameter) to skip
 all model requests. The flat renderer does not start the loader. A reload clears the page cache of decoded models.
@@ -63,7 +63,7 @@ in green and zero metalness in blue. Only colour is sRGB. Vertex colour tints th
 `scene/models.js` resolves the manifest relative to the document so Vite and Capacitor can serve the same dist tree.
 It loads the shared sheets once and decodes each level with Three's GLTFLoader. The original BUILD functions draw
 during loading and remain available if loading fails. A failed level only affects that type at that level. Missing
-shared sheets leave both originals in use. Check the browser warnings and reload after repairing files.
+shared sheets leave the original models in use. Check the browser warnings and reload after repairing files.
 
 At 36 CSS pixels per tile the orthographic table switches from far to near. The level is part of the building sync
 key. Clones share geometry and sheet materials across world loads. Each placement gets its own transforms, roof,
@@ -156,3 +156,34 @@ the pose inputs and placements at two times for each sample, checks finite trans
 wrists, knees and ankles against the original targets within 0.001 rig pixels. These checks cannot establish
 that every intermediate frame is free of clipping. Use `portrait` in place of `poses` for four isolated views
 with reference colours and empty hands.
+
+### Building kit
+
+`settlement.py` supplies the remaining 19 designs. The asset test checks its size table against BUILD_DEF.
+For a quarter turn, makeBuilding swaps the width and depth before scaling the model to the footprint.
+Keep the local front along Blender −Y. Use frame, gable, door, window, pole, turned and course for timber,
+roof and masonry. Put the moving roof in its own part, food on the rack in hung, household accents in trim
+and glazing in panes. Set up roof height, goods area and smoke origin where applicable in models.js.
+An empty rack requires an explicit false because three.js treats undefined as visible.
+
+Run `node art/models/sheets.mjs buildings old $env:REVIEW` and repeat with `new` for four angles at
+each detail level, entity tags and both rack states. Use the `stage4` mode of review.mjs for the
+completed world and `stage4-labels` for names and trim. Run the missing-file exercise separately from
+tests and builds that read public/models.
+
+### Completed table measurements
+
+The local review is `labs/storybook-20261229/final.html` under Claude Experiment. Cinder, same day
+camera and method as the house test above. These frame intervals on the RTX 5080 at 1440 × 900
+measure the view with the simulation paused. They give no phone result.
+
+| Zoom | Median ms old → final | p95 ms old → final | Calls old → final | Triangles old → final |
+| --- | --- | --- | --- | --- |
+| 0.3 | 12.7 → 11.0 | 14.0 → 11.2 | 4204 → 3376 | 534226 → 707236 |
+| 1 | 12.2 → 5.6 | 13.9 → 11.2 | 3322 → 2596 | 695040 → 1380362 |
+| 5.5 | 6.6 → 5.6 | 7.2 → 5.7 | 402 → 369 | 493511 → 2033655 |
+
+Day samples went from 59 geometries and 9 textures to 187 and 14. Ten consecutive night reloads
+each reported 178 and 15. Both ten-tick hashes matched the earlier results. The scene submits more
+triangles, particularly in the near batches. Check that cost on other GPUs. The character batch
+uses the original bodies if more than 384 people need drawing at once.

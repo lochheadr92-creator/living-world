@@ -211,7 +211,7 @@ export function updateBuilding(g, b, w, ctx) {
     const lit = ctx.dusk && ((ctx.occupied.get(b.id) || 0) > 0 || (b.hearth && b.hearth.fuel > 0));
     for (const p of u.panes) { p.userData.dark = p.userData.dark || p.material; p.material = lit ? LIT : p.userData.dark; }
   }
-  if (u.hung) { let food = 0; for (const k in b.store.items) food += b.store.items[k]; u.hung.visible = food > 0 || (b.ops && !!b.ops.job); }
+  if (u.hung) { let food = 0; for (const k in b.store.items) food += b.store.items[k]; u.hung.visible = food > 0 || !!b.ops?.job; }
   // goods show inside when the roof is off
   const want = ctx.lifted === b.id && u.inner;
   let key = '';

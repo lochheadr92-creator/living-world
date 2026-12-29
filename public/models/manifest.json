@@ -368,6 +368,492 @@
           "scarf": 44
         }
       }
+    },
+    "hut": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "hut-far.glb",
+        "bytes": 84040,
+        "triangles": 956,
+        "parts": {
+          "body": 564,
+          "roof": 332,
+          "trim": 12,
+          "panes": 48
+        }
+      },
+      "near": {
+        "file": "hut-near.glb",
+        "bytes": 440412,
+        "triangles": 5800,
+        "parts": {
+          "body": 2528,
+          "roof": 3212,
+          "trim": 12,
+          "panes": 48
+        }
+      }
+    },
+    "storehouse": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "storehouse-far.glb",
+        "bytes": 90232,
+        "triangles": 1028,
+        "parts": {
+          "body": 636,
+          "roof": 332,
+          "trim": 12,
+          "panes": 48
+        }
+      },
+      "near": {
+        "file": "storehouse-near.glb",
+        "bytes": 364044,
+        "triangles": 4912,
+        "parts": {
+          "body": 2600,
+          "roof": 2252,
+          "trim": 12,
+          "panes": 48
+        }
+      }
+    },
+    "granary": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "granary-far.glb",
+        "bytes": 56560,
+        "triangles": 900,
+        "parts": {
+          "body": 784,
+          "roof": 104,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "granary-near.glb",
+        "bytes": 140824,
+        "triangles": 2728,
+        "parts": {
+          "body": 1844,
+          "roof": 872,
+          "trim": 12
+        }
+      }
+    },
+    "quarry": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "quarry-far.glb",
+        "bytes": 27088,
+        "triangles": 494,
+        "parts": {
+          "body": 494
+        }
+      },
+      "near": {
+        "file": "quarry-near.glb",
+        "bytes": 64360,
+        "triangles": 1564,
+        "parts": {
+          "body": 1564
+        }
+      }
+    },
+    "kiln": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "kiln-far.glb",
+        "bytes": 10120,
+        "triangles": 136,
+        "parts": {
+          "body": 124,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "kiln-near.glb",
+        "bytes": 157232,
+        "triangles": 2140,
+        "parts": {
+          "body": 2128,
+          "trim": 12
+        }
+      }
+    },
+    "smithy": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "smithy-far.glb",
+        "bytes": 48452,
+        "triangles": 576,
+        "parts": {
+          "body": 272,
+          "roof": 292,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "smithy-near.glb",
+        "bytes": 266576,
+        "triangles": 3512,
+        "parts": {
+          "body": 1288,
+          "roof": 2212,
+          "trim": 12
+        }
+      }
+    },
+    "bakery": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "bakery-far.glb",
+        "bytes": 79440,
+        "triangles": 948,
+        "parts": {
+          "body": 568,
+          "roof": 332,
+          "trim": 24,
+          "panes": 24
+        }
+      },
+      "near": {
+        "file": "bakery-near.glb",
+        "bytes": 456220,
+        "triangles": 6300,
+        "parts": {
+          "body": 4000,
+          "roof": 2252,
+          "trim": 24,
+          "panes": 24
+        }
+      }
+    },
+    "brewery": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "brewery-far.glb",
+        "bytes": 63408,
+        "triangles": 916,
+        "parts": {
+          "body": 612,
+          "roof": 292,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "brewery-near.glb",
+        "bytes": 373280,
+        "triangles": 5116,
+        "parts": {
+          "body": 1932,
+          "roof": 3172,
+          "trim": 12
+        }
+      }
+    },
+    "mill": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "mill-far.glb",
+        "bytes": 30548,
+        "triangles": 456,
+        "parts": {
+          "body": 340,
+          "roof": 104,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "mill-near.glb",
+        "bytes": 151912,
+        "triangles": 2596,
+        "parts": {
+          "body": 1712,
+          "roof": 872,
+          "trim": 12
+        }
+      }
+    },
+    "mine": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "mine-far.glb",
+        "bytes": 20792,
+        "triangles": 338,
+        "parts": {
+          "body": 338
+        }
+      },
+      "near": {
+        "file": "mine-near.glb",
+        "bytes": 74768,
+        "triangles": 1672,
+        "parts": {
+          "body": 1672
+        }
+      }
+    },
+    "food_rack": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "food_rack-far.glb",
+        "bytes": 30192,
+        "triangles": 632,
+        "parts": {
+          "body": 176,
+          "hung": 456
+        }
+      },
+      "near": {
+        "file": "food_rack-near.glb",
+        "bytes": 40328,
+        "triangles": 868,
+        "parts": {
+          "body": 352,
+          "hung": 516
+        }
+      }
+    },
+    "well": {
+      "size": [
+        2,
+        2
+      ],
+      "far": {
+        "file": "well-far.glb",
+        "bytes": 50868,
+        "triangles": 612,
+        "parts": {
+          "body": 308,
+          "roof": 292,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "well-near.glb",
+        "bytes": 322936,
+        "triangles": 4404,
+        "parts": {
+          "body": 2180,
+          "roof": 2212,
+          "trim": 12
+        }
+      }
+    },
+    "lean_to": {
+      "size": [
+        1,
+        1
+      ],
+      "far": {
+        "file": "lean_to-far.glb",
+        "bytes": 23584,
+        "triangles": 332,
+        "parts": {
+          "body": 76,
+          "roof": 240,
+          "trim": 16
+        }
+      },
+      "near": {
+        "file": "lean_to-near.glb",
+        "bytes": 81116,
+        "triangles": 1452,
+        "parts": {
+          "body": 140,
+          "roof": 1280,
+          "trim": 32
+        }
+      }
+    },
+    "chicken_cage": {
+      "size": [
+        1,
+        1
+      ],
+      "far": {
+        "file": "chicken_cage-far.glb",
+        "bytes": 61644,
+        "triangles": 820,
+        "parts": {
+          "body": 516,
+          "roof": 292,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "chicken_cage-near.glb",
+        "bytes": 286664,
+        "triangles": 4212,
+        "parts": {
+          "body": 1988,
+          "roof": 2212,
+          "trim": 12
+        }
+      }
+    },
+    "cellar": {
+      "size": [
+        2,
+        1
+      ],
+      "far": {
+        "file": "cellar-far.glb",
+        "bytes": 24820,
+        "triangles": 374,
+        "parts": {
+          "body": 362,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "cellar-near.glb",
+        "bytes": 78260,
+        "triangles": 1712,
+        "parts": {
+          "body": 1700,
+          "trim": 12
+        }
+      }
+    },
+    "timber_yard": {
+      "size": [
+        3,
+        2
+      ],
+      "far": {
+        "file": "timber_yard-far.glb",
+        "bytes": 53136,
+        "triangles": 656,
+        "parts": {
+          "body": 352,
+          "roof": 292,
+          "trim": 12
+        }
+      },
+      "near": {
+        "file": "timber_yard-near.glb",
+        "bytes": 246788,
+        "triangles": 3300,
+        "parts": {
+          "body": 1076,
+          "roof": 2212,
+          "trim": 12
+        }
+      }
+    },
+    "barn": {
+      "size": [
+        3,
+        2
+      ],
+      "far": {
+        "file": "barn-far.glb",
+        "bytes": 117168,
+        "triangles": 1368,
+        "parts": {
+          "body": 564,
+          "roof": 744,
+          "trim": 12,
+          "panes": 48
+        }
+      },
+      "near": {
+        "file": "barn-near.glb",
+        "bytes": 534488,
+        "triangles": 7172,
+        "parts": {
+          "body": 2528,
+          "roof": 4584,
+          "trim": 12,
+          "panes": 48
+        }
+      }
+    },
+    "hall": {
+      "size": [
+        3,
+        3
+      ],
+      "far": {
+        "file": "hall-far.glb",
+        "bytes": 91152,
+        "triangles": 1048,
+        "parts": {
+          "body": 564,
+          "roof": 400,
+          "trim": 36,
+          "panes": 48
+        }
+      },
+      "near": {
+        "file": "hall-near.glb",
+        "bytes": 443600,
+        "triangles": 5904,
+        "parts": {
+          "body": 2168,
+          "roof": 3652,
+          "trim": 36,
+          "panes": 48
+        }
+      }
+    },
+    "paddock": {
+      "size": [
+        3,
+        3
+      ],
+      "far": {
+        "file": "paddock-far.glb",
+        "bytes": 36864,
+        "triangles": 536,
+        "parts": {
+          "body": 536
+        }
+      },
+      "near": {
+        "file": "paddock-near.glb",
+        "bytes": 78728,
+        "triangles": 1272,
+        "parts": {
+          "body": 1272
+        }
+      }
     }
   }
 }
