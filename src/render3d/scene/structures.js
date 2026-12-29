@@ -1,6 +1,7 @@
 // Buildings, sites, fields, goods, graves and carts as small timber-and-card models.
 // A building's front faces +z inside its group; the group is turned so the front faces its door tile.
 import * as THREE from 'three';
+import { placeModel } from './models.js';
 import { GAME } from '../game_api';
 import { G, mat, part, box } from './kit.js';
 import { hash2, clamp, hhColour } from './util.js';
@@ -172,10 +173,10 @@ function facing(b) {
   if (b.doorX === undefined) return 0;
   return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz >= 0 ? 0 : 2;
 }
-export function makeBuilding(b, trim) {
+export function makeBuilding(b, trim, level = '') {
   const g = new THREE.Group(), q = facing(b), fw = q % 2 ? b.h : b.w, fd = q % 2 ? b.w : b.h;
   const body = new THREE.Group(); g.add(body);
-  (BUILD[b.type] || BUILD.hut)(body, fw, fd, trim);
+  if (!placeModel(body, b.type, level, fw, fd, trim)) (BUILD[b.type] || BUILD.hut)(body, fw, fd, trim);
   g.rotation.y = q * (Math.PI / 2);
   g.userData.body = body; g.userData.facing = q;
   g.traverse((o) => { o.userData.entity = b.id; });

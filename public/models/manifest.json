@@ -1,0 +1,53 @@
+{
+  "sheets": [
+    "colour.png",
+    "normal.png",
+    "orm.png"
+  ],
+  "models": {
+    "house": {
+      "far": {
+        "file": "house-far.glb",
+        "bytes": 174244,
+        "triangles": 2112,
+        "parts": {
+          "body": 1220,
+          "roof": 808,
+          "trim": 12,
+          "panes": 72
+        }
+      },
+      "near": {
+        "file": "house-near.glb",
+        "bytes": 864600,
+        "triangles": 11740,
+        "parts": {
+          "body": 4696,
+          "roof": 6672,
+          "trim": 300,
+          "panes": 72
+        }
+      }
+    },
+    "fire": {
+      "far": {
+        "file": "fire-far.glb",
+        "bytes": 48372,
+        "triangles": 930,
+        "parts": {
+          "body": 604,
+          "flame": 326
+        }
+      },
+      "near": {
+        "file": "fire-near.glb",
+        "bytes": 217696,
+        "triangles": 4960,
+        "parts": {
+          "body": 2784,
+          "flame": 2176
+        }
+      }
+    }
+  }
+}

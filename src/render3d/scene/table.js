@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Ground, smoothHeight, heightAt, seasonNow } from './ground.js';
 import { Nature } from './nature.js';
+import { startModels, sharedGeometry, detail } from './models.js';
 import { sync } from './kit.js';
 import * as St from './structures.js';
 import { makeAnimal, poseAnimal, makeHalo } from './folk.js';
@@ -23,6 +24,7 @@ const compass = () => Math.PI / 4 + view.turn;
 export class Table {
   constructor(canvas, chars) {
     this.chars = chars;
+    void startModels();
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
     this.gl.toneMapping = THREE.ACESFilmicToneMapping; this.gl.toneMappingExposure = 1.08;
@@ -44,7 +46,7 @@ export class Table {
     if (this.villagers) this.villagers.dispose();
     if (this.scene) {
       this.ground.texture.dispose(); this.ground.grainOf.dispose();
-      this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); });
+      this.scene.traverse((o) => { if (o.geometry && !sharedGeometry(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); });
     }
     this.world = world;
     this.scene = new THREE.Scene();
@@ -97,7 +99,7 @@ export class Table {
     this.sky.update(w, this.at, this.clock, f.still);
     this.villagers.step(w, f.alpha);
     const ctx = { time: this.clock, dt: f.dt, still: f.still, lifted: 0, occupied: f.indoors, ground: (x, y) => heightAt(w, x, y), dusk: this.sky.night > 0.25 };
-    this.syncThings(ctx, f.alpha);
+    this.syncThings(ctx, f.alpha, f.cam.zoom * PX_GROUND);
     this.syncAnimals(f.alpha);
     this.drawPeople(f);
     this.syncNature(season);
@@ -108,12 +110,13 @@ export class Table {
     this.gl.render(this.scene, this.camera);
   }
 
-  syncThings(ctx, alpha) {
+  syncThings(ctx, alpha, pixels) {
     const w = this.world, m = this.maps, g = this.group, at = (x, y) => heightAt(w, x, y);
     const trim = new Map(w.households.map((h) => [h.id, hhColour(h.color)])), trimOf = (id) => trim.get(id) || '#8d8578';
     const middle = (o, s) => o.position.set(s.x + s.w / 2, at(s.x + s.w / 2, s.y + s.h / 2), s.y + s.h / 2);
     const tile = (o, p) => o.position.set(p.x + 0.5, at(p.x + 0.5, p.y + 0.5), p.y + 0.5);
-    sync(m.buildings, w.buildings, g.buildings, (b) => b.type + ':' + b.hhId + ':' + trimOf(b.hhId), (b) => St.makeBuilding(b, trimOf(b.hhId)), (o, b) => St.updateBuilding(o, b, w, ctx));
+    const level = (b) => detail(b.type, pixels);
+    sync(m.buildings, w.buildings, g.buildings, (b) => b.type + ':' + b.hhId + ':' + trimOf(b.hhId) + ':' + level(b), (b) => St.makeBuilding(b, trimOf(b.hhId), level(b)), (o, b) => St.updateBuilding(o, b, w, ctx));
     sync(m.sites, w.sites, g.sites, St.siteKey, St.makeSite, middle);
     sync(m.plots, w.plots, g.plots, St.plotKey, St.makePlot, tile);
     sync(m.piles, w.piles, g.piles, St.pileKey, St.makePile, tile);

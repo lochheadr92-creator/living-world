@@ -1,0 +1,60 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = 'public/models';
+const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
+const limits = {
+  house: { near: 12000, far: 2500, names: ['body', 'panes', 'roof', 'trim'] },
+  fire: { near: 5000, far: 1000, names: ['body', 'flame'] },
+};
+
+describe('storybook table assets', () => {
+  it('ships the shared maps and stays within the total download budget', () => {
+    expect(manifest.sheets).toEqual(['colour.png', 'normal.png', 'orm.png']);
+    for (const sheet of manifest.sheets) {
+      const png = readFileSync(join(root, sheet));
+      expect(png.toString('ascii', 1, 4)).toBe('PNG');
+      expect(png.readUInt32BE(16)).toBe(1024);
+      expect(png.readUInt32BE(20)).toBe(1024);
+    }
+    expect(readdirSync(root).reduce((sum, f) => sum + statSync(join(root, f)).size, 0)).toBeLessThanOrEqual(25000000);
+    expect(Object.keys(manifest.models).sort()).toEqual(Object.keys(limits).sort());
+  });
+
+  for (const kind of Object.keys(limits) as (keyof typeof limits)[]) {
+    for (const level of ['near', 'far'] as const) {
+      it(kind + ' ' + level + ' contains the declared drawable parts', () => {
+        const spec = manifest.models[kind][level];
+        const glb = readFileSync(join(root, spec.file));
+        expect(glb.toString('ascii', 0, 4)).toBe('glTF');
+        expect(glb.readUInt32LE(8)).toBe(glb.length);
+        expect(glb.length).toBe(spec.bytes);
+        const doc = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
+        const nodes = doc.scenes[doc.scene].nodes.map((i: number) => doc.nodes[i]);
+        expect(nodes.map((n: { name: string }) => n.name).sort()).toEqual(limits[kind].names);
+        let total = 0;
+        for (const node of nodes) {
+          const primitives = doc.meshes[node.mesh].primitives;
+          expect(primitives).toHaveLength(1);
+          const p = primitives[0];
+          expect(p.mode ?? 4).toBe(4);
+          for (const attr of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'COLOR_0']) {
+            expect(doc.accessors[p.attributes[attr]].count).toBeGreaterThan(0);
+          }
+          const pos = doc.accessors[p.attributes.POSITION];
+          for (const axis of [0, 2]) {
+            const bound = kind === 'house' ? 1 : 0.5;
+            expect(pos.min[axis]).toBeGreaterThanOrEqual(-bound);
+            expect(pos.max[axis]).toBeLessThanOrEqual(bound);
+          }
+          const tris = doc.accessors[p.indices].count / 3;
+          expect(tris).toBe(spec.parts[node.name]);
+          total += tris;
+        }
+        expect(total).toBe(spec.triangles);
+        expect(total).toBeLessThanOrEqual(limits[kind][level]);
+      });
+    }
+  }
+});

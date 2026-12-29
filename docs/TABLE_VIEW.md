@@ -28,3 +28,99 @@ written for the flat picture and may need `?flat=1`).
 - The scene modules are untyped. A missing import there shows only when the page runs.
 - The bundle is larger by three.js.
 - Lean-tos can look like flat slabs from some angles.
+
+## House and fire models · 29 December 2026
+
+Open the usual 3D page for the new assets. Add `?models=old` (or `&models=old` after another parameter) to skip
+all model requests. The flat renderer does not start the loader. A reload clears the page cache of decoded models.
+
+### Rebuild
+
+From the repository root, with Blender 5.2.3 LTS and its bundled Python, NumPy and glTF exporter, run
+
+```powershell
+& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' -b --factory-startup --python-exit-code 1 --python art/models/build.py
+npx vitest run tests/storybook_models.test.ts
+```
+
+Edit the Python, then commit the regenerated files in `public/models/` with it. No reference folder or network needed.
+The generator starts with an empty scene for each GLB, checks each closed component with BMesh and exports one mesh
+per independently controlled part. One Blender unit is a tile. Blender −Y becomes local +Z on the table.
+
+The source adapts the supplied cottage and fire recipes. The walls are 1.6 by 1.3 before framing. Plank panels,
+brick courses, a backed door and six shuttered windows fit inside the two-tile square. The hemisphere and point lights
+come from the table. The ember and flame mesh uses unlit vertex colour to avoid washing out under a nearby point light.
+Fuel controls the whole glowing mesh. No extra supplies, lights or smoke are attached to the house.
+
+`art/models/surfaces.py` bakes a shared 1024-square atlas in Blender's Python process. The source is a high-detail
+height field for each material, including overlapping projected straw ribbons, warped wood grain, stone and lime.
+It derives tangent normals from height gradients and estimates crevice occlusion at two scales. This is a material bake,
+not a Cycles lighting render. The four UV islands have inset edges. The packed sheet holds occlusion in red, roughness
+in green and zero metalness in blue. Only colour is sRGB. Vertex colour tints the materials and darkens the footing.
+
+### Loading and extending
+
+`scene/models.js` resolves the manifest relative to the document so Vite and Capacitor can serve the same dist tree.
+It loads the shared sheets once and decodes each level with Three's GLTFLoader. The original BUILD functions draw
+during loading and remain available if loading fails. A failed level only affects that type at that level. Missing
+shared sheets leave both originals in use. Check the browser warnings and reload after repairing files.
+
+At 36 CSS pixels per tile the orthographic table switches from far to near. The level is part of the building sync
+key. Clones share geometry and sheet materials across world loads. Each placement gets its own transforms, roof,
+pane references, trim and entity tags. The existing building update still owns condition, light, fire, roof and goods.
+The current table passes zero for the lifted id, so the roof check below uses the existing presentation hook.
+
+For another building, add a generator and both detail levels in build.py, register required parts and bind them in
+models.js, then extend the manifest test with limits and expected names. Keep the original BUILD entry. Check oriented
+width and depth, interior clearance, overlays and door position in the page at both levels. The manifest records
+bytes and triangles per level and counts per part. Keep shared textures in the total size budget.
+
+### Reproduce the desktop comparison
+
+Use a fresh lab output directory. The input is the existing Cinder rules 296 day 70 save
+(SHA-256 `00426DA22FD520D23CA75B8F2C47DF364142B8911AB703A6711C32211034F7DD`). The helper reads it and
+advances normally to ticks 168200 and 169450. It writes two disposable snapshots outside the checkout.
+Start Vite on port 5291. In another PowerShell at the repository root run
+
+```powershell
+$env:BASELINE = '../../labs/saves/rules296/cinder-day70.save.json'
+$env:REVIEW = '../../labs/storybook-20261229-repeat'
+New-Item -ItemType Directory $env:REVIEW
+npx vite-node art/models/baseline.ts
+node art/models/review.mjs old $env:REVIEW
+node art/models/review.mjs new $env:REVIEW
+```
+
+The browser driver uses a separate Chrome profile, hides the UI panel and leaves the game canvas overlays on.
+It records 1440 × 900 at DPR 1, centre (38.8, 44.25), pitch 30°, compass 45°, 135°, 225°, 315° and zoom
+0.3, 1 and 5.5. The fire detail uses (38.5, 42.5) at 40°. Compare the PNGs and JSON. Frame samples are
+180 consecutive requestAnimationFrame intervals after ten warm-up intervals at the first daytime angle, paused.
+They include browser scheduling. They do not measure simulation throughput or phone performance.
+
+Compare the final hashes with the two unwatched ten-tick continuations printed by baseline.ts.
+After the hash checks the new run stages condition, lifted roof and cold lighting with copied renderer inputs.
+The cold image keeps the real game overlay, including its sleeper count. The driver also restores the night snapshot ten times.
+Use mode `missing` with house-near.glb temporarily outside the served directory to exercise fallback, then restore the file.
+Use mode `prod` with a third argument pointing at the built page (include the trailing slash) for a production smoke check.
+
+### Stage 1 measurements
+
+Cinder day 70 in headless Chrome on an RTX 5080 (ANGLE D3D11), with the settings above. These pairs use
+`?models=old` and the default at the same verified angle. The log uses the 90th and 171st sorted samples
+of 180. The table below rounds to 0.1 ms.
+
+| Zoom | Median ms old → new | p95 ms old → new | Calls old → new | Triangles old → new |
+| --- | --- | --- | --- | --- |
+| 0.3 | 12.7 → 12.7 | 14.0 → 14.2 | 4204 → 4174 | 534226 → 538648 |
+| 1 | 12.2 → 12.2 | 13.9 → 13.9 | 3322 → 3292 | 695040 → 722748 |
+| 5.5 | 6.6 → 6.3 | 7.2 → 7.2 | 402 → 382 | 493511 → 509643 |
+
+With both levels warmed, tableInfo reported 59 → 71 geometries and 9 → 12 textures for all three daytime samples.
+The ten night reloads each reported 62 geometries and 13 textures. The counts measure WebGL resources, not the JS heap.
+At ticks 168210 and 169460 the old, new and unwatched hashes were respectively `d4b947c7` and `6f189e0b`.
+The local comparison gallery lives at `labs/storybook-20261229/review.html` under Claude Experiment.
+
+For the optional name check run the browser script in modes `old-labels` and `labels`. The latter also checks entity ids
+and trim colours. Names stay readable over the scene. The taller ridge crosses some labels for people behind it
+(for example Thea at night). The roof count and sleep marks cleared the ridge in the tilt samples. The dense scene
+can crop the count at the top of the screen at maximum zoom. No overlay positions changed.
