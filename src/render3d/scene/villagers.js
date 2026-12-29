@@ -48,7 +48,7 @@ export class Villagers {
    */
   draw(people, view) {
     const { world, chars, bodies, painter, alpha, simT } = this;
-    bodies.begin(view.pixelsPerUnit);
+    bodies.begin(view.pixelsPerUnit, people.length);
     this.heads.clear();
     const posed = [];
     for (const who of people) {
@@ -58,7 +58,7 @@ export class Villagers {
       const pose = chars.drawPoses.get(p.id);
       if (!pose) continue;
       const turn = who.facing === undefined ? 0 : wrap(pose.heading - who.facing);
-      bodies.take(who.x, who.y, who.z, turn);
+      bodies.take(who.x, who.y, who.z, turn, p.sex);
       // how tall they stand just now, for names and speech
       const head = (pose.headC[2] * 16 - pose.headC[1]) / PX_UP;
       this.tops.set(p.id, (head + 5 / PX_UP) * FIGURE);

@@ -39,6 +39,11 @@ try {
     window.render = () => { t.gl.render(scene,c); return t.gl.domElement.toDataURL() };
     window.models=await import((await (await fetch('/src/render3d/scene/table.js')).text()).match(/"(\/src\/render3d\/scene\/models.js[^"]*)"/)[1]);
   });
+  if (mode !== 'old') {
+    const expected=Object.keys(JSON.parse(readFileSync('public/models/manifest.json','utf8')).models).length*2;
+    for(let i=0;i<150 && await evaluate('models.modelCount()')!==expected;i++) await sleep(150);
+    if(await evaluate('models.modelCount()')!==expected) throw Error('Incomplete models');
+  }
   console.log('loaded',await evaluate('models.modelCount()'));
   if(set==='grove') {
     await run(async () => {
@@ -83,8 +88,15 @@ try {
       const {TICKS_PER_YEAR}=await import('/src/sim/constants.ts');
       const chars=new CharacterRenderer(), villagers=new t.villagers.constructor(stage,chars);
       const pitch=.39, yaw=Math.PI/4;
-      frame(1680,1040,245,pitch,yaw);
+      frame(1680,1040,184,pitch,yaw);
+      const b= villagers.bodies, take=b.take.bind(b);
+      let placements;
+      b.take=(...args)=>{
+        placements.push([args,b.model]);
+        take(...args);
+      };
       window.sample=(batch,phase)=>{
+        placements=[];
         chars.resetWorld();
         const people=batch.map((anim,i)=>{
           const p=world.persons[i%world.persons.length];
@@ -107,22 +119,35 @@ try {
         villagers.step(w,.5);
         villagers.lastPainted=null;
         const who=people.map((p,i)=>{
-          const a=(i%6-2.5)*280/245,b=((Math.floor(i/6)-1.5)*260/245+.33)/Math.sin(pitch);
+          const a=(i%6-2.5)*280/184,b=((Math.floor(i/6)-1.5)*260/184+.38)/Math.sin(pitch);
           return {p,x:(a+b)*Math.SQRT1_2,y:0,z:(b-a)*Math.SQRT1_2};
         });
-        villagers.draw(who,{paint:true,close:true,pixelsPerUnit:245,seen:'test',night:0,inView:()=>true,
+        villagers.draw(who,{paint:true,close:true,pixelsPerUnit:184,seen:'test',night:0,inView:()=>true,
           distance:o=>-o.x-o.z,angles:()=>({yaw,pitch})});
-        const data=[];
+        if (new URLSearchParams(location.search).get('models') !== 'old' && !b.level) throw Error('Missing skin');
         for(const p of people){
           const pose=chars.drawPoses.get(p.id);
           if(pose.anim!==p.sampleAnim)throw Error('Wrong pose '+pose.anim);
         }
-        for(const m of villagers.bodies.meshes){
-          data.push(m.count,...m.instanceMatrix.array.slice(0,m.count*16),...m.instanceColor.array.slice(0,m.count*3),
-            ...m.geometry.attributes.layer.array.slice(0,m.count));
+        if(b.level) {
+          if(b.tailor.count!==people.length) throw Error('Missing figure');
+          const {data,capacity}=b.tailor;
+          if(!data.every(Number.isFinite))throw Error('Non-finite skin');
+          for(const [i,[args,m]] of placements.entries()){
+            const at=i*data.length/capacity;
+            for(const side of [0,1]) {
+              for(const [bone,x,y,goal] of [[2+side*2,side?1.52:-1.52,.93,m.arms[side][2]],
+                  [5+side*2,0,-.5,m.legs[side][1]],[6+side*2,0,-1,m.legs[side][2]]]) {
+                const offset=at+bone*16;
+                const loc=[0,1,2].map(j=>data[offset+j]*x+data[offset+4+j]*y+data[offset+12+j]);
+                const a=m.heading+Math.PI/4,d=(goal[2]-m.base[2])*32,u=goal[0]-m.base[0];
+                const target=[Math.sin(a)*u-Math.cos(a)*d,d*.5-goal[1]+m.base[1],Math.cos(a)*u+Math.sin(a)*d];
+                if(target.some((v,j)=>Math.abs(v-loc[j]*10*m.scale)>.001)) throw Error('Joint drift '+bone);
+              }
+            }
+          }
         }
-        if(!data.every(Number.isFinite))throw Error('Non-finite pose');
-        return data;
+        return placements;
       };
     },base);
     const frames=[];
@@ -134,8 +159,38 @@ try {
       }
     }
     const result=JSON.stringify({names,frames});
-    writeFileSync(resolve(out,mode+'-poses.json'),result);
-    if(mode!=='old'&&readFileSync(resolve(out,'old-poses.json'),'utf8')!==result)throw Error('Pose placements changed');
+    writeFileSync(resolve(out,mode+'-rig.json'),result);
+    if(mode!=='old'&&readFileSync(resolve(out,'old-rig.json'),'utf8')!==result)throw Error('Pose placements changed');
     console.log(names.length,'samples, two phases',frames.map(f=>f.length));
+  }
+  if(set==='portrait') {
+    await run(()=>{
+      // Standalone fitting samples. Match the supplied palette and clothing without changing any world.
+      const b=new t.villagers.bodies.constructor(stage);
+      window.fit=(angle,pitch)=>{
+        frame(1160,780,895,pitch,angle);
+        b.begin(895);
+        for(const male of [false,true]){
+          const f=(x,y,z)=>[x,16*z/32-y,z/32];
+          const m={base:f(0,0,0),hip:f(0,10.2,0),shoulder:f(0,20.6,0),head:f(0,25.9,.46),
+            scale:1,heading:Math.PI/4,build:1,headScale:1,belly:0,eyes:1,mouth:0,ornament:male?2:1,
+            cut:0,hairStyle:0,hat:0,cloak:0,hood:0,belt:male?1:0,apron:male?0:1,
+            shirt:male?'#6f8f56':'#4f7f9e',pants:'#5c4a3a',hair:male?'#6b4229':'#8c3f1f',
+            skin:male?'#e0a883':'#c98e66',accent:male?'#e4572e':'#3fb6ac',arms:[],legs:[]};
+          for(const sign of [-1,1]){
+            m.arms.push([f(4.52*sign,20,0),f(6.13*sign,15.87,.37),male&&sign>0?f(6.64,10.41,2):f(3.43*sign,15.12,5.16)]);
+            m.legs.push([f(2.39*sign,10.2,0),f(2.48*sign,5.3,.46),f(2.42*sign,0,.49*sign)]);
+          }
+          b.atlas.begin(true);b.atlas.add(m);
+          const offset=male?.292:-.292;
+          b.take(offset*Math.cos(angle),-.363,-offset*Math.sin(angle),-Math.PI/4,male?'m':'f');
+        }
+        b.end();
+      };
+    });
+    for(let i=0;i<4;i++){
+      await run(i=>fit(-.19+i*Math.PI/2,.35),i);
+      await save(i);
+    }
   }
 } finally { await browser.close() }

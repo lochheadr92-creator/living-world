@@ -17,9 +17,11 @@ for (const kind of ['oak', 'pine', 'bush']) {
 limits.fruit_tree = limits.oak0;
 for (const kind of ['rock', 'outcrop', 'ore_vein']) limits[kind] = { near: 1500, far: 300, names: ['body'] };
 
-// Upper bounds on repeated features and clothing from PersonMeshAtlas.
-const uses = { oval: 17, face: 1, tunic: 4, sleeve: 2, band: 11, boot: 2, hairCap: 3, forearm: 2, shin: 2 };
-limits.villager = { near: 6000, far: 1200, names: Object.keys(uses).sort() };
+const body = [
+  'coat','cuff','wrist','leg','boot','skirt','apron','belt','sash','collar','neck','cloak',
+  'face','eyes','mouth','hair','braid','beard','bun','hat','scarf','tuft','locks',
+];
+limits.villager = { near: 6000, far: 1200, names: [...body,'buckle','pouch','brows'].sort() };
 
 describe('storybook table assets', () => {
   it('ships the shared maps and stays within the total download budget', () => {
@@ -46,7 +48,7 @@ describe('storybook table assets', () => {
         expect(glb.length).toBe(spec.bytes);
         const doc = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
         const nodes = doc.scenes[doc.scene].nodes.map((i: number) => doc.nodes[i]);
-        expect(nodes.map((n: { name: string }) => n.name).sort()).toEqual(limits[kind].names);
+        expect(nodes.map((n: { name: string }) => n.name).sort()).toEqual(kind === 'villager' && level === 'far' ? [...body].sort() : limits[kind].names);
         let total = 0;
         for (const node of nodes) {
           const primitives = doc.meshes[node.mesh].primitives;
@@ -58,7 +60,7 @@ describe('storybook table assets', () => {
           }
           const pos = doc.accessors[p.attributes.POSITION];
           for (const axis of [0, 2]) {
-            const bound = kind === 'villager' ? 1.4 : kind === 'house' ? 1 : 0.5;
+            const bound = kind === 'villager' ? 1.75 : kind === 'house' ? 1 : 0.5;
             expect(pos.min[axis]).toBeGreaterThanOrEqual(-bound);
             expect(pos.max[axis]).toBeLessThanOrEqual(bound);
           }
@@ -68,7 +70,7 @@ describe('storybook table assets', () => {
         }
         expect(total).toBe(spec.triangles);
         if (kind === 'villager') {
-          total = Object.entries(uses).reduce((sum, [part, count]) => sum + count * spec.parts[part], 0);
+          for (const part of ['leg', 'boot', 'wrist', 'cuff']) total += spec.parts[part];
         }
         expect(total).toBeLessThanOrEqual(limits[kind][level]);
       });

@@ -7,7 +7,10 @@ const parts = { house: ['body', 'roof', 'panes', 'trim'], fire: ['body', 'flame'
 for (const species of ['oak', 'pine', 'bush']) {
   for (let i = 0; i < 3; i++) parts[species + i] = ['body', 'leaves'];
 }
-export const figureParts = ['oval', 'face', 'tunic', 'sleeve', 'band', 'boot', 'hairCap', 'forearm', 'shin'];
+export const figureParts = [
+  'coat', 'cuff', 'wrist', 'leg', 'boot', 'skirt', 'apron', 'belt', 'sash', 'collar', 'neck', 'cloak',
+  'face', 'eyes', 'mouth', 'hair', 'braid', 'beard', 'bun', 'hat', 'scarf', 'tuft', 'locks', 'buckle', 'pouch', 'brows',
+];
 parts.villager = figureParts;
 parts.fruit_tree = ['body', 'leaves'];
 for (const mineral of ['rock', 'outcrop', 'ore_vein']) parts[mineral] = ['body'];
@@ -33,7 +36,8 @@ async function surface(root, sheets) {
 async function loadLevel(root, type, level, spec, material, foliage) {
   try {
     const { scene } = await new GLTFLoader().loadAsync(new URL(spec.file, root).href);
-    const meshes = parts[type].map((name) => scene.getObjectByName(name));
+    const names = type === 'villager' && level === 'far' ? figureParts.slice(0, -3) : parts[type];
+    const meshes = names.map((name) => scene.getObjectByName(name));
     if (!meshes.every((m) => m?.isMesh && m.geometry.attributes.uv && m.geometry.attributes.color)) {
       throw new Error('Missing model part or surface attributes');
     }

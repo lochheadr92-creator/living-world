@@ -3,7 +3,8 @@
 // read back and set on the table as real 3D shapes, so every gait and work pose can be seen from any side.
 import * as THREE from 'three';
 import { GAME } from '../game_api';
-import { detail, figureParts, modelPart } from './models.js';
+import { Tailor } from './tailor.js';
+import { detail } from './models.js';
 const LW = GAME;
 
 /** game pixels per tile: along the ground, and up (the game's art is drawn at 30 degrees) */
@@ -82,7 +83,15 @@ export class Bodies {
   constructor(parent) {
     const { atlas, shapes, cloth } = harvest();
     this.atlas = atlas;
-    this.original = shapes;
+    const add = atlas.add.bind(atlas);
+    atlas.add = (model) => {
+      this.model = model;
+      return this.level ? 0 : add(model);
+    };
+    const clothSkin = grained(cloth);
+    clothSkin.texture.wrapT = THREE.RepeatWrapping;
+    this.tailor = new Tailor(parent, clothSkin.material, CAPACITY / 16);
+    this.swatches = clothSkin.texture;
     this.level = '';
     const skin = grained(cloth);
     this.material = skin.material; this.texture = skin.texture;
@@ -101,32 +110,26 @@ export class Bodies {
     this.used = new Array(SHAPES).fill(0);
   }
 
-  begin(pixels) {
+  begin(pixels, count = 0) {
     this.used.fill(0);
-    const level = detail('villager', pixels);
+    const level = count <= this.tailor.capacity ? detail('villager', pixels) : '';
+    this.tailor.begin(level);
     if (level === this.level) return;
     this.level = level;
-    this.material.vertexColors = !!level;
-    this.material.needsUpdate = true;
-    // Own the attribute buffers with the instance batch. Never attach a person's layer to a cached GLB.
-    for (const [i, mesh] of this.meshes.entries()) {
-      const layer = mesh.geometry.attributes.layer;
-      mesh.geometry.dispose();
-      if (level) {
-        const source = modelPart('villager', level, figureParts[i]).geometry;
-        mesh.geometry = source.clone();
-      } else mesh.geometry = geometryOf(this.original[i]);
-      mesh.geometry.setAttribute('layer', layer);
-    }
+    for (const mesh of this.meshes) mesh.visible = !level;
   }
 
   /**
    * Take the person the game has just posed (the atlas holds their pieces) and set them down at (x, y, z),
    * turned `turn` radians from the way the simulation faces them (used to lay sleepers straight under a roof).
    */
-  take(x, y, z, turn) {
+  take(x, y, z, turn, sex) {
     const a = Math.PI / 4 + turn, cos = Math.cos(a), sin = Math.sin(a);
     const flat = FIGURE / PX_GROUND, up = FIGURE / PX_UP;
+    if (this.level) {
+      this.tailor.add(this.model, sex, x, y, z, turn, flat, up);
+      return;
+    }
     for (let s = 0; s < SHAPES; s++) {
       const batch = this.atlas.batches[s], mesh = this.meshes[s], data = batch.data;
       const m = mesh.instanceMatrix.array, c = mesh.instanceColor.array, layer = mesh.geometry.attributes.layer.array;
@@ -149,6 +152,7 @@ export class Bodies {
   }
 
   end() {
+    if (this.level) return this.tailor.end();
     for (let s = 0; s < SHAPES; s++) {
       const mesh = this.meshes[s], n = this.used[s];
       mesh.count = n;
@@ -158,6 +162,6 @@ export class Bodies {
     }
   }
 
-  pieces() { return this.used.reduce((a, b) => a + b, 0); }
-  dispose() { this.texture.dispose(); this.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.dispose(); } }
+  pieces() { return this.level ? this.tailor.count : this.used.reduce((a, b) => a + b, 0); }
+  dispose() { this.tailor.dispose(); this.swatches.dispose(); this.texture.dispose(); this.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.dispose(); } }
 }
