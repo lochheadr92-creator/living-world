@@ -1,18 +1,17 @@
 // Rules 376: what a failed activity teaches (src/sim/failure_lessons.ts). Scenes are STAGED unless a test says otherwise.
 import { afterEach, describe, expect, it } from 'vitest';
 import { addPerson, done, stage } from './helpers/kit';
-import { deserializeWorld, serializeWorld } from '../src/app/save';
+import { serializeWorld } from '../src/app/save';
 import { DAY } from '../src/sim/constants';
 import { createWorld } from '../src/sim/factory';
 import { think } from '../src/sim/mood';
 import { currentWorldSettings } from '../src/sim/profiles';
 import { stepWorld } from '../src/sim/world';
 import { endActivity, newActivity } from '../src/sim/activities';
-import { markFailure, setFailureCauses, setIncidentRule, type FailureCause } from '../src/sim/failure_lessons';
-import { validatePreferences } from '../src/sim/rules_327';
+import { markFailure, setFailureCauses, type FailureCause } from '../src/sim/failure_lessons';
 import type { Person, World } from '../src/sim/types';
 
-afterEach(() => { setFailureCauses(true); setIncidentRule('off'); });
+afterEach(() => { setFailureCauses(true); });
 
 function setup(v: number) {
   const s = stage('rules-376');
@@ -34,9 +33,6 @@ function give(w: World, p: Person, q: Person, outcome: 'failed' | 'success', cau
   endActivity(w, p, outcome, outcome === 'success' ? 'done' : 'they are inside a different space');
 }
 const caring = (p: Person) => p.taste?.areas.caring?.v ?? 0;
-const onDays = (w: World, p: Person, q: Person, days: number[], cause?: FailureCause) => {
-  for (const d of days) { w.tick = d * DAY + 100; give(w, p, q, 'failed', cause); }
-};
 
 describe('a failed activity by itself', () => {
   it('lowered a liking and left a memory at 375, and does neither at 376', () => {
@@ -60,50 +56,17 @@ describe('a failed activity by itself', () => {
     give(now.w, now.p, now.q, 'failed', 'bad');
     expect(caring(now.p)).toBe(caring(old.p));
   });
+  it('teaches nothing when a commitment fell through, however often', () => {
+    const { w, p, q } = setup(376);
+    for (const d of [1, 2, 3, 4]) { w.tick = d * DAY + 100; give(w, p, q, 'failed', 'unmet'); }
+    expect(p.taste).toBeUndefined();
+    expect(p.memories).toBeUndefined();
+  });
   it('leaves lessons from injuries and arguments alone', () => {
     const old = setup(375), now = setup(376);
     for (const s of [old, now]) think(s.w, s.p, 'argued:' + s.q.id, -6, DAY, 'we argued');
     expect(now.p.taste?.areas.socialising?.v).toBe(old.p.taste?.areas.socialising?.v);
     expect(now.p.taste?.areas.socialising?.v).toBeLessThan(0);
-  });
-});
-
-describe('the three day experiment', () => {
-  it('is off unless the lab turns it on', () => {
-    const { w, p, q } = setup(376);
-    onDays(w, p, q, [1, 2, 3, 4], 'unmet');
-    expect(p.taste).toBeUndefined();
-  });
-  it('gives one mild lesson for one unresolved commitment, however many retries, and no memory', () => {
-    const { w, p, q } = setup(376);
-    setIncidentRule('marked');
-    onDays(w, p, q, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], 'unmet');
-    expect(caring(p)).toBe(0);
-    onDays(w, p, q, [3], 'unmet');
-    const after = caring(p);
-    expect(after).toBeLessThan(0);
-    onDays(w, p, q, [3, 4, 5], 'unmet');
-    expect(p.taste!.areas.caring!.causes).toHaveLength(1);
-    expect(p.memories).toBeUndefined();
-    validatePreferences(w);
-    expect(deserializeWorld(serializeWorld(w)).byId.get(p.id)).toMatchObject({ taste: { incidents: p.taste!.incidents } });
-  });
-  it('never counts an unmarked failure, except in the reference arm', () => {
-    const marked = setup(376), any = setup(376);
-    setIncidentRule('marked');
-    onDays(marked.w, marked.p, marked.q, [1, 2, 3]);
-    expect(marked.p.taste).toBeUndefined();
-    setIncidentRule('any');
-    onDays(any.w, any.p, any.q, [1, 2, 3]);
-    expect(caring(any.p)).toBeLessThan(0);
-  });
-  it('closes the incident when the purpose is met', () => {
-    const { w, p, q } = setup(376);
-    setIncidentRule('marked');
-    onDays(w, p, q, [1, 2], 'unmet');
-    give(w, p, q, 'success');
-    onDays(w, p, q, [3], 'unmet');
-    expect(p.taste!.areas.caring?.causes ?? []).toHaveLength(0);
   });
 });
 

@@ -1,6 +1,6 @@
 # What a failed activity teaches (rules 376)
 
-Works list item R32. Branch `claude/r32-lessons`. Not merged.
+Works list item R32. Merged to `main` on 29 December 2026.
 
 ## What changed
 
@@ -17,10 +17,10 @@ Works list item R32. Branch `claude/r32-lessons`. Not merged.
 |---|---|---|
 | A | `rich-no-376` | rules 375 |
 | B | `control` | the change above |
-| C | `rich-376-incidents` | B, plus one mild lesson when a marked commitment to the same target fails on 3 days within 10. Experiment only. |
-| D | `rich-376-incidents-any` | the same rule on every failure. Reference only. |
+| C | removed | B, plus one mild lesson when a marked commitment to the same target fails on 3 days within 10. Experiment only. |
+| D | removed | the same rule on every failure. Reference only. |
 
-C and D are off unless the lab turns them on.
+C and D were lab experiments. They and their saved record were taken out before the merge; their figures below stay as evidence.
 
 ## Evidence
 
@@ -85,7 +85,8 @@ LIKELY: cost is a better basis than failure or recurrence, but elapsed time and 
 was wasted (some work progress is kept), and nothing records what a person gave up. An owner would have to record the
 loss. Injury already teaches through its own source.
 
-## Recommendation
+## Decision
 
-Make B permanent. Do not adopt the three day rule; remove arms C and D and the incident records before integration.
-Treat legitimate negative experience as a separate, later item.
+29 December 2026: B is permanent, and the three day rule is removed (Ryan). `'unmet'` marks stay and teach nothing.
+Merged without a new full suite run, at Ryan's request: type check, the tests of this area and the continuation pins were run.
+Next: a credible source of dislikes.
