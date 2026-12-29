@@ -7,6 +7,8 @@ const parts = { house: ['body', 'roof', 'panes', 'trim'], fire: ['body', 'flame'
 for (const species of ['oak', 'pine', 'bush']) {
   for (let i = 0; i < 3; i++) parts[species + i] = ['body', 'leaves'];
 }
+export const figureParts = ['oval', 'face', 'tunic', 'sleeve', 'band', 'boot', 'hairCap', 'forearm', 'shin'];
+parts.villager = figureParts;
 parts.fruit_tree = ['body', 'leaves'];
 for (const mineral of ['rock', 'outcrop', 'ore_vein']) parts[mineral] = ['body'];
 const assets = new Map();

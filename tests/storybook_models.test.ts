@@ -17,6 +17,10 @@ for (const kind of ['oak', 'pine', 'bush']) {
 limits.fruit_tree = limits.oak0;
 for (const kind of ['rock', 'outcrop', 'ore_vein']) limits[kind] = { near: 1500, far: 300, names: ['body'] };
 
+// Upper bounds on repeated features and clothing from PersonMeshAtlas.
+const uses = { oval: 17, face: 1, tunic: 4, sleeve: 2, band: 11, boot: 2, hairCap: 3, forearm: 2, shin: 2 };
+limits.villager = { near: 6000, far: 1200, names: Object.keys(uses).sort() };
+
 describe('storybook table assets', () => {
   it('ships the shared maps and stays within the total download budget', () => {
     expect(manifest.sheets).toEqual(['colour.png', 'normal.png', 'orm.png']);
@@ -54,7 +58,7 @@ describe('storybook table assets', () => {
           }
           const pos = doc.accessors[p.attributes.POSITION];
           for (const axis of [0, 2]) {
-            const bound = kind === 'house' ? 1 : 0.5;
+            const bound = kind === 'villager' ? 1.4 : kind === 'house' ? 1 : 0.5;
             expect(pos.min[axis]).toBeGreaterThanOrEqual(-bound);
             expect(pos.max[axis]).toBeLessThanOrEqual(bound);
           }
@@ -63,6 +67,9 @@ describe('storybook table assets', () => {
           total += tris;
         }
         expect(total).toBe(spec.triangles);
+        if (kind === 'villager') {
+          total = Object.entries(uses).reduce((sum, [part, count]) => sum + count * spec.parts[part], 0);
+        }
         expect(total).toBeLessThanOrEqual(limits[kind][level]);
       });
     }

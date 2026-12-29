@@ -303,6 +303,40 @@
           "body": 1056
         }
       }
+    },
+    "villager": {
+      "far": {
+        "file": "villager-far.glb",
+        "bytes": 20532,
+        "triangles": 274,
+        "parts": {
+          "oval": 26,
+          "face": 52,
+          "tunic": 44,
+          "sleeve": 26,
+          "band": 16,
+          "boot": 26,
+          "hairCap": 32,
+          "forearm": 26,
+          "shin": 26
+        }
+      },
+      "near": {
+        "file": "villager-near.glb",
+        "bytes": 58680,
+        "triangles": 1512,
+        "parts": {
+          "oval": 92,
+          "face": 252,
+          "tunic": 316,
+          "sleeve": 156,
+          "band": 60,
+          "boot": 188,
+          "hairCap": 248,
+          "forearm": 92,
+          "shin": 108
+        }
+      }
     }
   }
 }

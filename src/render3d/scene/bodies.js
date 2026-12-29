@@ -3,6 +3,7 @@
 // read back and set on the table as real 3D shapes, so every gait and work pose can be seen from any side.
 import * as THREE from 'three';
 import { GAME } from '../game_api';
+import { detail, figureParts, modelPart } from './models.js';
 const LW = GAME;
 
 /** game pixels per tile: along the ground, and up (the game's art is drawn at 30 degrees) */
@@ -81,6 +82,8 @@ export class Bodies {
   constructor(parent) {
     const { atlas, shapes, cloth } = harvest();
     this.atlas = atlas;
+    this.original = shapes;
+    this.level = '';
     const skin = grained(cloth);
     this.material = skin.material; this.texture = skin.texture;
     this.meshes = shapes.map((shape) => {
@@ -98,7 +101,24 @@ export class Bodies {
     this.used = new Array(SHAPES).fill(0);
   }
 
-  begin() { this.used.fill(0); }
+  begin(pixels) {
+    this.used.fill(0);
+    const level = detail('villager', pixels);
+    if (level === this.level) return;
+    this.level = level;
+    this.material.vertexColors = !!level;
+    this.material.needsUpdate = true;
+    // Own the attribute buffers with the instance batch. Never attach a person's layer to a cached GLB.
+    for (const [i, mesh] of this.meshes.entries()) {
+      const layer = mesh.geometry.attributes.layer;
+      mesh.geometry.dispose();
+      if (level) {
+        const source = modelPart('villager', level, figureParts[i]).geometry;
+        mesh.geometry = source.clone();
+      } else mesh.geometry = geometryOf(this.original[i]);
+      mesh.geometry.setAttribute('layer', layer);
+    }
+  }
 
   /**
    * Take the person the game has just posed (the atlas holds their pieces) and set them down at (x, y, z),

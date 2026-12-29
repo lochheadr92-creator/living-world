@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0,str(Path(__file__).parent))
 from surfaces import bake, foliage
 import grove
+import folk
 
 out = Path(__file__).resolve().parents[2]/'public/models'
 out.mkdir(exist_ok=True,parents=True)
@@ -271,6 +272,7 @@ for species in ('oak','pine','bush','fruit_tree','rock','outcrop','ore_vein'):
     for i in range(variants):
         key = species+str(i) if variants>1 else species
         recipes[key] = lambda s=species,v=i: grove.make(sys.modules[__name__],s,v)
+recipes['villager'] = lambda: folk.make(sys.modules[__name__])
 for kind,make in recipes.items():
     levels = manifest['models'][kind] = {}
     for near in (False,True):

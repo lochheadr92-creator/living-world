@@ -136,3 +136,22 @@ show the quantities supplied by the world. Transparent memory drawings retain th
 With the dev page on port 5291 run `node art/models/sheets.mjs grove new $env:REVIEW` and repeat with
 `old`. These isolated renderer fixtures exercise the seasons, a half blend, growth, stock, stumps and told tint.
 The separate Cinder captures show the ordinary world.
+### Villager choice
+
+A keeps the nine instanced pieces. Every hand, prop, facial feature, accent and joint keeps its own placement,
+colour and material layer. The tradeoff is a visible seam at some elbows, collars and bent knees.
+B would skin a continuous body over bones. It could smooth those joints, but needs new deformation weights
+for the different ages, outerwear, prone poses, tools and load grips. There is no measured proof of pose parity
+or frame cost for B. Use A so the same game code drives the body and the painted layers around it.
+
+`folk.py` builds in each piece's local axes. The table uses the original weave, braid, hair, leather and skin array
+and copies the chosen GLB shapes into each instance batch. Below 36 device pixels per tile the far shapes take over.
+The triangle test accounts for repeated pieces including facial features and clothing (5,572 near and 1,150 far
+at the conservative maximum). The game still supplies every pose, colour, tool and load. World disposal restores
+the original rig function before the next table wraps it.
+
+Run `node art/models/sheets.mjs poses old $env:REVIEW` then repeat with `new`. These isolated tests read day.json
+and select each animation in a browser-only copy of the character renderer. The motion code and the table's
+placement and painting code run normally. The script compares all placement, colour and material arrays at two
+sample times and includes age and load examples. This tests the drawing path. It cannot establish how often
+people use a motion or that every intermediate frame is free of clipping.
