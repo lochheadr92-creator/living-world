@@ -24,6 +24,10 @@ for (const type of Object.keys(eaves)) parts[type] ??= ['body', 'roof', 'trim'];
 for (const type of ['mine', 'quarry', 'paddock']) parts[type] = ['body'];
 for (const type of ['kiln', 'cellar']) parts[type] = ['body', 'trim'];
 parts.food_rack = ['body', 'hung'];
+export const storybook = typeof location === 'undefined' || new URLSearchParams(location.search).get('models') !== 'old';
+for (const type of ['wolf', 'deer', 'goat', 'pig', 'sheep', 'cow']) parts[type] = ['body', 'foot1', 'foot2', 'foot3', 'foot4'];
+parts.chicken = ['body', 'foot1', 'foot2'];
+parts.wares = 'cart grave sack jug logs stones hide soil ridge shoots ripe stake wall'.split(' ');
 const assets = new Map();
 const shared = new WeakSet();
 export const sharedGeometry = (geometry) => shared.has(geometry);
@@ -64,7 +68,7 @@ async function loadLevel(root, type, level, spec, material, foliage, size) {
 }
 
 export async function startModels() {
-  if (started || new URLSearchParams(location.search).get('models') === 'old') return;
+  if (started || !storybook) return;
   started = true;
   try {
     const root = new URL('./models/', document.baseURI);

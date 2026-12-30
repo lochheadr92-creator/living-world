@@ -7,6 +7,7 @@ import { Nature } from './nature.js';
 import { startModels, modelCount, sharedGeometry, detail } from './models.js';
 import { sync } from './kit.js';
 import * as St from './structures.js';
+import { makeWares } from './wares.js';
 import { makeAnimal, poseAnimal, makeHalo } from './folk.js';
 import { Villagers } from './villagers.js';
 import { Sky } from './sky.js';
@@ -100,7 +101,7 @@ export class Table {
     this.villagers.step(w, f.alpha);
     const ctx = { time: this.clock, dt: f.dt, still: f.still, lifted: 0, occupied: f.indoors, ground: (x, y) => heightAt(w, x, y), dusk: this.sky.night > 0.25 };
     this.syncThings(ctx, f.alpha, f.cam.zoom * PX_GROUND);
-    this.syncAnimals(f.alpha);
+    this.syncAnimals(f.alpha, f.cam.zoom * PX_GROUND);
     this.drawPeople(f);
     this.syncNature(season, f.cam.zoom * PX_GROUND);
     this.dressing.update(f.cam.zoom, this.clock, f.still);
@@ -117,19 +118,21 @@ export class Table {
     const tile = (o, p) => o.position.set(p.x + 0.5, at(p.x + 0.5, p.y + 0.5), p.y + 0.5);
     const level = (b) => detail(b.type, pixels);
     sync(m.buildings, w.buildings, g.buildings, (b) => b.type + ':' + b.hhId + ':' + trimOf(b.hhId) + ':' + level(b), (b) => St.makeBuilding(b, trimOf(b.hhId), level(b)), (o, b) => St.updateBuilding(o, b, w, ctx));
-    sync(m.sites, w.sites, g.sites, St.siteKey, St.makeSite, middle);
-    sync(m.plots, w.plots, g.plots, St.plotKey, St.makePlot, tile);
-    sync(m.piles, w.piles, g.piles, St.pileKey, St.makePile, tile);
-    sync(m.graves, w.graves, g.graves, () => 'g', St.makeGrave, tile);
-    sync(m.carts, w.carts, g.carts, St.cartKey, St.makeCart, (o, c) => {
+    const kit = detail('wares', pixels);
+    const draw = (kind, fallback) => kit ? (e) => makeWares(kind, e, kit) : fallback;
+    sync(m.sites, w.sites, g.sites, (e) => St.siteKey(e) + kit, draw('site', St.makeSite), middle);
+    sync(m.plots, w.plots, g.plots, (e) => St.plotKey(e) + kit, draw('plot', St.makePlot), tile);
+    sync(m.piles, w.piles, g.piles, (e) => St.pileKey(e) + kit, draw('pile', St.makePile), tile);
+    sync(m.graves, w.graves, g.graves, () => 'g' + kit, draw('grave', St.makeGrave), tile);
+    sync(m.carts, w.carts, g.carts, (e) => St.cartKey(e) + kit, draw('cart', St.makeCart), (o, c) => {
       const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha);
       o.position.set(x, smoothHeight(w, x, z), z); o.rotation.y = -c.heading;
     });
   }
 
-  syncAnimals(alpha) {
+  syncAnimals(alpha, pixels) {
     const w = this.world;
-    sync(this.maps.animals, w.animals, this.group.animals, (a) => a.type, (a) => makeAnimal(a.type, a.id), (o, a) => {
+    sync(this.maps.animals, w.animals, this.group.animals, (a) => a.type + detail(a.type, pixels), (a) => makeAnimal(a.type, a.id, detail(a.type, pixels)), (o, a) => {
       const x = lerp(a.px, a.x, alpha), z = lerp(a.py, a.y, alpha);
       const turn = Math.atan2(Math.sin(a.heading - a.pheading), Math.cos(a.heading - a.pheading));
       poseAnimal(o, {

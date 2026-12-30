@@ -188,3 +188,30 @@ Day samples went from 59 geometries and 9 textures to 195 and 14. Ten consecutiv
 each reported 186 and 15. Both ten-tick hashes matched the earlier results. The scene submits more
 triangles, particularly in the near batches. Check that cost on other GPUs. The character batch
 uses the original bodies if more than 384 people need drawing at once.
+
+### Animals, fields and shoreline · 30 December 2026
+
+Run the same Blender build above to regenerate the seven animal species and the shared
+`wares` kit from `art/models/pasture.py`. Animal coordinates face +X. Each leg mesh has its
+origin at the hip. The exporter preserves those translations so `folk.js` can apply the existing
+stride, lift, stalking and lunge inputs. Chickens have two foot nodes, quadrupeds four.
+Add species to the recipe table, register the required nodes in `models.js` and extend the
+manifest checks in `tests/storybook_models.test.ts`. The working limits are 5,000 and 1,000
+triangles per animal and 6,000 and 1,500 for the combined prop library at near and far detail.
+
+`wares.js` selects and positions shared parts from plot state, construction progress, deliveries,
+cart loads and positive pile entries. The sack, logs, jug, stones and hide represent groups of
+goods. They are visual shorthand and do not give exact counts. The cart still follows its
+interpolated location and heading. A missing kit falls back to the original structures for
+that detail level. A missing animal file falls back independently by species and level.
+
+`?models=old` also restores the original terrain shading, tufts, water and rain. The new
+surface treatment uses the existing terrain channels, water visibility and weather data.
+Eight painted SVGs in `src/ui/icons.ts` use the existing icon sizes. The flat view and
+old models keep their original icons.
+
+Run `node art/models/sheets.mjs farm old $env:REVIEW` and repeat with `new` for the two animal
+angles, prop states and icon sheet. Use `stage5` with review.mjs for the same Cinder cameras.
+See `labs/storybook-20261229/pasture.html` for the local comparisons. The paused daytime
+RTX 5080 samples at 1440 × 900 measured 6.7/13.3, 6.6/12.6 and 6.6/7.2 ms median/p95 in
+ascending zoom order. Ten night reloads held at 239 geometries and 15 textures.

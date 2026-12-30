@@ -1,4 +1,5 @@
 // The land as a cut-card contour model: each height of ground is one sheet, cut along its outline and stacked.
+import { storybook } from './models.js';
 import * as THREE from 'three';
 import { GAME } from '../game_api';
 import { mat } from './kit.js';
@@ -192,6 +193,27 @@ export class Ground {
   buildWater() {
     const { W, H } = this.w;
     this.waterMat = new THREE.MeshStandardMaterial({ color: '#3f86ad', transparent: true, opacity: 0.78, roughness: 0.12, metalness: 0.15 });
+    if (storybook) {
+      this.waterMat.color.set('#388c99');
+      this.waterMat.roughness = .46;
+      this.waterMat.metalness = 0;
+      this.ripple = { value: 0 };
+      this.waterMat.onBeforeCompile = shader => {
+        shader.uniforms.flow = this.ripple;
+        shader.vertexShader = 'varying vec2 river;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nriver = (modelMatrix * vec4(transformed,1.)).xz;');
+        shader.fragmentShader = 'varying vec2 river; uniform float flow;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+          #include <map_fragment>
+          vec2 p = river;
+          float wash = sin(p.x*2.7 + sin(p.y*3.2+flow)) * cos(p.y*1.7-flow);
+          float ripple = p.y*33. + sin(p.x*6. + flow) + 2.*wash - flow*2.;
+          float glint = smoothstep(.85,1.,cos(ripple)) * smoothstep(.08,.9,sin(p.x*8. + p.y*7. - flow));
+          glint *= 1. - smoothstep(.6, 2.5, fwidth(ripple));
+          diffuseColor.rgb *= 1. + wash * vec3(.32,.18,.065);
+          diffuseColor.rgb += vec3(.29,.34,.27)*glint;
+        `);
+      };
+    }
     const wet = (w, i, j) => w.terrain[j * W + i] <= T.SHALLOW;
     const bodies = this.w.waterBodies && this.w.waterBodies.length
       ? this.w.waterBodies
@@ -262,6 +284,7 @@ export class Ground {
   }
 
   updateWater(time, still, hidden) {
+    if (this.ripple) this.ripple.value = still ? 0 : time * .74;
     if (hidden) {
       for (const v of this.water) { if (v.full) v.full.visible = false; if (v.low) v.low.visible = false; }
       this.dropFlood(); this.floodKey = '';

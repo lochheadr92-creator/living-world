@@ -2,6 +2,7 @@
 // The flower patches, mushrooms, fallen wood and moss are placed by the game's own rules (render/ambient_ground.ts),
 // so they are where the flat picture has them; tufts, stones and litter follow the game's terrain.ts and add to it.
 // All of it is scenery: nothing here is a resource, and nothing is read by or written to the simulation.
+import { storybook } from './models.js';
 import * as THREE from 'three';
 import { GAME } from '../game_api';
 import { hash2, clamp } from './util.js';
@@ -30,6 +31,23 @@ function blades(n, width, spread) {
     const sx = -lz * width, sz = lx * width, h = 0.62 + hash2(i, 92) * 0.38, out = spread * (0.5 + hash2(i, 93) * 0.6);
     const bx = lx * spread * 0.25, bz = lz * spread * 0.25, k = P.length / 3;
     const mx = bx + lx * out * 0.35, mz = bz + lz * out * 0.35;
+    if (storybook && n > 1) {
+      // The growing edge curls away from the spine and catches a warmer light.
+      const lean = hash2(i, 94) * 2 - 1;
+      for (const t of [0, .4, .77, 1]) {
+        const arc = t*t*out, curl = lean*t*t*width*2;
+        const x = bx + lx*arc - lz*curl, z = bz + lz*arc + lx*curl;
+        const v = .45 + .83*t;
+        for (const edge of t === 1 ? [0] : [-1, 1]) {
+          const d = edge * (1.24 - t*t);
+          P.push(x + sx*d, h*t*(1.22-.28*t*t), z + sz*d);
+          C.push(v*(.84+.39*t), v+.1*edge, v*.79);
+          N.push(.18*lx, .98, .18*lz);
+        }
+      }
+      I.push(k,k+1,k+3, k,k+3,k+2, k+2,k+3,k+5, k+2,k+5,k+4, k+4,k+5,k+6);
+      continue;
+    }
     P.push(bx - sx, 0, bz - sz, bx + sx, 0, bz + sz, mx - sx * 0.65, h * 0.62, mz - sz * 0.65, mx + sx * 0.65, h * 0.62, mz + sz * 0.65, bx + lx * out, h, bz + lz * out);
     for (const v of [0.6, 0.6, 0.98, 0.98, 1.36]) { C.push(v, v, v); N.push(0, 1, 0); }
     I.push(k, k + 1, k + 3, k, k + 3, k + 2, k + 2, k + 3, k + 4);

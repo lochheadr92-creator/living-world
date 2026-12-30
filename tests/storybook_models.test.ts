@@ -30,6 +30,12 @@ for (const kind of ['oak', 'pine', 'bush']) {
 limits.fruit_tree = { ...limits.oak0, names: ['body', 'fruit', 'leaves'] };
 for (const kind of ['rock', 'outcrop', 'ore_vein']) limits[kind] = { near: 1500, far: 300, names: ['body'] };
 
+const animals = ['wolf','deer','goat','pig','sheep','cow','chicken'];
+for (const type of animals) {
+  limits[type] = { near: 5000, far: 1000, names: ['body','foot1','foot2','foot3','foot4'].slice(0, type === 'chicken' ? 3 : 5) };
+}
+limits.wares = { near: 6000, far: 1500, names: 'cart grave sack jug logs stones hide soil ridge shoots ripe stake wall'.split(' ').sort() };
+
 const body = [
   'coat','cuff','wrist','leg','boot','skirt','apron','belt','sash','collar','neck','cloak',
   'face','eyes','mouth','hair','braid','beard','bun','hat','scarf','tuft','locks',
@@ -66,6 +72,10 @@ describe('storybook table assets', () => {
         expect(nodes.map((n: { name: string }) => n.name).sort()).toEqual(kind === 'villager' && level === 'far' ? [...body].sort() : limits[kind].names);
         let total = 0;
         for (const node of nodes) {
+          if (animals.includes(kind) && node.name.startsWith('foot')) {
+            expect(node.translation[1]).toBeGreaterThan(0);
+            expect(Math.abs(node.translation[2])).toBeGreaterThan(0);
+          }
           const primitives = doc.meshes[node.mesh].primitives;
           expect(primitives).toHaveLength(1);
           const p = primitives[0];
@@ -75,7 +85,7 @@ describe('storybook table assets', () => {
           }
           const pos = doc.accessors[p.attributes.POSITION];
           for (const axis of [0, 2]) {
-            const bound = kind === 'villager' ? 1.75 : def ? (axis === 0 ? def.w : def.h) / 2 : 0.5;
+            const bound = kind === 'villager' ? 1.75 : kind === 'wares' || kind === 'cow' ? .67 : def ? (axis === 0 ? def.w : def.h) / 2 : 0.5;
             expect(pos.min[axis]).toBeGreaterThanOrEqual(-bound);
             expect(pos.max[axis]).toBeLessThanOrEqual(bound);
           }

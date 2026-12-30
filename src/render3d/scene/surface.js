@@ -1,6 +1,7 @@
 // The grain of the ground: blades on grass, stones on rock and worn earth, ripples on sand, fallen leaves under
 // trees. One tiling picture holds the four, one in each channel, and a second small map says which tile has which.
 // It is drawn in the ground's own shader, so it stays sharp close up and costs nothing when the ground is repainted.
+import { storybook } from './models.js';
 import * as THREE from 'three';
 import { hash2 } from './util.js';
 
@@ -107,7 +108,15 @@ float grainHeight = 0.0;`)
   // a second, turned and larger laying of the same picture breaks up the repeat
   vec4 wide = texture2D(grainMap, vec2(at.y, -at.x) * 0.31 + 0.37) - 0.5;
   float g = dot(fine, kind), w = dot(wide, kind);
-  grainHeight = g;
+  ${storybook ? `
+  // Broad patches of ochre and cool green sit beneath the existing painted blades and leaf litter.
+  vec2 p = vGrainAt.xz;
+  float wash = sin(p.x*1.71 + sin(p.y*2.43)) * cos(p.y*1.24 - sin(p.x*2.09));
+  float grass = kind.r + 0.5 * kind.a;
+  diffuseColor.rgb *= 1.0 + vec3(.17, .063, -.115) * wash * grass;
+  diffuseColor.rgb *= 1.0 + vec3(.12, .05, -.09) * wide.a * kind.a;
+  g *= 1.23;
+  grainHeight = g + .28*w;` : 'grainHeight = g;'}
   diffuseColor.rgb *= clamp(1.0 + g * 0.62 + w * 0.28, 0.55, 1.55);
 }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

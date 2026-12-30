@@ -238,4 +238,60 @@ try {
       await save('rack'+filled);
     }
   }
+  if (set === 'farm') {
+    await run(async () => {
+      const src = await (await fetch('/src/render3d/scene/table.js')).text();
+      const load = name => import(src.split('"').find(s => s.startsWith('/src/render3d/scene/' + name + '.js')));
+      const { makeAnimal, poseAnimal } = await load('folk');
+      const old = await load('structures'), { makeWares } = await load('wares');
+      frame(1550, 415, 220, .32, 0);
+      for (const [i, type] of ['wolf','deer','cow','goat','sheep','pig','chicken'].entries()) {
+        const animal = makeAnimal(type, i, models.detail(type, 236));
+        poseAnimal(animal, { x:(i-3)*.935-.08, y:-.31, z:0, heading:.39, time:0 });
+        stage.add(animal);
+      }
+      window.props = () => {
+        stage.remove(...stage.children.slice(2));
+        frame(1550, 676, 259, .72);
+        const stock = { wood:3, stone:1, grain:2, water:1 };
+        [['plot',{state:'tilling',progress:.55}], ['plot',{state:'growing',progress:.61}],
+         ['plot',{state:'ripe',progress:1}], ['site',{w:1,h:1,work:65,workTotal:100,delivered:stock}],
+         ['grave',{}], ['cart',{load:{}}], ['cart',{load:stock}], ['pile',{items:stock}],
+         ['pile',{items:{},carcass:true}], ['site',{w:1,h:1,work:0,workTotal:100,delivered:{}}]]
+          .forEach(([kind, e], i) => {
+            e.id = i;
+            const obj = models.detail('wares', 259) ? makeWares(kind,e,'near') :
+              old['make'+kind[0].toUpperCase()+kind.slice(1)](e);
+            obj.position.set((i%5-2)*1.15,-.16,i<5?-.81:.88);
+            obj.rotation.y = kind==='cart' ? -.48 : .12;
+            stage.add(obj);
+          });
+      };
+    });
+    await save('animals');
+    await run(()=>stage.children.slice(2).forEach(o=>{o.rotation.y+=Math.PI}));
+    await save('reverse');
+    await run(()=>props());
+    await save('props');
+    await run(async () => {
+      const { icon } = await import('/src/ui/icons.ts');
+      const canvas = document.createElement('canvas');
+      canvas.width = 800; canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+      for (const [i, key] of ['home','cart','wood','stone','grain','water','sun','rain'].entries()) {
+        for (const [j, size] of [56,16].entries()) {
+          ctx.fillStyle = j ? '#efe0be' : '#342c26';
+          ctx.fillRect(100*i, 100*j, 100, 100);
+          const img = new Image();
+          const svg = icon(key, size).firstElementChild;
+          svg.setAttribute('color', j ? '#342c26' : '#efe0be');
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
+          await img.decode();
+          ctx.drawImage(img, 100*i+(100-size)/2, 100*j+22);
+        }
+      }
+      window.render = () => canvas.toDataURL();
+    });
+    await save('icons');
+  }
 } finally { await browser.close() }

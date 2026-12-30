@@ -141,8 +141,23 @@ export function itemIconName(kind: ItemKind): IconName {
   return (kind in ICONS ? kind : 'stone') as IconName;
 }
 
+// Small painted glyphs for the table. Keep controls, size, accessible labels and the flat palette intact.
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+const painted: Partial<Record<IconName, string>> = query.get('flat') === '1' || query.get('models') === 'old' ? {} : {
+  home: '<path fill="#ffe1a8" d="M3 7h10v7H3z"/><path fill="#865136" d="M6 14V9h3v5"/><path fill="#d8933e" d="M1 8Q4 5 6 2l4 .4Q12 5 15 8l-4-.6-2 .6-4-.5Z"/><path stroke="#fff0a9" d="m6 4-2 2m4-2L7 6"/>',
+  wood: '<path fill="#9f6239" d="M2 7l8-5q5 0 5 6l-7 6Z"/><path stroke="#edb46a" d="m8 7 5-3m-3 6 4-3"/><circle fill="#f1c078" cx="5.5" cy="10" r="4.2"/><circle cx="5.5" cy="10" r="1.65"/>',
+  stone: '<path fill="#a8a5a0" d="m1 11 2-5 5-3 4 1 3 5-1 3-6 1Z"/><path fill="#eee3cb" d="m3 6 5-3 4 1-4 4Z"/><path fill="#767980" d="m8 8 4-4 3 5-1 3-6 1Z"/>',
+  grain: '<path stroke="#dfa240" stroke-width="1.7" d="m6 15 3-11"/><path fill="#f4bc42" d="M9 6Q6 3 10 1q2 4-1 5ZM8 9Q4 9 4 4q4 1 4 5ZM8 9q1-5 6-5-1 5-6 5Zm-1 4q-5 0-5-5 5 1 5 5Zm0 0q1-4 6-4-1 4-6 4Z"/>',
+  water: '<path fill="#56aecb" d="M8 1C6 5 3 6 3 10a5 5 0 0 0 10 0C13 7 10 5 8 1Z"/><path stroke="#eaffff" stroke-width="1.5" d="M5.5 10q0 2 2 2.4"/>',
+  rain: '<path fill="#bbced9" d="M4 10Q-1 9 2 5l2-1q4-6 8 1 5 2 1 5Z"/><path stroke="#60bbdc" stroke-width="1.8" d="m5 12-1 2m5-2-1 2m5-2-1 2"/>',
+  sun: '<path stroke="#e49a34" stroke-width="1.6" d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1 1m8 8 1 1M3 13l1-1m8-8 1-1"/><circle fill="#ffd560" cx="8" cy="8" r="3.6"/>',
+  cart: '<path stroke="#dca166" stroke-width="2" d="m9 9 6-4"/><path fill="#c88a4c" d="M1 4h10l-1 6H2Z"/><path d="M2 7h8"/><circle cx="6" cy="11" r="3.3" fill="#f1c481"/><circle cx="6" cy="11" r="1.2" fill="#77513b"/>',
+};
+
 function svgMarkup(name: IconName, size: number): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+  const art = painted[name];
+  const glyph = art ? `<g stroke="#553c30" stroke-width=".95">${art}</g>` : ICONS[name];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyph}</svg>`;
 }
 
 const tpl = document.createElement('template');

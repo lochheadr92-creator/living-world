@@ -14,6 +14,7 @@ from surfaces import bake, foliage
 import grove
 import folk
 import settlement
+import pasture
 
 out = Path(__file__).resolve().parents[2]/'public/models'
 out.mkdir(exist_ok=True,parents=True)
@@ -74,6 +75,8 @@ class Part:
         bm.free()
         mesh.update()
         obj = bpy.data.objects.new(name,mesh)
+        if hasattr(self,"origin"):
+            obj.location = self.origin
         bpy.context.collection.objects.link(obj)
         return len(mesh.loop_triangles)
 
@@ -276,6 +279,9 @@ for species in ('oak','pine','bush','fruit_tree','rock','outcrop','ore_vein'):
 recipes['villager'] = lambda: folk.make(sys.modules[__name__])
 for name in settlement.sizes:
     recipes[name] = lambda s=name: settlement.build(sys.modules[__name__],s)
+for species in pasture.animals:
+    recipes[species] = lambda s=species: pasture.animal(sys.modules[__name__],s)
+recipes['wares'] = lambda: pasture.wares(sys.modules[__name__])
 for kind,make in recipes.items():
     levels = manifest['models'][kind] = {}
     if kind in settlement.sizes:

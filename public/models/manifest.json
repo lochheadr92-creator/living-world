@@ -862,6 +862,226 @@
           "body": 1272
         }
       }
+    },
+    "wolf": {
+      "far": {
+        "file": "wolf-far.glb",
+        "bytes": 27272,
+        "triangles": 608,
+        "parts": {
+          "body": 344,
+          "foot1": 66,
+          "foot2": 66,
+          "foot3": 66,
+          "foot4": 66
+        }
+      },
+      "near": {
+        "file": "wolf-near.glb",
+        "bytes": 50744,
+        "triangles": 1340,
+        "parts": {
+          "body": 852,
+          "foot1": 122,
+          "foot2": 122,
+          "foot3": 122,
+          "foot4": 122
+        }
+      }
+    },
+    "deer": {
+      "far": {
+        "file": "deer-far.glb",
+        "bytes": 35700,
+        "triangles": 768,
+        "parts": {
+          "body": 504,
+          "foot1": 66,
+          "foot2": 66,
+          "foot3": 66,
+          "foot4": 66
+        }
+      },
+      "near": {
+        "file": "deer-near.glb",
+        "bytes": 60600,
+        "triangles": 1536,
+        "parts": {
+          "body": 1048,
+          "foot1": 122,
+          "foot2": 122,
+          "foot3": 122,
+          "foot4": 122
+        }
+      }
+    },
+    "cow": {
+      "far": {
+        "file": "cow-far.glb",
+        "bytes": 31816,
+        "triangles": 708,
+        "parts": {
+          "body": 444,
+          "foot1": 66,
+          "foot2": 66,
+          "foot3": 66,
+          "foot4": 66
+        }
+      },
+      "near": {
+        "file": "cow-near.glb",
+        "bytes": 62456,
+        "triangles": 1632,
+        "parts": {
+          "body": 1144,
+          "foot1": 122,
+          "foot2": 122,
+          "foot3": 122,
+          "foot4": 122
+        }
+      }
+    },
+    "sheep": {
+      "far": {
+        "file": "sheep-far.glb",
+        "bytes": 27260,
+        "triangles": 608,
+        "parts": {
+          "body": 344,
+          "foot1": 66,
+          "foot2": 66,
+          "foot3": 66,
+          "foot4": 66
+        }
+      },
+      "near": {
+        "file": "sheep-near.glb",
+        "bytes": 152140,
+        "triangles": 4000,
+        "parts": {
+          "body": 3512,
+          "foot1": 122,
+          "foot2": 122,
+          "foot3": 122,
+          "foot4": 122
+        }
+      }
+    },
+    "goat": {
+      "far": {
+        "file": "goat-far.glb",
+        "bytes": 32968,
+        "triangles": 724,
+        "parts": {
+          "body": 460,
+          "foot1": 66,
+          "foot2": 66,
+          "foot3": 66,
+          "foot4": 66
+        }
+      },
+      "near": {
+        "file": "goat-near.glb",
+        "bytes": 57856,
+        "triangles": 1492,
+        "parts": {
+          "body": 1004,
+          "foot1": 122,
+          "foot2": 122,
+          "foot3": 122,
+          "foot4": 122
+        }
+      }
+    },
+    "pig": {
+      "far": {
+        "file": "pig-far.glb",
+        "bytes": 27260,
+        "triangles": 608,
+        "parts": {
+          "body": 344,
+          "foot1": 66,
+          "foot2": 66,
+          "foot3": 66,
+          "foot4": 66
+        }
+      },
+      "near": {
+        "file": "pig-near.glb",
+        "bytes": 56540,
+        "triangles": 1492,
+        "parts": {
+          "body": 1004,
+          "foot1": 122,
+          "foot2": 122,
+          "foot3": 122,
+          "foot4": 122
+        }
+      }
+    },
+    "chicken": {
+      "far": {
+        "file": "chicken-far.glb",
+        "bytes": 33940,
+        "triangles": 732,
+        "parts": {
+          "body": 552,
+          "foot1": 90,
+          "foot2": 90
+        }
+      },
+      "near": {
+        "file": "chicken-near.glb",
+        "bytes": 62696,
+        "triangles": 1592,
+        "parts": {
+          "body": 1300,
+          "foot1": 146,
+          "foot2": 146
+        }
+      }
+    },
+    "wares": {
+      "far": {
+        "file": "wares-far.glb",
+        "bytes": 94132,
+        "triangles": 1386,
+        "parts": {
+          "cart": 432,
+          "grave": 172,
+          "sack": 46,
+          "jug": 56,
+          "logs": 36,
+          "stones": 36,
+          "hide": 36,
+          "soil": 12,
+          "ridge": 52,
+          "shoots": 224,
+          "ripe": 224,
+          "stake": 48,
+          "wall": 12
+        }
+      },
+      "near": {
+        "file": "wares-near.glb",
+        "bytes": 331784,
+        "triangles": 5528,
+        "parts": {
+          "cart": 1608,
+          "grave": 588,
+          "sack": 118,
+          "jug": 212,
+          "logs": 72,
+          "stones": 114,
+          "hide": 76,
+          "soil": 12,
+          "ridge": 52,
+          "shoots": 960,
+          "ripe": 1376,
+          "stake": 120,
+          "wall": 220
+        }
+      }
     }
   }
 }

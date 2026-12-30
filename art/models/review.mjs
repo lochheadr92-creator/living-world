@@ -97,7 +97,7 @@ try {
       data[time] = await ev('[g.world.tick,g.stateHash]');
       console.log(data[time]);
     }
-    if (mode === 'new' || mode === 'stage4') {
+    if (mode === 'new' || mode === 'stage4' || mode === 'stage5') {
       // Synthetic presentation inputs only. Reapply after sync, before the actual WebGL draw.
       await ev(`(async()=>{
  window.st=await import('/src/render3d/scene/structures.js');
