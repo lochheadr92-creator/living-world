@@ -97,3 +97,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | What a failed activity teaches | 376 | 376 | 2026-12-29 | merged | Work list item R32. See FAILURE_LESSONS_376.md. |
 | Conversation and oral history | 382 | 382 | 2026-12-30 | open | codex/conversations-382 on 376, independent of 377-381. |
 | Responsive discussion and follow-up | 383 | 383 | 2026-12-30 | open | codex/conversations-382 on 382. See CONVERSATIONS_383.md. |
+| Construction promises | 384 | 384 | 2026-12-31 | open | codex/personality-conversations on combined 383. |
