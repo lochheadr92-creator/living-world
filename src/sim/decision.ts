@@ -1,3 +1,4 @@
+import { reviewMaking } from './own_making';
 import { offerFireCheck } from './fire_check';
 import { reconsiderWinterFuel } from './winter_fuel';
 import { weighGatheringAdvice } from './gathering_advice';
@@ -89,6 +90,7 @@ export function generateOptions(world: World, p: Person, collect = false, observ
 
 function collectOptions(world: World, p: Person, collect: boolean, observer: boolean): Ctx {
   const ctx = makeCtx(world, p, collect, observer);
+  if (!observer && p.making) reviewMaking(ctx); // lab experiment (own_making.ts)
   const fireToCheck = survivalOptions(ctx);
   workOptions(ctx);
   occupationStoreOption(ctx);

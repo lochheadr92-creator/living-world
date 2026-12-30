@@ -20,9 +20,11 @@
 // what they choose. It never changes what they feel.
 import { carryCap, stageOf } from './people';
 import { DAY } from './constants';
-import { transfer } from './economy';
+import { roomFor, transfer } from './economy';
+import { knownColdHearth } from './hearth';
+import { heldForMaking, ownFetchOn } from './making_hold';
 import { isRich } from './mood';
-import { Scorer, addOption, eta, pen, spotNear } from './optutil';
+import { Scorer, addBlocked, addOption, beliefsByKind, eta, pen, sourceUsable, spotNear } from './optutil';
 import type { Ctx } from './optutil';
 import { newActivity } from './activities';
 import { freeOf } from './intent';
@@ -31,6 +33,7 @@ import { AREAS, PREF_DECAY_PER_DAY, PREF_NUDGE_MAX, PREF_STRONG_AFTER, areaOfAct
 import { toolRecipe } from './wooden_spear';
 import type { Activity, Person, Tool, World } from './types';
 import { hyp } from './util';
+import { WORK } from './constants';
 
 /** make: the chance alone (what it was like is noted and draws nobody). own: with their own feelings. swap: with somebody else's.
  *  flip: own, with the first FLIP_DAYS days' enjoyment turned round, to see whether an early piece of luck lasts. */
@@ -39,6 +42,14 @@ let mode: OwnMakingMode = 'off';
 export const ownMakingMode = (): OwnMakingMode => mode;
 /** Lab switch, never saved or hashed. */
 export function setOwnMaking(value: OwnMakingMode): void { mode = value; }
+export { ownFetchOn, setOwnFetch } from './making_hold';
+
+// SWAPPED SIGNAL (lab only). With a donor map, a mapped person's pull towards making is read from another person's own record,
+// at this one read. Everything else stays theirs, and both records go on learning from their own actions. A donor who has died
+// or left gives no pull. Nothing is drawn from the random stream. An unmapped person reads their own.
+let donors: ReadonlyMap<number, number> | null = null;
+export const ownDonors = (): ReadonlyMap<number, number> | null => donors;
+export function setOwnDonors(value: ReadonlyMap<number, number> | null): void { donors = value; }
 const active = (w: World): boolean => mode !== 'off' && isRich(w);
 
 export const OWN_KEY = 'craft:own';
@@ -64,7 +75,7 @@ const clamp = (x: number, a = -1, b = 1): number => Math.max(a, Math.min(b, x));
 
 // ───────── the chance ─────────
 /** Why this person could not make something for its own sake now; null when they could. */
-export function ownMakingBlock(ctx: Ctx): string | null {
+export function ownMakingBlock(ctx: Ctx, woodAside = false): string | null {
   const { world: w, p } = ctx;
   if (ctx.stage === 'child') return 'child';
   if (ctx.criticals.length || ctx.dangers.length) return 'danger or a critical need';
@@ -73,7 +84,7 @@ export function ownMakingBlock(ctx: Ctx): string | null {
   if (ctx.drives.warmth > 30) return 'cold';
   if (!ctx.home) return 'no home';
   const need = toolRecipe(w, 'basket').wood;
-  if (freeOf(p, 'wood') < need && (ctx.home.store.items.wood ?? 0) < need + TERMS.keepWood) return 'no spare wood';
+  if (!woodAside && spareWood(p) < need && (ctx.home.store.items.wood ?? 0) < need + TERMS.keepWood) return 'no spare wood';
   if ((ctx.home.store.items.basket ?? 0) >= SHELF) return 'the shelf is full';
   if ((p.cooldowns['opt:' + OWN_KEY] ?? 0) > w.tick) return 'just fell through';
   return null;
@@ -82,15 +93,25 @@ export function ownMakingBlock(ctx: Ctx): string | null {
 /** What they have come to feel about making things, as a pull on the choice. The size and growth are the existing preference's. */
 export function ownPull(w: World, p: Person): number {
   if (mode === 'make') return 0;
-  const a = p.felt?.areas.craft;
+  const from = donors?.get(p.id);
+  let source: Person | undefined = p;
+  if (from !== undefined) {
+    const d = w.byId.get(from);
+    source = d?.ent === 'person' && d.alive ? d : undefined;
+  }
+  const a = source?.felt?.areas.craft;
   if (!a) return 0;
   const f = Math.pow(PREF_DECAY_PER_DAY, (w.tick - a.at) / DAY);
   return PREF_NUDGE_MAX * clamp(a.e * f) * Math.min(1, a.n * f / PREF_STRONG_AFTER);
 }
 
-export function ownMakingOptions(ctx: Ctx): void {
+export function ownMakingOptions(ctx: Ctx, outdoors = 1): void {
   const { world: w, p } = ctx;
-  if (!active(w) || ownMakingBlock(ctx)) return;
+  if (!active(w)) return;
+  const block = ownMakingBlock(ctx);
+  if (ownFetchOn() && ownMakingBlock(ctx, true) === null && block === 'no spare wood') fetchOption(ctx, outdoors);
+  else if (ownFetchOn() && block && ctx.stage !== 'child' && ownPull(w, p) > 0) w.hooks?.onOwnFetch?.(p, 'wanted-blocked', block, 0);
+  if (block) return;
   const home = ctx.home!, b = p.beliefs[home.id];
   if (!b) return;
   const walk = eta(ctx, b.x, b.y);
@@ -114,7 +135,7 @@ export function ownMakingOptions(ctx: Ctx): void {
 export function takeOwnWood(w: World, p: Person, a: Activity): string | null {
   if (!a.data.own) return null;
   const need = toolRecipe(w, 'basket').wood, b = w.byId.get(a.targetId);
-  const short = need - freeOf(p, 'wood');
+  const short = need - spareWood(p);
   if (short <= 0) return null;
   if (b?.ent !== 'building' || (b.store.items.wood ?? 0) < short + TERMS.keepWood) return 'no spare wood at home';
   const m = transfer(w, b.store.items, p.inv, carryCap(w, p), 'wood', short, 'building:' + b.id, 'person:' + p.id, 'making: spare wood from home');
@@ -204,12 +225,107 @@ export function noteSeenUsed(w: World, maker: Person): void {
   r.seen++;
 }
 
+// ---- fetching what is missing ----
+// A grown person who has come to like making things, and lacks only the wood, may walk to a tree they know of and cut what
+// is missing. Then the making is offered again by the ordinary route and they choose it or not. No bonus for finishing.
+export const FETCH_KEY = 'craft:own:fetch';
+/** how long fetched wood stays spoken for if they do not sit down to it */
+export const FETCH_HOLD = DAY;
+/** after a fetch is given up, the existing short wait before the same thing is tried again */
+const AGAIN = 80;
+export interface MakeFetch { item: 'wood'; units: number; source: number; since: number; until: number; stage: 'going' | 'holding'; got: number }
+export type FetchEvent = 'wanted-blocked' | 'start' | 'obtained' | 'used' | 'abandoned' | 'released';
+
+const spareWood = (p: Person): number => Math.min(p.inv.wood ?? 0, freeOf(p, 'wood') + heldForMaking(p, 'wood'));
+
+function fetchOption(ctx: Ctx, outdoors: number): void {
+  const { world: w, p } = ctx;
+  if (p.making) return;
+  const pull = ownPull(w, p);
+  if (pull <= 0) return; // no evidence of wanting to: nobody is sent to fetch for a thing they have no liking for
+  const home = ctx.home!, at = p.beliefs[home.id];
+  if (!at) return;
+  const need = toolRecipe(w, 'basket').wood, short = need - spareWood(p);
+  const blocked = (why: string): void => {
+    addBlocked(ctx, 'craft', 'Weave a basket for the sake of it', home.id, 'wants to, but ' + why, 'rest');
+    w.hooks?.onOwnFetch?.(p, 'wanted-blocked', why, 0);
+  };
+  if (p.commitments.some(c => c.status === 'active')) return blocked('a promise comes first');
+  if (p.intentions.some(i => i.status === 'active' && (i.wants.wood ?? 0) > 0)) return blocked('a plan of mine wants the wood');
+  if (roomFor(p.inv, carryCap(w, p), 'wood') < short) return blocked('there is no room to carry the wood');
+  const walkTo = (x: number, y: number): number => eta(ctx, x, y);
+  const trees = beliefsByKind(p, ['tree']).filter(t => sourceUsable(ctx, t, short).ok)
+    .map(t => ({ t, out: walkTo(t.x, t.y), back: walkTo(p.x + at.x - t.x, p.y + at.y - t.y) }))
+    .sort((a, b) => a.out + a.back - (b.out + b.back) || a.t.id - b.t.id);
+  if (!trees.length) return blocked('knows of no tree with enough wood');
+  const { t, out, back } = trees[0];
+  const sc = new Scorer().add('something to do with my hands', TERMS.base).add('walking', -pen(out + back) * 0.5).add('I like making things', pull);
+  const util = sc.total * outdoors;
+  addOption(ctx, {
+    kind: 'gather', label: 'Fetch wood to weave a basket', goal: 'to have wood for a basket I want to make', need: null,
+    util, parts: sc.parts, eta: out + short * WORK.tree, key: FETCH_KEY, targetId: t.id, tag: 'craft', yields: 'wood',
+    make: () => {
+      const spot = spotNear(w, p, t);
+      if (!spot) return null;
+      const a = newActivity(w, p, {
+        kind: 'gather', label: 'Fetching wood to weave a basket', goal: 'to have wood for a basket I want to make', targetId: t.id,
+        targetType: 'source', tx: t.x, ty: t.y, spotX: spot.x, spotY: spot.y, amount: short, utility: util, minCommit: 80,
+        maxTicks: 1300, data: { purpose: 'craft', stype: 'tree', eta: out + short * WORK.tree, makeFetch: true },
+      });
+      p.making = { item: 'wood', units: need, source: t.id, since: w.tick, until: w.tick + FETCH_HOLD, stage: 'going', got: 0 };
+      w.hooks?.onOwnFetch?.(p, 'start', 'short ' + short, short);
+      return a;
+    },
+  });
+}
+
+function drop(w: World, p: Person, event: FetchEvent, why: string): void {
+  const m = p.making!;
+  w.hooks?.onOwnFetch?.(p, event, why, m.got);
+  delete p.making;
+  if (event !== 'used') p.cooldowns['opt:' + FETCH_KEY] = w.tick + AGAIN;
+}
+
+/** activities.ts endActivity: the fetch came back with enough or not; the making was done or not. */
+export function noteMakingEnd(w: World, p: Person, a: Activity, outcome: string, detail: string): void {
+  const m = p.making;
+  if (!m) return;
+  if (a.data.makeFetch && m.stage === 'going') {
+    m.got = a.cycle;
+    if (p.alive && spareWood(p) >= toolRecipe(w, 'basket').wood) {
+      m.stage = 'holding';
+      w.hooks?.onOwnFetch?.(p, 'obtained', outcome, a.cycle);
+    } else drop(w, p, 'abandoned', detail || outcome);
+  } else if (a.data.own && a.kind === 'craft' && outcome === 'success') drop(w, p, 'used', 'made it');
+}
+
+/** decision.ts: before anything is offered, let go of a making that no longer holds. The wood stays theirs and is spare again. */
+export function reviewMaking(ctx: Ctx): void {
+  const { world: w, p } = ctx;
+  const m = p.making;
+  if (!m || !ownFetchOn()) return;
+  const need = toolRecipe(w, 'basket').wood;
+  const why = w.tick > m.until ? 'never sat down to it'
+    : m.stage === 'going' && !p.activity?.data.makeFetch && !p.suspended?.data.makeFetch ? 'the trip was lost'
+    : m.stage === 'holding' && (p.inv.wood ?? 0) < need ? 'the wood went on something else'
+    : p.commitments.some(c => c.status === 'active') ? 'a promise comes first'
+    : !ctx.home ? 'no home to make it at'
+    : ctx.drives.warmth > 30 || beliefsByKind(p, ['building']).some(b => knownColdHearth(ctx, b)) ? 'the fire comes first'
+    : (ctx.home.store.items.basket ?? 0) >= SHELF ? 'the shelf is full'
+    : ownPull(w, p) <= 0 ? 'no longer wants to'
+    : null;
+  if (why) drop(w, p, 'released', why);
+}
+
 export function validateOwnMaking(w: World): void {
   const num = (x: unknown, a = -2, b = 2) => typeof x === 'number' && Number.isFinite(x) && x >= a && x <= b;
   const tri = (t: Triple) => !!t && num(t.e) && num(t.s) && num(t.c);
   const bad = () => { throw new Error('Invalid record of how activities felt'); };
   if (w.feltPool !== undefined && (!isRich(w) || !Array.isArray(w.feltPool) || w.feltPool.length > POOL || w.feltPool.some(q => !tri(q) || !Number.isSafeInteger(q.by)))) bad();
   for (const p of w.persons) {
+    const m = p.making;
+    if (m !== undefined && (!isRich(w) || m.item !== 'wood' || !num(m.units, 1, 99) || !Number.isSafeInteger(m.source) || !num(m.since, 0, w.tick)
+      || !num(m.until, 0, w.tick + FETCH_HOLD) || (m.stage !== 'going' && m.stage !== 'holding') || !num(m.got, 0, 99))) bad();
     const f = p.felt;
     if (f === undefined) continue;
     if (!isRich(w) || !f || !tri(f.usual) || !num(f.usual.n, 0, 999) || !f.areas || !Array.isArray(f.last) || f.last.length > 16

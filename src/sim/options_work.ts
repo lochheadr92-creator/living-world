@@ -19,6 +19,7 @@ import { plotsWanted } from './farm_scale';
 import { spearReady, spearWorth, toolRecipe, wantsSpearReady } from './wooden_spear';
 import { toyOptions } from './toys';
 import { ownMakingOptions } from './own_making';
+import { heldForMaking } from './making_hold';
 import { hungerToActOn, providePull } from './child_feeding';
 import { HAD_FOOD_REASON, hasHandoverTruth, recentlyHadFood } from './handover_outcome';
 import { firstHomePassesCap } from './home_first';
@@ -1372,7 +1373,7 @@ function craftOption(ctx: Ctx, tool: HandTool): void {
   // the wood someone had set aside for a basket could go into an axe instead.
   const forPlan = p.intentions.some((i) => i.status === 'active' && i.kind === 'tool' && i.makes === tool);
   const project = projectCraftPlan(ctx,tool);
-  const haveWood = project ? projectAvailable(world,p,project,'wood') : forPlan ? ctx.wood : freeOf(p, 'wood');
+  const haveWood = project ? projectAvailable(world,p,project,'wood') : forPlan ? ctx.wood - heldForMaking(p, 'wood') : freeOf(p, 'wood');
   const haveStone = project ? projectAvailable(world,p,project,'stone') : forPlan ? ctx.stone : freeOf(p, 'stone');
   if (haveWood < r.wood || haveStone < r.stone) return;
   // workspace: home, storehouse, or the fire
@@ -2315,7 +2316,7 @@ function optIdle(ctx: Ctx): void {
     eveningFireOptions(ctx);
     // rules 281 (hall_repair.ts, part evening): or an evening at the hall, in company and out of the weather
     hallEveningOptions(ctx);
-    ownMakingOptions(ctx); // lab experiment, off by default (own_making.ts)
+    ownMakingOptions(ctx, nightMult(ctx) * weatherMult(ctx)); // lab experiment, off by default (own_making.ts)
     return;
   }
   const hub = nearestHub(world, p.x, p.y);

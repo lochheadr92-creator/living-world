@@ -875,6 +875,8 @@ export interface Person {
   taste?: import('./rules_327').Taste;
   /** lab experiment (own_making.ts); absent in an ordinary world */
   felt?: import('./own_making').Felt;
+  /** lab experiment (own_making.ts): a making they set out to fetch for; absent unless fetching is on */
+  making?: import('./own_making').MakeFetch;
   /** rules 328 (rules_328.ts): up to 16 emotional memories, each pointing at its appraisal record; absent below 328 */
   memories?: import('./rules_328').Memory[];
   /** rules 329 (rules_329.ts): what they look forward to and why; absent below 329 */
@@ -1619,6 +1621,8 @@ export interface World {
     onChat?: (event: string, a: number, b: number, c?: Conversation, text?: string) => void;
     /** Read-only lab trace of the exact alternatives before the first setup attempt. */
     onOwnFeeling?: (p: Person, a: Activity, felt: import('./own_making').Triple, credited: import('./own_making').Triple) => void;
+    /** lab experiment (own_making.ts): each step of a fetch, and each time a wish to make something was blocked */
+    onOwnFetch?: (p: Person, event: import('./own_making').FetchEvent, detail: string, units: number) => void;
     onLegalRanking?: (ctx: import('./optutil').Ctx, ranked: readonly import('./optutil').Option[], trigger: string) => void;
     /** Read-only diagnostics at review and actual setup; never saved or used to choose. */
     onReviewRanking?: (ctx: import('./optutil').Ctx, ranked: readonly import('./optutil').Option[]) => void;

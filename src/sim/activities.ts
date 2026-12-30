@@ -51,7 +51,7 @@ import type { Activity, Entity, NeedKey, Person, World } from './types';
 import { clamp, hyp, turnToward } from './util';
 import {recordRoutine} from './daily_routines';
 import {appraiseEnd,noteExposure} from './rules_327';
-import {noteBroken,noteFelt,sampleSpell} from './own_making';
+import {noteBroken,noteFelt,noteMakingEnd,sampleSpell} from './own_making';
 import {recallOnStart} from './rules_328';
 import { keepCount, putCountBack } from './picked_up';
 import {recordJourney} from './journey_state';
@@ -475,6 +475,7 @@ export function endActivity(world: World, p: Person, outcome: 'success' | 'faile
   appraiseEnd(world,p,a,outcome,detail);
   noteExposure(world,p,a,outcome);
   noteFelt(world,p,a,outcome); // lab experiment (own_making.ts)
+  noteMakingEnd(world,p,a,outcome,detail); // lab experiment (own_making.ts)
   recordJourney(world,p,a,outcome,detail);
   endCareAcquisition(world,p,a,outcome,detail);
   releaseClaims(world, a.claims);

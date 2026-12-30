@@ -1,3 +1,4 @@
+import { heldForMaking } from './making_hold';
 import { toolWouldTakeHearthFuel } from './winter_fuel';
 import { homeCargo, hasShelterLoad } from './shelter_load';
 import { ranOutWorth } from './builder_fetches';
@@ -151,8 +152,9 @@ export {plannedFor} from './reserved_goods';
  * the carried amount unchanged.
  */
 export function freeOf(p: Person, item: ItemKind): number {
-  if (!p.intentions.length) return p.inv[item] ?? 0;
-  return Math.max(0, (p.inv[item] ?? 0) - plannedFor(p, item));
+  if (!p.intentions.length && !p.making) return p.inv[item] ?? 0;
+  // making_hold.ts: what was fetched for a making in hand is not spare for another tool (lab experiment)
+  return Math.max(0, (p.inv[item] ?? 0) - plannedFor(p, item) - heldForMaking(p, item));
 }
 
 /**
@@ -160,8 +162,9 @@ export function freeOf(p: Person, item: ItemKind): number {
  * Only a person with live plans pays for the copy.
  */
 export function freeInv(p: Person): Items {
-  if (!p.intentions.length) return p.inv;
+  if (!p.intentions.length && !p.making) return p.inv;
   const out: Items = { ...p.inv };
+  if (p.making) out[p.making.item] = Math.max(0, (out[p.making.item] ?? 0) - heldForMaking(p, p.making.item));
   for (const i of p.intentions) {
     if (i.status !== 'active') continue;
     for (const k of Object.keys(i.wants) as ItemKind[]) out[k] = Math.max(0, (out[k] ?? 0) - (i.wants[k] ?? 0));
