@@ -1,6 +1,7 @@
 import {hasPromiseTargets,describeTargetEvidence,validateTargetEvidence,type PromiseTargetEvidence} from './promise_targets';
 import {hasPromiseExpectations,storeKnownReport} from './promise_expectations';
 // Failed execution and knowledge of its outcome belong to the person who attempted the promise.
+import { MANDATE_LOST } from './build_promises';
 import {DAY} from './constants';
 import {hasBrokenPromise,hearLapse} from './broken_promise';
 import {runsRulesVersion} from './rulesversion';
@@ -79,6 +80,7 @@ export function receiveOutcomeReport(w:World,speaker:Person,listener:Person,requ
  }
  addLog(w,listener,'social',`Heard ${speaker.name}'s explanation for request #${requestId}; this is their account, not an independently witnessed cause.`);
  if(m.resolution.targetEvidence)return m.resolution.targetEvidence.source==='observed completion'?'I saw the completed building where the site stood. I did not complete all of my promised contribution.':m.resolution.targetEvidence.source==='completed here'?'I finished the building work at the site, but did not deliver all the materials I had promised. There is no longer a site to receive them.':`The ${m.resolution.targetEvidence.kind} I promised to help with was no longer there when I looked. I do not know what happened.`;
+ if(m.outcome==='interrupted' && m.reason===MANDATE_LOST)return 'The vote changed. I couldn’t keep working for you.';
  return m.resolution.attempt?`I tried to do what I promised, but ${m.resolution.attempt.reason}.`:m.outcome==='interrupted'?'I could not finish what I promised; I had to see to my own needs.':m.reason.includes('cause not established')?'I did not finish what I promised. I cannot give you a clear explanation.':`I could not finish what I promised: ${m.reason}.`;
 }
 export function acknowledgeOutcomeReport(w:World,speaker:Person,listener:Person,requestId:number):boolean{

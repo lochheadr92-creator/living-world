@@ -95,12 +95,13 @@ export function recordProjectResponse(w: World, asker: Person, responder: Person
  if (req.status !== 'promised' && req.status !== 'declined') return;
  if(council&&!council.candidates.some(c=>c.personId===asker.id))return;
  if(!existing&&!projectHasRoom(w,project,responder.id))return; // rules 196: never a thirteenth participant (project_room.ts)
+ const backs = req.status === 'promised' || !!(council && req.supportOnly);
  const m=existing??{ personId: responder.id, requestId: req.id, since: w.tick,
-  status: req.status === 'promised' ? 'supporting' as const : 'refused' as const, reason: req.note || req.status, materials: {}, work: 0 };
+  status: backs ? 'supporting' as const : 'refused' as const, reason: req.note || req.status, materials: {}, work: 0 };
  if(!existing)project.participants.push(m);
- if(req.status==='promised'){m.status='supporting';m.requestId=req.id;m.reason=req.note;}
+ if(backs){m.status='supporting';m.requestId=req.id;m.reason=req.note;}
  if(req.answerWhy)m.answerWhy=req.answerWhy;
- recordChoice(w,project,m,asker,req.status==='promised',req.note,req.answerWhy);
+ recordChoice(w,project,m,asker,backs,req.note,req.answerWhy);
 
 }
 export function creditProject(w: World, p: Person, siteId: number, item: ItemKind | null, amount: number): void {

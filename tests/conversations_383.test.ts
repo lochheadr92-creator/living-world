@@ -187,8 +187,8 @@ describe('383 conversation continuity',()=>{
   it('removing depth restores 382 exactly with all six earlier components enabled',()=>{
     const settings=currentWorldSettings('normal','gen-7',{immigration:true});
     const old=createWorld({...settings,rulesVersion:382}),now=createWorld(settings);
-    const undo=parseIntervention('rich-no-chat-depth').install!();
-    try{for(let i=0;i<2400;i++){stepWorld(old);stepWorld(now);}}finally{undo!();}
+    const undo=['rich-no-build-promises','rich-no-chat-depth'].map(arm=>parseIntervention(arm).install!());
+    try{for(let i=0;i<2400;i++){stepWorld(old);stepWorld(now);}}finally{for(const restore of undo.reverse())restore();}
     expect(now.persons.some(p=>p.exchanges?.length)).toBe(true);
     now.settings.rulesVersion=382;
     expect(serializeWorld(now)===serializeWorld(old)).toBe(true);

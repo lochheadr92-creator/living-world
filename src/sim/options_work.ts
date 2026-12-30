@@ -51,7 +51,8 @@ import { durableReserve, homeStoreBelief, sharesFreshMeat, storageFoods } from '
 import { RATION_WEIGHT, hasPackMaterials, packFullWorth, rationApplies, rationKeep, tripWaitsForFillingPack } from './light_pack';
 import { explainsHousing } from './shelter';
 import {hasHomeReplacement,layoutHome} from './home_replacement';
-import {knownConstructionWork} from './construction_finish';
+import { buildPromises, needsSupply, siteCargo } from './build_promises';
+import { fractionAvailable, knownConstructionWork } from './construction_finish';
 import {waterSearchPurpose} from './water_search';
 import { WINTER_SHELTER_BOOST, winterCue, winterShelterWindow } from './winter_shelter';
 import { LARDER_PER_MEMBER, larderHoldsHut } from './hut_before_larder';
@@ -449,13 +450,20 @@ export function materialNeeds(ctx: Ctx): MatNeed[] {
   const needs: MatNeed[] = [];
   for(const b of beliefsByKind(p,['building']))if(knownColdHearth(ctx,b)&&!fuelInRoom(ctx,b)&&fuelAvailable(world,p,'offcuts')<1)needs.push({item:'wood',n:2,base:34,why:'to fuel our cold home hearth',tag:'fire'});
   for (const { b, rel } of relevantSites(ctx)) {
+    const blockedBuilder = buildPromises(world) && p.commitments.some(c =>
+      c.kind === 'help_build' && c.status === 'active' && c.siteId === b.id) && needsSupply(world, b);
     for (const k in b.need ?? {}) {
       let n = unitsOf(b.need?.[k as ItemKind]);
       // rules 101 (promised_supply.ts): what somebody promised to bring for this site is not fetched again meanwhile
       const promised = n > 0 ? promisedSupply(world, p, k as ItemKind, b.id) : null;
       if (promised) { n = Math.max(0, n - promised.amount); const reason = promisedText(promised, k as ItemKind); if (!ctx.blocked.some((o) => o.targetId === b.id && o.blocked === reason)) addBlocked(ctx, 'gather', `Get ${k} for ${siteNoun(rel.why, b.btype)}`, b.id, reason, 'site'); }
       // rules 232 (builder_fetches.ts): what a site lacks counts for more to the builder who lately stopped there for want of it
-      if (n > 0) needs.push({ item: k as ItemKind, n, base: 34 * rel.mult + 4 + ranOutWorth(world, p, b.id), why: `for ${siteNoun(rel.why, b.btype)}`, tag: 'site', siteId: b.id });
+      if (n <= 0) continue;
+      const supply = blockedBuilder || buildPromises(world) && p.commitments.some(c =>
+        c.kind === 'haul' && c.status === 'active' && c.siteId === b.id && c.item === k);
+      const base = 34 * rel.mult + 4 + ranOutWorth(world, p, b.id);
+      needs.push({ item: k as ItemKind, n, base: supply ? Math.max(50, base) : base,
+        why: supply ? 'to keep my promise to help build' : `for ${siteNoun(rel.why, b.btype)}`, tag: 'site', siteId: b.id });
     }
   }
   // repairs
@@ -705,18 +713,6 @@ function optMaterials(ctx: Ctx): void {
 }
 
 // ───────────────────────── building ─────────────────────────
-export function fractionAvailable(b: Belief): number {
-  const def = BUILD_DEF[(b.btype ?? 'lean_to') as BuildingType];
-  const req: Items = def.cost;
-  let f = 1;
-  for (const k in req) {
-    const need = unitsOf(req[k as ItemKind]);
-    const miss = unitsOf(b.need?.[k as ItemKind]);
-    f = Math.min(f, (need - miss) / need);
-  }
-  return Math.max(0, Math.min(1, f));
-}
-
 function optSites(ctx: Ctx): void {
   const { world, p } = ctx;
   const tm = traitMods(p);
@@ -730,7 +726,9 @@ function optSites(ctx: Ctx): void {
       addBlocked(ctx, 'build', 'Work on the building site', b.id, `tried recently: ${fail.reason}`, 'site');
       continue;
     }
-    const committed = participation(world, p, b.id)?.status === 'supporting' || p.commitments.some((c) => c.status === 'active' && c.siteId === b.id);
+    const pledged = p.commitments.some(c => c.status === 'active' && c.siteId === b.id);
+    const committed = participation(world, p, b.id)?.status === 'supporting' || pledged;
+    const motive = buildPromises(world) && !pledged ? 'I support this project' : 'I promised';
     // deliver what I am carrying. A promise outranks a plan of my own, so a promised delivery may still use material my own plan
     // had spoken for (the plan then says, truthfully, that it is short again); an unpromised errand may not.
     // The second exception is a plan's OWN delivery: a shelter plan that spoke for four wood for THIS site must be able to see
@@ -742,7 +740,7 @@ function optSites(ctx: Ctx): void {
     let any = false;
     for (const k in b.need ?? {}) {
       const unclaimed = committed || ownPlan ? (p.inv[k as ItemKind] ?? 0) : freeOf(p, k as ItemKind);
-      const have = home ? Math.min(unclaimed, homeCargo(world, p, home, k as ItemKind)) : unclaimed;
+      const have = home ? Math.min(unclaimed, homeCargo(world, p, home, k as ItemKind)) : siteCargo(world, p, b.id, k as ItemKind, unclaimed);
       const give = Math.min(have, unitsOf(b.need?.[k as ItemKind]));
       if (give > 0) {
         items[k] = give;
@@ -751,7 +749,7 @@ function optSites(ctx: Ctx): void {
     }
     if (any) {
       const sc = new Scorer().add('carrying what it needs', 36 * rel.mult + 8).add('walking', -pen(e));
-      if (committed) sc.add('I promised', 20);
+      if (committed) sc.add(motive, 20);
       if (ranOutWorth(world, p, b.id) > 0) sc.add('the building stopped for want of this', ranOutWorth(world, p, b.id));
       if (winterCue(world) && ownHomeSite) sc.add('winter is coming', WINTER_SHELTER_BOOST);
       // rules 205 (light_pack.ts): the proper place for what a site needs is the site, and a filling pack is a reason to go now
@@ -804,7 +802,7 @@ function optSites(ctx: Ctx): void {
       // belief snapshot, so the reason does not list material that has already been delivered. The text is part of the
       // serialized decision record, so this is versioned.
       // On the journey for a household home, only the remembered shortage is known.
-      const siteEnt = ownHomeSite && hasShelterLoad(world) ? undefined : world.byId.get(b.id);
+      const siteEnt = buildPromises(world) || ownHomeSite && hasShelterLoad(world) ? undefined : world.byId.get(b.id);
       const shortfall = runsRulesVersion(world, 32) && siteEnt && siteEnt.ent === 'site' ? missingMaterials(siteEnt) : b.need ?? {};
       const miss = Object.entries(shortfall)
         .map(([k, n]) => `${n} ${k}`)
@@ -814,7 +812,9 @@ function optSites(ctx: Ctx): void {
       continue;
     }
     const sc = new Scorer().add('building work to do', 33 * tm.work * rel.mult + 4).add('walking', -pen(e)).add('good builder', (p.skills.build - 1) * 6);
-    if (committed) sc.add('I promised', 26);
+    // Working on the walls cannot discharge a promise to bring a named item.
+    if (committed && (!buildPromises(world) || !pledged ||
+      p.commitments.some(c => c.status === 'active' && c.siteId === b.id && c.kind !== 'haul'))) sc.add(motive, 26);
     if (winterCue(world) && ownHomeSite) sc.add('winter is coming', WINTER_SHELTER_BOOST);
     const util = sc.total * nightMult(ctx) * weatherMult(ctx);
     addOption(ctx, {
@@ -2165,6 +2165,10 @@ function optCommitments(ctx: Ctx): void {
         if (ctx.options.length === before && !isRawMaterial(c.item)) {
           // finished goods come from the workshops, through the ordinary supply planning (see production.ts); if that finds nothing it is a blocker
           if (!ctx.options.some((o) => o.tag === 'site' || o.tag === 'craft')) markBlocked(ctx, c, `no ${c.item} to be had`);
+        } else if (ctx.options.length === before && buildPromises(world) && invRoom(world, p, c.item) < 1) {
+          markBlocked(ctx, c, `no room to carry ${c.item}`);
+        } else if (ctx.options.length === before && buildPromises(world)) {
+          markBlocked(ctx, c, `could not gather or collect ${c.item} directly`);
         } else if (ctx.options.length === before) markBlocked(ctx, c, `no ${c.item} to be had from anywhere they know of`);
       }
     } else if (c.kind === 'return_tool' && c.toolId) {

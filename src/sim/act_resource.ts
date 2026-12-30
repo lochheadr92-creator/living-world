@@ -1,5 +1,6 @@
 import { winterFuelRefusal } from './winter_fuel';
 import { supplyRefusal } from './domestic_heat';
+import { siteCargo } from './build_promises';
 import { homeCargo, homeLoadRefusal, homeProject, hasShelterLoad } from './shelter_load';
 import { recordCommunityOperation } from './settlement_economy';
 import { lift } from './mood';
@@ -883,8 +884,8 @@ registerHandler('haul', {
     let reserved = false;
     for (const k of Object.keys(want)) {
       const need = (site.required[k as ItemKind] ?? 0) - (site.delivered[k as ItemKind] ?? 0) - (site.used[k as ItemKind] ?? 0);
-      const held = home ? homeCargo(world, p, home, k as ItemKind) : p.inv[k as ItemKind] ?? 0;
-      if (home && need > 0 && held < (p.inv[k as ItemKind] ?? 0)) reserved = true;
+      const held = home ? homeCargo(world, p, home, k as ItemKind) : siteCargo(world, p, site.id, k as ItemKind, p.inv[k as ItemKind] ?? 0);
+      if (need > 0 && held < (p.inv[k as ItemKind] ?? 0)) reserved = true;
       const n = Math.min(want[k], held, Math.max(0, need));
       if (n <= 0) continue;
       const m = transfer(world, p.inv, site.delivered, 9999, k as ItemKind, n, 'person:' + p.id, 'site:' + site.id, 'delivery');

@@ -61,9 +61,10 @@ import { noteWinterCare } from './winter_practice';
 import { needsResidentCare, residentCareItems } from './resident_care';
 import { isResidentCare } from './resident_contact';
 import { offerLesson, answerLesson, answerRequestedLesson, finishLesson, interruptLesson, lessonProblem, LESSON_TICKS } from './techniques';
+import { MANDATE_LOST, buildPromises, canContribute, wouldAuthorise } from './build_promises';
 import { councilFor, nominate, oppositionReason, releaseOldSupport } from './civic_decision';
 import { rememberRequest } from './social_memory';
-import { recordProjectResponse, projectAt, canInvite, organiserExperience } from './townships';
+import { recordProjectResponse, mayWorkProject, projectAt, canInvite, organiserExperience } from './townships';
 import { answerCause, hasAnswerCause } from './answer_cause';
 import { receivedCivicBenefit } from './civic_benefit';
 import { fetchableFood, hasFoodFetch } from './food_help';
@@ -742,6 +743,18 @@ export function checkCommitments(world: World, p: Person): void {
     if(hasBuildPromiseSettlement(world)&&c.kind==='help_build'&&(c.contrib??0)>=40){fulfillCommitment(world,p,c.id);continue;}
     const A = personOf(world, c.to);
     const req = world.requests.find((r) => r.id === c.requestId);
+    if (c.kind === 'help_build' && c.siteId && buildPromises(world)) {
+      const project = projectAt(world, c.siteId);
+      if (project && councilFor(world, project) && !mayWorkProject(world, p, c.siteId)) {
+        c.status = 'interrupted';
+        c.reason = MANDATE_LOST;
+        if (req && req.status === 'promised') {
+          settle(world, req, 'interrupted', c.reason);
+          recordPromiseResolution(world, p, req, c);
+        }
+        continue;
+      }
+    }
     if(!A&&hasPromiseExpectations(world)&&!knowsDeath(p,c.to)){
       if(p.pose==='sleep'||p.activity?.need)c.grace=(c.grace??0)+40;
       const effective=c.deadline+(c.grace??0);
@@ -1556,6 +1569,20 @@ export function answerRecruit(world: World, A: Person, B: Person, req: Request, 
     practiseOccupation(world,A,'Organiser');
     observeOffer(world, 'recruit', A, B, siteBelief, () => tellBelief(world, A, B, siteBelief));
     if(project && councilFor(world,project))releaseOldSupport(world,B,project.siteId,'accepted another coordinator for this project');
+    if (buildPromises(world)) {
+      const local = B.beliefs[siteId];
+      const site = local?.kind === 'site' && local.seen >= siteBelief.seen ? local : siteBelief;
+      const barred = project && council && !wouldAuthorise(world, project, B, A.id);
+      if (barred || !canContribute(world, B, site, canObtain)) {
+        if (council) req.supportOnly = true;
+        if (answerWhy) req.answerWhy = answerWhy;
+        const why = barred ? 'no mandate to work for this organiser' : 'no known materials to bring while work is blocked';
+        settle(world, req, 'declined', (council ? 'supports the organiser but declines work: ' : '') + why);
+        bubble(world, B, barred ? 'You have my vote. We still need agreement.'
+          : council ? 'I back you, but I can’t bring what’s missing.' : 'I don’t know where to get what’s missing.', 'say', 64);
+        return;
+      }
+    }
     addCommitment(world, B, req, { kind: 'help_build', siteId: siteId, amount: 1, deadline: world.tick + 1800, destKind: 'site', destId: siteId, milestone: 'work on it or bring materials' });
     req.status = 'promised';
     req.note = council ? `${B.name} supports ${A.name} coordinating and will help build` : `${B.name} will help build`;

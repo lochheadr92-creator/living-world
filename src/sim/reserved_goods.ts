@@ -35,3 +35,15 @@ export function availableForProject(w:World,p:Person,plan:Pick<Intention,'wants'
  }
  return own+pool;
 }
+
+/** Allocate in acceptance order, including person-to-person deliveries ahead of a site. */
+export function siteAllocation(p: Person, siteId: number | undefined, item: ItemKind) {
+  let pool = p.inv[item] ?? 0, promisedHere = 0;
+  for (const c of p.commitments) {
+    if (c.status !== 'active' || c.item !== item || (c.kind !== 'deliver' && c.kind !== 'haul')) continue;
+    const units = Math.min(pool, Math.max(0, c.amount - (c.delivered ?? 0)));
+    pool -= units;
+    if (c.kind === 'haul' && c.siteId === siteId) promisedHere += units;
+  }
+  return { pool, promisedHere };
+}

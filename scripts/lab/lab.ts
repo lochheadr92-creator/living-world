@@ -89,6 +89,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
+import { configureBuildPromises } from '../../src/sim/build_promises';
 import { configureDepth, configureChat, PARTS } from '../../src/sim/conversation_rules';
 import { failureCausesOn, setFailureCauses } from '../../src/sim/failure_lessons';
 import { REVIEW_FIX_PARTS, reviewFixOn, setReviewFix, type ReviewFixPart } from '../../src/sim/review_fixes';
@@ -1126,6 +1127,8 @@ export function parseIntervention(specIn: string): Intervention {
     const off = parts378.filter(part => kind === 'rich-no-378' || kind.endsWith('-' + part));
     return { spec: label, summary: 'Remove ' + off.join(', '), apply: () => kind, install: () => removeChoices(off) };
   }
+  if(kind==='rich-no-build-promises')return {spec:label,summary:'Without rules 384 construction promise checks and supply priority',
+    apply:()=>kind,install:()=>configureBuildPromises(false)};
   if(kind==='rich-no-chat-depth')return {spec:label,summary:'Rules 382 conversations without 383 dialogue depth',
     apply:()=>kind,install:()=>configureDepth(false)};
   if (kind.startsWith('rich-no-chat-') || kind.startsWith('rich-chat-only-')) {

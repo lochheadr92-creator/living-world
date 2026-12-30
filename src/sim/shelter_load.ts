@@ -1,5 +1,5 @@
 import { isHomeType } from './constants';
-import { availableForProject } from './reserved_goods';
+import { siteAllocation, availableForProject } from './reserved_goods';
 import { RULES_348_FROM, runsRulesVersion } from './rulesversion';
 import type { Activity, Intention, ItemKind, Person, Site, World } from './types';
 
@@ -16,14 +16,7 @@ export function homeProject(p: Person, site: number): Intention | undefined {
 /** Own allocated share plus surplus. An explicit haul to this very site can also use its own promise. */
 export function homeCargo(w: World, p: Person, plan: Intention, item: ItemKind): number {
   const available = availableForProject(w, p, plan, item);
-  let pool = p.inv[item] ?? 0, promisedHere = 0;
-  for (const c of p.commitments) {
-    if (c.status !== 'active' || c.item !== item || (c.kind !== 'deliver' && c.kind !== 'haul')) continue;
-    const units = Math.min(pool, Math.max(0, c.amount - (c.delivered ?? 0)));
-    pool -= units;
-    if (c.kind === 'haul' && c.siteId === plan.aboutId) promisedHere += units;
-  }
-  return available + promisedHere;
+  return available + siteAllocation(p, plan.aboutId, item).promisedHere;
 }
 
 /** The work happens at the site, after the walk. A cancelled plan cannot spend its old allocation. */

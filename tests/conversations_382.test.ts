@@ -340,7 +340,7 @@ describe('switches, saves and observation',()=>{
   it.each([381,376])('matches %i after removing later streams, including the random stream',version=>{
     const settings=currentWorldSettings('normal','gen-2',{immigration:true});
     const old=createWorld({...settings,rulesVersion:version}),now=createWorld(settings);
-    const arms=['rich-no-chat-all'];
+    const arms=['rich-no-build-promises','rich-no-chat-all'];
     if(version===376)arms.push('rich-no-stage2-personality','rich-no-378');
     const undo=arms.map(arm=>parseIntervention(arm).install!());
     try{for(let i=0;i<700;i++){stepWorld(old);stepWorld(now);}}finally{for(const restore of undo.reverse())restore!();}

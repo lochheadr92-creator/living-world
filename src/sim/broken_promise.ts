@@ -5,6 +5,7 @@
 import { DAY } from './constants';
 import { openGrievance } from './grievance';
 import { adjustRel } from './relations';
+import { MANDATE_LOST } from './build_promises';
 import { runsRulesVersion } from './rulesversion';
 import type { Person, World } from './types';
 
@@ -15,7 +16,7 @@ export const hasBrokenPromise = (w: World): boolean => enabled && w.settings.dyn
 
 export type Lapse = 'own needs' | 'tried' | 'part done' | 'no cause';
 export function lapseOf(outcome: string, reason: string): Lapse | null {
-  if (outcome === 'interrupted') return 'own needs';
+  if (outcome === 'interrupted') return reason === MANDATE_LOST ? null : 'own needs';
   if (outcome === 'failed') return 'tried';
   if (outcome !== 'expired') return null;
   return reason.includes('cause not established') ? 'no cause' : 'part done';
