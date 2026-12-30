@@ -69,6 +69,7 @@ import {describeAdaptation} from './rules_331';
 import { intentView, knowledgeItems, provenanceCue, relevantItems, statusLine, suspendedView, timeline, whereaboutsItems } from './inspect_observer';
 import type { IntentView, KnowledgeItemView, StatusView, SuspendedView, TimelineView, WhereaboutsView } from './inspect_observer';
 
+import {describeTalk} from './conversation_memory';
 export function agoText(world: World, tick: number): string {
   return runsRulesVersion(world,120)?worldAge(world.tick,tick):legacyAgeText(world,tick);
 }
@@ -208,6 +209,7 @@ export interface PersonView {
   personalPlaces?:string[];
   skillExperience?:string[];
   /** what they have seen and been told of other people (rich only; empty otherwise), freshest first */
+  conversations: string[];
   heard: HeardView[];
   /** rules 366: how others see them, by the kind of name (empty below it) */
   regard: { text: string; good: boolean }[];
@@ -778,6 +780,7 @@ export function describePerson(world: World, id: number, opts: { opportunities?:
     ...(p.skillExperience?.length?{skillExperience:describeCoaching(p)}:{}),
     ...(p.placeMemories?.length?{personalPlaces:describePlaces(world,p)}:{}),
     ...(Object.values(p.failures).some(f=>f.route)?{routeExperience:describeRouteExperience(world,p)}:{}),
+    conversations: opts.connectedHistory===false ? [] : describeTalk(world,p),
     heard: describeHeard(world, p),
     regard: describeRegard(world, p.id),
     trade: [describeTrade(p), describeApprentice(world, p)].filter(Boolean).join('; '),

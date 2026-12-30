@@ -691,6 +691,9 @@ export interface Trade {
 }
 
 export interface Person {
+  discussions?: import('./conversation_memory').Discussion[];
+  tales?: import('./oral_history').Tale[];
+  exchanges?: import('./conversation_memory').Exchange[];
   /** rules 324 (gathering_knowledge.ts): the gatherings this person knows are on, at most four, each with how they came to know */
   knownGatherings?: import('./gathering_knowledge').KnownGathering[];
   gatheringAdvice?: import('./gathering_advice').GatheringAdvice;
@@ -1359,6 +1362,7 @@ export type ConvPurpose =
   | 'learn_skill';
 
 export interface Conversation {
+  thread?: import('./conversation_memory').Thread;
   mealTalk?: import('./remembered_meal').MealTalk;
   skillLesson?: import('./skill_coaching').SkillLesson;
   childhood?: import('./childhood').ChildhoodSession;
@@ -1605,6 +1609,8 @@ export interface World {
   inhabitants?: Record<number, InhabitantState>;
   /** optional hooks (tests / debug). Never required by the simulation. */
   hooks?: {
+    onChatCost?: (phase:'topics'|'memory', start?: number) => number;
+    onChat?: (event: string, a: number, b: number, c?: Conversation, text?: string) => void;
     /** Read-only lab trace of the exact alternatives before the first setup attempt. */
     onLegalRanking?: (ctx: import('./optutil').Ctx, ranked: readonly import('./optutil').Option[], trigger: string) => void;
     /** Read-only diagnostics at review and actual setup; never saved or used to choose. */

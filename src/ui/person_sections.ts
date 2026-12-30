@@ -444,6 +444,9 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
   );
   relMore.el.addEventListener('more', () => hooks.onSectionToggle());
 
+  const talkHead = h('div',{class:'sub-h cap'},'Recent conversations and stories');
+  const talkBox = h('div',{class:'list heard'});
+  talkBox.style.whiteSpace='pre-line';
   const heardHead = h('div', { class: 'sub-h cap' }, 'What they have heard of people');
   const heardBox = h('div', { class: 'list heard' });
   const heardList = new KeyedList<HeardView, { el: HTMLElement; text: HTMLElement; via: HTMLElement }>(
@@ -485,7 +488,7 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
     (c, f) => { setText(c.el.firstElementChild as HTMLElement, f.label); setText(c.el.lastElementChild as HTMLElement, f.names.join(', ')); },
   );
 
-  const el = h('div', { class: 'blk' }, ...socialEls, reqHead, reqBox, relHead, relHint, relBox, relEmpty, relMore.el, regardHead, regardBox, heardHead, heardBox, famHead, famBox, famEmpty);
+  const el = h('div', { class: 'blk' }, ...socialEls, reqHead, reqBox, relHead, relHint, relBox, relEmpty, relMore.el, regardHead, regardBox, talkHead, talkBox, heardHead, heardBox, famHead, famBox, famEmpty);
   return {
     el,
     update(v) {
@@ -496,6 +499,10 @@ export function createPeopleBlock(ctx: UICtx, hooks: BlockHooks, socialEls: HTML
       relList.sync(rels, (r) => String(r.id));
       setHidden(relEmpty, v.relationships.length > 0);
       relMore.sync(v.relationships.length, REL_LIMIT);
+      setHidden(talkHead,!v.conversations.length);
+      setHidden(talkBox,!v.conversations.length);
+      const content=v.conversations.join('\n');
+      if(talkBox.textContent!==content)setText(talkBox,content);
       heardList.sync(v.heard, (r) => `${r.about}:${r.text}`);
       setHidden(heardHead, v.heard.length === 0);
       setHidden(heardBox, v.heard.length === 0);

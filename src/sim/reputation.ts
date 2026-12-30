@@ -16,6 +16,7 @@ import { addLog } from './events';
 import { isRich, think } from './mood';
 import { adjustRel } from './relations';
 import { hashUnit } from './rng';
+import { talks } from './conversation_rules';
 import { pickStory } from './traditions';
 import { couldWitness, hasWitnessSight } from './witness_sight';
 import type { DeathNotice, Person, Rumour, RumourKind, World } from './types';
@@ -103,7 +104,7 @@ export function shareRumour(world: World, S: Person, L: Person): boolean {
   if (tellOtherParent(world, S, L, RUMOUR_LIFE)) return true;
   const theirs = L.heard ?? [];
   // now and then a story the settlement remembers, told before any fresh news (traditions.ts pickStory)
-  if (hashUnit(S.id, L.id, world.tick >> 4) < 0.1) {
+  if (!talks(world,'stories') && !talks(world,'reports') && hashUnit(S.id, L.id, world.tick >> 4) < 0.1) {
     const story = pickStory(world, S.id, L.id);
     if (story && !theirs.some((x) => x.kind === 'news' && x.tick === story.tick && x.about === story.about)) {
       const r: Rumour = { about: story.about, kind: 'news', tick: story.tick, from: S.id, origin: S.id, hops: 1, weight: 0.5, text: story.text };
@@ -125,7 +126,7 @@ export function shareRumour(world: World, S: Person, L: Person): boolean {
     if (f <= 0) continue;
     if (theirs.some((x) => sameStory(x,r))) continue;
     // fresher and weightier stories first, about people the listener knows; a little chance decides between equals
-    const known = L.relations[r.about] ? 1 : 0;
+    const known = talks(world,'reports') ? 0 : L.relations[r.about] ? 1 : 0;
     const score = f * (1 + Math.abs(WEIGHT[r.kind]) + 0.4 * known) * r.weight + hashUnit(S.id, L.id, r.tick) * 0.3;
     if (score > bs) {
       bs = score;
@@ -134,7 +135,7 @@ export function shareRumour(world: World, S: Person, L: Person): boolean {
   }
   if (!best) return false;
   const trust = L.relations[S.id]?.trust ?? 10;
-  const weight = Math.round(best.weight * Math.max(0.35, Math.min(1, 0.55 + trust / 100)) * 100) / 100;
+  const weight = Math.round(best.weight * Math.max(0.35, Math.min(talks(world,'reports') ? 0.88 : 1, 0.55 + trust / 100)) * 100) / 100;
   const copy: Rumour = { ...best, from: S.id, hops: best.hops + 1, weight };
   if (singleCountFor(world)) delete copy.relationshipApplied; // the listener did not experience the original relation change
   if (!keep(world, L, copy)) return false;

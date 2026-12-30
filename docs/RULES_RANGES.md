@@ -91,3 +91,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | What people know of each other | 373 | 373 | 2026-12-27 | open | Work list item 5 (G24, G26, G31, G32, with G33 in the viewer and what was left of G94), branch `claude/batch-b-known`. Four parts, one number. See KNOWN_PEOPLE_373.md. No integration approval. |
 | Adversarial review fixes | 374 | 375 | 2026-12-28 | open | Work list batches R4 to R8, branch `claude/review-fixes`. See REVIEW_FIXES.md. No integration approval. |
 | What a failed activity teaches | 376 | 376 | 2026-12-29 | merged | Work list item R32. See FAILURE_LESSONS_376.md. |
+| Conversation and oral history | 382 | 382 | 2026-12-30 | open | codex/conversations-382 on 376, independent of 377-381. |

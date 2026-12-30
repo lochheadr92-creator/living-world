@@ -111,6 +111,9 @@ import { currentFailure, estimatedAmount, learn, noteFailure } from './knowledge
 import { adjustRel, relOf, spark } from './relations';
 import { hashUnit } from './rng';
 import * as D from './dialogue';
+import {talks} from './conversation_rules';
+import {available,inContact,speakTurn} from './conversation_turns';
+import {interruptTalk} from './conversation_memory';
 import { drive } from './needs';
 import { beliefNoun } from './labels';
 import { easeGrievance, endGrievanceOnGift, openGrievance, quarrelDamper, settleBoth } from './grievance';
@@ -132,6 +135,10 @@ import { noteCarePackFailure } from './care_capacity';
 // ───────────────────────── small helpers ─────────────────────────
 function bubble(world: World, p: Person, text: string, kind: Speech['kind'] = 'say', ticks = 56): void {
   speak(world, p, text, kind, ticks);
+  if (world.hooks?.onChat && p.convId) {
+    const c = convOf(world, p.convId);
+    if (c?.purpose === 'chat') world.hooks.onChat(c.thread && p.exchanges?.[0]?.at===world.tick && p.exchanges[0].id===c.id?'turn':'line', p.id, p.id === c.a ? c.b : c.a, c, text);
+  }
   world.stats.bubbles = (world.stats.bubbles ?? 0) + 1;
 }
 
@@ -908,6 +915,11 @@ function addressesNeed(world: World, b: Person, a: Person, d: ConvData, limit: n
     && (drive(b.needs.thirst, 'thirst', world) <= limit || shown.includes('water'));
 }
 
+function contextualChat(world:World,purpose:ConvPurpose,data:ConvData) {
+  return purpose==='chat' && (!data.kidTopic||data.kidTopic==='story'&&talks(world,'stories')) &&
+    (talks(world,'topics')||talks(world,'stories')||talks(world,'reports'));
+}
+
 function acceptsTalk(world: World, b: Person, a: Person, purpose: ConvPurpose, data: ConvData): { ok: boolean; why: string } {
   if (!b.alive || b.pose === 'sleep') return { ok: false, why: 'was asleep' };
   if (b.convId) return { ok: false, why: 'was already talking to someone' };
@@ -1117,6 +1129,7 @@ function describeOfferReceipt(person: Person | null, giver: boolean, repaid: boo
 function finishConversation(world: World, c: Conversation, outcome: 'success' | 'interrupted'): void {
   const A = personOf(world, c.a);
   const B = personOf(world, c.b);
+  if (c.purpose === 'chat') world.hooks?.onChat?.(outcome, c.a, c.b, c);
   const i = world.conversations.indexOf(c);
   if (i >= 0) world.conversations.splice(i, 1);
   // remember how this exchange ended, for each side, as one record (the partner, purpose and result stay together)
@@ -1129,8 +1142,9 @@ function finishConversation(world: World, c: Conversation, outcome: 'success' | 
   if(outcome==='interrupted'){interruptLesson(c,'the lesson was cut short');interruptCoaching(c);}
   const gift=hasLivedLife(world)&&c.purpose==='offer'?c.data.giftReceipt:null;
   const childhood=childTimeReport(c,outcome==='interrupted',world);
-  const resultText = c.skillLesson?c.skillLesson.outcome:childhood?childhood.text:gift ? gift.outcome : c.lesson ? c.lesson.outcome : report?report.text:outcome === 'interrupted' ? 'cut short' : moot ? 'nothing was needed' : told ? told.text : req ? (req.outcome || req.status) : c.purpose === 'court' && c.data.courtYes !== undefined ? (c.data.courtYes ? 'agreed to walk out' : 'said not today') : c.data.sour ? 'ended sourly' : 'friendly';
-  const detailText = c.skillLesson?c.skillLesson.reason:childhood?childhood.detail:gift ? gift.detail : c.lesson ? c.lesson.reason : report?report.detail:outcome === 'interrupted' ? 'one of them had to go' : moot ? moot : told ? told.detail : req ? req.note : '';
+  if(c.thread && outcome==='interrupted'){interruptTalk(c,A);interruptTalk(c,B);}
+  const resultText = c.thread ? (outcome==='interrupted'?'cut short':c.thread.act==='decline'?'left it there':'talked') : c.skillLesson?c.skillLesson.outcome:childhood?childhood.text:gift ? gift.outcome : c.lesson ? c.lesson.outcome : report?report.text:outcome === 'interrupted' ? 'cut short' : moot ? 'nothing was needed' : told ? told.text : req ? (req.outcome || req.status) : c.purpose === 'court' && c.data.courtYes !== undefined ? (c.data.courtYes ? 'agreed to walk out' : 'said not today') : c.data.sour ? 'ended sourly' : 'friendly';
+  const detailText = c.thread ? c.thread.subject.topic+' · '+c.thread.turn+' turns'+(c.thread.heard?' · '+c.thread.heard:'') : c.skillLesson?c.skillLesson.reason:childhood?childhood.detail:gift ? gift.detail : c.lesson ? c.lesson.reason : report?report.detail:outcome === 'interrupted' ? 'one of them had to go' : moot ? moot : told ? told.detail : req ? req.note : '';
   if (A) A.lastInteraction = { tick: world.tick, partner: c.b, purpose: c.purpose, role: 'asked', outcome: resultText, detail: detailText };
   if (B) B.lastInteraction = { tick: world.tick, partner: c.a, purpose: c.purpose, role: 'answered', outcome: resultText, detail: detailText };
   // a fever passes in talk (rich only; nothing in an authored world)
@@ -1151,14 +1165,17 @@ function finishConversation(world: World, c: Conversation, outcome: 'success' | 
       // two unattached adults with a spark between them warm to each other much faster
       if (gain > 0 && !x.partnerId && !y.partnerId && stageOf(world, x) !== 'child' && stageOf(world, y) !== 'child' && !rel.kin && spark(x, y, world)) gain += 2.6;
       if (rel.avoidUntil > world.tick || c.data.sour) gain = Math.min(gain, 0.2) * 0.4;
-      adjustRel(x, y.id, world.tick, { aff: gain, fam: 1.3, trust: gain > 0 ? 0.6 : -0.2 });
+      const trivial=c.thread && (c.thread.turn<2 || c.thread.act==='decline' ||
+        x.exchanges?.some(e=>e.partner===y.id && e.id!==c.id && world.tick-e.at<600));
+      if(trivial)gain=0;
+      adjustRel(x, y.id, world.tick, { aff: gain, fam: trivial?0:1.3, trust: trivial?0:gain > 0 ? 0.6 : -0.2 });
       noteKidTopic(world, c, x, detailText, gain);
       x.needs.social = Math.min(100, x.needs.social + (9 + 11 * x.traits.sociability) * (rel.affinity >= 20 ? 1.2 : 1));
       x.stats.talked++;
       x.cooldowns['talk' + y.id] = world.tick + 220;
     }
-    chat(world,c,A,B,before,otherBefore);
-    if(!c.data.sour&&(c.purpose==='chat'||c.lesson?.outcome==='learned'||c.data.giftReceipt?.outcome==='received gift')){
+    if(!c.thread || c.thread.turn>=2)chat(world,c,A,B,before,otherBefore);
+    if(!c.data.sour&&(!c.thread||c.thread.turn>=2)&&(c.purpose==='chat'||c.lesson?.outcome==='learned'||c.data.giftReceipt?.outcome==='received gift')){
       const taught=c.lesson?.outcome==='learned';
       recordCompany(world,A,B,c.data.giftReceipt?.outcome==='received gift'||taught&&c.purpose==='teach_technique');
       recordCompany(world,B,A,taught&&c.purpose==='learn_technique');
@@ -1209,7 +1226,9 @@ export function updateConversations(world: World): void {
     const hiding = c.childhood?.outcome === 'sharing' ? c.childhood.hide : undefined;
     const apart = hyp(A.x - B.x, A.y - B.y);
     const tooFar = hiding ? apart > HIDE_FAR || world.tick > c.childhood!.until + 30 : apart > (hasCloseTalk(world) ? SPEAK_KEEP : CONV_REACH + 2.5) || world.tick - c.start > 400;
-    if (tooFar) {
+    const ordinary = contextualChat(world,c.purpose,c.data);
+    if (tooFar || ordinary && !inContact(world,A,B)) {
+      if(ordinary) A.cooldowns['talk'+B.id]=world.tick+120;
       finishConversation(world, c, 'interrupted');
       continue;
     }
@@ -1251,10 +1270,24 @@ function advance(world: World, c: Conversation, A: Person, B: Person): void {
       B.wave = world.tick + 24;
       phaseAsk(world, c, A, B, d);
       c.phase = 2;
-      c.nextAt = world.tick + 22;
+      c.nextAt = world.tick + (c.thread?32:22);
       break;
     }
     case 2: {
+      if(c.thread){
+        const speaker=c.thread.speaker===A.id?B:A;
+        const line=speakTurn(world,c,speaker,speaker===A?B:A);
+        if(line){
+          bubble(world,speaker,line,c.thread.act==='ask'?'ask':'say',32);
+          c.data.replyHoldUntil=world.tick+REPLY_BEAT;
+          if(c.thread.end)c.phase=3;
+          c.nextAt=world.tick+32;
+          break;
+        }
+        c.phase=3;
+        c.nextAt=world.tick+1;
+        break;
+      }
       phaseRespond(world, c, A, B, d);
       recordProjectResponse(world, A, B, reqOf(world, c));
       if (hasCloseTalk(world)) c.data.replyHoldUntil = world.tick + REPLY_BEAT;
@@ -1348,6 +1381,11 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       }
       const meal = recallMeal(world, c, A, B);
       if (meal) { bubble(world, A, meal, 'say', 50); break; }
+      if(talks(world,'topics')||talks(world,'reports')||talks(world,'stories')){
+        const line=speakTurn(world,c,A,B);
+        if(line){bubble(world,A,line,'say',32);break;}
+        if(talks(world,'topics'))break;
+      }
       if (hashUnit(A.id, B.id, world.tick >> 5) < 0.4) {
         const atFire = world.buildings.some((b) => b.type === 'fire' && b.fuel > 0 && hyp(b.x + 0.5 - A.x, b.y + 0.5 - A.y) < 5);
         const hard = A.needs.hunger < NEED_LOW.hunger || B.needs.hunger < NEED_LOW.hunger;
@@ -1576,6 +1614,11 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
       break;
     }
     case 'chat': {
+      if(d.kidTopic==='story' && talks(world,'stories')){
+        const line=speakTurn(world,c,B,A);
+        bubble(world,B,line??'I can’t think of one just now.','say',60);
+        break;
+      }
       if (hasCloseTalk(world) && d.kidTopic) {
         bubble(world, B, kidReply(d.kidTopic, A.name), 'say', 46);
         break;
@@ -1585,6 +1628,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         if (line) bubble(world, B, line, 'say', 46);
         break;
       }
+      if(talks(world,'topics'))break;
       if (hashUnit(B.id, A.id, world.tick >> 5) < 0.3) bubble(world, B, D.smallTalk(world, B.id, A.id, false, B.needs.warmth < 45, false, hasSpokenOrder(world) ? A.speech?.text ?? '' : undefined), 'say', 46);
       break;
     }
@@ -2153,7 +2197,8 @@ function phaseNews(world: World, S: Person, L: Person): void {
       // rules 302: no place tip is spoken at the end of a game, a practice or family time (the news still passes)
       if (!shown && !S.speech && !(hasSpokenOrder(world) && S.convId && isChildTime(convOf(world, S.convId)?.purpose ?? 'chat'))) {
         shown = true;
-        if (b.kind === 'danger') bubble(world, S, D.saying(D.WARN_LINES, S.id, L.id, world.tick >> 5, { dir: D.dangerWords(world, b) }), 'warn', 62);
+        if(talks(world,'reports') && b.src==='told')bubble(world,S,'I heard about '+(b.kind==='danger'?'danger':b.kind.replaceAll('_',' '))+' '+D.placeWords(world,b)+'. It may have changed.','say',66);
+        else if (b.kind === 'danger') bubble(world, S, D.saying(D.WARN_LINES, S.id, L.id, world.tick >> 5, { dir: D.dangerWords(world, b) }), 'warn', 62);
         else bubble(world, S, D.infoLine(world, b, S.id, L.id), 'say', 66);
       }
     }
@@ -2411,7 +2456,16 @@ registerHandler('socialize', {
       }
     }
     const purpose = (a.data.purpose ?? 'chat') as ConvPurpose;
-    const ok = acceptsTalk(world, t, p, purpose, (a.data.conv ?? {}) as ConvData);
+    const data=(a.data.conv ?? {}) as ConvData;
+    // Don't interrupt a listener's activity for a conversation that cannot start.
+    // This is a failed contact, so neither party is blamed for refusing.
+    if(contextualChat(world,purpose,data) && (!available(world,p)||!available(world,t)||!completionContact(world,p,t))){
+      p.cooldowns['talk'+t.id]=world.tick+120;
+      world.hooks?.onChat?.('unavailable',p.id,t.id);
+      return 'fail:could not stop together to talk';
+    }
+    const ok = acceptsTalk(world, t, p, purpose, data);
+    if (purpose === 'chat') world.hooks?.onChat?.(ok.ok ? 'accepted' : 'declined', p.id, t.id);
     if (!ok.ok) {
       refusedTalk(world, p, t, ok.why);
       return `fail:${t.name} ${ok.why}`;

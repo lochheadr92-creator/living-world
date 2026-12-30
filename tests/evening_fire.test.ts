@@ -114,6 +114,21 @@ describe('story: halfway through, an elder tells a story the settlement remember
   /** a remembered thing, four days old, about somebody not at the fire */
   const remember = (w: World) => { (w.chronicle ??= []).push({ id: 9001, tick: w.tick - 4 * DAY, kind: 'social', text: 'Ulric pulled a child out of the river.', ids: [9999], x: 0, y: 0 }); };
 
+  it('at 382 only actual sitters hear a local tale, even with an unrelated chronicle entry',()=>{
+    const {w,mara,pip,bo,fire}=evening(382,'local');
+    remember(w);
+    const a=seat(w,mara,fire,Math.floor(FIRE_TICKS/2));
+    seat(w,pip,fire,10);
+    const heard:number[]=[];
+    w.hooks={onChat(kind,s,l){if(kind.startsWith('fire ')&&s===mara.id)heard.push(l);}};
+    expect(eveningFireWork(w,mara,a)).toBe(true);
+    expect(heard).toEqual([pip.id]);
+    expect(mara.tales).toHaveLength(1);
+    expect(mara.speech?.text).not.toContain('Ulric');
+    expect(bo.tales).toBeUndefined();
+    expect(eveningFireWork(w,mara,a)).toBe(false);
+  });
+
   it('at 216 Mara tells it to Pip and Ada; Pip, the child, is gladdest; at 215 no story is told', () => {
     const f = evening(216, 'story');
     remember(f.w);

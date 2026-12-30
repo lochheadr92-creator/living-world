@@ -475,7 +475,7 @@ export function interactionViews(world: World, p: Person): { current: Interactio
     current = {
       partner: nameOf(world, other),
       purpose: mine ? PURPOSE_TEXT[c.purpose] ?? c.purpose : `${nameOf(world, other)} came over ${PURPOSE_THEIRS[c.purpose] ?? 'to talk'}`,
-      step: c.skillLesson?.outcome==='learning'?`skill practice: ${Math.min(world.tick-c.skillLesson.since,180)} / 180 ticks together`:c.childhood?.outcome==='sharing'?`time together: ${Math.min(world.tick-c.childhood.since,c.childhood.until-c.childhood.since)} / ${c.childhood.until-c.childhood.since} ticks`:c.lesson?.outcome==='learning' ? `instruction: ${Math.min(world.tick-c.lesson.since,c.lesson.until-c.lesson.since)} / ${c.lesson.until-c.lesson.since} ticks together` : STEP[Math.min(c.phase, STEP.length - 1)],
+      step: c.thread?'turn '+c.thread.turn+' · '+c.thread.act+' · '+c.thread.subject.topic+(c.thread.prior!==undefined?' (continued)':''):c.skillLesson?.outcome==='learning'?`skill practice: ${Math.min(world.tick-c.skillLesson.since,180)} / 180 ticks together`:c.childhood?.outcome==='sharing'?`time together: ${Math.min(world.tick-c.childhood.since,c.childhood.until-c.childhood.since)} / ${c.childhood.until-c.childhood.since} ticks`:c.lesson?.outcome==='learning' ? `instruction: ${Math.min(world.tick-c.lesson.since,c.lesson.until-c.lesson.since)} / ${c.lesson.until-c.lesson.since} ticks together` : STEP[Math.min(c.phase, STEP.length - 1)],
       outcome: c.skillLesson?`${c.skillLesson.outcome}: ${c.skillLesson.reason}`:c.childhood?`${c.childhood.outcome}: ${c.childhood.reason}`:req ? (req.status === 'pending' ? 'not answered yet' : req.outcome || req.status) : 'under way',
       when: 'now',
     };
