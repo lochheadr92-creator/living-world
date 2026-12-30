@@ -48,4 +48,17 @@ lost source, cancellation, save and load mid-trip, the swapped signal, conservat
 - The reservation is checked when the person next decides, so a release can lag one decision.
 - Gathering wood keeps its ordinary work taste; a liking for making does not override a dislike of cutting wood.
 
-Study protocol and results: `labs/20261230/personal-fetch-r1/` outside the repository.
+## Study result (31 December 2026): keep it off
+
+Six villages, 18 runs from day 30 to 90. Persistent basket makers among 839 adults: 6 with own pull and no fetching,
+1 with fetching, 7 with swapped pull and fetching. Fetching benefit not shown, preference specificity not shown,
+visibility not reached, no harm rule triggered. Only 20 of 191 fetch trips ended in a basket. Deaths were 10 with
+fetching against 4 without, under the protocol's harm line and not traced.
+
+Two defects were seen and not fixed here:
+
+- About a third of making attempts end at once with "no room to carry the wood", with fetching on or off.
+- A world where someone remembers a fractional workshop claim (1.5 wood) saves but will not load
+  (`Invalid held earmarks`, `bench_access.ts`). Older than this experiment: the baseline loader rejects it too.
+
+Study protocol, report and reproduction steps: `labs/20261230/personal-fetch-r1/` outside the repository.
