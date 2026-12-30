@@ -273,21 +273,54 @@ try {
     await save('reverse');
     await run(()=>props());
     await save('props');
+    if (mode === 'refined') {
+      await run(async () => {
+        stage.remove(...stage.children.slice(2));
+        const src = await (await fetch('/src/render3d/scene/table.js')).text();
+        const { makeWares } = await import(src.split('"').find(s => s.startsWith('/src/render3d/scene/wares.js')));
+        frame(1500, 825, 134, .57);
+        ['house','house','house','house','house','paddock','well','kiln'].forEach((type,i) => {
+          const size = type === 'paddock' ? 3 : 2;
+          const delivered = i < 5 ? {bricks:2,planks:2} : i === 5 ? {wood:1} : {stone:2};
+          const obj = makeWares('site',{type,id:i,w:size,h:size,delivered,work:[0,25,60,90,48,83,55,87][i],workTotal:100},'near');
+          obj.position.set((i%4-1.5)*2.73,-.36,i<4?-2:2);
+          obj.rotation.y = -.18;
+          stage.add(obj);
+        });
+      });
+      await save('sites');
+      await run(() => {
+        stage.remove(...stage.children.slice(2));
+        frame(1500, 560, 690, .53);
+        'planks bricks iron charcoal ore clay eggs bread berries fruit fish cheese milk beer flour hay wool cloth tool basket'.split(' ').forEach((name,i) => {
+          const mesh = models.modelPart('supplies','near',name).clone();
+          mesh.position.set((i%5-2)*.411,-.076,(Math.floor(i/5)-1.5)*.38);
+          mesh.rotation.y = -.36;
+          stage.add(mesh);
+        });
+      });
+      await save('goods');
+    }
     await run(async () => {
       const { icon } = await import('/src/ui/icons.ts');
       const canvas = document.createElement('canvas');
-      canvas.width = 800; canvas.height = 160;
+      const keys = ('home cart wood stone grain water sun rain berries fruit bread cheese meat fish egg milk ' +
+        'basket beer flour seeds jar clay ore iron planks bricks charcoal handles saw hammer axe pick ' +
+        'garment blanket wool leather shoes gloves hay toy sprout leaf paw cloud moon storm clock flame ' +
+        'house kiln granary hall anvil spear hoe rod trap net bedding offcuts fibre stock_feed bacon hide').split(' ');
+      canvas.width = 800; canvas.height = 160*Math.ceil(keys.length/8);
       const ctx = canvas.getContext('2d');
-      for (const [i, key] of ['home','cart','wood','stone','grain','water','sun','rain'].entries()) {
+      for (const [index, key] of keys.entries()) {
+        const i = index%8, row = 160*Math.floor(index/8);
         for (const [j, size] of [56,16].entries()) {
           ctx.fillStyle = j ? '#efe0be' : '#342c26';
-          ctx.fillRect(100*i, 100*j, 100, 100);
+          ctx.fillRect(100*i, row+100*j, 100, j ? 60 : 100);
           const img = new Image();
           const svg = icon(key, size).firstElementChild;
           svg.setAttribute('color', j ? '#342c26' : '#efe0be');
           img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
           await img.decode();
-          ctx.drawImage(img, 100*i+(100-size)/2, 100*j+22);
+          ctx.drawImage(img, 100*i+(100-size)/2, row+100*j+22);
         }
       }
       window.render = () => canvas.toDataURL();

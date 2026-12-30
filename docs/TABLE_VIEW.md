@@ -215,3 +215,36 @@ angles, prop states and icon sheet. Use `stage5` with review.mjs for the same Ci
 See `labs/storybook-20261229/pasture.html` for the local comparisons. The paused daytime
 RTX 5080 samples at 1440 × 900 measured 6.7/13.3, 6.6/12.6 and 6.6/7.2 ms median/p95 in
 ascending zoom order. Ten night reloads held at 239 geometries and 15 textures.
+
+### Pasture refinements · 30 December 2026
+
+The local before and after gallery is `labs/storybook-20261229/field-study.html`.
+Its baseline is d03c1b53. For fresh sheets run `node art/models/sheets.mjs farm refined $env:REVIEW`.
+Use the `stage6b` mode of review.mjs with the Cinder saves for the settlement cameras and ten reloads.
+
+* The Blender pasture source shapes the shoulder and haunch on the body, around the moving
+  legs. Lofted ears, eye highlights, feathers and irregular fleece use the same atlas and
+  stay on the animal body. Pose inputs and foot pivots are unchanged.
+* The detailed plot has five clumps per furrow. The distant plot has four. Root placement,
+  leaf arcs and colour changes come from the seeded Blender recipe. Plot ID reverses
+  the planting pattern. The existing plot state selects tilled soil, shoots or grain.
+* The new supplies library adds twenty cargo shapes and two building parts. Its near and
+  far library limits are 6,000 and 1,500 triangles. Pick a node in wares.js for each item.
+  Cart, site and pile contents fall back to the first pasture bundles if supplies fail.
+  Bread, fish, eggs, wool and several other goods are distinct. Some tools and garments
+  still share shapes. A container or wrapping depicts its contents and adds no inventory.
+* Site work fraction drives the illustrative construction stages. Roofed buildings gain
+  posts, tie beams and rafters. Open structures gain rails. Circular works use quarter
+  courses, at most sixteen for a kiln. Other footprints retain the plank wall treatment.
+  Only site.delivered contributes to loose goods. site.used is already consumed.
+* Grass clusters look one tile beyond chunk boundaries for nearby roads, wear and occupied
+  tiles. Shore colour comes from a filtered map of full and receded water extents.
+  The knowledge lens uses a separate material without that map. Table.load frees the map.
+* The painted SVG set now covers the inventory, weather and building symbols. Control icons
+  still inherit their interface colour. Use `?models=old` for original models and glyphs
+  or `?flat=1` for the original flat view.
+
+The saved day and night hashes still match the original renderer and an unwatched run.
+The model directory measures 15,356,105 bytes. The separate supply library uses 5,318
+triangles near and 1,388 far. The gallery contains enlarged presentation examples in
+addition to the saved-world captures. It provides no mobile performance measurement.

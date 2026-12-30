@@ -281,6 +281,7 @@ for name in settlement.sizes:
     recipes[name] = lambda s=name: settlement.build(sys.modules[__name__],s)
 for species in pasture.animals:
     recipes[species] = lambda s=species: pasture.animal(sys.modules[__name__],s)
+recipes['supplies'] = lambda: pasture.supplies(sys.modules[__name__])
 recipes['wares'] = lambda: pasture.wares(sys.modules[__name__])
 for kind,make in recipes.items():
     levels = manifest['models'][kind] = {}

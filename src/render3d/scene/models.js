@@ -27,6 +27,7 @@ parts.food_rack = ['body', 'hung'];
 export const storybook = typeof location === 'undefined' || new URLSearchParams(location.search).get('models') !== 'old';
 for (const type of ['wolf', 'deer', 'goat', 'pig', 'sheep', 'cow']) parts[type] = ['body', 'foot1', 'foot2', 'foot3', 'foot4'];
 parts.chicken = ['body', 'foot1', 'foot2'];
+parts.supplies = 'planks bricks iron charcoal ore clay eggs bread berries fruit fish cheese milk beer flour hay wool cloth tool basket frame course'.split(' ');
 parts.wares = 'cart grave sack jug logs stones hide soil ridge shoots ripe stake wall'.split(' ');
 const assets = new Map();
 const shared = new WeakSet();

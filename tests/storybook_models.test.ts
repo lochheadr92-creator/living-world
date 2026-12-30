@@ -34,6 +34,7 @@ const animals = ['wolf','deer','goat','pig','sheep','cow','chicken'];
 for (const type of animals) {
   limits[type] = { near: 5000, far: 1000, names: ['body','foot1','foot2','foot3','foot4'].slice(0, type === 'chicken' ? 3 : 5) };
 }
+limits.supplies = { near: 6000, far: 1500, names: 'planks bricks iron charcoal ore clay eggs bread berries fruit fish cheese milk beer flour hay wool cloth tool basket frame course'.split(' ').sort() };
 limits.wares = { near: 6000, far: 1500, names: 'cart grave sack jug logs stones hide soil ridge shoots ripe stake wall'.split(' ').sort() };
 
 const body = [

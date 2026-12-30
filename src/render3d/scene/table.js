@@ -46,6 +46,9 @@ export class Table {
     // let go of the last world's buffers, textures and shadow map
     if (this.villagers) this.villagers.dispose();
     if (this.scene) {
+      this.ground.bankMap?.dispose();
+      this.ground.lensWater?.dispose();
+      this.ground.waterMat.dispose();
       this.ground.texture.dispose(); this.ground.grainOf.dispose();
       this.scene.traverse((o) => { if (o.geometry && !sharedGeometry(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); });
     }
@@ -118,13 +121,13 @@ export class Table {
     const tile = (o, p) => o.position.set(p.x + 0.5, at(p.x + 0.5, p.y + 0.5), p.y + 0.5);
     const level = (b) => detail(b.type, pixels);
     sync(m.buildings, w.buildings, g.buildings, (b) => b.type + ':' + b.hhId + ':' + trimOf(b.hhId) + ':' + level(b), (b) => St.makeBuilding(b, trimOf(b.hhId), level(b)), (o, b) => St.updateBuilding(o, b, w, ctx));
-    const kit = detail('wares', pixels);
+    const kit = detail('wares', pixels), supplyKey = kit + detail('supplies', pixels);
     const draw = (kind, fallback) => kit ? (e) => makeWares(kind, e, kit) : fallback;
-    sync(m.sites, w.sites, g.sites, (e) => St.siteKey(e) + kit, draw('site', St.makeSite), middle);
+    sync(m.sites, w.sites, g.sites, (e) => St.siteKey(e) + supplyKey, draw('site', St.makeSite), middle);
     sync(m.plots, w.plots, g.plots, (e) => St.plotKey(e) + kit, draw('plot', St.makePlot), tile);
-    sync(m.piles, w.piles, g.piles, (e) => St.pileKey(e) + kit, draw('pile', St.makePile), tile);
+    sync(m.piles, w.piles, g.piles, (e) => St.pileKey(e) + supplyKey, draw('pile', St.makePile), tile);
     sync(m.graves, w.graves, g.graves, () => 'g' + kit, draw('grave', St.makeGrave), tile);
-    sync(m.carts, w.carts, g.carts, (e) => St.cartKey(e) + kit, draw('cart', St.makeCart), (o, c) => {
+    sync(m.carts, w.carts, g.carts, (e) => St.cartKey(e) + supplyKey, draw('cart', St.makeCart), (o, c) => {
       const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha);
       o.position.set(x, smoothHeight(w, x, z), z); o.rotation.y = -c.heading;
     });
