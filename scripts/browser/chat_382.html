@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Living World · conversation inspector check</title>
+<link rel="stylesheet" href="/src/styles.css">
+<style>
+body {overflow:auto;padding:12px}
+main {max-width:420px;margin:auto}
+</style>
+<main>
+<h1>Conversation inspector check</h1>
+<p>Running a fresh world for 200 ticks…</p>
+</main>
+<script type="module">
+import {createWorld} from '/src/sim/factory.ts'
+import {currentWorldSettings} from '/src/sim/profiles.ts'
+import {stepWorld} from '/src/sim/world.ts'
+import {describePerson} from '/src/sim/inspect.ts'
+import {createPeopleBlock} from '/src/ui/person_sections.ts'
+const w=createWorld(currentWorldSettings('normal','rv-fork',{immigration:false}))
+for(let i=0;i<200;i++)stepWorld(w)
+const main=document.querySelector('main')
+const block=createPeopleBlock({}, {onNavigate:show,onSectionToggle:()=>show(current)}, [])
+let current
+function show(id){
+  current=id
+  const v=describePerson(w,id,{connectedHistory:true})
+  main.querySelector('p').textContent=w.byId.get(id).name+' · rv-fork · tick '+w.tick
+  block.update(v)
+}
+const first=w.persons.find(p=>p.exchanges?.length)
+if(first){
+  show(first.id)
+  main.append(block.el)
+}else main.querySelector('p').textContent='No thread by tick 200.'
+</script>
+</html>

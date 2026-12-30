@@ -1,13 +1,19 @@
 import {hasPromiseTargets} from './promise_targets';
 import {hasPromiseExpectations,endExpectation} from './promise_expectations';
 import {hasPromiseOutcomes,unresolvedOutcome} from './promise_outcomes';
+import {DAY} from './constants';
 import { hyp } from './util';
 // A bounded durable receipt of an answered request. Requests/commitments still own
 // execution; this retains the known outcome after those operational records expire.
-import type { World, Request } from './types';
+import type { World, Request, Person } from './types';
 import { runsRulesVersion } from './rulesversion';
 import {taskReceipt} from './helper_learning';
 import {hasPromiseKnowledge,completionContact,canWitnessCompletion} from './promise_knowledge';
+// The asker can thank someone from a retained receipt, without looking up the live request.
+export function rememberedHelp(w:World,p:Person,partner:number) {
+  return p.socialMemory?.find(m=>m.otherId===partner && m.role==='asker' &&
+    m.outcome==='fulfilled' && w.tick-m.tick<12*DAY);
+}
 export function rememberRequest(w: World, r: Request): void {
  if (w.settings.dynamics !== 'rich' || !runsRulesVersion(w,13) || !(['declined','fulfilled','partial','broken','interrupted','failed'].includes(r.status)||hasPromiseOutcomes(w)&&!!r.commitmentId&&r.status==='expired'||hasPromiseTargets(w)&&r.status==='cancelled'&&w.persons.find(p=>p.id===r.to)?.commitments.some(c=>c.requestId===r.id&&!!c.targetEvidence))) return;
  for(const [id,otherId,role] of [[r.from,r.to,'asker'],[r.to,r.from,'helper']] as const){

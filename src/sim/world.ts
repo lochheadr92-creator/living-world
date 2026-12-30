@@ -610,6 +610,9 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   }
   for (const g of world.graves) if(g.death) push(`GraveIdentity${g.id}:${JSON.stringify(g.death)}`);
   for(const p of world.persons)for(const c of p.commitments){if(c.delay)push(`PromiseDelay${p.id}:${c.id}:${JSON.stringify(c.delay)}`);if(c.attempt)push(`PromiseAttempt${p.id}:${c.id}:${JSON.stringify(c.attempt)}`);if(c.targetEvidence)push(`PromiseTarget${p.id}:${c.id}:${JSON.stringify(c.targetEvidence)}`);}
+  for(const p of world.persons)if(p.exchanges||p.discussions||p.tales)
+    push('Conversations'+p.id+JSON.stringify([p.exchanges,p.discussions,p.tales]));
+  for(const c of world.conversations)if(c.thread)push('Thread'+c.id+JSON.stringify(c.thread));
   for (const p of world.persons) if (p.socialMemory) push(`SocialMemory${p.id}:${JSON.stringify(p.socialMemory)}`);
   for(const r of world.requests)if(r.helperReceipt)push(`HelperReceipt${r.id}:${JSON.stringify(r.helperReceipt)}`);
   for(const r of world.requests)if(r.helperWork)push(`HelperWork${r.id}:${JSON.stringify(r.helperWork)}`);

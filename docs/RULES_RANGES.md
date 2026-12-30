@@ -95,3 +95,5 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Observable personality | 379 | 379 | 2026-12-29 | open | codex/personality-stage-2 on 378, separate from 377. See PERSONALITY_STAGE_2_379.md. |
 | Personal choices | 378 | 378 | 2026-12-29 | open | codex/preferences-378 on 376. 377 reserved separately for useful work. See PERSONAL_CHOICES_378.md. |
 | What a failed activity teaches | 376 | 376 | 2026-12-29 | merged | Work list item R32. See FAILURE_LESSONS_376.md. |
+| Conversation and oral history | 382 | 382 | 2026-12-30 | open | codex/conversations-382 on 376, independent of 377-381. |
+| Responsive discussion and follow-up | 383 | 383 | 2026-12-30 | open | codex/conversations-382 on 382. See CONVERSATIONS_383.md. |

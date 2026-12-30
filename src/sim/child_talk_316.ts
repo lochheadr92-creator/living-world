@@ -5,6 +5,8 @@
 import { runsRulesVersion } from './rulesversion';
 import { stageOf } from './people';
 import type { ItemKind, Person, Request, World } from './types';
+import { depthEnabled, talks } from './conversation_rules';
+import { hashUnit } from './rng';
 import { hyp } from './util';
 
 export const CLOSE_TALK_FROM = 316;
@@ -131,6 +133,49 @@ export function kidReply(topic: KidTopic, _name: string): string {
     case 'story': return 'Once, when I was small...';
     case 'report': return 'Good eyes. We can go and see.';
   }
+}
+
+// The two participants share only the topic, the child's selected cue and
+// the facet fixed at the start. The listener never reads the child's memory.
+// Neither an invitation nor a piece of advice completes a childhood session.
+export function childLine(w:World, speaker:Person, partner:number, topic:KidTopic, detail:string,
+  id:number, start:number, reply:boolean):string {
+  if(!depthEnabled(w)||!talks(w,'topics'))return reply?kidReply(topic,partner.toString()):kidAsk(topic,detail);
+  const facet=Math.floor(hashUnit(id,start,317)*4);
+  const pick=(...choices:string[])=>choices[Math.floor(hashUnit(id,speaker.id,start)*choices.length)];
+  const memory=talks(w,'memory')?speaker.relations[partner]?.childhood:undefined;
+  const before=memory?.some(e=>e.kind===(topic==='howto'?'learn_foraging':'play_together')&&e.times>0&&e.last<start);
+  const curious=talks(w,'voice')&&speaker.traits.curiosity>0.6;
+  if(topic==='story')return reply?'Which sort would you like?':pick('Tell me a tale?','Do you know any stories?',
+    'Have you got a story for me?',curious?'What’s the strangest tale you know?':'Just one little story?');
+  if(topic==='play')return reply?pick('What shall we play?','Can I go first?',before?'Like last time?':'You choose!',
+    'I’m listening. What game?'):pick('Want to play?',before?'Another game together?':'Can we play a game?',
+    'Let’s play something.','You pick a game?');
+  if(topic==='race')return reply?pick('How far?','You count us in.','No early starts!','On three?'):
+    pick('Think you can catch me?','Race you!','Who’s quicker, you or me?','How about a race?');
+  // A resource belief can be second hand or empty. Ask about the kind,
+  // never assert a sighting, the ripeness of fruit or a present supply.
+  const subject=detail==='berries'?'berries':detail==='ripe fruit'?'fruit':detail==='the creek'?'water':
+    detail==='an animal'?'animals':'the woods';
+  if(topic==='howto'){
+    if(facet===0)return reply?pick('Slowly. Just one bit at a time.','Try a little first.','It helps to watch someone first.'):
+      pick('How do I start?',before?'We practised together. How do I start on my own?':'What should I try first?');
+    if(facet===1)return reply?pick('Start again. There’s no hurry.','Try it a different way.','Ask for a hand if you get stuck.'):
+      pick('What if I get it wrong?',before?'What if I forget how we did it?':'What if I can’t do it?');
+    if(facet===2)return reply?pick('I’d look for a landmark.','I’d stop and look back now and then.','Pick a tree you’d know again.'):
+      pick('How do I find my way back?',curious?'How do you remember the way home?':'How can I tell which way I came?');
+    return reply?pick('I’d practise a little at a time.','Sometimes it takes a good few tries.','You could watch first, then try.'):
+      pick('How do you get good at it?',before?'Should I practise more, like we did?':'Can I learn just by watching?');
+  }
+  const peer=topic==='find';
+  if(facet===0)return reply?pick('I’d look close to home first.',peer?'Let’s guess!':'Where would you look?','Hard to say from here.'):
+    pick('Where would you look for '+subject+'?','How do you find '+subject+'?');
+  if(facet===1)return reply?pick('Perhaps. I can’t tell from here.',peer?'I hope so!':'I’d want to look first.','Maybe. What do you think?'):
+    pick('Think we’d find '+subject+' nearby?','Could there be '+subject+' close by?');
+  if(facet===2)return reply?pick('What made you think of that?',peer?'Go on!':'Tell me more.','What about '+subject+'?'):
+    pick('I was thinking about '+subject+'.','Can we talk about '+subject+'?',curious?'I’m curious about '+subject+'.':'You know, about '+subject+'…');
+  return reply?pick('I’d rather have company.',peer?'Together, of course!':'I’d take somebody along.','Two pairs of eyes might help.'):
+    pick('Would you look for '+subject+' alone?','Is it better to look for '+subject+' together?');
 }
 
 export function validateChildTalk(w: World): void {

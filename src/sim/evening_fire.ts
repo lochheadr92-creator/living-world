@@ -37,6 +37,11 @@ import type { Ctx } from './optutil';
 import { ageYears, stageOf } from './people';
 import { adjustRel } from './relations';
 import { AUDIT_LINKS_FROM, runsRulesVersion } from './rulesversion';
+import { talks } from './conversation_rules';
+import { chooseSubject } from './conversation_topics';
+import { words } from './conversation_lines';
+import { passTale } from './oral_history';
+import { completionContact } from './promise_knowledge';
 import { pickStory } from './traditions';
 import type { Activity, Building, Person, World } from './types';
 import { hyp } from './util';
@@ -155,6 +160,26 @@ function tellStory(w: World, p: Person, a: Activity): boolean {
   if (st !== 'elder' && listeners.some((q) => stageOf(w, q) === 'elder')) return false;
   // the story is chosen for the youngest listener: children are told first
   const youngest = listeners.reduce((x, y) => (ageYears(w, y) < ageYears(w, x) ? y : x));
+  // A single telling, heard only by sitters in actual contact. No chronicle fallback.
+  if (talks(w, 'stories')) {
+    const audience = listeners.filter(q => completionContact(w, p, q));
+    if (!audience.length) return false;
+    const first = audience.reduce((x,y) => ageYears(w,y)<ageYears(w,x)?y:x);
+    const subject = chooseSubject(w,p,first,'',true)?.subject;
+    if (!subject?.tale) return false;
+    const line = words(w,p,first,{subject,act:'raise',turn:1,start:w.tick,speaker:p.id});
+    say(w,p,line,'say',90);
+    p.cooldowns.story = w.tick + DAY;
+    addEvent(w,'social',p.name+' told a story at the fire. “'+line+'”',[p.id,...audience.map(q=>q.id)],fire.x,fire.y);
+    for (const q of audience) {
+      const effect = passTale(w,p,q,subject.tale);
+      w.hooks?.onChat?.('fire '+effect,p.id,q.id,undefined,line);
+      if (effect!=='remembered') continue;
+      think(w,q,'story',stageOf(w,q)==='child'?STORY_LIFT_CHILD:STORY_LIFT,DAY/2,p.name+'’s story at the fire',p.id);
+    }
+    think(w,p,'told_story',STORY_LIFT,DAY/2,'told a story at the fire');
+    return true;
+  }
   const story = pickStory(w, p.id, youngest.id);
   if (!story) return false;
   p.cooldowns.story = w.tick + DAY;

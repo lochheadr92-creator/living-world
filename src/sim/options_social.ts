@@ -1,3 +1,5 @@
+import {pending} from './conversation_memory';
+import {talks} from './conversation_rules';
 import { returnReason } from './return_help';
 import { lateForHome } from './traveller_lodging';
 import { foodRepaymentDue, needsNeighbourFood } from './neighbour_food';
@@ -223,6 +225,9 @@ function optChat(ctx: Ctx): void {
     if (free && ['alone','socialize','eat','eat_store','drink','sleep'].includes(c.s.act)) continue;
     const sc = new Scorer();
     sc.add('wants company', sd * tm.social * 0.85);
+    if(!ctx.critical&&!ctx.dangers.length && pending(ctx.world,p,c.q.id)){
+      sc.add('an unfinished conversation',talks(ctx.world,'voice')?0.5+p.traits.curiosity*2:1);
+    }
     const continuing=companyReason(ctx.world,p,c.q.id);
     let continued=false;
     if(continuing&&!ctx.critical&&!ctx.dangers.length){sc.add('make time for continuing company',continuing);continued=true;}
