@@ -335,12 +335,16 @@ describe('switches, saves and observation',()=>{
       if(part==='stories')expect(w.persons.every(p=>!p.tales)).toBe(true);
     }finally{undo!();}
   },120000);
-  it('matches 376 with all six removed, including the random stream',()=>{
+  // The combined tree has two independent predecessors. Removing chat
+  // leaves personality intact. Removing both streams restores their fork.
+  it.each([381,376])('matches %i after removing later streams, including the random stream',version=>{
     const settings=currentWorldSettings('normal','gen-2',{immigration:true});
-    const old=createWorld({...settings,rulesVersion:376}),now=createWorld(settings);
-    const undo=parseIntervention('rich-no-chat-all').install!();
-    try{for(let i=0;i<700;i++){stepWorld(old);stepWorld(now);}}finally{undo!();}
-    now.settings.rulesVersion=376;
+    const old=createWorld({...settings,rulesVersion:version}),now=createWorld(settings);
+    const arms=['rich-no-chat-all'];
+    if(version===376)arms.push('rich-no-stage2-personality','rich-no-378');
+    const undo=arms.map(arm=>parseIntervention(arm).install!());
+    try{for(let i=0;i<700;i++){stepWorld(old);stepWorld(now);}}finally{for(const restore of undo.reverse())restore!();}
+    now.settings.rulesVersion=version;
     expect(serializeWorld(now)===serializeWorld(old)).toBe(true);
   },120000);
   it('resumes a live conversation, headlessly, with and without inspection',()=>{
