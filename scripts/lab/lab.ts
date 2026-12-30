@@ -86,7 +86,7 @@ import { childBreakfastOn, setChildBreakfast } from '../../src/sim/child_breakfa
 import { brokenPromiseOn, setBrokenPromise } from '../../src/sim/broken_promise';
 import { lastingNameOn, setLastingName } from '../../src/sim/lasting_name';
 import { poorSignOn, seasonNewsOn, setPoorSign, setSeasonNews, setShoreNews, shoreNewsOn } from '../../src/sim/hard_news';
-import { configureChat, PARTS } from '../../src/sim/conversation_rules';
+import { configureDepth, configureChat, PARTS } from '../../src/sim/conversation_rules';
 import { failureCausesOn, setFailureCauses } from '../../src/sim/failure_lessons';
 import { REVIEW_FIX_PARTS, reviewFixOn, setReviewFix, type ReviewFixPart } from '../../src/sim/review_fixes';
 import { KNOWN_PEOPLE_PARTS, knownPeoplePartOn, setKnownPeople } from '../../src/sim/known_people';
@@ -1113,6 +1113,8 @@ export function parseIntervention(specIn: string): Intervention {
       return () => setSeasonNews(was);
     },
   };
+  if(kind==='rich-no-chat-depth')return {spec:label,summary:'Rules 382 conversations without 383 dialogue depth',
+    apply:()=>kind,install:()=>configureDepth(false)};
   if (kind.startsWith('rich-no-chat-') || kind.startsWith('rich-chat-only-')) {
     const remove = kind.startsWith('rich-no-');
     const names = kind.replace(/^rich-(no-chat|chat-only)-/, '').split('+');

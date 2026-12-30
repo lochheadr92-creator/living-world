@@ -1,8 +1,9 @@
+import {DAY} from './constants';
 import {activityWords} from './oral_history';
 import type {Thread} from './conversation_memory';
 import type {World,Person} from './types';
-import {hashUnit} from './rng';
-import {talks} from './conversation_rules';
+import {hashString,hashUnit} from './rng';
+import {depthEnabled,talks} from './conversation_rules';
 import {stageOf} from './people';
 import {recallTalk} from './conversation_memory';
 import {condition,stance} from './conversation_topics';
@@ -18,14 +19,120 @@ export function words(w:World,p:Person,q:Person,t:Thread):string {
   const v=talks(w,'voice'), familiar=(p.relations[q.id]?.affinity??0)>18;
   const short=kid||v && p.traits.sociability<0.35;
   const roll=hashUnit(p.id,q.id,w.tick);
+  const extended=depthEnabled(w);
+  const recent=extended&&talks(w,'memory')?recallTalk(w,p).filter(d=>d.partner===q.id):[];
   function pick(...xs:string[]){
-    const fresh=talks(w,'memory')?xs.filter(x=>!p.exchanges?.some(e=>e.text===x)):xs;
+    const fresh=talks(w,'memory')?xs.filter(x=>{
+      if(p.exchanges?.some(e=>e.text===x||extended&&e.speaker===p.id&&e.text.endsWith(x)))return false;
+      if(!recent.length)return true;
+      const id=hashString(x);
+      return !recent.some(d=>d.phrasing?.includes(id));
+    }):xs;
     const pool=fresh.length?fresh:xs;
     return pool[Math.floor(roll*pool.length)];
   }
   const work=u.area?activityWords[u.area]:'the work';
   const hope=u.goal?hopes[u.goal]:'that hope';
   const a=t.act;
+  if(extended){
+    const own=u.area?stance(w,p,u.area):'neutral';
+    const example=()=>{
+      const app=u.area && p.taste?.apps.slice().reverse().find(x=>x.area===u.area&&x.src==='did'&&x.tick<=w.tick);
+      if(!app)return;
+      if(app.cause.startsWith('first:'))return pick('I remember the first time I managed it.','Getting it right for the first time felt good.','The first time I managed it, I was proud of myself.',
+        'I think of the first time I finished.','I remember how good it felt the first time.');
+      switch(app.cause){
+        case 'lift:bond:giving':return 'Giving someone a hand felt good.';
+        case 'lift:bond:helped':return 'Someone helped me. That’s what I remember.';
+        case 'injured':return 'I remember getting hurt.';
+        case 'quiet':return 'I remember the peace of it.';
+        case 'lift:pride:first':return pick('I remember the first time I managed it.','The first time I got it right felt good.');
+        case 'lift:pride:repair':return 'I got something working again. That felt good.';
+        case 'lift:pride:harvest':return pick('Bringing in a harvest made it worth the trouble.','I still think about that harvest.');
+        case 'lift:pride:building':return pick('It felt good to see the building finished.','Seeing it standing there was the best part.');
+        case 'lift:pride:item':return 'I liked seeing what I’d made.';
+      }
+      switch(app.cat){
+        case 'frustration':return 'It went wrong for me. That’s hard to shake.';
+        case 'disappointment':return 'It’s gone badly for me more than once.';
+        case 'company':return pick('It was the company I liked.','Having someone there made a difference.');
+        case 'achievement':case 'success':case 'completion':return pick('I had a good turn at '+work+'.','I remember getting it right. That felt good.');
+      }
+    };
+    const opinion=()=>own==='weary'?pick('I could use a spell away from '+work+'.','Enough '+work+' for me for a while.'):
+      own==='keen'?pick('I’d happily do more of it.','I like '+work+'.','I’ve taken to '+work+'.','I’m fond of '+work+'.','I like the time I spend on '+work+'.'):
+      own==='dislike'?pick('I’d sooner leave '+work+' to someone else.','I can’t say I enjoy '+work+'.'):
+      pick('I’m still making up my mind about '+work+'.','I don’t know how I feel about '+work+' yet.');
+    if((a==='raise'||a==='change')&&u.updateOf!==undefined){
+      if(k==='work')return 'Remember our talk about '+work+'? '+(u.experienceAt!==undefined?example()??opinion():'I’ve changed my mind. '+opinion());
+      if(k==='ambition')return 'Remember how I wanted '+hope+'? It happened.';
+      return ({cold:'I’ve warmed up since we spoke.',tired:'I’ve got some strength back since our talk.',
+        hungry:'I’m not so hungry now.',alone:'I’m less lonely than when we spoke.',ill:'I’m over that illness I told you about.',
+        hurt:'That injury I told you about has healed.'} as Partial<Record<typeof k,string>>)[k]!;
+    }
+    if(a==='acknowledge'&&t.response==='update')return k==='ambition'?'You got your wish!':pick('I’m glad to hear it.','That’s a relief.','Good to hear you say that.');
+    if(a==='reflect'&&t.response==='recall')return example()??opinion();
+    if(a==='comfort'&&['cold','hurt','ill','tired'].includes(k))return pick('Would you like company?', 'Shall I stay a moment?', 'Would you rather be alone?');
+    if(a==='answer'&&t.response==='comfort')return p.needs.social<45||familiar?pick('Stay a little, if you like.','I’d like some company.'):pick('A little quiet might help.','I’d rather be alone just now.');
+    if((a==='raise'||a==='change')&&k==='ambition')return short?pick('I want '+hope+'.','I’d like '+hope+'.'):
+      pick('Some day I’d like '+hope+'.','I keep hoping for '+hope+'.','I’d love to have '+hope+'.');
+    if(a==='return'&&k==='ambition'){
+      const wish=hope.replace('my own','your own').replace('I can call mine','you can call yours');
+      return pick('Still hoping for '+wish+'?','You wanted '+wish+'. How’s that going?','Do you still want '+wish+'?');
+    }
+    if((a==='raise'||a==='change')&&k==='work'&&u.stance==='keen')return pick('I’m getting fond of '+work+'.','You know what I like? '+work[0].toUpperCase()+work.slice(1)+'.','I quite like '+work+'.');
+    if(a==='return'&&k==='work')return u.stance==='weary'?pick('How do you feel about '+work+' now?','Still tired of '+work+'?'):
+      u.stance==='dislike'?pick('You weren’t keen on '+work+'. Has that changed?','Any better luck with '+work+'?'):
+      u.stance==='keen'?pick('Still enjoying '+work+'?','You liked '+work+'. Do you still?'):'How’s '+work+' going?';
+    if(a==='answer' && t.prior!==undefined && k==='work'){
+      if(own!==u.stance&&own!=='neutral')return 'It’s different now. '+opinion();
+      return opinion();
+    }
+    if(a==='answer'&&t.prior!==undefined&&k==='ambition'){
+      if(p.goal?.previous?.some(g=>g.kind===u.goal)||p.goal?.kind===u.goal&&p.goal?.done)return 'That wish came true.';
+      if(p.goal?.kind===u.goal)return pick('I still want '+hope+'.','I haven’t given up on '+hope+'.');
+      return 'I’ve got other hopes now.';
+    }
+    if(a==='ask'&&t.response==='when')return k==='news'?pick('How fresh is that news?','Was that long ago?'):pick('When was that?','How far back does that go?');
+    if(a==='answer'&&t.response==='when'&&(u.seen!==undefined||u.tale)){
+      const since=w.tick-(u.seen??u.tale!.at);
+      const days=Math.floor(since/DAY);
+      if(k==='news'&&u.depth)return days?'The report’s at least a day old.':'The report’s less than a day old.';
+      return days>=12?'At least a year ago.':days>1?'A few days ago.':days?'A day or so ago.':since>DAY/2?'More than half a day ago.':'Less than half a day ago.';
+    }
+    if(a==='reflect'&&t.response==='age')return k==='news'?pick('Things can change. I’d look first.','Best check before relying on it.'):pick('And it still comes to mind.','I wonder who else remembers.');
+    if(a==='ask'&&t.response==='try')return pick('Would you like to try '+work+' yourself?','How do you feel about doing it yourself?');
+    if(a==='answer'&&t.response==='try')return own==='neutral'?pick('Maybe. I’d like to watch first.','I’m curious, at least.'):opinion();
+    if(a==='ask' && t.response==='example')return pick('What stands out about '+work+' for you?','What do you remember most about it?','How’s it gone for you, then?',
+      'How have you found '+work+'?','What comes to mind when you think of '+work+'?','How’s '+work+' been treating you?');
+    if(a==='answer'&&t.response==='example')return example()??opinion();
+    if(a==='reflect'&&t.response==='parallel')return opinion();
+    if(a==='ask'&&t.response==='source')return pick('Who told you that?','Who did you hear that from?','Where did you hear that one?');
+    if(a==='answer'&&k==='story'&&u.tale?.depth&&u.tale.teller)return pick(u.tale.teller+' told me.','I heard it from '+u.tale.teller+'.','It came to me by way of '+u.tale.teller+'.');
+    if(a==='reflect'&&t.response==='source'&&u.tale)return pick('I wonder who else remembers '+u.tale!.subject+'.','I’d like to hear how others tell it.','It might have changed in the telling.');
+    if(a==='ask'&&t.response==='priority')return pick('Why put that first?','What makes that more pressing?');
+    if(a==='answer'&&t.response==='priority')return p.needs.hunger<55?'I’m thinking about my next meal.':p.needs.warmth<55?'I could do with somewhere warm.':'You can go longer without supper than without a drink.';
+    if(a==='reflect'&&t.response==='priority')return 'I see your point. I’d still start with '+u.description+'.';
+    if(a==='ask'&&t.response==='hope')return pick('What would that mean to you?','What do you picture?','What’s the best part of that, do you think?');
+    if(a==='answer'&&t.response==='hope'&&u.goal)return ({
+      family:pick('I picture a crowded table.','Someone to come home to, I suppose.','I’d like to belong somewhere.'),
+      home:pick('Somewhere I could shut the door and rest.','I’d like to decide where the fire goes.','A dry roof and a quiet corner.'),
+      trade:pick('Being the one people come to for help.','I want to be good enough to teach someone.'),
+      stocked:pick('I’d like to go to bed knowing what’s for breakfast.','Enough to share, even in winter.'),
+      respected:pick('I’d like people to take my word for things.','I want someone to remember me kindly.')
+    })[u.goal];
+    if(a==='answer'&&t.response==='craft')return example()??opinion();
+    if(a==='reflect'&&t.response==='craft'&&u.experienceAt!==undefined)return own!=='neutral'?opinion():pick('Thanks for telling me how it went.','I’m glad you told me.');
+    if(a==='reflect'&&t.response==='craft')return own!=='neutral'?opinion():pick('Perhaps I could watch you sometime.','I wonder how I’d get on with it.');
+    if(a==='answer'&&k==='news'&&u.description)return u.depth?pick('I only heard about '+u.description+'.','I’m going by what I was told.'):
+      pick('I saw '+u.description+'.','I saw it myself. Things might have changed.','That’s what I saw, anyway.');
+    if(a==='agree' && k==='work')return pick('We’re of a mind about '+work+'.',opinion(),'I feel the same about '+work+'.');
+    if(a==='challenge'&&k==='work')return opinion();
+    if(a==='acknowledge'&&k==='story'&&u.tale?.form==='account')return pick('That story about '+u.tale.subject+'…','I wonder how often that story gets told.','There’s a tale worth hearing.');
+    if(a==='close'&&k==='ambition')return pick('Time will tell.','We’ll see, I suppose.','Let’s leave it at that for now.');
+    if(a==='close'&&k==='news')return pick('Best keep an eye out.','We’ll see what turns up.','That’s all, then.');
+    if(a==='close'&&k==='work')return pick('We could talk about '+work+' all day.','That’s enough about '+work+' for now.','Let’s leave '+work+' there.');
+  }
   if(a==='return'){
     switch(k){
       case 'ambition':return 'Still hoping for '+hope.replace('my own','your own').replace('I can call mine','you can call yours')+'?';
@@ -85,10 +192,11 @@ export function words(w:World,p:Person,q:Person,t:Thread):string {
         case 'attempt':return pick('That didn’t go as I hoped.','I couldn’t make it work.','Well, that went badly.','I was hoping that would go better.');
         case 'curious':return 'Is '+work+' hard to learn?';
         case 'concern':return 'Are you all right?';
-        case 'craft':return 'I’ve seen you at work. What’s the tricky part?';
+        case 'craft':if(extended&&u.area)return pick('I saw you at work. How do you like '+work+'?','What’s '+work+' like for you?','I’ve seen you busy with '+work+'. How’s it going?');
+          return 'I’ve seen you at work. What’s the tricky part?';
       }
     };
-    return (a==='change'&&!short?'Another thing. ':'')+opening();
+    return (a==='change'&&!short?(extended?pick('','That reminds me. ','Something else, though. ','Before I forget… '):'Another thing. '):'')+opening();
   }
   if(a==='answer'){
     if(t.prior!==undefined){

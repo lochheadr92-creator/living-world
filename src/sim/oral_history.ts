@@ -1,13 +1,13 @@
 import {DAY} from './constants';
 import {hashUnit} from './rng';
 import type {Person,World} from './types';
-import {talks} from './conversation_rules';
+import {depthEnabled,talks} from './conversation_rules';
 
 // A motif is an interpretation, never a fact or a reputation entry.
 export interface Tale {
   root:string; origin:number; via:number; depth:number; at:number; kept:number;
   subject:string; form:'account'|'fancy'|'saying'|'name'; version:number;
-  confidence:number; uses:number; last?:number; about?:number; name?:string; detail?:string;
+  confidence:number; uses:number; last?:number; about?:number; name?:string; teller?:string; detail?:string;
 }
 export function livingTales(w:World,p:Person) {
   return (p.tales??[]).filter(t=>w.tick-t.kept<DAY*(t.form==='account'?60:24) && t.depth<16);
@@ -61,6 +61,7 @@ export function passTale(w:World,s:Person,l:Person,t:Tale) {
   const version=depth>=2 && voice && l.traits.curiosity>0.5?1+Math.floor(hashUnit(l.id,t.at,depth)*3):t.version;
   const confidence=Math.round(t.confidence*Math.min(0.88,0.55+trust/160)*100)/100;
   const copy={...t,via:s.id,depth,version,confidence,kept:w.tick,uses:0};
+  if(depthEnabled(w))copy.teller=s.name;
   delete copy.last;
   if(depth>=3 && confidence<0.4)delete copy.detail;
   keep(w,l,copy);

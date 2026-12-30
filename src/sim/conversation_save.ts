@@ -1,5 +1,5 @@
 import type {World} from './types';
-import {runsRulesVersion,RULES_382_FROM} from './rulesversion';
+import {runsRulesVersion,RULES_382_FROM,RULES_383_FROM} from './rulesversion';
 import type {Tale} from './oral_history';
 import type {Subject} from './conversation_memory';
 import {AREAS} from './rules_327';
@@ -15,8 +15,10 @@ export function validateConversations(w:World) {
     id(t.origin)&&Number.isInteger(t.depth)&&t.depth>=0&&t.depth<16&&(t.depth?id(t.via):t.via===0)&&
     Number.isFinite(t.confidence)&&t.confidence>=0&&t.confidence<=1&&
     ['account','saying','fancy','name'].includes(t.form)&&[0,1,2,3].includes(t.version)&&
-    (t.form!=='name'||text(t.name!))&&(t.detail===undefined||text(t.detail))&&(t.last===undefined||time(t.last))&&Number.isSafeInteger(t.uses)&&t.uses>=0;
+    (t.teller===undefined||runsRulesVersion(w,RULES_383_FROM)&&t.depth>0&&text(t.teller))&&(t.form!=='name'||text(t.name!))&&(t.detail===undefined||text(t.detail))&&(t.last===undefined||time(t.last))&&Number.isSafeInteger(t.uses)&&t.uses>=0;
   const subject=(s:Subject)=>s&&topics.has(s.topic)&&id(s.owner)&&text(s.key)&&text(s.why)&&
+    (s.updateOf===undefined||runsRulesVersion(w,RULES_383_FROM)&&time(s.updateOf)&&['work','ambition','cold','hungry','tired','alone','ill','hurt'].includes(s.topic))&&
+    (s.experienceAt===undefined||s.topic==='work'&&time(s.experienceAt)&&s.updateOf!==undefined&&s.experienceAt>s.updateOf)&&
     (s.area===undefined||AREAS.includes(s.area))&&(s.description===undefined||text(s.description))&&
     (s.goal===undefined||['family','home','trade','stocked','respected'].includes(s.goal))&&
     (s.stance===undefined||['keen','weary','dislike','neutral'].includes(s.stance))&&
@@ -30,6 +32,8 @@ export function validateConversations(w:World) {
     if(p.discussions!==undefined && (!supported||!Array.isArray(p.discussions)||p.discussions.length>12||
       !p.discussions.every(d=>d&&id(d.partner)&&time(d.at)&&subject(d.subject)&&[p.id,d.partner].includes(d.subject.owner)&&
         (d.prior===undefined||time(d.prior)&&d.prior<=d.at)&&(d.outcome===undefined||text(d.outcome))&&
+        (d.phrasing===undefined||runsRulesVersion(w,RULES_383_FROM)&&Array.isArray(d.phrasing)&&d.phrasing.length<=4&&
+          d.phrasing.every(h=>Number.isInteger(h)&&h>=0&&h<=0xffffffff))&&
         acts.has(d.act)&&typeof d.open==='boolean'&&Number.isInteger(d.importance)&&d.importance>=0&&d.importance<=4)))throw Error('Invalid discussions');
   }
   for(const c of w.conversations){

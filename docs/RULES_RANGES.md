@@ -92,3 +92,4 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Adversarial review fixes | 374 | 375 | 2026-12-28 | open | Work list batches R4 to R8, branch `claude/review-fixes`. See REVIEW_FIXES.md. No integration approval. |
 | What a failed activity teaches | 376 | 376 | 2026-12-29 | merged | Work list item R32. See FAILURE_LESSONS_376.md. |
 | Conversation and oral history | 382 | 382 | 2026-12-30 | open | codex/conversations-382 on 376, independent of 377-381. |
+| Responsive discussion and follow-up | 383 | 383 | 2026-12-30 | open | codex/conversations-382 on 382. See CONVERSATIONS_383.md. |

@@ -1,6 +1,6 @@
 {
  "note": "Fingerprints of the ordinary world. Regenerate only when behaviour is meant to change: npx vite-node scripts/golden.ts --write",
- "rules": 382,
+ "rules": 383,
  "cases": {
   "meadow": {
    "0": {

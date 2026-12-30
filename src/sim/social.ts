@@ -13,7 +13,7 @@ import { dueKindness, finishKindness } from './kindness';
 import { answerMakeUp, makeUpAskLine } from './make_up';
 import { hasRelationshipContinuity } from './relationship_continuity';
 import { noteCareWarmth } from './social_gravity';
-import { childBlocksSupply, childWillNotFetch, hasCloseTalk, kidAsk, kidReply, REPLY_BEAT, SPEAK_KEEP, SPEAK_MEET } from './child_talk_316';
+import { childBlocksSupply, childWillNotFetch, hasCloseTalk, childLine, REPLY_BEAT, SPEAK_KEEP, SPEAK_MEET } from './child_talk_316';
 import type { KidTopic } from './child_talk_316';
 import { practiseOccupation } from './occupation';
 import { FARM_FOODS, NEED_LOW, TOOL_DEFS } from './constants';
@@ -1376,7 +1376,7 @@ function phaseAsk(world: World, c: Conversation, A: Person, B: Person, d: ConvDa
       offerLesson(world,A,B,lessonKind(c));bubble(world,A,`Would you like to learn ${TECHNIQUES[lessonKind(c)].name}?`,'ask',64);break;
     case 'chat': {
       if (hasCloseTalk(world) && d.kidTopic) {
-        bubble(world, A, kidAsk(d.kidTopic, typeof d.kidDetail === 'string' ? d.kidDetail : ''), 'say', 50);
+        bubble(world, A, childLine(world,A,B.id,d.kidTopic,d.kidDetail??'',c.id,c.start,false), 'say', 50);
         break;
       }
       const meal = recallMeal(world, c, A, B);
@@ -1620,7 +1620,7 @@ function phaseRespond(world: World, c: Conversation, A: Person, B: Person, d: Co
         break;
       }
       if (hasCloseTalk(world) && d.kidTopic) {
-        bubble(world, B, kidReply(d.kidTopic, A.name), 'say', 46);
+        bubble(world, B, childLine(world,B,A.id,d.kidTopic,d.kidDetail??'',c.id,c.start,true), 'say', 46);
         break;
       }
       if (c.mealTalk) {

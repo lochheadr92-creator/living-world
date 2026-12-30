@@ -3,7 +3,7 @@ import {DAY} from './constants';
 import {hashUnit} from './rng';
 import {stageOf} from './people';
 import {ticksUntilWinter} from './provision';
-import {talks} from './conversation_rules';
+import {depthEnabled,talks} from './conversation_rules';
 import {AREAS,pullOf,type Area} from './rules_327';
 import {activityWords,invent,stories} from './oral_history';
 import {pending,recallTalk,type Subject,type Topic} from './conversation_memory';
@@ -51,7 +51,9 @@ export function chooseSubject(w:World,p:Person,q:Person,exclude='',storyOnly=fal
     let h=0;
     for(const ch of subject.key)h=(h*31+ch.charCodeAt(0))|0;
     const prev=past.find(d=>d.subject.key===subject.key && d.partner===q.id);
-    if(prev && !prior && w.tick-prev.at<DAY*2)return;
+    if(depthEnabled(w) && !prior && subject.updateOf===undefined && (topic==='work'||topic==='ambition') &&
+      past.some(d=>d.partner===q.id&&d.subject.owner===p.id&&d.subject.key===subject.key&&d.subject.stance===subject.stance))return;
+    if(prev && !prior && subject.updateOf===undefined && w.tick-prev.at<DAY*2)return;
     const recent=talks(w,'memory')?(p.exchanges??[]).filter(e=>e.key===subject.key&&w.tick-e.at<DAY).length:0;
     if(!prior && recent>=3)return;
     const repeats=recent+past.filter(d=>d.subject.topic===topic&&w.tick-d.at<DAY).length;
@@ -60,7 +62,26 @@ export function chooseSubject(w:World,p:Person,q:Person,exclude='',storyOnly=fal
   };
   if(!storyOnly && talks(w,'topics')){
     const prior=pending(w,p,q.id);
-    if(prior && trust>=0 && (!prior.subject.area||voice))offer(prior.subject.topic,'previous discussion',6+curious,{...prior.subject,why:'return to tick '+prior.at},prior.at);
+    if(prior && trust>=0 && (!prior.subject.area||voice))offer(prior.subject.topic,'previous discussion',depthEnabled(w)?10+curious*4:6+curious,{...prior.subject,why:'return to tick '+prior.at},prior.at);
+    // The original speaker can volunteer news too. A repeated wish or a
+    // passing day is not an outcome. Require a later experience or change.
+    if(depthEnabled(w)&&trust>=5)for(const d of past){
+      if(d.partner!==q.id||d.subject.owner!==p.id||w.tick-d.at<DAY/2||d.subject.updateOf!==undefined||d.prior!==undefined||d.act==='decline')continue;
+      const s=d.subject, k=s.topic;
+      if(k==='work' && s.area && voice){
+        const current=stance(w,p,s.area);
+        const app=p.taste?.apps.slice().reverse().find(a=>a.area===s.area&&a.src==='did'&&a.tick>d.at);
+        if(app || current!==s.stance && current!=='neutral' && s.stance!=='neutral')
+          offer(k,'work since tick '+d.at,9,{...s,updateOf:d.at,stance:current,
+            why:'since tick '+d.at+(app?' · own '+app.cat+' at '+app.tick:' · changed work preference'),
+            ...(app?{experienceAt:app.tick}:{})});
+      }else if(d.open && ['cold','hungry','tired','alone','ill','hurt'].includes(k) && !condition(w,p,k) && privateOK){
+        offer(k,'condition eased since tick '+d.at,8,{key:s.key,updateOf:d.at});
+      }else if(d.open && k==='ambition' && privateOK && s.goal &&
+        (p.goal?.kind===s.goal&&p.goal.done>d.at||p.goal?.previous?.some(g=>g.kind===s.goal&&g.done>d.at))){
+        offer(k,'hope fulfilled since tick '+d.at,11,{key:s.key,goal:s.goal,updateOf:d.at});
+      }
+    }
     for(const k of ['hungry','cold','tired','alone','ill','hurt','loss'] as const)
       if(condition(w,p,k)&&(privateOK||['cold','hungry','tired'].includes(k)))offer(k,'own '+k+' condition',k==='loss'?6:2);
     if(privateOK && p.lifeEvent && p.lifeEvent.until>w.tick){
@@ -72,7 +93,7 @@ export function chooseSubject(w:World,p:Person,q:Person,exclude='',storyOnly=fal
     if(receipt)offer('kindness','fulfilled request #'+receipt.requestId+' at '+receipt.tick,2.5);
     if(rel?.grievance)offer('friction','unsettled grievance',2);
     if(close && !rel?.grievance && trust>0)offer('friend','close relationship',1.5);
-    if(rel?.craftSeen && w.tick-rel.craftSeen.at<10*DAY)offer('craft','saw craft work at '+rel.craftSeen.at,2+curious);
+    if(rel?.craftSeen && w.tick-rel.craftSeen.at<10*DAY)offer('craft','saw craft work at '+rel.craftSeen.at,2+curious,depthEnabled(w)?{area:rel.craftSeen.work,key:'craft/'+rel.craftSeen.work}:{});
     const sight=p.seen.find(x=>x.id===q.id);
     if(sight && (sight.tired||sight.feverish||sight.hurt))offer('concern','visible signs of discomfort',2+(voice?p.traits.generosity:0));
     if(!p.indoors)offer('weather','outside',0.9,{description:w.weather.kind});

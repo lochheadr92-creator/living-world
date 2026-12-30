@@ -12,7 +12,8 @@ if(process.argv[4]==='off')configureChat([]);
 // Extra closed cohorts keep the long horizon affordable and make introductions traceable.
 const closed=i>11;
 const settings=currentWorldSettings(i===11?'large':'normal','gen-'+i,{immigration:!closed});
-const w=createWorld(closed?{...settings,population:6}:settings);
+const initialSettings=closed?{...settings,population:6}:settings;
+const w=createWorld(process.argv[4]==='382'?{...initialSettings,rulesVersion:382}:initialSettings);
 nudgeWorld(w,n);
 const fire:unknown[]=[], concerns:unknown[]=[];
 const events:unknown[]=[], days:unknown[]=[], work:Record<string,number>={};
@@ -44,7 +45,16 @@ w.hooks={
     if(p?.ent==='person'&&['raise','change'].includes(t.act)){
       if(s.owner!==a)concerns.push([w.tick,a,b,'owner']);
       if(s.place&&p.beliefs[s.place]?.seen!==s.seen)concerns.push([w.tick,a,b,'sighting']);
-      if(s.goal&&p.goal?.kind!==s.goal)concerns.push([w.tick,a,b,'goal']);
+      if(s.goal){
+        const prior=s.updateOf;
+        if(prior===undefined){
+          if(p.goal?.kind!==s.goal||p.goal.done)concerns.push([w.tick,a,b,'goal']);
+        }else{
+          const completed=[p.goal,...(p.goal?.previous??[])].find(g=>g&&g.kind===s.goal&&g.done>prior&&g.done<=w.tick);
+          if(!completed)concerns.push([w.tick,a,b,'undated goal outcome']);
+          else console.error('goal outcome',w.tick,a,b,s.goal,prior,completed.done,p.goal?.kind);
+        }
+      }
       if(s.tale&&s.tale.depth&&s.tale.via===0)concerns.push([w.tick,a,b,'missing source']);
     }
   }
