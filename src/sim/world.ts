@@ -1,3 +1,4 @@
+import { beginPersonPass, endPersonPass } from './person_pass';
 import { stockFingerprint } from './stock_observation';
 import { wellbeingTick } from './wellbeing';
 import { recallOnSight, seenIds, watchesFaces } from './rules_328';
@@ -130,10 +131,15 @@ export function stepWorld(world: World): void {
 
   const list = world.persons.slice();
   const n = list.length;
-  for (let i = 0; i < n; i++) {
-    const p = list[(i + tick) % n];
-    if (!p.alive) continue;
-    stepPerson(world, p);
+  beginPersonPass(world);
+  try {
+    for (let i = 0; i < n; i++) {
+      const p = list[(i + tick) % n];
+      if (!p.alive) continue;
+      stepPerson(world, p);
+    }
+  } finally {
+    endPersonPass(world);
   }
 
   quietCompanyStep(world); // rules 284 (quiet_company.ts, part quiet): being together at rest eases the want of company

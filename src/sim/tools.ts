@@ -1,3 +1,4 @@
+import { clothingChanged } from './person_pass';
 import { lift } from './mood';
 import { successfulUse } from './tool_pride';
 import {hasRods} from './fishing_rods';
@@ -152,6 +153,7 @@ export function breakTool(world: World, t: Tool, why: string): void {
   ledgerConsume(world, t.kind, 1, why);
   const i = world.tools.indexOf(t);
   if (i >= 0) world.tools.splice(i, 1);
+  if (t.textile?.equipped) clothingChanged(world, t.holder);
   const holder = world.byId.get(t.holder);
   if (holder && holder.ent === 'person') {
     addLog(world, holder, 'work', `My ${describeTool(t)} broke.`);

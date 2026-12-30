@@ -1,3 +1,4 @@
+import { speakerCandidates } from './person_pass';
 // Rules 316 (docs/CHILD_TALK_316.md): people stand close enough to talk, stay for the reply, and a child
 // has their own topics. Construction, tools and deliveries stay with adults. The lab arm is
 // `rich-no-close-talk`. Nothing here draws. Rules 315 and earlier, authored worlds, and the switch
@@ -81,8 +82,7 @@ export function approachingSpeaker(world: World, listener: Person): Person | nul
   if (listener.convId || listener.pose === 'sleep' || listener.pose === 'run' || listener.pose === 'fear') return null;
   let best: Person | null = null;
   let bestD = SPEAK_WAIT + 1;
-  for (const s of world.persons) {
-    // Asked for everybody walking, about everybody: what turns nearly all of them away is asked first.
+  for (const s of speakerCandidates(world, listener.id)) {
     const a = s.activity;
     if (!a || a.kind !== 'socialize' || a.targetId !== listener.id) continue;
     if (!s.alive || s.id === listener.id || s.convId) continue;

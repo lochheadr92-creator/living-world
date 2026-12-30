@@ -1,3 +1,4 @@
+import { clothingCandidates, clothingChanged } from './person_pass';
 import { dress, repaired } from './wellbeing';
 import type {Activity,Items,ItemKind,Person,SeenEntity,Tool,ToolKind,World} from './types';
 import {RECIPE_BY_ID} from './recipes';
@@ -38,7 +39,7 @@ export function clothingWarmth(w:World,p:Person):number{
  let heat=0;
  // One look through the records: the first piece of each kind in use, then the heat of each in the order of TEXTILES.
  let worn:Tool[]|undefined;
- for(const t of w.tools){
+ for(const t of clothingCandidates(w,p.id)){
   if(t.holder!==p.id||!t.textile||!isTextile(t.kind)||!inUse(p,t))continue;
   const at=TEXTILES.indexOf(t.kind);worn??=[];if(!worn[at])worn[at]=t;
  }
@@ -81,6 +82,7 @@ export function textileWork(w:World,p:Person,a:Activity):WorkResult{
   dress(w,p,t,wet);
   for(const other of toolsHeldBy(w,p.id,t.kind))if(other.textile)other.textile.equipped=false;
   t.textile!.equipped=true;
+  clothingChanged(w,p.id);
  }
  return 'done';
 }

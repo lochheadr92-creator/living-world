@@ -1,3 +1,4 @@
+import { approachStarted } from './person_pass';
 import { pauseHomePatch } from './home_maintenance';
 import { hasGatheringAccess } from './gathering_access';
 import { handlerOf as lookupHandler, registerHandler as addHandler } from './handler_table';
@@ -371,6 +372,7 @@ export function startActivity(world: World, p: Person, a: Activity): void {
   recordStartNeeds(world, p, a); // rules 265 (trip_kept.ts): the needs it began with, for review to hold a start gate at
   if (p.activity) endActivity(world, p, 'interrupted', 'switched to something else');
   p.activity = a;
+  if (a.kind === 'socialize') approachStarted(world, a.targetId);
   recallOnStart(world,p,a); // rules 328 (rules_328.ts): starting something at a remembered place in its area brings the memory back
   startCareJourney(world,p,a);
   if (hasLayoutClaims(world) && a.kind === 'plan_site') {
@@ -707,6 +709,7 @@ export function resumeSuspended(world: World, p: Person): boolean {
     if (a.targetId && a.targetType !== 'person' && a.targetType !== 'tile' && !world.byId.has(a.targetId) && !isBoundedNightWait(world, a)) return false;
   }
   p.activity = a;
+  if (a.kind === 'socialize') approachStarted(world, a.targetId);
   if (hasLayoutClaims(world) && a.kind === 'plan_site') {
     const blocked = layoutClaimBlock(world, p, a);
     if (blocked) { endActivity(world, p, 'failed', blocked); return false; }

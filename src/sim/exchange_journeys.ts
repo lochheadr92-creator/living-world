@@ -1,3 +1,4 @@
+import { approachStarted } from './person_pass';
 // Personally heard opportunities and voluntary physical journeys. Never reads viewer economic totals.
 import type { Person, World, ItemKind, Items, Activity, Request } from './types';
 import type { Ctx } from './optutil';
@@ -85,6 +86,7 @@ registerHandler('exchange_journey',{
   if((p.inv[j.offer]??0)<j.offerAmount)return 'fail:the carried offer is no longer available';
   // Hand off to the existing co-present, timed conversation and barter authority.
   j.status='talking';j.outcome='arrived; asking whether the counterparty accepts the swap';
+  approachStarted(w,q.id);
   a.kind='socialize';a.targetId=q.id;a.targetType='person';a.data={purpose:'trade',conv:{item:j.item,amount:j.amount,offer:j.offer,offerAmount:j.offerAmount,exchangeJourney:j.id}};
   return 'continue';
  },
