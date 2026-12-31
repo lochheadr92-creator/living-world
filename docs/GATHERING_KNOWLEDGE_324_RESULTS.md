@@ -2,6 +2,8 @@
 
 Plan: `docs/PLAN_GATHERING_KNOWLEDGE_324.md`. Same seeds (meadow, river, forest), same settings (`normal`, no arrivals), 45 days each. Rules 323 from the pinned checkout at `509cc983`, rules 324 from the commit that adds the rule. Observer: `scripts/gathering_presence_observe.ts`, read-only. Worlds diverge once attendance changes, so gathering counts differ a little between the two arms. Nothing was tuned to improve the 324 numbers.
 
+The [local research archive](audits/2026-12-31-diagnostics/README.md) preserves the rules 323 observer and its raw outputs under `labs/research-20261231/cart-baseline-323/out_gather_323/<seed>/`.
+
 ## Results (finished gatherings, three seeds pooled)
 
 | kind | gatherings 323 / 324 | total attended 323 / 324 | median attended 323 / 324 | gatherings nobody attended 323 / 324 |

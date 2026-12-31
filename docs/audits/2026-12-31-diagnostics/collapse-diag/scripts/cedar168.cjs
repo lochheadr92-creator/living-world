@@ -1,0 +1,11 @@
+const fs=require('fs');const c='C:/dev/lw_labs/plan-20261222/collapse/';const j=JSON.parse(fs.readFileSync(c+'cedar-replay156.json'));const o=JSON.parse(fs.readFileSync('C:/dev/lw_labs/plan-20261222/runs/cedar.json'));
+for(const d of j.daily.filter(d=>d.day>=167)){const q=o.days.find(x=>x.day===d.day);console.log(d.day,'match',['alive','born','came','died','store','wild','crit','hungryShare','buildings','hardship'].every(k=>q[k]===d[k]),JSON.stringify(d.causes),'ground',d.ground,'lake',d.lake,'used',Object.values(d.used).reduce((a,b)=>a+b,0),'drank',d.drankPeople,'T',d.tmin,d.tmax,d.tmean,'graves',d.graves,'pathfail',Object.entries(d.outcomes).filter(([k])=>/no way/.test(k)).map(([k,v])=>k.slice(0,18)+v).join())}
+const D=j.dead.filter(d=>d.cause==='thirst');
+console.log('non-thirst',j.dead.filter(d=>d.cause!=='thirst').map(d=>`${d.day} ${d.cause} at ${(d.trail||[]).slice(-1).map(e=>e.x+','+e.y+' hu'+e.hu+' th'+e.th+' wa'+e.wa)}`).join(' | '));
+const last=D.map(d=>{const t=d.trail||[];let r=null;for(let i=1;i<t.length;i++)if(t[i].th>t[i-1].th+5)r=t[i];return {day:d.day,lastDrink:r?+(r.t/2400).toFixed(2):null,from:t.length?+(t[0].t/2400).toFixed(2):0,pos:t.slice(-1).map(e=>e.x+','+e.y)[0],nf:(d.ends||[]).filter(e=>/no way/.test(e.d)).length,dist:t.length?Math.hypot(t.slice(-1)[0].x-39.5,t.slice(-1)[0].y-39.5):0,age:d.age,fire:t.filter(e=>e.k==='warm').length}});
+console.log('thirst dead',D.length,'with path failure in last 40 acts',last.filter(l=>l.nf>0).length,'within 4 of fire',last.filter(l=>l.dist<=4.5).length,'max dist',Math.max(...last.map(l=>l.dist)).toFixed(1));
+const ld=last.map(l=>l.lastDrink).filter(x=>x).sort((a,b)=>a-b);console.log('last drink known',ld.length,'min',ld[0],'median',ld[ld.length>>1],'max',ld[ld.length-1]);
+console.log('young (<14)',last.filter(l=>l.age<14).length);
+for(const s of j.samples)if(s.t%200===0&&s.day>167&&s.day<=168)console.log(s.day,'al',s.alive,'<35',s.below35,'<14',s.below14,'zero',s.zero,'wet wells',s.wellsWithWater,'lake',s.lake,'T',s.temp,'know',s.lowKnowWell,'false',s.falseWet+'/'+s.wellBeliefsWet,JSON.stringify(s.lowDo));
+const e=D[0];console.log(e.name,e.day,(e.trail||[]).filter((_,i)=>i%4===0).map(x=>`${(x.t/2400).toFixed(2)} ${x.k} ${x.x},${x.y} th${x.th} hu${x.hu} wa${x.wa}`).join(' | '));
+console.log('decision',JSON.stringify(e.decision&&e.decision.blocked).slice(0,500));

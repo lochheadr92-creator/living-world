@@ -1,6 +1,6 @@
 # Cart lifecycle baseline at rules 323: results
 
-Method: `docs/CART_BASELINE_METHOD_323.md`, written before the runs. Source: isolated checkout at `509cc983`, plus the read-only observer `scripts/cart_lifecycle_baseline.ts`. Three seeds, 45 days (108,000 ticks) each, `immigration: false`. All three runs reached the horizon, source hashes matched before and after, the observer never changed state, and conservation held every day. Raw per-event files stay in the pinned checkout under `out_323/<seed>/` (`events.jsonl`, `daily.jsonl`, `provenance.json`).
+Method: `docs/CART_BASELINE_METHOD_323.md`, written before the runs. Source: isolated checkout at `509cc983`, plus the read-only observer `scripts/cart_lifecycle_baseline.ts`. Three seeds, 45 days (108,000 ticks) each, `immigration: false`. All three runs reached the horizon, source hashes matched before and after, the observer never changed state, and conservation held every day. Raw per-event files are in the [local research archive](audits/2026-12-31-diagnostics/README.md) under `labs/research-20261231/cart-baseline-323/out_323/<seed>/` (`events.jsonl`, `daily.jsonl`, `provenance.json`).
 
 ## Result
 
