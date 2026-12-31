@@ -500,6 +500,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   for (const p of world.persons) if (p.taste) push('Taste'+p.id+JSON.stringify(p.taste));
   for (const p of world.persons) if (p.felt) push('Felt' + p.id + JSON.stringify(p.felt)); // lab experiment (own_making.ts)
   if (world.feltPool) push('FeltPool' + JSON.stringify(world.feltPool));
+  for (const p of world.persons) if (p.making) push('Making' + p.id + JSON.stringify(p.making)); // lab experiment (own_making.ts)
   // rules 328 (rules_328.ts): emotional memories; absent below 328
   for (const p of world.persons) if (p.memories) push('Memories'+p.id+JSON.stringify(p.memories));
   // rules 329 (rules_329.ts): anticipation; absent below 329
