@@ -53,6 +53,7 @@ import { clamp, hyp, turnToward } from './util';
 import {recordRoutine} from './daily_routines';
 import {appraiseEnd,noteExposure} from './rules_327';
 import {noteBroken,noteFelt,noteMakingEnd,sampleSpell} from './own_making';
+import {noticeUse} from './useful_work';
 import {recallOnStart} from './rules_328';
 import { keepCount, putCountBack } from './picked_up';
 import {recordJourney} from './journey_state';
@@ -478,6 +479,7 @@ export function endActivity(world: World, p: Person, outcome: 'success' | 'faile
   noteExposure(world,p,a,outcome);
   noteFelt(world,p,a,outcome); // lab experiment (own_making.ts)
   noteMakingEnd(world,p,a,outcome,detail); // lab experiment (own_making.ts)
+  noticeUse(world,p,a); // rules 377 (useful_work.ts): a builder in sight sees what somebody got from their building
   recordJourney(world,p,a,outcome,detail);
   endCareAcquisition(world,p,a,outcome,detail);
   releaseClaims(world, a.claims);

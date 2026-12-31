@@ -47,7 +47,7 @@ export interface Memory {
 
 /** Thoughts with no area that are still worth remembering: they become appraisal records with no area (no preference). */
 const MEMORY_ONLY: [string, number][] = [['lost:', 60], ['lift:relief:danger', 40], ['rescued', 40], ['named_child', 60], ['birth', 50], ['lift:bond:wedding', 50], ['lift:bond:partner', 50], ['reunion', 40]];
-const SPECIAL: [string, number][] = [['first:', 40], ['lift:pride:first', 40], ['lift:pride:building', 50], ['killed_wolf', 50], ['injured', 40], ['hunt', 20], ...MEMORY_ONLY];
+const SPECIAL: [string, number][] = [['first:', 40], ['lift:pride:first', 40], ['lift:pride:building', 50], ['killed_wolf', 50], ['injured', 40], ['hunt', 20], ['useful', 20], ...MEMORY_ONLY];
 const bonus = (cause: string) => SPECIAL.find(([k]) => cause.startsWith(k))?.[1] ?? 0;
 
 export const cellOf = (x: number, y: number) => `${Math.floor(x / MEMORY_CELL)},${Math.floor(y / MEMORY_CELL)}`;

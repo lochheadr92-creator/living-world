@@ -98,3 +98,5 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Conversation and oral history | 382 | 382 | 2026-12-30 | open | codex/conversations-382 on 376, independent of 377-381. |
 | Responsive discussion and follow-up | 383 | 383 | 2026-12-30 | open | codex/conversations-382 on 382. See CONVERSATIONS_383.md. |
 | Construction promises | 384 | 384 | 2026-12-31 | open | codex/personality-conversations on combined 383. |
+| Being useful | 377 | 377 | 2026-12-29 | merged | Original isolated stream, excluded from 378–384. |
+| Being useful on combined rules | 385 | 385 | 2026-12-31 | merged | See USEFUL_WORK_377.md. |

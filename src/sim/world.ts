@@ -455,6 +455,7 @@ export function hashWorld(world: World, trace?: (part: string) => void): string 
   if (world.wolfReturns) push('WolfReturns' + JSON.stringify(world.wolfReturns)); // rules 239 (wolf_fight.ts)
   for (const p of world.persons) if (p.wolfSkins) push('SkinHeld' + p.id + ':' + p.wolfSkins); // rules 241 (wolf_skin.ts)
   for (const b of world.buildings) if (b.wolfSkins) push('SkinHung' + b.id + ':' + b.wolfSkins);
+  for (const b of world.buildings) if (b.sawUse) push('SawUse' + b.id + ':' + b.sawUse.join(',')); // rules 377 (useful_work.ts)
   if (world.flood) push('Flood' + JSON.stringify(world.flood));
   for(const p of world.persons)for(const b of Object.values(p.beliefs))if(b.kind==='flood')push('FloodMemory'+p.id+':'+JSON.stringify(b));
   for (const p of world.persons) for (const b of Object.values(p.beliefs)) if (b.stockObservation) push('StockMemory' + p.id + ':' + b.id + ':' + stockFingerprint(world, b));
