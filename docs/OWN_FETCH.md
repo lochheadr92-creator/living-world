@@ -1,7 +1,7 @@
 # Fetching the missing wood before making something (experiment, off by default)
 
 `src/sim/own_making.ts`, `src/sim/making_hold.ts`. Built 30 December 2026 on top of the basket experiment
-(commit "Experiment, off by default: making something for its own sake"). Not accepted, not merged, no rules version:
+(commit "Experiment, off by default: making something for its own sake"). Merged on 31 December 2026 for lab use only. Both making and fetching remain off by default. No rules version was assigned because
 an ordinary world never offers it, records nothing and saves nothing.
 
 ## What it does

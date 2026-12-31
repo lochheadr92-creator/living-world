@@ -90,13 +90,13 @@ above every open claim before it writes gated code. Unused numbers stay unused. 
 | Clearing a full yard | 372 | 372 | 2026-12-26 | open | Work list item W4, same branch and record. No integration approval. |
 | What people know of each other | 373 | 373 | 2026-12-27 | open | Work list item 5 (G24, G26, G31, G32, with G33 in the viewer and what was left of G94), branch `claude/batch-b-known`. Four parts, one number. See KNOWN_PEOPLE_373.md. No integration approval. |
 | Adversarial review fixes | 374 | 375 | 2026-12-28 | open | Work list batches R4 to R8, branch `claude/review-fixes`. See REVIEW_FIXES.md. No integration approval. |
-| Promise directions and seated breaks | 381 | 381 | 2026-12-29 | open | codex/personality-stage-2 follow-up on 380. See PERSONALITY_FOLLOW_380.md. |
-| Company, quiet and spare offers | 380 | 380 | 2026-12-29 | open | codex/personality-stage-2 on 379. See PERSONALITY_FOLLOW_380.md. |
-| Observable personality | 379 | 379 | 2026-12-29 | open | codex/personality-stage-2 on 378, separate from 377. See PERSONALITY_STAGE_2_379.md. |
-| Personal choices | 378 | 378 | 2026-12-29 | open | codex/preferences-378 on 376. 377 reserved separately for useful work. See PERSONAL_CHOICES_378.md. |
+| Promise directions and seated breaks | 381 | 381 | 2026-12-29 | merged | codex/personality-stage-2 follow-up on 380. See PERSONALITY_FOLLOW_380.md. |
+| Company, quiet and spare offers | 380 | 380 | 2026-12-29 | merged | codex/personality-stage-2 on 379. See PERSONALITY_FOLLOW_380.md. |
+| Observable personality | 379 | 379 | 2026-12-29 | merged | codex/personality-stage-2 on 378, separate from 377. See PERSONALITY_STAGE_2_379.md. |
+| Personal choices | 378 | 378 | 2026-12-29 | merged | codex/preferences-378 on 376. 377 reserved separately for useful work. See PERSONAL_CHOICES_378.md. |
 | What a failed activity teaches | 376 | 376 | 2026-12-29 | merged | Work list item R32. See FAILURE_LESSONS_376.md. |
-| Conversation and oral history | 382 | 382 | 2026-12-30 | open | codex/conversations-382 on 376, independent of 377-381. |
-| Responsive discussion and follow-up | 383 | 383 | 2026-12-30 | open | codex/conversations-382 on 382. See CONVERSATIONS_383.md. |
-| Construction promises | 384 | 384 | 2026-12-31 | open | codex/personality-conversations on combined 383. |
+| Conversation and oral history | 382 | 382 | 2026-12-30 | merged | codex/conversations-382 on 376, independent of 377-381. |
+| Responsive discussion and follow-up | 383 | 383 | 2026-12-30 | merged | codex/conversations-382 on 382. See CONVERSATIONS_383.md. |
+| Construction promises | 384 | 384 | 2026-12-31 | merged | codex/personality-conversations on combined 383. |
 | Being useful | 377 | 377 | 2026-12-29 | merged | Original isolated stream, excluded from 378–384. |
 | Being useful on combined rules | 385 | 385 | 2026-12-31 | merged | See USEFUL_WORK_377.md. |
