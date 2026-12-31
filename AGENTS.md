@@ -186,7 +186,7 @@ When a run belongs on the user's machine:
 3. Tell them re-running the same command resumes unfinished seeds (`lab.mjs` skips finished ones).
 
 ```
-cd "C:\dev\Claude Experiment\living-world-integrate"
+cd "C:\dev\Claude Experiment\worktrees\main"
 git pull
 npm ci
 node scripts/lab.mjs --out rich_out --seeds 24 --fork 0 --days 15 --dynamics authored --branches nudge:1,rich

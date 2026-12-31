@@ -1,4 +1,4 @@
-"""Matched first year from existing mood checkpoints. Run in living-world-integrate."""
+"""Matched first year from existing mood checkpoints. Run from the checkout root with the archived assessment_out directory available."""
 from pathlib import Path
 from collections import Counter
 import json

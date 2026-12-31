@@ -16,7 +16,7 @@ The evidence policy in `docs/DEVELOPMENT_POLICY.md` requires each claim to be su
 
 Run commands from:
 
-`C:\dev\Claude Experiment\living-world-integrate`
+`C:\dev\Claude Experiment\worktrees\main`
 
 ### Typecheck
 
@@ -57,7 +57,7 @@ At the time of the original examination, the repository state was reported as fo
 
 Before relying on this baseline for implementation or release decisions:
 
-1. Confirm the active checkout is `C:\dev\Claude Experiment\living-world-integrate`.
+1. Confirm the active checkout is `C:\dev\Claude Experiment\worktrees\main`.
 2. Confirm branch `main` and inspect the current commit; do not assume the recorded commit remains current.
 3. Confirm `CURRENT_RULES_VERSION` in `src/sim/rulesversion.ts`.
 4. Check the working tree before running or changing anything; preserve existing modified and untracked work.
@@ -94,7 +94,7 @@ This change updates documentation only. It does not change simulation rules, sav
 
 ## 3.7 Verification commands and when to use them
 
-Run from `C:\dev\Claude Experiment\living-world-integrate`.
+Run from `C:\dev\Claude Experiment\worktrees\main`.
 
 ### Repository and diff integrity
 

@@ -2,7 +2,7 @@
 
 ## Rules 40 stored material connections — 29 October 2026
 
-Use `C:\dev\Claude Experiment\living-world-integrate` and fresh output folders.
+Use `C:\dev\Claude Experiment\worktrees\main` and fresh output folders.
 All commands below use the installed local runtime, require no model key and no push.
 These bounded Normal probes take seconds; any future Large ensemble must use the
 detached Windows workflow and a separate preregistration. Do not restart the stopped batch.
@@ -81,7 +81,7 @@ limits: [STORED_MATERIAL_CONNECTIONS.md](STORED_MATERIAL_CONNECTIONS.md).
 
 ## Rules 39 project-helper connection — 28 October 2026
 
-Run from `C:\dev\Claude Experiment\living-world-integrate`; these checks need no
+Run from `C:\dev\Claude Experiment\worktrees\main`; these checks need no
 model key and must use new output directories. No push is needed. Full results,
 staged prerequisites and the preserved ordinary nulls are in `MEANINGFUL_CONNECTIONS.md`.
 

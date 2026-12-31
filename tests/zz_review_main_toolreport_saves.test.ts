@@ -13,8 +13,8 @@ import { reviewOut } from './helpers/review_out';
 
 const SAVES: Record<string, string> = {
   mature109_large_meadow_day45: 'C:/dev/Claude Experiment/living-world-completion/autonomy_evidence/mature109-large-meadow-45/final-save.json',
-  forest107_day18_first_invalid: 'C:/dev/Claude Experiment/living-world-integrate/autonomy_evidence/helper-receipt107-first-invalid/final.json',
-  forest_batch_rejected_43326: 'C:/dev/Claude Experiment/living-world-integrate/verification_evidence/forest-save-20261031/rejected.json',
+  forest107_day18_first_invalid: 'autonomy_evidence/helper-receipt107-first-invalid/final.json',
+  forest_batch_rejected_43326: 'verification_evidence/forest-save-20261031/rejected.json',
   current113_river_45: 'C:/dev/Claude Experiment/living-world-continuation/autonomy_evidence/current113-river-45/final.json',
   current113_meadow_45: 'C:/dev/Claude Experiment/living-world-continuation/autonomy_evidence/current113-meadow-45/final.json',
   current113_forest_45: 'C:/dev/Claude Experiment/living-world-continuation/autonomy_evidence/current113-forest-45/final.json',

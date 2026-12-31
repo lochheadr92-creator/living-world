@@ -157,7 +157,7 @@ programme; `npm ci` is needed only if dependencies are absent or changed. The ro
 different revisions are not mixed.
 
 ```powershell
-cd "C:\dev\Claude Experiment\living-world-integrate"
+cd "C:\dev\Claude Experiment\worktrees\main"
 ```
 
 ```powershell
