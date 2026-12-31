@@ -2,6 +2,7 @@
 // The flower patches, mushrooms, fallen wood and moss are placed by the game's own rules (render/ambient_ground.ts),
 // so they are where the flat picture has them; tufts, stones and litter follow the game's terrain.ts and add to it.
 // All of it is scenery: nothing here is a resource, and nothing is read by or written to the simulation.
+import { storybook } from './models.js';
 import * as THREE from 'three';
 import { GAME } from '../game_api';
 import { hash2, clamp } from './util.js';
@@ -30,6 +31,23 @@ function blades(n, width, spread) {
     const sx = -lz * width, sz = lx * width, h = 0.62 + hash2(i, 92) * 0.38, out = spread * (0.5 + hash2(i, 93) * 0.6);
     const bx = lx * spread * 0.25, bz = lz * spread * 0.25, k = P.length / 3;
     const mx = bx + lx * out * 0.35, mz = bz + lz * out * 0.35;
+    if (storybook && n > 1) {
+      // The growing edge curls away from the spine and catches a warmer light.
+      const lean = hash2(i, 94) * 2 - 1;
+      for (const t of [0, .4, .77, 1]) {
+        const arc = t*t*out, curl = lean*t*t*width*2;
+        const x = bx + lx*arc - lz*curl, z = bz + lz*arc + lx*curl;
+        const v = .45 + .83*t;
+        for (const edge of t === 1 ? [0] : [-1, 1]) {
+          const d = edge * (1.24 - t*t);
+          P.push(x + sx*d, h*t*(1.22-.28*t*t), z + sz*d);
+          C.push(v*(.84+.39*t), v+.1*edge, v*.79);
+          N.push(.18*lx, .98, .18*lz);
+        }
+      }
+      I.push(k,k+1,k+3, k,k+3,k+2, k+2,k+3,k+5, k+2,k+5,k+4, k+4,k+5,k+6);
+      continue;
+    }
     P.push(bx - sx, 0, bz - sz, bx + sx, 0, bz + sz, mx - sx * 0.65, h * 0.62, mz - sz * 0.65, mx + sx * 0.65, h * 0.62, mz + sz * 0.65, bx + lx * out, h, bz + lz * out);
     for (const v of [0.6, 0.6, 0.98, 0.98, 1.36]) { C.push(v, v, v); N.push(0, 1, 0); }
     I.push(k, k + 1, k + 3, k, k + 3, k + 2, k + 2, k + 3, k + 4);
@@ -179,7 +197,9 @@ export class Dressing {
   signature(c, taken) {
     const w = this.w;
     let h = 0;
-    for (let y = c.y; y < Math.min(w.H, c.y + CH); y++) for (let x = c.x; x < Math.min(w.W, c.x + CH); x++) {
+    // Border clumps also depend on neighbouring chunks.
+    const pad = storybook ? 1 : 0;
+    for (let y = Math.max(0,c.y-pad); y < Math.min(w.H,c.y+CH+pad); y++) for (let x = Math.max(0,c.x-pad); x < Math.min(w.W,c.x+CH+pad); x++) {
       const i = y * w.W + x;
       const v = taken[i] + 4 * (w.wear[i] > 0.45 ? 2 : w.wear[i] > 0.15 ? 1 : 0) + 16 * (w.roads && w.roads[i] ? 1 : 0) + (w.flood ? 32 * (LW.floodAt(w, x, y) ? 1 : 0) : 0);
       h = (Math.imul(h, 31) + v) | 0;
@@ -245,9 +265,34 @@ export class Dressing {
 
       if (t === T.GRASS || t === T.FOREST) {
         const thick = this.drift(x, y, 5, 11), forest = t === T.FOREST;
+        if (storybook && !on && bare === 1) {
+          // A broken fringe on the free side of a path, foundation or bank.
+          for (let side = 0; side < 4; side++) {
+            const dx = [1,0,-1,0][side], dz = [0,1,0,-1][side];
+            const j = i + dx + w.W*dz, neighbour = terrain(x+dx,y+dz);
+            if (neighbour < 0) continue;
+            const bank = neighbour <= T.SHALLOW || neighbour === T.SAND;
+            if (!bank && taken[j] !== 1 && !w.roads?.[j] && w.wear[j] <= .45) continue;
+            const seed = 830 + side*24;
+            if (this.r(x,y,seed) < .39) continue;
+            const offset = .57*(this.r(x,y,seed+1)-.5);
+            for (let k=0; k<3; k++) {
+              const along = offset+(k-1)*.113;
+              const across = .23 + .12*this.r(x,y,seed+2+k);
+              const size = (k===1 ? .18 : .105)*(.81+thick*.42);
+              put('tuft',x+.5+dx*across-dz*along,py,y+.5+dz*across+dx*along,
+                size,size*(bank ? 1.28 : .79),size,grassTone(x,y,seed+6+k),this.r(x,y,seed+10+k)*6.28);
+            }
+          }
+        }
         const tufts = Math.floor((forest ? 0.7 + thick * 1.6 : 0.6 + thick * thick * 5.2) * bare * (on ? 0.35 : 1) + this.r(x, y, 20));
         for (let k = 0; k < tufts; k++) {
-          const [px, pz] = spot(x, y, 30 + k * 2);
+          let [px, pz] = spot(x, y, 30 + k * 2);
+          if (storybook && k%3) {
+            const [cx,cz] = spot(x,y,30 + (k-k%3)*2);
+            px = .62*cx+.38*px;
+            pz = .62*cz+.38*pz;
+          }
           const tall = (0.1 + this.r(x, y, 50 + k) * 0.1) * (0.8 + thick * 0.5), wide = 0.14 + this.r(x, y, 60 + k) * 0.09;
           put('tuft', px, py, pz, wide, tall, wide, grassTone(x, y, 70 + k), this.r(x, y, 80 + k) * 6.28);
         }

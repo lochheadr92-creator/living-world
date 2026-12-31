@@ -1,4 +1,5 @@
 // The land as a cut-card contour model: each height of ground is one sheet, cut along its outline and stacked.
+import { storybook } from './models.js';
 import * as THREE from 'three';
 import { GAME } from '../game_api';
 import { mat } from './kit.js';
@@ -192,6 +193,53 @@ export class Ground {
   buildWater() {
     const { W, H } = this.w;
     this.waterMat = new THREE.MeshStandardMaterial({ color: '#3f86ad', transparent: true, opacity: 0.78, roughness: 0.12, metalness: 0.15 });
+    if (storybook) {
+      this.waterMat.color.set('#388c99');
+      this.waterMat.roughness = .46;
+      this.waterMat.metalness = 0;
+      // Linear filtering rounds the edge between shelf and basin. Red marks full
+      // water, green the deep bed that stays wet when the body recedes.
+      const banks = new Uint8Array(W*H*4);
+      for (let i=0; i<W*H; i++) {
+        banks[4*i] = this.w.terrain[i] <= T.SHALLOW ? 255 : 0;
+        banks[4*i+1] = this.w.terrain[i] === T.DEEP ? 255 : 0;
+      }
+      this.bankMap = new THREE.DataTexture(banks,W,H);
+      this.bankMap.magFilter = this.bankMap.minFilter = THREE.LinearFilter;
+      this.bankMap.needsUpdate = true;
+      this.lensWater = this.waterMat.clone();
+      this.ripple = { value: 0 };
+      this.waterMat.onBeforeCompile = shader => {
+        shader.uniforms.flow = this.ripple;
+        shader.uniforms.banks = { value: this.bankMap };
+        shader.uniforms.worldSize = { value: new THREE.Vector2(W,H) };
+        shader.vertexShader = 'varying vec3 river;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nriver = (modelMatrix * vec4(transformed,1.)).xyz;');
+        shader.fragmentShader = 'varying vec3 river; uniform float flow; uniform sampler2D banks; uniform vec2 worldSize;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+          #include <map_fragment>
+          vec2 p = river.xz;
+          vec2 depthMask = texture2D(banks,p/worldSize).rg;
+          float lowWater = 1. - step(-.26,river.y);
+          float edge = mix(depthMask.r,depthMask.g,lowWater);
+          float shallow = 1. - smoothstep(.1,1.,depthMask.g);
+          float wash = sin(p.x*2.7 + sin(p.y*3.2+flow)) * cos(p.y*1.7-flow);
+          float ripple = p.y*33. + sin(p.x*6. + flow) + 2.*wash - flow*2.;
+          float glint = smoothstep(.85,1.,cos(ripple)) * smoothstep(.08,.9,sin(p.x*8. + p.y*7. - flow));
+          glint *= 1. - smoothstep(.6, 2.5, fwidth(ripple));
+          diffuseColor.rgb *= 1. + wash * vec3(.32,.18,.065);
+          float band = edge + .036*wash + .022*sin(flow*1.7+p.x*4.+p.y*5.);
+          float foam = (1.-smoothstep(.018,.082,abs(band-.58))) +
+                       .4*(1.-smoothstep(.012,.05,abs(band-.815)));
+          vec3 shelf = vec3(.128,.432,.365);
+          diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.75,.84,1.07),shelf,
+                                 shallow*(.84+.12*wash));
+          float sky = smoothstep(.32,.98,sin(p.y*3.+sin(p.x*2.-flow)+wash));
+          diffuseColor.rgb += vec3(.29,.34,.27)*glint + vec3(.043,.065,.092)*sky;
+          diffuseColor.rgb += vec3(.39,.45,.32)*foam*(.43+.36*wash);
+          diffuseColor.a -= .14*shallow;
+        `);
+      };
+    }
     const wet = (w, i, j) => w.terrain[j * W + i] <= T.SHALLOW;
     const bodies = this.w.waterBodies && this.w.waterBodies.length
       ? this.w.waterBodies
@@ -257,11 +305,12 @@ export class Ground {
       const m = new THREE.Mesh(g, material); m.receiveShadow = true; return m;
     };
     this.lens = new THREE.Group();
-    this.lens.add(mesh(top, this.top), mesh(side, mat('#b29a72')), mesh(wet, this.waterMat));
+    this.lens.add(mesh(top, this.top), mesh(side, mat('#b29a72')), mesh(wet, this.lensWater || this.waterMat));
     this.group.add(this.lens);
   }
 
   updateWater(time, still, hidden) {
+    if (this.ripple) this.ripple.value = still ? 0 : time * .74;
     if (hidden) {
       for (const v of this.water) { if (v.full) v.full.visible = false; if (v.low) v.low.visible = false; }
       this.dropFlood(); this.floodKey = '';

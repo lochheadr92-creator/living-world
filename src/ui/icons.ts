@@ -1,6 +1,5 @@
-// Hand-drawn inline SVG icons on a 16x16 grid. Everything is monochrome (currentColor) with a few duotone accents
-// (a green leaf, a lighter highlight), so one CSS `color` re-tints an icon. The markup below is a trusted constant:
-// it is never built from simulation text.
+// Original flat and control icons inherit currentColor. The 3D view adds a painted palette.
+// All SVG fragments come from this module.
 import type { ItemKind, NeedKey } from '../sim/types';
 
 const DARK = '#0e1822';
@@ -113,7 +112,12 @@ const ICONS = {
   mute: `<path d="M3 6.2h2.2L8.2 3.4v9.2L5.2 9.8H3Z" fill="currentColor" fill-opacity=".25"/><path d="m10.2 6.2 3.6 3.6M13.8 6.2l-3.6 3.6"/>`,
 } as const satisfies Record<string, string>;
 
-export type IconName = keyof typeof ICONS;
+const extraItems = {
+  egg: 'bread', milk: 'water', cheese: 'bread', beer: 'water', wool: 'fibre', hay: 'grain',
+  stock_feed: 'grain', leather: 'garment', hide: 'garment', pork: 'meat', bacon: 'meat',
+  shoes: 'garment', gloves: 'garment', rod: 'fish', toy: 'wood',
+} as const;
+export type IconName = keyof typeof ICONS | keyof typeof extraItems;
 
 const NEED_ICON: Record<NeedKey, IconName> = {
   hunger: 'n_hunger',
@@ -130,6 +134,7 @@ export function needIconName(key: NeedKey): IconName {
 
 /** Every kind of item has an icon of its own; anything unexpected shows as a stone. */
 export function itemIconName(kind: ItemKind): IconName {
+  if (usePaint && kind in extraItems) return kind as IconName;
   if(kind==='rod')return 'fish';
   if(kind==='toy')return 'wood';
   if(kind==='beer')return 'water';
@@ -141,8 +146,89 @@ export function itemIconName(kind: ItemKind): IconName {
   return (kind in ICONS ? kind : 'stone') as IconName;
 }
 
+// Small painted glyphs for the table. Keep controls, size, accessible labels and the flat palette intact.
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+const usePaint = query.get('flat') !== '1' && query.get('models') !== 'old';
+const path = (fill: string, d: string) => `<path fill="${fill}" d="${d}"/>`;
+const dot = (fill: string, x: number, y: number, r: number) => `<circle fill="${fill}" cx="${x}" cy="${y}" r="${r}"/>`;
+const line = (d: string, stroke = '#553c30') => `<path d="${d}" stroke="${stroke}" fill="none"/>`;
+const cream = '#ffe6b1', gold = '#efae45', green = '#91b952', clay = '#cb6b49', steel = '#b4c9c9', oak = '#b77c44';
+const cloud = path('#c6d6dc','M4 10Q-1 9 2 5l2-1q4-6 8 1 5 2 1 5Z');
+const handle = path(oak,'M2 13 10 3l2 1-8 11Z');
+const wick = path('#ec7434','M8 1Q14 6 13 10A5 5 0 0 1 3 9L6 5v3Q9 6 8 1Z') + path('#ffda62','M8 8q5 6 0 6T8 8Z');
+const leaves = path(green,'M8 6Q3 6 3 2q5 0 5 4 1-5 6-5-1 5-6 5Z');
+const bottle = (color: string) => path(color,'M6 2h4v3q3 1 3 5l-1 4H4l-1-4q0-4 3-5Z') + path(oak,'M5 1h6v2H5Z') + line('M6 7q-2 2-1 4','#fff2d2');
+const fleece = path('#fff1d5','M4 13Q0 12 2 8 0 4 5 4 8 0 11 4 16 4 14 8 16 13 11 13 8 16 4 13Z');
+const leather = path('#c17745','M2 3 5 1Q8 4 11 1l3 2q-4 5 0 10l-4 2q-2-3-5 0l-3-2q4-5 0-10Z');
+const steak = path('#d97059','M3 13Q-1 9 5 6T12 2Q17 5 13 10T3 13Z') + dot(cream,10,6,2);
+const painted: Partial<Record<IconName, string>> = usePaint ? {
+  net: path('#698e96','M2 2h12v12H2Z') + line('M6 2v12m4-12v12M2 6h12M2 10h12',cream),
+  trap: path(oak,'M2 13 8 3l6 10Z') + line('M3 5l10-3m-7 9 2-4 2 4',cream),
+  berries: leaves + dot('#b04a73',5,8,3) + dot('#8e385c',11,8,3) + dot('#df6683',8,12,3) + line('M4 7h1m4 4H8',cream),
+  fruit: leaves + path('#de593b','M8 6Q1 3 2 9t6 5q5 2 6-5T8 6Z') + line('M4 9q0-2 2-2',cream),
+  meat: steak, pork: steak, bacon: path('#df8061','M1 5Q5 1 9 4t6 0v7q-3 3-7 0t-7 1Z') + line('M2 8Q5 5 9 8t5 0',cream),
+  fish: path('#68afba','M1 8Q5 1 11 6l4-2-1 4 1 4-4-2Q5 15 1 8Z') + dot('#42362e',5,7,.9) + line('M8 5q2 3 0 6'),
+  bread: path('#df9740','M2 12Q-1 5 8 3t6 9q-5 3-12 0Z') + line('M5 6l2 3m1-4 2 3m1-3 2 3',cream),
+  seeds: path(gold,'M3 2Q9 7 4 8 1 8 3 2Zm10 1Q6 5 9 8q4 2 4-5ZM6 9q-4 7 1 5t-1-5Z'),
+  egg: path('#fff2c6','M8 1Q4 2 3 9a5 5 0 0 0 10 0Q12 2 8 1Z') + line('M5 9q0 3 3 3','#deaf75'),
+  milk: bottle('#fff5d8'), jar: bottle(clay), beer: bottle(gold),
+  cheese: path('#ffcf57','M1 8 11 3l4 3v7H1Z') + line('M1 8h14') + dot('#d58e31',6,10,1) + dot('#d58e31',12,11,1),
+  flour: path(cream,'M5 2h6L9 5q7 5 4 9H3Q0 9 7 5Z') + line('M5 5h6M6 9h4m-3 2h2'),
+  sprout: leaves + line('M8 6v8M4 14h8',green),
+  leaf: path(green,'M3 13Q1 4 14 2 13 14 3 13Z') + line('m2 14 9-9M7 9V6m0 3h3'),
+  basket: line('M4 8Q8-4 12 8',oak) + path('#d5a353','M1 7h14l-2 7H3Z') + line('M2 10h12M5 7l1 7m5-7-1 7'),
+  axe: handle + path(steel,'m5 3 5-2 5 6-4 4-2-5Z'),
+  hammer: handle + path(steel,'m6 4 3-3 6 5-3 4Z'),
+  pick: handle + path(steel,'M4 1q9-1 11 10L9 5Z'),
+  hoe: handle + path(steel,'m8 2 6 3-1 5-3-1 1-3-4-2Z'),
+  saw: path(steel,'M1 12 10 3l3 3-2 3-2-1v3H6v2Z') + path(oak,'M9 3l2-2 4 4-2 3Z'),
+  spear: handle + path(steel,'M8 6l2-4 5-1-2 5-4 2Z'),
+  rod: line('M2 14Q5 2 12 2v8q0 4-3 1',gold),
+  toy: dot('#df7647',8,8,6) + line('M4 4q7 2 8 8M2 9q7 1 10-5',cream),
+  wool: fleece + line('M5 9q-2-3 2-3m1 5q4 0 3-3','#c5a575'),
+  hay: path(gold,'M2 3h12v10H2Z') + line('M5 2v12m6-12v12M7 6h2m-2 4h2'),
+  stock_feed: path('#cea269','M2 6h12l-2 8H4Z') + dot(gold,5,5,2) + dot(cream,10,5,2),
+  fibre: line('M3 14Q8 9 5 2M7 14Q13 8 11 2M4 6l8 4',gold),
+  hide: leather, leather,
+  garment: path('#649fae','M6 2q2 3 4 0l5 4-2 3-2-2v7H5V7L3 9 1 6Z') + line('M5 12h6',cream),
+  blanket: path('#c66357','M3 2h10v12H3Z') + line('M6 2v12M3 6h10M3 11h10',cream),
+  bedding: path('#8ba8b4','M3 4h11v8H3Z') + dot(cream,4,8,3.4) + line('M10 4v8'),
+  shoes: path(oak,'M3 2h6v6q6 0 6 5H2Z') + line('M2 11h12M5 5h4M5 7h4',cream),
+  gloves: path(oak,'M4 14 1 7Q2 5 5 8V3q2-4 6-1 4 2 1 8l-1 4Z') + line('M4 11h8',cream),
+  planks: path(oak,'M1 3h14v4H1ZM2 9h12v4H2Z') + line('M4 5h6m-4 6h6',cream),
+  handles: handle + path(oak,'M6 14 13 5l2 1-7 9Z'),
+  offcuts: path(oak,'M1 5l7-3 2 4-8 3Zm5 6 8-4 1 4-8 3Z'),
+  bricks: path(clay,'M1 4h14v9H1Z') + line('M1 8h14M8 4v4m-4 0v5m8-5v5',cream),
+  iron: path(steel,'M1 12 4 5h9l2 6-4 2Z') + line('M4 5l6 3 3-3m-3 3 1 5'),
+  ore: path('#877369','M1 11 4 4l6-2 5 7-3 4H4Z') + path('#f4af4e','M5 5h4L6 9Zm4 6 3-5v5Z'),
+  clay: path(clay,'M1 11 3 6l7-3 5 6-2 4H3Z') + line('M3 7l6 2 3-3','#f8ad82'),
+  charcoal: path('#535461','M1 12 3 5 8 2l6 4 1 7Z') + line('m3 5 5 3 6-2M8 8l-1 5','#a99c98'),
+  cloud, storm: cloud + path('#ffcb44','M8 6h4l-3 4h2l-6 5 2-5H5Z'),
+  moon: path('#ffe9a5','M10 1Q0 3 3 11q5 7 12-2Q6 12 10 1Z'),
+  clock: dot(cream,8,8,6.5) + line('M8 4v4l3 2'),
+  flame: wick, n_warmth: wick,
+  paw: dot(oak,3,6,1.8) + dot(oak,7,4,2) + dot(oak,12,5,2) + path('#ebb57e','M3 12q5-10 10 0 0 3-5 1-5 2-5-1Z'),
+  kiln: path(clay,'M2 14V9q0-7 6-7t6 7v5Z') + path('#653528','M5 14V9q3-5 6 0v5Z') + dot(gold,8,11,1.6),
+  hall: path(cream,'M2 7h12v7H2Z') + path(oak,'M1 7 8 2l7 5Z') + line('M5 7v7m6-7v7M1 14h14'),
+  granary: path(oak,'M3 6h10v6H3Z') + path(gold,'M1 6 8 1l7 5Z') + line('M5 12v3m6-3v3M3 9h10'),
+  anvil: path(steel,'M1 4h14l-3 4H9v3l4 2H3l3-2V8Z'),
+
+  home: '<path fill="#ffe1a8" d="M3 7h10v7H3z"/><path fill="#865136" d="M6 14V9h3v5"/><path fill="#d8933e" d="M1 8Q4 5 6 2l4 .4Q12 5 15 8l-4-.6-2 .6-4-.5Z"/><path stroke="#fff0a9" d="m6 4-2 2m4-2L7 6"/>',
+  wood: '<path fill="#9f6239" d="M2 7l8-5q5 0 5 6l-7 6Z"/><path stroke="#edb46a" d="m8 7 5-3m-3 6 4-3"/><circle fill="#f1c078" cx="5.5" cy="10" r="4.2"/><circle cx="5.5" cy="10" r="1.65"/>',
+  stone: '<path fill="#a8a5a0" d="m1 11 2-5 5-3 4 1 3 5-1 3-6 1Z"/><path fill="#eee3cb" d="m3 6 5-3 4 1-4 4Z"/><path fill="#767980" d="m8 8 4-4 3 5-1 3-6 1Z"/>',
+  grain: '<path stroke="#dfa240" stroke-width="1.7" d="m6 15 3-11"/><path fill="#f4bc42" d="M9 6Q6 3 10 1q2 4-1 5ZM8 9Q4 9 4 4q4 1 4 5ZM8 9q1-5 6-5-1 5-6 5Zm-1 4q-5 0-5-5 5 1 5 5Zm0 0q1-4 6-4-1 4-6 4Z"/>',
+  water: '<path fill="#56aecb" d="M8 1C6 5 3 6 3 10a5 5 0 0 0 10 0C13 7 10 5 8 1Z"/><path stroke="#eaffff" stroke-width="1.5" d="M5.5 10q0 2 2 2.4"/>',
+  rain: '<path fill="#bbced9" d="M4 10Q-1 9 2 5l2-1q4-6 8 1 5 2 1 5Z"/><path stroke="#60bbdc" stroke-width="1.8" d="m5 12-1 2m5-2-1 2m5-2-1 2"/>',
+  sun: '<path stroke="#e49a34" stroke-width="1.6" d="M8 1v2m0 10v2M1 8h2m10 0h2M3 3l1 1m8 8 1 1M3 13l1-1m8-8 1-1"/><circle fill="#ffd560" cx="8" cy="8" r="3.6"/>',
+  cart: '<path stroke="#dca166" stroke-width="2" d="m9 9 6-4"/><path fill="#c88a4c" d="M1 4h10l-1 6H2Z"/><path d="M2 7h8"/><circle cx="6" cy="11" r="3.3" fill="#f1c481"/><circle cx="6" cy="11" r="1.2" fill="#77513b"/>',
+} : {};
+if (usePaint) painted.house = painted.home;
+
 function svgMarkup(name: IconName, size: number): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+  const art = painted[name];
+  const base = name in extraItems ? extraItems[name as keyof typeof extraItems] : name as keyof typeof ICONS;
+  const glyph = art ? `<g stroke="#553c30" stroke-width=".95">${art}</g>` : ICONS[base];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyph}</svg>`;
 }
 
 const tpl = document.createElement('template');

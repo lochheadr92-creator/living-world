@@ -1,4 +1,4 @@
-// The person inspector shows character stats first at both widths. The More details disclosure is closed by default.
+// The person inspector shows thoughts above character stats at both widths. The More details disclosure is closed by default.
 // The compact width keeps the core status and action questions there; the full width keeps the separate in-depth sections.
 // Nested bodies are filled only when open, and long lists collapse behind "Show all".
 //
@@ -272,7 +272,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
   );
   const thoughtsList = h('div', { class: 'thought-list' });
   const thoughtsEl = h('div', { class: 'thoughts' }, h('div', { class: 'cap blk-h' }, 'On their mind'), thoughtsList);
-  let thoughtsSig = '';
+  let thoughtsSig: string | null = null;
   const needCells = NEED_KEYS.map((k) => ({ key: k, cell: makeNeedCell(k, NEED_LABELS[k]) }));
   const needsEl = h('div', { class: 'needs', role: 'group', 'aria-label': 'Needs' }, needCells.map((n) => n.cell.el));
   const nourishmentText = h('span', { class: 'num' });
@@ -315,7 +315,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
     textileLines,
   );
   const uptoSlotNow = h('div', { class: 'upto-slot' });
-  const nowBody = h('div', { class: 'blk' }, uptoSlotNow, thoughtsEl, nourishmentEl, inv);
+  const nowBody = h('div', { class: 'blk' }, uptoSlotNow, nourishmentEl, inv);
 
   // ───────── the six sections ─────────
   const sectionHooks = { onSectionToggle: () => hooks.onSectionToggle(), onNavigate: (id: number) => hooks.onNavigate(id) };
@@ -340,6 +340,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
   const secCharacter = mk('character', 'Household and experience', 'Home, township, household record, routines and work experience.', character.el);
   const secDebug = mk('debug', 'Debug · raw numbers', undefined, debug.el);
   const overview = h('div', { class: 'sec-body person-overview', 'aria-label': 'Character overview' },
+    thoughtsEl,
     character.overview.characteristics,
     h('section', { class: 'secs person-overview-group' }, h('h3', { class: 'sub-h cap' }, 'Needs'), needsEl),
     h('section', { class: 'secs person-overview-group', 'aria-label': 'Mood and health' }, vitals),
@@ -431,6 +432,19 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
       toggle(taskRow, 'is-blocked', !!act.blocked);
     }
 
+    setHidden(thoughtsEl, v.thoughts === null);
+    if (v.thoughts) {
+      const sig = v.thoughts.map((t) => `${t.why}|${t.value}`).join(';');
+      if (sig !== thoughtsSig) {
+        thoughtsSig = sig;
+        thoughtsList.replaceChildren(
+          ...(v.thoughts.length
+            ? v.thoughts.map((t) => h('div', { class: 'thought' }, h('span', { class: `thought-v num ${t.value < 0 ? 'neg' : 'pos'}` }, `${t.value > 0 ? '+' : ''}${t.value}`), h('span', { class: 'thought-why' }, cap(t.why))))
+            : [h('div', { class: 'thought none' }, 'Nothing in particular.')]),
+        );
+      }
+    }
+
     character.updateOverview(v);
     setText(moodTxt, moodWord(v.mood));
     moodBar.set(v.mood / 100, moodTone(v.mood));
@@ -453,18 +467,6 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
 
     // ───── full view ─────
     if (secNow.isOpen()) {
-      setHidden(thoughtsEl, v.thoughts === null);
-      if (v.thoughts) {
-        const sig = v.thoughts.map((t) => `${t.why}|${t.value}`).join(';');
-        if (sig !== thoughtsSig) {
-          thoughtsSig = sig;
-          thoughtsList.replaceChildren(
-            ...(v.thoughts.length
-              ? v.thoughts.map((t) => h('div', { class: 'thought' }, h('span', { class: `thought-v num ${t.value < 0 ? 'neg' : 'pos'}` }, `${t.value > 0 ? '+' : ''}${t.value}`), h('span', { class: 'thought-why' }, cap(t.why))))
-              : [h('div', { class: 'thought none' }, 'Nothing in particular.')]),
-          );
-        }
-      }
       setHidden(nourishmentEl, !v.nourishment);
       if (v.nourishment) {
         const n = v.nourishment;
@@ -522,7 +524,7 @@ export function createPersonPanel(ctx: UICtx, hooks: PersonHooks): PersonPanel {
       details.setOpen(false);
       connected.reset();
       debug.reset();
-      thoughtsSig = '';
+      thoughtsSig = null;
       body.scrollTop = 0;
       el.classList.add('snap');
       window.clearTimeout(snapTimer);

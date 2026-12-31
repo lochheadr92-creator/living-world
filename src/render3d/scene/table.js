@@ -4,8 +4,10 @@
 import * as THREE from 'three';
 import { Ground, smoothHeight, heightAt, seasonNow } from './ground.js';
 import { Nature } from './nature.js';
+import { startModels, modelCount, sharedGeometry, detail } from './models.js';
 import { sync } from './kit.js';
 import * as St from './structures.js';
+import { makeWares } from './wares.js';
 import { makeAnimal, poseAnimal, makeHalo } from './folk.js';
 import { Villagers } from './villagers.js';
 import { Sky } from './sky.js';
@@ -23,6 +25,7 @@ const compass = () => Math.PI / 4 + view.turn;
 export class Table {
   constructor(canvas, chars) {
     this.chars = chars;
+    void startModels();
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
     this.gl.toneMapping = THREE.ACESFilmicToneMapping; this.gl.toneMappingExposure = 1.08;
@@ -43,8 +46,11 @@ export class Table {
     // let go of the last world's buffers, textures and shadow map
     if (this.villagers) this.villagers.dispose();
     if (this.scene) {
+      this.ground.bankMap?.dispose();
+      this.ground.lensWater?.dispose();
+      this.ground.waterMat.dispose();
       this.ground.texture.dispose(); this.ground.grainOf.dispose();
-      this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); });
+      this.scene.traverse((o) => { if (o.geometry && !sharedGeometry(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); });
     }
     this.world = world;
     this.scene = new THREE.Scene();
@@ -97,10 +103,10 @@ export class Table {
     this.sky.update(w, this.at, this.clock, f.still);
     this.villagers.step(w, f.alpha);
     const ctx = { time: this.clock, dt: f.dt, still: f.still, lifted: 0, occupied: f.indoors, ground: (x, y) => heightAt(w, x, y), dusk: this.sky.night > 0.25 };
-    this.syncThings(ctx, f.alpha);
-    this.syncAnimals(f.alpha);
+    this.syncThings(ctx, f.alpha, f.cam.zoom * PX_GROUND);
+    this.syncAnimals(f.alpha, f.cam.zoom * PX_GROUND);
     this.drawPeople(f);
-    this.syncNature(season);
+    this.syncNature(season, f.cam.zoom * PX_GROUND);
     this.dressing.update(f.cam.zoom, this.clock, f.still);
     this.seat(f.alpha);
     this.glow(ctx, f.still);
@@ -108,25 +114,28 @@ export class Table {
     this.gl.render(this.scene, this.camera);
   }
 
-  syncThings(ctx, alpha) {
+  syncThings(ctx, alpha, pixels) {
     const w = this.world, m = this.maps, g = this.group, at = (x, y) => heightAt(w, x, y);
     const trim = new Map(w.households.map((h) => [h.id, hhColour(h.color)])), trimOf = (id) => trim.get(id) || '#8d8578';
     const middle = (o, s) => o.position.set(s.x + s.w / 2, at(s.x + s.w / 2, s.y + s.h / 2), s.y + s.h / 2);
     const tile = (o, p) => o.position.set(p.x + 0.5, at(p.x + 0.5, p.y + 0.5), p.y + 0.5);
-    sync(m.buildings, w.buildings, g.buildings, (b) => b.type + ':' + b.hhId + ':' + trimOf(b.hhId), (b) => St.makeBuilding(b, trimOf(b.hhId)), (o, b) => St.updateBuilding(o, b, w, ctx));
-    sync(m.sites, w.sites, g.sites, St.siteKey, St.makeSite, middle);
-    sync(m.plots, w.plots, g.plots, St.plotKey, St.makePlot, tile);
-    sync(m.piles, w.piles, g.piles, St.pileKey, St.makePile, tile);
-    sync(m.graves, w.graves, g.graves, () => 'g', St.makeGrave, tile);
-    sync(m.carts, w.carts, g.carts, St.cartKey, St.makeCart, (o, c) => {
+    const level = (b) => detail(b.type, pixels);
+    sync(m.buildings, w.buildings, g.buildings, (b) => b.type + ':' + b.hhId + ':' + trimOf(b.hhId) + ':' + level(b), (b) => St.makeBuilding(b, trimOf(b.hhId), level(b)), (o, b) => St.updateBuilding(o, b, w, ctx));
+    const kit = detail('wares', pixels), supplyKey = kit + detail('supplies', pixels);
+    const draw = (kind, fallback) => kit ? (e) => makeWares(kind, e, kit) : fallback;
+    sync(m.sites, w.sites, g.sites, (e) => St.siteKey(e) + supplyKey, draw('site', St.makeSite), middle);
+    sync(m.plots, w.plots, g.plots, (e) => St.plotKey(e) + kit, draw('plot', St.makePlot), tile);
+    sync(m.piles, w.piles, g.piles, (e) => St.pileKey(e) + supplyKey, draw('pile', St.makePile), tile);
+    sync(m.graves, w.graves, g.graves, () => 'g' + kit, draw('grave', St.makeGrave), tile);
+    sync(m.carts, w.carts, g.carts, (e) => St.cartKey(e) + supplyKey, draw('cart', St.makeCart), (o, c) => {
       const x = lerp(c.px, c.x, alpha), z = lerp(c.py, c.y, alpha);
       o.position.set(x, smoothHeight(w, x, z), z); o.rotation.y = -c.heading;
     });
   }
 
-  syncAnimals(alpha) {
+  syncAnimals(alpha, pixels) {
     const w = this.world;
-    sync(this.maps.animals, w.animals, this.group.animals, (a) => a.type, (a) => makeAnimal(a.type, a.id), (o, a) => {
+    sync(this.maps.animals, w.animals, this.group.animals, (a) => a.type + detail(a.type, pixels), (a) => makeAnimal(a.type, a.id, detail(a.type, pixels)), (o, a) => {
       const x = lerp(a.px, a.x, alpha), z = lerp(a.py, a.y, alpha);
       const turn = Math.atan2(Math.sin(a.heading - a.pheading), Math.cos(a.heading - a.pheading));
       poseAnimal(o, {
@@ -159,12 +168,13 @@ export class Table {
     this.standing = new Map(people.map((q) => [q.p.id, q]));
   }
 
-  syncNature(season) {
-    const w = this.world, key = season.name + Math.round(season.blend * 4);
+  syncNature(season, pixels) {
+    const level = pixels >= 60 ? 'near' : 'far';
+    const w = this.world, key = level + modelCount() + season.name + Math.round(season.blend * 4);
     if (key === this.natureKey && w.tick - this.natureTick < 40 && w.tick >= this.natureTick) return;
     this.natureKey = key; this.natureTick = w.tick;
     // felled trees leave clear ground in the game, so no stumps are drawn
-    this.nature.draw(w.sources, [], season, (x, y) => Math.max(heightAt(w, x, y), -0.34));
+    this.nature.draw(w.sources, [], season, (x, y) => Math.max(heightAt(w, x, y), -0.34), level);
     this.seatStill();
   }
 

@@ -17,6 +17,7 @@ export class Villagers {
     this.painter = new Painter(parent);
     chars.meshes = this.bodies.atlas;
     // turning the camera turns what the game draws: the extra spin is added only while painting the flat parts
+    this.originalRig = chars.rigFor;
     const rigFor = chars.rigFor.bind(chars);
     this.spin = 0;
     chars.rigFor = (world, p, simT, alphaT) => {
@@ -47,7 +48,7 @@ export class Villagers {
    */
   draw(people, view) {
     const { world, chars, bodies, painter, alpha, simT } = this;
-    bodies.begin();
+    bodies.begin(view.pixelsPerUnit, people.length);
     this.heads.clear();
     const posed = [];
     for (const who of people) {
@@ -57,7 +58,7 @@ export class Villagers {
       const pose = chars.drawPoses.get(p.id);
       if (!pose) continue;
       const turn = who.facing === undefined ? 0 : wrap(pose.heading - who.facing);
-      bodies.take(who.x, who.y, who.z, turn);
+      bodies.take(who.x, who.y, who.z, turn, p.sex);
       // how tall they stand just now, for names and speech
       const head = (pose.headC[2] * 16 - pose.headC[1]) / PX_UP;
       this.tops.set(p.id, (head + 5 / PX_UP) * FIGURE);
@@ -130,5 +131,5 @@ export class Villagers {
 
   height(id) { return this.tops.get(id); }
   stats() { return { pieces: this.bodies.pieces(), cells: this.painter.used, cell: this.painter.size }; }
-  dispose() { this.bodies.dispose(); this.painter.dispose(); }
+  dispose() { this.chars.rigFor = this.originalRig; this.bodies.dispose(); this.painter.dispose(); }
 }

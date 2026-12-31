@@ -1,4 +1,5 @@
 // One sun that follows the simulation's clock, a dim room, rain, and the glow of fires and lit homes.
+import { storybook } from './models.js';
 import * as THREE from 'three';
 import { GAME } from '../game_api';
 import { clamp, lerp, hash2 } from './util.js';
@@ -8,6 +9,7 @@ const c = (hex) => new THREE.Color(hex);
 const toSun = new THREE.Vector3(), across = new THREE.Vector3(), upward = new THREE.Vector3(), aim = new THREE.Vector3();
 const DAY_BG = c('#4a505c'), DUSK_BG = c('#4b3836'), NIGHT_BG = c('#10121a');
 const SUN_NOON = c('#fff3df'), SUN_LOW = c('#ff9a55');
+const OVERCAST = c('#9caeb9');
 const MOON = c('#8fa6e8');
 const SKY_DAY = c('#d6e6ff'), SKY_NIGHT = c('#7486c4'), EARTH_DAY = c('#9a7c54'), EARTH_NIGHT = c('#34323f');
 
@@ -26,6 +28,13 @@ export class Sky {
     const n = 1400, pos = new Float32Array(n * 6);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#bcd6ee', transparent: true, opacity: 0.45, depthWrite: false }));
+    if (storybook) {
+      const rgba = [];
+      for (let i = 0; i < n; i++) rgba.push(.9,1,1,.65 + hash2(i,6)*.35, .8,.9,1,.035);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
+      this.rain.material.vertexColors = true;
+      this.rain.material.opacity = .66;
+    }
     this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
     this.night = 0;
   }
@@ -64,6 +73,12 @@ export class Sky {
     this.hemi.groundColor.copy(EARTH_NIGHT).lerp(EARTH_DAY, day);
     this.bg.copy(NIGHT_BG).lerp(DAY_BG, day).lerp(DUSK_BG, low * 0.7);
 
+    if (storybook) {
+      const cover = day * clamp(.33*wt.cloud + .54*wt.storm, 0, 1);
+      this.bg.lerp(OVERCAST, cover*.6);
+      this.sun.color.lerp(OVERCAST, cover*.52);
+      this.hemi.color.lerp(OVERCAST, cover*.55);
+    }
     // rain: strokes falling through the space above what is being looked at
     const rain = wt.rain;
     this.rain.visible = rain > 0.03;
@@ -73,7 +88,8 @@ export class Sky {
       for (let i = 0; i < n; i++) {
         const y = h * (1 - ((hash2(i, 9) + t * (0.8 + hash2(i, 5) * 0.4)) % 1));
         const x = view.x + (hash2(i, 3) - 0.5) * span + y * slant, z = view.z + (hash2(i, 7) - 0.5) * span, k = i * 6;
-        arr[k] = x; arr[k + 1] = y; arr[k + 2] = z; arr[k + 3] = x + len * slant; arr[k + 4] = y + len; arr[k + 5] = z;
+        const length = storybook ? len * (.41 + hash2(i, 11)*.68) : len;
+        arr[k] = x; arr[k + 1] = y; arr[k + 2] = z; arr[k + 3] = x + length * slant; arr[k + 4] = y + length; arr[k + 5] = z;
       }
       this.rain.geometry.setDrawRange(0, n * 2);
       this.rain.geometry.attributes.position.needsUpdate = true;

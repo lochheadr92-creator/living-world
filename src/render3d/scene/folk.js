@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, mat, part, box } from './kit.js';
 import { hhColour, SKIN, HAIR, clamp } from './util.js';
+import { modelPart } from './models.js';
 import { itemColour } from './structures.js';
 
 const profile = [[0, 0], [0.165, 0], [0.19, 0.035], [0.15, 0.12], [0.115, 0.29], [0.14, 0.39], [0.075, 0.455], [0, 0.46]].map((p) => new THREE.Vector2(p[0], p[1]));
@@ -119,9 +120,17 @@ const ANIMAL = {
     g.add(part(G.leaf(), mat('#f3efe4'), 0.2, 0.16, 0.14, 0, 0.14, 0), part(G.ball(), mat('#f3efe4'), 0.09, 0.09, 0.09, 0.09, 0.23, 0), box('#c8402f', 0.05, 0.035, 0.015, 0.09, 0.29, 0), box('#d09a30', 0.05, 0.025, 0.025, 0.15, 0.22, 0));
   },
 };
-export function makeAnimal(type, id) {
+export function makeAnimal(type, id, level) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  (ANIMAL[type] || ANIMAL.sheep)(body);
+  if (level) {
+    body.add(modelPart(type, level, 'body').clone());
+    for (let i = 1; i <= (type === 'chicken' ? 2 : 4); i++) {
+      const hip = modelPart(type, level, 'foot' + i).clone();
+      const { x, y, z } = hip.position;
+      hip.userData = { leg: (x > 0) === (z > 0) ? 0 : Math.PI, h: y };
+      body.add(hip);
+    }
+  } else (ANIMAL[type] || ANIMAL.sheep)(body);
   g.userData.body = body;
   g.traverse((m) => { m.userData.entity = id; });
   return g;
